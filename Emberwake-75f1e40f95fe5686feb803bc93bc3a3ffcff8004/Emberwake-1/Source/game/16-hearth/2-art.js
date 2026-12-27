@@ -28,10 +28,24 @@ const HART = new Map();
 // (a building turned about when it was laid out carries HFLIP in its seed: the same picture, facing the other way, or a
 // length of fence or wall running north and south. 59-construct.js)
 const HFLIP = 1024;
+// (9.1) The country's own pictures (kind 'wild' and 'tree': each tree, rock and bush has one of a thousand looks) were
+// kept for ever: a long walk left some thousands of small canvases behind it, more than a browser has room for, and in
+// the end its graphics gave out (the ground dark, nothing standing on it). They are counted now, and past perf.art.most
+// the ones longest unused are let go. One wanted again is drawn again, the same: its look comes from its seed alone
+const HART_OLD = { n: 0, t: 0 };
 function hearthSprite(kind, lv, seed) {
   const key = kind + '|' + (lv | 0) + '|' + (seed | 0); let s = HART.get(key);
-  if (!s) { s = kind === 'wild' && seed >= HSNOWY ? hSnowyOf(hearthSprite(kind, lv, seed - HSNOWY)) : HB[kind] && seed >= HFLIP && seed < HFLIP + 128 ? hFlipDraw(kind, lv | 0, seed - HFLIP) : hearthDraw(kind, lv | 0, seed | 0); HART.set(key, s); }   // (HSNOWY: the same, under snow: 66-lands.js)
+  if (!s) {
+    s = kind === 'wild' && seed >= HSNOWY ? hSnowyOf(hearthSprite(kind, lv, seed - HSNOWY)) : HB[kind] && seed >= HFLIP && seed < HFLIP + 128 ? hFlipDraw(kind, lv | 0, seed - HFLIP) : hearthDraw(kind, lv | 0, seed | 0); HART.set(key, s);   // (HSNOWY: the same, under snow: 66-lands.js)
+    if (kind === 'wild' || kind === 'tree') { s.old = 1; if (++HART_OLD.n > BALANCE_CONFIG.perf.art.most * (mobileDevice ? .5 : 1)) hArtTrim(); }
+  }
+  if (s.old) s.old = ++HART_OLD.t;
   return s;
+}
+function hArtTrim() {
+  const L = []; for (const [key, s] of HART) if (s.old) L.push([s.old, key]);
+  L.sort((a, b) => a[0] - b[0]); const drop = max(0, L.length - round(BALANCE_CONFIG.perf.art.keep * (mobileDevice ? .5 : 1)));
+  for (let i = 0; i < drop; i++) HART.delete(L[i][1]); HART_OLD.n = L.length - drop;
 }
 function hearthDraw(kind, lv, seed) {
   const o = { win: [], smoke: [], glow: [], flag: [], fire: [], sail: [], door: 0 }, R = mulberry32((seed + 3) * 7919 + lv * 131 + kind.length * 1013 + kind.charCodeAt(0) * 17);

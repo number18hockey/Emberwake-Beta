@@ -824,7 +824,7 @@ The words a land grows from (**THE LAND**, when you forge a world) give it three
 
 Every few minutes the sky changes, slowly, by the land you are in: clear, rain, fog or a thunderstorm, and snow in the cold north. Nothing arrives out of nowhere. (Some lands have more of one than of another: see their names above.)
 
-- **Rain** falls in streaks, and the world is a little soft behind it.
+- **Rain** falls in streaks, and the world is a little soft behind it. You hear it drop by drop: a light rain patters, a heavy one pours.
 - **Fog** greys everything, you too, thicker in the marshes.
 - **A thunderstorm** darkens the sky. Where lightning will land, the ground glows for a second first: step out of it. A strike hurts whatever is under it. If that was you, the chronicle says what it was.
 - **A tornado** can come out of a storm from the third day. It forms far off and grows before it moves, then wanders, pulling at whoever is near. It can kill: run.

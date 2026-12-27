@@ -241,9 +241,12 @@ function genBg(kind) {
   }
   return { cv: c, hi: hc, em };
 }
+// (9.1: each is painted when it is first looked at, not all thirteen at the start: the Hearth never looks at one, and they
+// were thirteen megabytes of pictures held for nothing there. Painted then as it would have been at the start)
 function buildBackdrops() {
-  const keep = SEED; SEED = 7331;
-  for (const k of ['far', 'reach_far', 'reach_mid', 'moor_far', 'moor_mid', 'ash_far', 'ash_mid', 'rust_far', 'rust_mid', 'cave_far', 'cave_mid', 'deep_far', 'clouds']) BGL[k] = genBg(k);
-  SEED = keep;
+  for (const k of ['far', 'reach_far', 'reach_mid', 'moor_far', 'moor_mid', 'ash_far', 'ash_mid', 'rust_far', 'rust_mid', 'cave_far', 'cave_mid', 'deep_far', 'clouds']) {
+    const put = v => Object.defineProperty(BGL, k, { value: v, writable: true, configurable: true, enumerable: true });
+    Object.defineProperty(BGL, k, { configurable: true, enumerable: true, set: put, get() { const keep = SEED; SEED = 7331; let v; try { v = genBg(k); } finally { SEED = keep; } put(v); return v; } });
+  }
 }
 function buildSprites2() { buildProps(); buildFoliage(); buildFolk(); buildArms(); buildBackdrops(); }

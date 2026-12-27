@@ -84,7 +84,7 @@ function hSleepRig(c, S, B, k) {
   c.fillStyle = B[2]; c.fillRect(-5, -5, 2, 5);
 }
 // (one of the folk: 5-folk.js hFolkDraw. The blanket is the one of the bedroll they lie on)
-function hSleepDraw(f, S, x, y) { const j = max(0, HSIDE.rolls.findIndex(r => abs(r[0] - f.x) < 6 && abs(r[1] - f.y) < 4)); drawEnt(48, 24, 40, c => { c.save(); c.scale(f.face, 1); hSleepRig(c, S, HBLANKET[j % HBLANKET.length], sin((TOWN.t + f.seed) * .035) > .1 ? 1 : 0); c.restore(); }, x, y, { unlit: 1 }); }
+function hSleepDraw(f, S, x, y) { const j = max(0, HSIDE.rolls.findIndex(r => abs(r[0] - f.x) < 6 && abs(r[1] - f.y) < 4)), br = sin((TOWN.t + f.seed) * .035) > .1 ? 1 : 0; hPicKept('s' + f.n + '|' + f.seed, 1, 0, f.face + '|' + j + '|' + br + '|' + (TOWN.t >> 8), c => { c.save(); c.scale(f.face, 1); hSleepRig(c, S, HBLANKET[j % HBLANKET.length], br); c.restore(); }, x, y); }   // (9.1: their picture kept between frames, drawn again as they breathe: 13-figures.js hPicKept)
 
 // ---------------- how they sit, stir and tell ----------------
 Object.assign(HACT, {

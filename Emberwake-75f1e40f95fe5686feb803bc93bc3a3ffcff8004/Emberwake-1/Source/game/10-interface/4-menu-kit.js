@@ -253,8 +253,8 @@ function menuVeil(c, id) {
   const uw = VS.uw, uh = VS.uh, M = MENUS[id] || {};
   if (SETTINGS.fx === 'plain' || SETTINGS.fpsMode) { c.fillStyle = 'rgba(18,13,31,.45)'; c.fillRect(0, 0, uw, uh); return; }
   const w = max(1, round(VS.W / 6)), h = max(1, round(VS.H / 6)), W = ceil(uw), H = ceil(uh), key = (M.col || '') + W + 'x' + H;
-  if (!VEIL.cv || VEIL.w !== w || VEIL.h !== h) { const m = mk(w, h); VEIL.cv = m[0]; VEIL.x = m[1]; VEIL.w = w; VEIL.h = h; VEIL.frozen = false; }
-  if (!VEIL.ui || VEIL.uw !== W || VEIL.uh !== H) { const m = mk(W, H); VEIL.ui = m[0]; VEIL.ux = m[1]; VEIL.uw = W; VEIL.uh = H; VEIL.frozen = false; }
+  if (!VEIL.cv || VEIL.w !== w || VEIL.h !== h) { const m = mk(w, h, LIVE); VEIL.cv = m[0]; VEIL.x = m[1]; VEIL.w = w; VEIL.h = h; VEIL.frozen = false; }
+  if (!VEIL.ui || VEIL.uw !== W || VEIL.uh !== H) { const m = mk(W, H, LIVE); VEIL.ui = m[0]; VEIL.ux = m[1]; VEIL.uw = W; VEIL.uh = H; VEIL.frozen = false; }
   if (VEIL.key !== key) { VEIL.key = key; VEIL.frozen = false; }
   // the world shrunk to a sixth and grown back smoothly (a soft blur), with the vignette and the place's glow on it, made
   // at the menus' own size and laid over the screen in one draw. A world that stands still (pausing alone) is made once.

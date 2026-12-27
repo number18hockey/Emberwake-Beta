@@ -20,6 +20,36 @@ function hSnap(n, ox, oy, fn, flash) {
   const m = mk(x1 - x0 + 1, y1 - y0 + 1); m[1].drawImage(outCv, x0, y0, x1 - x0 + 1, y1 - y0 + 1, 0, 0, x1 - x0 + 1, y1 - y0 + 1);
   return { cv: m[0], ox: ox - x0, oy: oy - y0 };
 }
+// ---------------- (9.1) a picture kept between frames ----------------
+// The townsfolk are drawn from their joints as they are at the moment (5-folk.js, 25-village.js), not from a set of kept
+// poses as the soldiers and the beasts are: and drawing one so (the jointed figure, its pixels read back, outlined and
+// laid down) is the dearest thing a frame does, some three quarters of a millisecond each. A town of thirty did it
+// thirty times a frame, and that was most of the frame. So the picture is kept: someone moving their arms is drawn
+// again every perf.kept.fast ticks, someone standing every perf.kept.slow, and at once when what they are doing
+// changes; someone only walking goes through the twelve pictures of a stride, which are kept for everyone dressed and
+// laden alike. Each is the same picture as before, held a few ticks.
+//   id      whose picture (for a stride: the look it is the stride of)      slots, slot   how many are kept under it, and which
+//   key     what it was drawn for: drawn again when this is another          fn(c)         draws the rig; returns what it holds, if anything
+// Returns what fn returned for the picture drawn.
+// (HPIC.live: how many were drawn afresh, HPIC.kept: how many were laid down as kept; HPIC.slots: the pictures held now)
+const HPIC = { m: new Map(), ids: new WeakMap(), n: 0, live: 0, kept: 0, slots: 0, t: 0 };
+const hPicId = o => { let i = HPIC.ids.get(o); if (!i) { i = ++HPIC.n; HPIC.ids.set(o, i); } return i; };
+function hPicKept(id, slots, slot, key, fn, x, y) {
+  const K = HPIC, M = K.m, on = ENT_K === 1; let Q = M.get(id);
+  if (!Q) { const m = mk(48 * slots, 48); Q = { cv: m[0], x: m[1], n: slots, key: new Array(slots).fill(null), held: new Array(slots).fill(null), used: 0 }; M.set(id, Q); K.slots += slots; if (K.slots > BALANCE_CONFIG.perf.kept.most * (mobileDevice ? .5 : 1)) hPicTrim(Q); }
+  Q.used = ++K.t;
+  if (on && Q.key[slot] === key) { const S = VS.s; wctx.drawImage(Q.cv, slot * 48, 0, 48, 48, round((x - 24) * S) / S, round((y - 40) * S) / S, 48, 48); K.kept++; return Q.held[slot]; }
+  let held = null; drawEnt(48, 24, 40, c => { held = fn(c) || null; }, x, y, { unlit: 1 }); K.live++;
+  if (on) { const g = Q.x; g.clearRect(slot * 48, 0, 48, 48); g.drawImage(outCv, 0, 0, 48, 48, slot * 48, 0, 48, 48); Q.key[slot] = key; Q.held[slot] = held; }
+  return held;
+}
+// too many are held: the ones longest unused are let go (but: the one just made)
+function hPicTrim(but) {
+  const K = HPIC, M = K.m, keep = BALANCE_CONFIG.perf.kept.keep * (mobileDevice ? .5 : 1), L = [...M].filter(q => q[1] !== but).sort((a, b) => a[1].used - b[1].used);
+  for (const [id, Q] of L) { if (K.slots <= keep) break; M.delete(id); K.slots -= Q.n; }
+}
+// what someone does standing still: their picture is held the longer
+const HSTILL = new Set(['warm', 'sit', 'rest', 'read', 'host', 'keepwatch', 'fill', 'look', 'count', 'light', 'push']);
 // ---------------- people ----------------
 // kit: how the weapon is held (sword, spear, bow, axe, claw, none). S: the look's limbs and clothes. w: the weapon. off: a shield
 function hLookMan(S, w, off, o) { const L = Object.assign({ man: 1, S, w: w || null, off: off || null, kit: 'sword', k: 1, hat: 0 }, o); L.key = 'm' + (S.id || (S.id = ++HU.id)) + ':' + (w ? w.id || (w.id = 'w' + ++HU.id) : 0) + ':' + (off ? 1 : 0) + ':' + L.kit + ':' + L.k + ':' + L.hat + '|'; return L; }

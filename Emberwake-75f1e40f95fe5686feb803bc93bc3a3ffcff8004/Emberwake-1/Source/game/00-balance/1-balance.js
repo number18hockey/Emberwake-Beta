@@ -1447,6 +1447,16 @@ const BALANCE_CONFIG = {
     // p95: the most a frame's drawing may take, in milliseconds, for 19 frames in 20 at 1280x720 (the suite measures it)
     p95: 20,
     lights: 72,   // the most lights cut out of the night in one frame: past it, those furthest from the middle of the view wait
+    // (9.1) art: the country's own pictures (a tree, a rock, a bush: a thousand looks of each kind). most: how many are kept
+    // before the ones longest unseen are let go; keep: how many are left then (a phone keeps half of each).
+    // ground: the squares of painted ground. keep: how many are kept (phone: on a phone). rows: the most rows of the ring
+    // just out of sight painted in one frame, slice at a time, and no more once ms milliseconds of the frame have gone to it.
+    // kept: everyone's picture, kept between frames. fast, slow: how many ticks one is held while they move, and while they
+    // stand; stride: the pictures in a walk; most: how many pictures are held before the ones longest unused are let go,
+    // and keep: how many are left then (a phone holds half of each)
+    art: { most: 6000, keep: 4500 },
+    ground: { keep: 120, phone: 72, rows: 72, slice: 12, ms: 2.5 },
+    kept: { fast: 4, slow: 16, stride: 12, most: 1800, keep: 1300 },
     fx: 160   // the most sparks, puffs and flashes alive at once (it was 160, written into hFx)
   },
   // ---- the small life that minds you, and the small sounds (16-hearth/97-small.js) ----

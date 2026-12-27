@@ -50,7 +50,7 @@ const HLIGHT_FALL = [[0, 'rgba(0,0,0,.97)'], [.32, 'rgba(0,0,0,.86)'], [.55, 'rg
 // darkness over the plan, with a hole for every light. Each light is [x, y, how far it reaches, how much of what it lights is
 // turned to the colour of fire (33-firelight.js; none of it, if not said)]
 function hPlanNight(left, top, vw, vh, lights, nk) {
-  const w = ceil(vw) + 1, h = ceil(vh) + 1; if (!TOWN.ncv || TOWN.ncv.width !== w || TOWN.ncv.height !== h) [TOWN.ncv, TOWN.nx] = mk(w, h);
+  const w = ceil(vw) + 1, h = ceil(vh) + 1; if (!TOWN.ncv || TOWN.ncv.width !== w || TOWN.ncv.height !== h) [TOWN.ncv, TOWN.nx] = mk(w, h, LIVE);   // (9.1: drawn afresh each frame: in graphics memory, 01-core/1-core.js mk)
   const g = TOWN.nx; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(9,11,32,' + nk.toFixed(3) + ')'; g.fillRect(0, 0, w, h);
   g.globalCompositeOperation = 'destination-out';
   // (7.7: a great town by night, an army with torches: no more than perf.lights of them are cut out, the nearest the middle first)

@@ -2,6 +2,17 @@
 
 Newest first.
 
+## The dark-screen glitch, a quicker frame, and rain that patters
+
+Sometimes parts of the land went black and everything standing on it vanished, until the page was loaded again. That is fixed, and so is what set it off.
+
+- **The ground no longer goes dark.** A browser may wipe its graphics memory when too much is asked of it, and the game kept all its pictures there. They are kept in ordinary memory now, where nothing wipes them, and the game picks itself up if the graphics are reset.
+- **Less to hold.** The game kept a picture of every tree, rock and bush you had ever walked past, and never let one go. A long walk filled the browser up: that is what set the glitch off, and it is likely what made the game slow down or stop on a phone or a laptop. Now it keeps the ones about you and lets the rest go. One that is wanted again looks just as it did.
+- **A crowded town runs faster.** Every one of the townsfolk was drawn from nothing every frame. Their pictures are kept for a moment now. Thirty more people in a town ran at 17 frames a second on the slow computer this is tested on, and run at 32.
+- **A smoother walk.** New ground is painted ahead of you a little at a time, so the walk no longer stutters when new land comes into view.
+- **No rain heard under a clear sky.** The old game's weather was still passing over the town, unseen, and its rain could be heard. It is gone.
+- **Rain patters.** A light rain is heard drop by drop. A heavy one is many drops at once, with a quiet rush under them.
+
 ## As light far out as at home, and no shining eyes
 
 The land no longer grows darker the further you go from the fire, and no beast's eyes shine at night.

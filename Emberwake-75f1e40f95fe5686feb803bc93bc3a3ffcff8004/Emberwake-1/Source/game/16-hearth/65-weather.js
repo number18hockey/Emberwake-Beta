@@ -102,7 +102,7 @@ function hWeatherTick() {
 // the screen, softened: drawn small and back again over itself (k: how much; down: how small)
 function hWxBlur(c, k, down) {
   if (!hBlurOn() || k <= .01) return; const cv = c.canvas, w = max(1, round(cv.width / down)), h = max(1, round(cv.height / down));
-  let s = HWX.small; if (!s || s[0].width !== w || s[0].height !== h) s = HWX.small = mk(w, h);
+  let s = HWX.small; if (!s || s[0].width !== w || s[0].height !== h) s = HWX.small = mk(w, h, LIVE);
   const x = s[1]; x.imageSmoothingEnabled = true; x.globalCompositeOperation = 'copy'; x.drawImage(cv, 0, 0, w, h); x.globalCompositeOperation = 'source-over';
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = true; c.globalAlpha = k; c.drawImage(s[0], 0, 0, cv.width, cv.height); c.restore();
 }

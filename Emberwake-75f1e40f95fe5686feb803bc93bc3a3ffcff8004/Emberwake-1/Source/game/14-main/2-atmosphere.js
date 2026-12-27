@@ -23,7 +23,7 @@ const FX = () => SETTINGS.fx !== 'plain';
 let BLM = null;
 function bloomPass(f, src) {
   if (!FX()) return; const w = src.width, h = src.height;
-  if (!BLM || BLM.w !== w || BLM.h !== h) { BLM = { w, h, a: mk(ceil(w / 2), ceil(h / 2)), b: mk(ceil(w / 4), ceil(h / 4)), d: mk(ceil(w / 8), ceil(h / 8)) }; for (const k of ['a', 'b', 'd']) { BLM[k][1].imageSmoothingEnabled = true; BLM[k][1].imageSmoothingQuality = 'medium'; } }
+  if (!BLM || BLM.w !== w || BLM.h !== h) { BLM = { w, h, a: mk(ceil(w / 2), ceil(h / 2), LIVE), b: mk(ceil(w / 4), ceil(h / 4), LIVE), d: mk(ceil(w / 8), ceil(h / 8), LIVE) }; for (const k of ['a', 'b', 'd']) { BLM[k][1].imageSmoothingEnabled = true; BLM[k][1].imageSmoothingQuality = 'medium'; } }
   const down = (dst, from, fw, fh) => { const x = dst[1]; x.globalCompositeOperation = 'copy'; x.drawImage(from, 0, 0, fw, fh, 0, 0, fw / 2, fh / 2); };
   down(BLM.a, src, w, h); down(BLM.b, BLM.a[0], w / 2, h / 2); down(BLM.d, BLM.b[0], w / 4, h / 4);
   const dark = .55 + .45 * max(1 - G.dn, G.underK || 0);   // glow shows most at night and underground

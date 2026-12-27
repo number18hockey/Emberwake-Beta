@@ -163,16 +163,19 @@ function hNatSound() {
   if (!N.au) {
     if (!on) return;
     try {
-      const mkLoop = (type, f, q) => { const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noiseBuf; s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(master); s.start(); return { s, f: fl, g, l: -1 }; };
-      N.au = { wind: mkLoop('bandpass', 360, .5), rain: mkLoop('bandpass', 2300, .4), drip: mkLoop('highpass', 5200, .3), fire: mkLoop('lowpass', 230, .5) };
+      const mkLoop = (type, f, q, buf) => { const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = buf || noiseBuf; s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(master); s.start(); return { s, f: fl, g, l: -1 }; };
+      // (9.1: rain is heard drop by drop. drip: a light rain's patter; pour: a heavy rain's, many drops at once; rain: the
+      // rush under a downpour, and only then. It was a hiss alone, the same from the first drop to the last)
+      N.au = { wind: mkLoop('bandpass', 360, .5), rain: mkLoop('bandpass', 2300, .4), drip: mkLoop('lowpass', 9000, .3, hRainBuf(2.9, 15, 11)), pour: mkLoop('lowpass', 8000, .3, hRainBuf(3.7, 90, 23)), fire: mkLoop('lowpass', 230, .5) };
     } catch (e) { N.au = null; return; }
   }
   const A = N.au, now = AC.currentTime, u = HU.cmd, cold = play && u ? hColdAt(u.x, u.y) > .5 : false, rain = play ? HWX.rain : 0, storm = play && HWX.k === 'storm' ? HWX.amt : 0;
   N.gust += (Math.random() - .5) * .04; N.gust = clamp(N.gust * .995, -1, 1);
   const hd = play && u && HS.fire ? hypot(u.x - hMid(), u.y - HPLAN.fire) : 1e9, fire = on ? Math.pow(clamp(1 - (hd - 30) / 250, 0, 1), 2) * (HS && HS.low ? .5 : 1) : 0;   // (fire: how loud the hearth is, from where you stand)
-  const wind = on ? (play ? .014 + HWX.wind * .1 + (cold ? .012 : 0) : .012) * (1 + N.gust * .35) : 0, rv = on ? rain * (.05 + storm * .04) : 0, dv = on ? rain * .012 : 0;
-  const set = (L, v) => { if (abs(v - L.l) > .0015) { L.l = v; try { L.g.gain.setTargetAtTime(v, now, .6); } catch (e) { } } };
-  set(A.wind, wind); set(A.rain, rv); set(A.drip, dv); set(A.fire, fire * .05);
+  // (9.1: a light rain is its patter; as it comes on harder the pour joins it, and under a downpour or a storm the rush)
+  const wind = on ? (play ? .014 + HWX.wind * .1 + (cold ? .012 : 0) : .012) * (1 + N.gust * .35) : 0, rv = on ? clamp((rain - .6) / .4, 0, 1) * .014 + storm * .03 : 0, dv = on ? clamp(rain / .25, 0, 1) * (.1 + rain * .05) : 0, pv = on ? clamp((rain - .3) / .6, 0, 1) * (.1 + storm * .05) : 0;
+  const set = (L, v) => { if (L && abs(v - L.l) > .0015) { L.l = v; try { L.g.gain.setTargetAtTime(v, now, .6); } catch (e) { } } };
+  set(A.wind, wind); set(A.rain, rv); set(A.drip, dv); set(A.pour, pv); set(A.fire, fire * .05);
   try { A.wind.f.frequency.setTargetAtTime(300 + N.gust * 120 + (play ? HWX.wind * 260 : 0), now, .8); } catch (e) { }
   if (!on) return; const t = performance.now(), day = play ? G.dn : .8, quiet = rain > .25 || storm > .1 || (play && HWX.k === 'fog' && HWX.amt > .5);
   // birdsong: a few kinds of call, now one, now another; as many far out as at home, a few more in the woods and the vale
@@ -183,6 +186,20 @@ function hNatSound() {
   // crickets after dark, in the warm
   if (play && day < .25 && !quiet && !cold && t > N.crikT) { N.crikT = t + 700 + Math.random() * 1600; hCricket(4300 + Math.random() * 500, 3 + ((Math.random() * 2) | 0)); }
   if (fire > .03 && t > N.snapT) { N.snapT = t + 90 + Math.random() * Math.random() * 1500; hFireSnap(fire); }
+}
+// (9.1) rain, drop by drop: a few seconds of drops landing, made once and played round and round (two of them, of
+// different lengths, never come round together). Each drop is a tap: a moment of noise dying away at once, with the ring
+// of what it lands on in it (a leaf, a roof, a stone: higher or lower, drop by drop), and now and then the lower plop of
+// one into a puddle. perSec: how many land in a second. A drop that lands near the end of it dies away at its start, so
+// that the round has no seam
+function hRainBuf(secs, perSec, seed) {
+  const sr = AC.sampleRate, n = (secs * sr) | 0, buf = AC.createBuffer(1, n, sr), d = buf.getChannelData(0), R = mulberry32(seed), count = round(secs * perSec); let top = 0;
+  for (let k = 0; k < count; k++) {
+    const at = (R() * n) | 0, low = R() < .12, f = low ? 420 + R() * 500 : 1300 * Math.pow(5, R()), tau = (low ? .012 + R() * .014 : .003 + R() * .007) * sr, a = (.2 + R() * R() * .8) * (low ? .8 : 1), w = TAU * f / sr, ph = R() * TAU, len = min(n, (tau * 5) | 0);
+    for (let i = 0; i < len; i++) d[(at + i) % n] += a * Math.exp(-i / tau) * (.4 * sin(w * i + ph) + .6 * (R() * 2 - 1));
+  }
+  for (let i = 0; i < n; i++) top = max(top, abs(d[i])); if (top > 0) for (let i = 0; i < n; i++) d[i] /= top;
+  return buf;
 }
 // wood burning near by: a snap or two, and now and then a knot that bursts or a log settling into the embers (v: how loud)
 function hFireSnap(v) {

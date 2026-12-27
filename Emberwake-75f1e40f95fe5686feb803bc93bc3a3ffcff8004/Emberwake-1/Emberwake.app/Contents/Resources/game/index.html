@@ -63,7 +63,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh;image-rendering:pixe
 </div>
 <input id="mobileTextInput" type="text" aria-label="Game text input" autocomplete="off" autocapitalize="off" spellcheck="false">
 <script>
-const GAME_VERSION = '2026.12.26';
+const GAME_VERSION = '2026.12.27';
 // ============================================================
 //  BALANCE_CONFIG: the numbers the game is tuned by, kept in one place, first of everything, so that how big, how far
 //  and how fast are changed here and nowhere else. Plain numbers only: nothing here calls anything.
@@ -1513,6 +1513,16 @@ const BALANCE_CONFIG = {
     // p95: the most a frame's drawing may take, in milliseconds, for 19 frames in 20 at 1280x720 (the suite measures it)
     p95: 20,
     lights: 72,   // the most lights cut out of the night in one frame: past it, those furthest from the middle of the view wait
+    // (9.1) art: the country's own pictures (a tree, a rock, a bush: a thousand looks of each kind). most: how many are kept
+    // before the ones longest unseen are let go; keep: how many are left then (a phone keeps half of each).
+    // ground: the squares of painted ground. keep: how many are kept (phone: on a phone). rows: the most rows of the ring
+    // just out of sight painted in one frame, slice at a time, and no more once ms milliseconds of the frame have gone to it.
+    // kept: everyone's picture, kept between frames. fast, slow: how many ticks one is held while they move, and while they
+    // stand; stride: the pictures in a walk; most: how many pictures are held before the ones longest unused are let go,
+    // and keep: how many are left then (a phone holds half of each)
+    art: { most: 6000, keep: 4500 },
+    ground: { keep: 120, phone: 72, rows: 72, slice: 12, ms: 2.5 },
+    kept: { fast: 4, slow: 16, stride: 12, most: 1800, keep: 1300 },
     fx: 160   // the most sparks, puffs and flashes alive at once (it was 160, written into hFx)
   },
   // ---- the small life that minds you, and the small sounds (16-hearth/97-small.js) ----
@@ -1588,7 +1598,20 @@ function hh(a, b, c) { let n = (Math.imul(a | 0, 73856093) ^ Math.imul(b | 0, 19
 const hash2 = (x, y) => hh(x, y, SEED);
 function vnoise(x, y) { const xi = floor(x), yi = floor(y), xf = x - xi, yf = y - yi; const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf); return lerp(lerp(hash2(xi, yi), hash2(xi + 1, yi), u), lerp(hash2(xi, yi + 1), hash2(xi + 1, yi + 1), u), v); }
 function fbm(x, y, oct = 4) { let s = 0, a = .5, f = 1, n = 0; for (let i = 0; i < oct; i++) { s += a * vnoise(x * f, y * f); n += a; a *= .5; f *= 2; } return s / n; }
-function mk(w, h, opts) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', opts); x.imageSmoothingEnabled = false; return [c, x]; }
+// (9.1) WHERE A PICTURE LIVES. A picture the game keeps (a sprite, a square of ground, a strip of trees: drawn once and
+// used for a long time) lives in ordinary memory: KEPT, and what mk makes unless told otherwise. A browser would keep
+// each in graphics memory, and when its graphics are reset under the page (the driver restarts, graphics memory runs
+// out, a laptop wakes) every one of them comes back blank and stays blank: the ground went dark, and every building,
+// tree and person vanished until the page was loaded again. Some five thousand small canvases there were also slow to
+// make and took hundreds of megabytes of graphics memory, which is what brought the reset on. A canvas drawn afresh
+// every frame (the night's darkness, the weather's blur, the old game's layers) asks for graphics memory with LIVE:
+// lost, it is drawn again the next frame anyway. GFX counts the resets (14-main/1-main.js sets the screen up again)
+const KEPT = { willReadFrequently: true }, LIVE = { willReadFrequently: false }, GFX = { lost: 0, back: 0 };
+function mk(w, h, opts) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', opts || KEPT); x.imageSmoothingEnabled = false;
+  if (opts === LIVE) c.addEventListener('contextrestored', () => { x.imageSmoothingEnabled = false; }); else if (!opts || opts.willReadFrequently) c.kept = 1;
+  return [c, x];
+}
 function mixc(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
 const rgb = c => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
 
@@ -2427,10 +2450,13 @@ function genBg(kind) {
   }
   return { cv: c, hi: hc, em };
 }
+// (9.1: each is painted when it is first looked at, not all thirteen at the start: the Hearth never looks at one, and they
+// were thirteen megabytes of pictures held for nothing there. Painted then as it would have been at the start)
 function buildBackdrops() {
-  const keep = SEED; SEED = 7331;
-  for (const k of ['far', 'reach_far', 'reach_mid', 'moor_far', 'moor_mid', 'ash_far', 'ash_mid', 'rust_far', 'rust_mid', 'cave_far', 'cave_mid', 'deep_far', 'clouds']) BGL[k] = genBg(k);
-  SEED = keep;
+  for (const k of ['far', 'reach_far', 'reach_mid', 'moor_far', 'moor_mid', 'ash_far', 'ash_mid', 'rust_far', 'rust_mid', 'cave_far', 'cave_mid', 'deep_far', 'clouds']) {
+    const put = v => Object.defineProperty(BGL, k, { value: v, writable: true, configurable: true, enumerable: true });
+    Object.defineProperty(BGL, k, { configurable: true, enumerable: true, set: put, get() { const keep = SEED; SEED = 7331; let v; try { v = genBg(k); } finally { SEED = keep; } put(v); return v; } });
+  }
 }
 function buildSprites2() { buildProps(); buildFoliage(); buildFolk(); buildArms(); buildBackdrops(); }
 
@@ -6076,6 +6102,9 @@ function tickYear(dc) {
   if (WORLD.arena || DIM) return;
   const d0 = worldDays(), s0 = floor(d0 / SEASON_DAYS) % 4; G.days = d0 + dc; const s1 = seasonI();
   if (s1 !== s0 && G.state === 'play' && !G.cine) { const S = SEASONS[s1]; G.banner = { text: S.n, sub: WORLD.hearth ? hSeasonSub(S.k) : S.sub, t: 0 }; sfx('quest', 0); G.dirty = true; }   // (in the Hearth the banner says what the season changes there: 16-hearth/1-hearth.js)
+  // (9.1) The Hearth has a sky of its own (16-hearth/65-weather.js), and this one is never drawn there: but it went on
+  // falling all the same, unseen, and its rain was heard (rainSound, below) and dimmed the day under a clear sky
+  if (WORLD.hearth) { if (G.wx) G.wx = null; return; }
   const w = G.wx;
   if (w) { w.t--; w.a = w.t > 240 ? min(1, w.a + .004) : max(0, w.a - .0045); if (w.t <= 0 && w.a <= 0) { G.wx = null; if (!netGuest()) G.wxT = 3600 + frand(5400); } return; }
   if (netGuest() || G.state !== 'play') return;
@@ -6083,7 +6112,7 @@ function tickYear(dc) {
   if (G.ev || G.boss) return;
   for (const [k, ch] of SEASON().wx) if (Math.random() < ch * (wt('storms') ? 1.6 : 1)) { G.wx = { k, t: 5400 + floor(frand(5400)), a: 0 }; break; }
 }
-const wxA = k => G.wx && G.wx.k === k && !WORLD.arena && !DIM ? G.wx.a : 0;
+const wxA = k => G.wx && G.wx.k === k && !WORLD.arena && !DIM && !WORLD.hearth ? G.wx.a : 0;   // (9.1: not in the Hearth, which has a sky of its own: see tickYear)
 // rain and snow fall on open ground only; under a roof or underground you just hear about it
 function wxParticles() {
   const w = G.wx; if (!w || w.a <= .02 || WORLD.arena || DIM) return; const cx = G.cam.x, cy = G.cam.y, p = G.p;
@@ -13389,7 +13418,7 @@ const outImg = outX.createImageData(RB, RB), ghostPool = [];
 const CPU_IMG = new WeakMap();
 function cpuImg(img) {
   let c = CPU_IMG.get(img); if (c) return c;
-  if (!img || !img.getContext || !img.width || !img.height) c = img;
+  if (!img || !img.getContext || !img.width || !img.height || img.kept) c = img;   // (9.1: a kept picture is in main memory already: 01-core/1-core.js mk)
   else { const w = img.width, h = img.height, [, rx] = mk(w, h), [cv2, x2] = mk(w, h, { willReadFrequently: true }); rx.drawImage(img, 0, 0); x2.putImageData(rx.getImageData(0, 0, w, h), 0, 0); c = cv2; }
   if (img) CPU_IMG.set(img, c); return c;
 }
@@ -18261,8 +18290,8 @@ function menuVeil(c, id) {
   const uw = VS.uw, uh = VS.uh, M = MENUS[id] || {};
   if (SETTINGS.fx === 'plain' || SETTINGS.fpsMode) { c.fillStyle = 'rgba(18,13,31,.45)'; c.fillRect(0, 0, uw, uh); return; }
   const w = max(1, round(VS.W / 6)), h = max(1, round(VS.H / 6)), W = ceil(uw), H = ceil(uh), key = (M.col || '') + W + 'x' + H;
-  if (!VEIL.cv || VEIL.w !== w || VEIL.h !== h) { const m = mk(w, h); VEIL.cv = m[0]; VEIL.x = m[1]; VEIL.w = w; VEIL.h = h; VEIL.frozen = false; }
-  if (!VEIL.ui || VEIL.uw !== W || VEIL.uh !== H) { const m = mk(W, H); VEIL.ui = m[0]; VEIL.ux = m[1]; VEIL.uw = W; VEIL.uh = H; VEIL.frozen = false; }
+  if (!VEIL.cv || VEIL.w !== w || VEIL.h !== h) { const m = mk(w, h, LIVE); VEIL.cv = m[0]; VEIL.x = m[1]; VEIL.w = w; VEIL.h = h; VEIL.frozen = false; }
+  if (!VEIL.ui || VEIL.uw !== W || VEIL.uh !== H) { const m = mk(W, H, LIVE); VEIL.ui = m[0]; VEIL.ux = m[1]; VEIL.uw = W; VEIL.uh = H; VEIL.frozen = false; }
   if (VEIL.key !== key) { VEIL.key = key; VEIL.frozen = false; }
   // the world shrunk to a sixth and grown back smoothly (a soft blur), with the vignette and the place's glow on it, made
   // at the menus' own size and laid over the screen in one draw. A world that stands still (pausing alone) is made once.
@@ -20394,7 +20423,7 @@ function brPOI(b, cx, name) {
 }
 // a small picture of the whole island for the map and the storm strip
 function brMapArt() {
-  const s = 2, c = document.createElement('canvas'); c.width = ceil(BRW / s); c.height = ceil(BRH / s); const x = c.getContext('2d');
+  const s = 2, [c, x] = mk(ceil(BRW / s), ceil(BRH / s));
   const col = { moor: '#4f7a3a', thorn: '#3d6a32', dunes: '#c9a46a', reach: '#d8e6ee', ash: '#6a6070' };
   for (let tx = 0; tx < BRW; tx += s) for (let ty = 0; ty < BRH; ty += s) { const t = tiles[ty * WW + tx]; if (!TP[t].solid || t === BEDROCK && (tx < 3 || tx > BRW - 4)) continue; x.fillStyle = ty <= heights[tx] + 1 ? col[brBio(tx)] : ty < heights[tx] + 8 ? '#5a4a40' : '#3a3442'; x.fillRect(tx / s, ty / s, 1, 1); }
   BR.mapCv = c;
@@ -23630,7 +23659,7 @@ function wBrDistributeStructures(lakeAtX) {
 }
 // a small picture of the whole island for the map and the strip along the top
 function wBrMapArt() {
-  const s = 2, c = document.createElement('canvas'); c.width = ceil(WBRW / s); c.height = ceil(WBRH / s); const x = c.getContext('2d'), im = x.createImageData(c.width, c.height), d = im.data, hex = {}; const rgbOf = h => hex[h] || (hex[h] = [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+  const s = 2, [c, x] = mk(ceil(WBRW / s), ceil(WBRH / s)), im = x.createImageData(c.width, c.height), d = im.data, hex = {}; const rgbOf = h => hex[h] || (hex[h] = [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
   for (let tx = 0; tx < WBRW; tx += s) for (let ty = 0; ty < WBRH; ty += s) { const t = tiles[ty * WW + tx]; let col = null; if (TP[t].liquid === 1) col = '#3a7a9a'; else if (TP[t].liquid === 2) col = '#e2542b'; else if (TP[t].stalk) col = '#2f5a3a'; else if (TP[t].solid && !(t === BEDROCK && (tx < 3 || tx > WBRW - 4))) col = ty <= heights[tx] + 1 ? BR_MAPCOL[wBrBio(tx)] : ty >= BR_HOT ? '#4a2420' : ty < heights[tx] + 8 ? '#5a4a40' : '#3a3442'; else if (ty > heights[tx] + 4) col = '#1c1826'; if (!col) continue; const q = rgbOf(col), k = ((ty / s) * c.width + tx / s) * 4; d[k] = q[0]; d[k + 1] = q[1]; d[k + 2] = q[2]; d[k + 3] = 255; }
   x.putImageData(im, 0, 0); BR.mapCv = c;
 }
@@ -26902,6 +26931,11 @@ function restoreStn(o) {
 //  Main: sky, render pipeline, game loop, input, boot
 // ============================================================
 const cv = document.getElementById('c'), ctx = cv.getContext('2d'); TEXT_MAIN = ctx;   // (the lines drawn on it are kept: 01-core/1-core.js)
+// (9.1) the browser's graphics were reset: the screen's canvas comes back blank with nothing set on it. It is set up again
+// (resize), the layers and the blurs drawn afresh each frame are made again, and the next frame draws everything: the kept
+// pictures were never in graphics memory (01-core/1-core.js mk)
+cv.addEventListener('contextlost', () => { GFX.lost++; });
+cv.addEventListener('contextrestored', () => { GFX.back++; try { resize(); VEIL.frozen = false; BLM = null; } catch (e) { } });
 let acv, actx, lcv, lctx, fcv, fctx, gcv, gctx, glcv, glctx, tcv, tctx, vig, vigR, SIL = [], VEILS = [], SHARDMOON = null;
 const stars = []; for (let i = 0; i < 110; i++) stars.push([Math.random(), Math.random() * .75, Math.random() * TAU, Math.random() < .18 ? 2 : 1]);
 const veils = []; for (let i = 0; i < 7; i++) veils.push({ x: Math.random(), y: .08 + Math.random() * .34, k: i % 4, sp: .15 + Math.random() * .35, s: .8 + Math.random() * .7 });
@@ -26945,7 +26979,7 @@ function resize() {
   VS.baseUi = VS.ui;   // (menuUi, in the menu kit, may draw a phone held upright's menus bigger than this)
   VS.vw = W / VS.s; VS.vh = H / VS.s; VS.uw = W / VS.ui; VS.uh = H / VS.ui;
   ctx.imageSmoothingEnabled = false;
-  const bw = ceil(VS.vw) + 2, bh = ceil(VS.vh) + 2;[acv, actx] = mk(bw, bh);[lcv, lctx] = mk(bw, bh);[fcv, fctx] = mk(bw, bh);[gcv, gctx] = mk(bw, bh);[glcv, glctx] = mk(bw, bh); wctx = ctx;
+  const bw = ceil(VS.vw) + 2, bh = ceil(VS.vh) + 2;[acv, actx] = mk(bw, bh, LIVE);[lcv, lctx] = mk(bw, bh, LIVE);[fcv, fctx] = mk(bw, bh, LIVE);[gcv, gctx] = mk(bw, bh, LIVE);[glcv, glctx] = mk(bw, bh, LIVE); wctx = ctx;   // (9.1: drawn afresh each frame: in graphics memory)
   const mkV = (r, g, b, k) => { const [c, vx] = mk(64, 36); const d = vx.createImageData(64, 36); for (let Y = 0; Y < 36; Y++) for (let X = 0; X < 64; X++) { const q = hypot((X - 31.5) / 32, (Y - 17.5) / 18), i = (Y * 64 + X) * 4; d.data[i] = r; d.data[i + 1] = g; d.data[i + 2] = b; d.data[i + 3] = 255 * clamp((q - .62) * k, 0, 1); } vx.putImageData(d, 0, 0); return c; };
   vig = mkV(10, 6, 24, .75); vigR = mkV(190, 30, 30, 1.1);
 }
@@ -27604,7 +27638,7 @@ const FX = () => SETTINGS.fx !== 'plain';
 let BLM = null;
 function bloomPass(f, src) {
   if (!FX()) return; const w = src.width, h = src.height;
-  if (!BLM || BLM.w !== w || BLM.h !== h) { BLM = { w, h, a: mk(ceil(w / 2), ceil(h / 2)), b: mk(ceil(w / 4), ceil(h / 4)), d: mk(ceil(w / 8), ceil(h / 8)) }; for (const k of ['a', 'b', 'd']) { BLM[k][1].imageSmoothingEnabled = true; BLM[k][1].imageSmoothingQuality = 'medium'; } }
+  if (!BLM || BLM.w !== w || BLM.h !== h) { BLM = { w, h, a: mk(ceil(w / 2), ceil(h / 2), LIVE), b: mk(ceil(w / 4), ceil(h / 4), LIVE), d: mk(ceil(w / 8), ceil(h / 8), LIVE) }; for (const k of ['a', 'b', 'd']) { BLM[k][1].imageSmoothingEnabled = true; BLM[k][1].imageSmoothingQuality = 'medium'; } }
   const down = (dst, from, fw, fh) => { const x = dst[1]; x.globalCompositeOperation = 'copy'; x.drawImage(from, 0, 0, fw, fh, 0, 0, fw / 2, fh / 2); };
   down(BLM.a, src, w, h); down(BLM.b, BLM.a[0], w / 2, h / 2); down(BLM.d, BLM.b[0], w / 4, h / 4);
   const dark = .55 + .45 * max(1 - G.dn, G.underK || 0);   // glow shows most at night and underground
@@ -29038,7 +29072,7 @@ function hDayTick() { const S = HS; if (!S) return; const p = hDayPhase(), p0 = 
 // the clock put on by a stretch of the day at once (the road: 49-wayside.js): the hours pass, and the dawns in them
 function hClockAdd(dc) { const S = HS, p = hDayPhase(); G.clock = (G.clock + dc) % 1; tickYear(dc); if (S) { S.day = hTownDay() + floor(p + dc); S.dayP = hDayPhase(); } }
 // the day and the hour, as the pause menu says them: the same as the bar at the top
-const hYearLine = () => 'DAY ' + hTownDay() + ' ' + hHourWord() + ' - ' + SEASON().n + (G.wx && G.wx.a > .3 ? ' - ' + (G.wx.k === 'rain' ? 'RAIN' : G.wx.k === 'hail' ? 'HAIL' : 'SNOW') : '');
+const hYearLine = () => 'DAY ' + hTownDay() + ' ' + hHourWord() + ' - ' + SEASON().n + (HWX.amt > .3 && HWX.k !== 'clear' ? ' - ' + HWX.k.toUpperCase() : '');   // (9.1: the Hearth's own sky, 65-weather.js: it named the old game's unseen weather)
 // what a season changes in the town, said when it turns (03-world/9-the-year.js asks: here a season is the length of the
 // day and of the night, and the weather that comes with it; nothing else)
 const hSeasonSub = k => k === 'highsun' ? 'the days run long now, and the nights short' : k === 'ashrest' ? 'the days run short now, and the nights long. snow comes' : k === 'kindling' ? 'the long nights are over: day and night run even again' : 'the long days are over: day and night run even again';
@@ -29376,10 +29410,24 @@ const HART = new Map();
 // (a building turned about when it was laid out carries HFLIP in its seed: the same picture, facing the other way, or a
 // length of fence or wall running north and south. 59-construct.js)
 const HFLIP = 1024;
+// (9.1) The country's own pictures (kind 'wild' and 'tree': each tree, rock and bush has one of a thousand looks) were
+// kept for ever: a long walk left some thousands of small canvases behind it, more than a browser has room for, and in
+// the end its graphics gave out (the ground dark, nothing standing on it). They are counted now, and past perf.art.most
+// the ones longest unused are let go. One wanted again is drawn again, the same: its look comes from its seed alone
+const HART_OLD = { n: 0, t: 0 };
 function hearthSprite(kind, lv, seed) {
   const key = kind + '|' + (lv | 0) + '|' + (seed | 0); let s = HART.get(key);
-  if (!s) { s = kind === 'wild' && seed >= HSNOWY ? hSnowyOf(hearthSprite(kind, lv, seed - HSNOWY)) : HB[kind] && seed >= HFLIP && seed < HFLIP + 128 ? hFlipDraw(kind, lv | 0, seed - HFLIP) : hearthDraw(kind, lv | 0, seed | 0); HART.set(key, s); }   // (HSNOWY: the same, under snow: 66-lands.js)
+  if (!s) {
+    s = kind === 'wild' && seed >= HSNOWY ? hSnowyOf(hearthSprite(kind, lv, seed - HSNOWY)) : HB[kind] && seed >= HFLIP && seed < HFLIP + 128 ? hFlipDraw(kind, lv | 0, seed - HFLIP) : hearthDraw(kind, lv | 0, seed | 0); HART.set(key, s);   // (HSNOWY: the same, under snow: 66-lands.js)
+    if (kind === 'wild' || kind === 'tree') { s.old = 1; if (++HART_OLD.n > BALANCE_CONFIG.perf.art.most * (mobileDevice ? .5 : 1)) hArtTrim(); }
+  }
+  if (s.old) s.old = ++HART_OLD.t;
   return s;
+}
+function hArtTrim() {
+  const L = []; for (const [key, s] of HART) if (s.old) L.push([s.old, key]);
+  L.sort((a, b) => a[0] - b[0]); const drop = max(0, L.length - round(BALANCE_CONFIG.perf.art.keep * (mobileDevice ? .5 : 1)));
+  for (let i = 0; i < drop; i++) HART.delete(L[i][1]); HART_OLD.n = L.length - drop;
 }
 function hearthDraw(kind, lv, seed) {
   const o = { win: [], smoke: [], glow: [], flag: [], fire: [], sail: [], door: 0 }, R = mulberry32((seed + 3) * 7919 + lv * 131 + kind.length * 1013 + kind.charCodeAt(0) * 17);
@@ -29875,7 +29923,7 @@ const HLIGHT_FALL = [[0, 'rgba(0,0,0,.97)'], [.32, 'rgba(0,0,0,.86)'], [.55, 'rg
 // darkness over the plan, with a hole for every light. Each light is [x, y, how far it reaches, how much of what it lights is
 // turned to the colour of fire (33-firelight.js; none of it, if not said)]
 function hPlanNight(left, top, vw, vh, lights, nk) {
-  const w = ceil(vw) + 1, h = ceil(vh) + 1; if (!TOWN.ncv || TOWN.ncv.width !== w || TOWN.ncv.height !== h) [TOWN.ncv, TOWN.nx] = mk(w, h);
+  const w = ceil(vw) + 1, h = ceil(vh) + 1; if (!TOWN.ncv || TOWN.ncv.width !== w || TOWN.ncv.height !== h) [TOWN.ncv, TOWN.nx] = mk(w, h, LIVE);   // (9.1: drawn afresh each frame: in graphics memory, 01-core/1-core.js mk)
   const g = TOWN.nx; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(9,11,32,' + nk.toFixed(3) + ')'; g.fillRect(0, 0, w, h);
   g.globalCompositeOperation = 'destination-out';
   // (7.7: a great town by night, an army with torches: no more than perf.lights of them are cut out, the nearest the middle first)
@@ -30187,12 +30235,16 @@ function hFolkDoing(f) {
 // one person, feet at (x, y)
 // (in the coat and the hat of their trade; a bowl in hand at supper; a lantern after dark: 54-trades.js, 55-homes.js)
 function hFolkDraw(f, x, y, plan) {
-  const tr = hTradeOf(f), S = hTradeSk(SK[f.sk] ? f.sk : 9, tr), t = TOWN.t + f.seed, moving = f.mv === 1 || (plan && f.mv === 2), eat = hEating(f), lan = !eat && hLanternOn(f); let held = null;
+  const tr = hTradeOf(f), S = hTradeSk(SK[f.sk] ? f.sk : 9, tr), t = TOWN.t + f.seed, moving = f.mv === 1 || (plan && f.mv === 2), eat = hEating(f), lan = !eat && hLanternOn(f);
   if (f.act === 'sleep') { hSleepDraw(f, S, x, y); f.lx = null; return; }   // (in a bedroll by the fire: 56-fireside.js)
-  drawEnt(48, 24, 40, c => {
-    const P = basePose(); let wp = null, off = null; P.bob = sin(t * .05) * .4; P.armA = 1.25; P.armB = 1.7;
-    if (moving) { const ph = f.ph, A = .7; P.l1a = sin(ph) * .8 * A; P.l1b = P.l1a - (.2 + .8 * max(0, cos(ph))) * A; P.l2a = sin(ph + PI) * .8 * A; P.l2b = P.l2a - (.2 + .8 * max(0, cos(ph + PI))) * A; P.bob = -abs(sin(ph)) * .9; P.armB = 1.6 - sin(ph) * .6; P.armA = 1.3 + sin(ph) * .3; }
-    if (f.carry) { off = hCarryOf(f) || null; P.armB = .35; P.armBext = .9; P.armA = .55; P.armExt = .75; P.lean = .06; }
+  // (9.1: their picture is kept between frames, 13-figures.js hPicKept. Only walking, with or without a load: one of the
+  // twelve pictures of a stride, kept for all who are dressed and laden alike. Else their own, held a few ticks)
+  const KK = BALANCE_CONFIG.perf.kept, wave = f.wave > 0, load = f.carry ? hCarryOf(f) || null : null, stride = plan && moving && !eat && !wave && (f.carry || !f.act);
+  const slot = stride ? ((round(f.ph / TAU * KK.stride) % KK.stride) + KK.stride) % KK.stride : 0, phw = stride ? slot * TAU / KK.stride : f.ph;
+  const rig = c => {
+    const P = basePose(); let wp = null, off = null, held = null; P.bob = sin(t * .05) * .4; P.armA = 1.25; P.armB = 1.7;
+    if (moving) { const ph = phw, A = .7; P.l1a = sin(ph) * .8 * A; P.l1b = P.l1a - (.2 + .8 * max(0, cos(ph))) * A; P.l2a = sin(ph + PI) * .8 * A; P.l2b = P.l2a - (.2 + .8 * max(0, cos(ph + PI))) * A; P.bob = -abs(sin(ph)) * .9; P.armB = 1.6 - sin(ph) * .6; P.armA = 1.3 + sin(ph) * .3; }
+    if (f.carry) { off = load; P.armB = .35; P.armBext = .9; P.armA = .55; P.armExt = .75; P.lean = .06; }
     else if (f.tool && IT[f.tool] && IT[f.tool].held) { wp = IT[f.tool]; P.armA = -.45; P.armExt = .7; P.wAng = -2.25; }
     else if (HACT[f.act]) wp = HACT[f.act].pose(P, t, f);   // (the newer work: 42-townlife.js)
     else if (f.act === 'build') { wp = IT.stone_hammer; const u = (t % 40) / 40; P.wAng = lerp(-2.6, .9, ease.out3(u)); P.armA = P.wAng; P.armExt = 1; P.lean = .12; }
@@ -30213,8 +30265,12 @@ function hFolkDraw(f, x, y, plan) {
     c.save(); c.scale(f.face, 1); drawRig(c, P, S, wp && wp.held ? wp : null, null, off);
     if (!f.carry) { const A = HACT[f.act], pr = A ? A.prop : HPROP[f.act]; if (pr) pr(c, P, t, f); }   // (an anvil, a stone being broken, a tankard)
     if (eat) hPropBowl(c, P); else if (lan) held = hPropLantern(c, P);
-    c.restore();
-  }, x, y, plan ? { unlit: 1 } : { ly: -10 });
+    c.restore(); return held;
+  };
+  let held = null;
+  if (!plan) drawEnt(48, 24, 40, c => { held = rig(c); }, x, y, { ly: -10 });
+  else if (stride) held = hPicKept('w' + f.sk + '|' + tr + '|' + f.face + '|' + f.carry + (load && load === HSEEN.logs ? '2' : '') + '|' + f.tool + '|' + (lan ? 1 : 0) + (tr === 'miner' ? (TOWN.t >> 3) & 1 : ''), KK.stride, slot, 1, rig, x, y);   // (a miner's lamp flickers on his hat: 54-trades.js)
+  else { const slow = !moving && !eat && !wave && (!f.act || HSTILL.has(f.act)); held = hPicKept('f' + f.n + '|' + f.seed + '|' + f.sk, 1, 0, f.act + '|' + f.face + '|' + (moving ? 1 : 0) + '|' + f.carry + '|' + (eat ? 1 : 0) + (lan ? 1 : 0) + (wave ? 1 : 0) + '|' + ((t / (slow ? KK.slow : KK.fast)) | 0), rig, x, y); }
   f.lx = held ? x + f.face * held[0] : null; f.ly = held ? y + held[1] : null;
 }
 
@@ -33302,7 +33358,7 @@ function hChunk(cx, cy, now) {
   const C = HC, key = cy * 64 + cx; let ch = C.chunks.get(key);
   if (!ch) {
     ch = hChunkNew(cx, cy); C.chunks.set(key, ch);
-    if (C.chunks.size > 120) { let old = null, ok = 0; for (const [k2, v] of C.chunks) if (v !== ch && (!old || v.use < old.use)) { old = v; ok = k2; } C.chunks.delete(ok); }
+    if (C.chunks.size > (mobileDevice ? BALANCE_CONFIG.perf.ground.phone : BALANCE_CONFIG.perf.ground.keep)) { let old = null, ok = 0; for (const [k2, v] of C.chunks) if (v !== ch && (!old || v.use < old.use)) { old = v; ok = k2; } C.chunks.delete(ok); }
   }
   ch.use = C.use;
   if (ch.stale) { const nx = ch.next || (ch.next = hChunkNew(cx, cy)); if (!hChunkPaint(nx, now)) return ch; nx.use = C.use; C.chunks.set(key, nx); return nx; }
@@ -33428,11 +33484,18 @@ function hChunkRows(ch, rows) {
 function hShadeW(k, v) { if (k === 'bpost') return v === 1 ? 4 : 2; if (k === 'wmark') return 2; if (k === 'tree') return v < 2 ? 9 : 4; if (k !== 'wild') return 4; return v >= 12 && v <= 14 ? 14 : v >= 2 && v <= 5 ? 9 : v === 6 || v >= 16 ? 0 : v === 15 ? 3 : 4; }
 // the ground under a view of the world
 function hGroundDraw(c, left, top, vw, vh) {
-  const C = HC; C.use++; C.painted = 0; C.rows = 72;
+  const C = HC, GK = BALANCE_CONFIG.perf.ground; C.use++; C.painted = 0; C.rows = 0;
   const i0 = max(0, floor((left - C.x0) / 256)), i1 = min((C.W >> 8) - 1, floor((left + vw - C.x0) / 256)), j0 = max(0, floor((top - C.y0) / 256)), j1 = min((C.H >> 8) - 1, floor((top + vh - C.y0) / 256));
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const ch = hChunk(i, j, 1); if (ch) c.drawImage(ch.cv, C.x0 + i * 256, C.y0 + j * 256); else { c.fillStyle = '#2c552d'; c.fillRect(C.x0 + i * 256, C.y0 + j * 256, 256, 256); C.flat = (C.flat || 0) + 1; } }   // (C.flat: the bare squares ever drawn, which the camera's test counts)
-  // (and, a few rows a frame, the ring of squares just out of sight)
-  for (let j = j0 - 1; j <= j1 + 1 && C.rows > 0; j++) for (let i = i0 - 1; i <= i1 + 1 && C.rows > 0; i++) if ((i < i0 || i > i1 || j < j0 || j > j1) && i >= 0 && j >= 0 && i < C.W >> 8 && j < C.H >> 8) hChunk(i, j, 0);
+  // (and, a few rows a frame, the ring of squares just out of sight. 9.1: a slice of rows at a time, and no more once the
+  // painting has had its share of the frame: 72 rows every frame was a fifth of a frame and more on a slow machine, and
+  // the walk stuttered each time a new row of squares came near. The tests, which step the game themselves, paint by
+  // the count alone, so that what they see does not turn on how fast the machine is)
+  let more = GK.rows; const t0 = G.manual ? 0 : performance.now();
+  ring: for (let j = j0 - 1; j <= j1 + 1; j++) for (let i = i0 - 1; i <= i1 + 1; i++) if ((i < i0 || i > i1 || j < j0 || j > j1) && i >= 0 && j >= 0 && i < C.W >> 8 && j < C.H >> 8) {
+    for (;;) { const n = min(GK.slice, more); C.rows = n; hChunk(i, j, 0); const used = n - C.rows; more -= used; if (more <= 0 || (t0 && performance.now() - t0 > GK.ms)) break ring; if (used < n) break; }
+  }
+  C.rows = 0;
 }
 // the whole country as a small picture, a pixel for each tile: the war table's map, and the corner map
 function hCountryMap() {
@@ -33990,6 +34053,36 @@ function hSnap(n, ox, oy, fn, flash) {
   const m = mk(x1 - x0 + 1, y1 - y0 + 1); m[1].drawImage(outCv, x0, y0, x1 - x0 + 1, y1 - y0 + 1, 0, 0, x1 - x0 + 1, y1 - y0 + 1);
   return { cv: m[0], ox: ox - x0, oy: oy - y0 };
 }
+// ---------------- (9.1) a picture kept between frames ----------------
+// The townsfolk are drawn from their joints as they are at the moment (5-folk.js, 25-village.js), not from a set of kept
+// poses as the soldiers and the beasts are: and drawing one so (the jointed figure, its pixels read back, outlined and
+// laid down) is the dearest thing a frame does, some three quarters of a millisecond each. A town of thirty did it
+// thirty times a frame, and that was most of the frame. So the picture is kept: someone moving their arms is drawn
+// again every perf.kept.fast ticks, someone standing every perf.kept.slow, and at once when what they are doing
+// changes; someone only walking goes through the twelve pictures of a stride, which are kept for everyone dressed and
+// laden alike. Each is the same picture as before, held a few ticks.
+//   id      whose picture (for a stride: the look it is the stride of)      slots, slot   how many are kept under it, and which
+//   key     what it was drawn for: drawn again when this is another          fn(c)         draws the rig; returns what it holds, if anything
+// Returns what fn returned for the picture drawn.
+// (HPIC.live: how many were drawn afresh, HPIC.kept: how many were laid down as kept; HPIC.slots: the pictures held now)
+const HPIC = { m: new Map(), ids: new WeakMap(), n: 0, live: 0, kept: 0, slots: 0, t: 0 };
+const hPicId = o => { let i = HPIC.ids.get(o); if (!i) { i = ++HPIC.n; HPIC.ids.set(o, i); } return i; };
+function hPicKept(id, slots, slot, key, fn, x, y) {
+  const K = HPIC, M = K.m, on = ENT_K === 1; let Q = M.get(id);
+  if (!Q) { const m = mk(48 * slots, 48); Q = { cv: m[0], x: m[1], n: slots, key: new Array(slots).fill(null), held: new Array(slots).fill(null), used: 0 }; M.set(id, Q); K.slots += slots; if (K.slots > BALANCE_CONFIG.perf.kept.most * (mobileDevice ? .5 : 1)) hPicTrim(Q); }
+  Q.used = ++K.t;
+  if (on && Q.key[slot] === key) { const S = VS.s; wctx.drawImage(Q.cv, slot * 48, 0, 48, 48, round((x - 24) * S) / S, round((y - 40) * S) / S, 48, 48); K.kept++; return Q.held[slot]; }
+  let held = null; drawEnt(48, 24, 40, c => { held = fn(c) || null; }, x, y, { unlit: 1 }); K.live++;
+  if (on) { const g = Q.x; g.clearRect(slot * 48, 0, 48, 48); g.drawImage(outCv, 0, 0, 48, 48, slot * 48, 0, 48, 48); Q.key[slot] = key; Q.held[slot] = held; }
+  return held;
+}
+// too many are held: the ones longest unused are let go (but: the one just made)
+function hPicTrim(but) {
+  const K = HPIC, M = K.m, keep = BALANCE_CONFIG.perf.kept.keep * (mobileDevice ? .5 : 1), L = [...M].filter(q => q[1] !== but).sort((a, b) => a[1].used - b[1].used);
+  for (const [id, Q] of L) { if (K.slots <= keep) break; M.delete(id); K.slots -= Q.n; }
+}
+// what someone does standing still: their picture is held the longer
+const HSTILL = new Set(['warm', 'sit', 'rest', 'read', 'host', 'keepwatch', 'fill', 'look', 'count', 'light', 'push']);
 // ---------------- people ----------------
 // kit: how the weapon is held (sword, spear, bow, axe, claw, none). S: the look's limbs and clothes. w: the weapon. off: a shield
 function hLookMan(S, w, off, o) { const L = Object.assign({ man: 1, S, w: w || null, off: off || null, kit: 'sword', k: 1, hat: 0 }, o); L.key = 'm' + (S.id || (S.id = ++HU.id)) + ':' + (w ? w.id || (w.id = 'w' + ++HU.id) : 0) + ':' + (off ? 1 : 0) + ':' + L.kit + ':' + L.k + ':' + L.hat + '|'; return L; }
@@ -38445,9 +38538,8 @@ function hVilHand(P, main) {
 }
 function hVilDraw(e, x, y) {
   const S = e.skin || SK[e.sk] || SK[20], t = TOWN.t + e.seed, kid = e.k === 'kid', k = kid ? .72 : 1, a = e.cheer > 0 ? 'cheer' : e.act;   // (skin, hat: the coat and hat of a calling, 54-trades.js)
-  let held = null;
-  drawEnt(48, 24, 40, c => {
-    const P = basePose(); let wp = null; P.bob = sin(t * .05) * .4; P.armA = 1.25; P.armB = 1.7;
+  const rig = c => {
+    const P = basePose(); let wp = null, held = null; P.bob = sin(t * .05) * .4; P.armA = 1.25; P.armB = 1.7;
     if (e.mv) { const ph = e.ph, A = kid ? .85 : .7; P.l1a = sin(ph) * .8 * A; P.l1b = P.l1a - (.2 + .8 * max(0, cos(ph))) * A; P.l2a = sin(ph + PI) * .8 * A; P.l2b = P.l2a - (.2 + .8 * max(0, cos(ph + PI))) * A; P.bob = -abs(sin(ph)) * .9; P.armB = 1.6 - sin(ph) * .6; P.armA = 1.3 + sin(ph) * .3; }
     if (a === 'cheer') { const s = sin(t * .3); P.armA = -2.2 + s * .3; P.armB = -1.9 - s * .3; P.armExt = 1; P.armBext = 1; P.bob = -abs(sin(t * .22)) * 2.2; }
     else if (a === 'dance' || a === 'hop') { const s = sin(t * .16); P.bob = -abs(s) * 2.6; P.armA = -.5 + s * .9; P.armB = 2.4 - s * .9; }
@@ -38466,8 +38558,10 @@ function hVilDraw(e, x, y) {
     // what is carried that the rig cannot hold: the lamplighter's pole, the watch's lantern
     if (e.k === 'lamp') { const h = hVilHand(P, true), up = a === 'light', ex = up ? 7 : -6, ey = up ? -22 : -19; c.fillStyle = HPAL.wood[2]; for (let i = 0; i <= 22; i++) c.fillRect(round(h[0] + ex * i / 22), round(h[1] + ey * i / 22), 1, 1); c.fillStyle = HPAL.iron[3]; c.fillRect(round(h[0] + ex) - 1, round(h[1] + ey) - 1, 2, 2); held = [h[0] + ex, h[1] + ey - 1]; }
     if (e.k === 'watch') { const h = hVilHand(P, false); c.fillStyle = HPAL.iron[1]; c.fillRect(round(h[0]) - 1, round(h[1]), 3, 4); c.fillStyle = '#ffd98a'; c.fillRect(round(h[0]), round(h[1]) + 1, 1, 2); held = [h[0], h[1] + 2]; }
-    c.restore();
-  }, x, y, { unlit: 1 });
+    c.restore(); return held;
+  };
+  // (9.1: their picture is kept between frames, held a few ticks: 13-figures.js hPicKept)
+  const KK = BALANCE_CONFIG.perf.kept, held = hPicKept('v' + hPicId(e), 1, 0, a + '|' + e.face + '|' + (e.mv ? 1 : 0) + '|' + ((t / (!e.mv && (!a || HSTILL.has(a)) ? KK.slow : KK.fast)) | 0), rig, x, y);
   e.lx = held ? x + e.face * k * held[0] : null; e.ly = held ? y + k * held[1] : null;
   // (the carter's handcart, and the peddler's: 57-visitors.js)
   if (e.k === 'cart' || e.cart) { const s = hearthSprite('handcart', e.load ? e.gd : 0, 0); ctx.save(); ctx.translate(round(x + e.face * 10), 0); ctx.scale(e.face, 1); ctx.drawImage(s.cv, -s.ax, round(y) - s.h + 1); ctx.restore(); }
@@ -47886,7 +47980,7 @@ function hSleepRig(c, S, B, k) {
   c.fillStyle = B[2]; c.fillRect(-5, -5, 2, 5);
 }
 // (one of the folk: 5-folk.js hFolkDraw. The blanket is the one of the bedroll they lie on)
-function hSleepDraw(f, S, x, y) { const j = max(0, HSIDE.rolls.findIndex(r => abs(r[0] - f.x) < 6 && abs(r[1] - f.y) < 4)); drawEnt(48, 24, 40, c => { c.save(); c.scale(f.face, 1); hSleepRig(c, S, HBLANKET[j % HBLANKET.length], sin((TOWN.t + f.seed) * .035) > .1 ? 1 : 0); c.restore(); }, x, y, { unlit: 1 }); }
+function hSleepDraw(f, S, x, y) { const j = max(0, HSIDE.rolls.findIndex(r => abs(r[0] - f.x) < 6 && abs(r[1] - f.y) < 4)), br = sin((TOWN.t + f.seed) * .035) > .1 ? 1 : 0; hPicKept('s' + f.n + '|' + f.seed, 1, 0, f.face + '|' + j + '|' + br + '|' + (TOWN.t >> 8), c => { c.save(); c.scale(f.face, 1); hSleepRig(c, S, HBLANKET[j % HBLANKET.length], br); c.restore(); }, x, y); }   // (9.1: their picture kept between frames, drawn again as they breathe: 13-figures.js hPicKept)
 
 // ---------------- how they sit, stir and tell ----------------
 Object.assign(HACT, {
@@ -50711,7 +50805,7 @@ function hWeatherTick() {
 // the screen, softened: drawn small and back again over itself (k: how much; down: how small)
 function hWxBlur(c, k, down) {
   if (!hBlurOn() || k <= .01) return; const cv = c.canvas, w = max(1, round(cv.width / down)), h = max(1, round(cv.height / down));
-  let s = HWX.small; if (!s || s[0].width !== w || s[0].height !== h) s = HWX.small = mk(w, h);
+  let s = HWX.small; if (!s || s[0].width !== w || s[0].height !== h) s = HWX.small = mk(w, h, LIVE);
   const x = s[1]; x.imageSmoothingEnabled = true; x.globalCompositeOperation = 'copy'; x.drawImage(cv, 0, 0, w, h); x.globalCompositeOperation = 'source-over';
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = true; c.globalAlpha = k; c.drawImage(s[0], 0, 0, cv.width, cv.height); c.restore();
 }
@@ -51359,16 +51453,19 @@ function hNatSound() {
   if (!N.au) {
     if (!on) return;
     try {
-      const mkLoop = (type, f, q) => { const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noiseBuf; s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(master); s.start(); return { s, f: fl, g, l: -1 }; };
-      N.au = { wind: mkLoop('bandpass', 360, .5), rain: mkLoop('bandpass', 2300, .4), drip: mkLoop('highpass', 5200, .3), fire: mkLoop('lowpass', 230, .5) };
+      const mkLoop = (type, f, q, buf) => { const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = buf || noiseBuf; s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(master); s.start(); return { s, f: fl, g, l: -1 }; };
+      // (9.1: rain is heard drop by drop. drip: a light rain's patter; pour: a heavy rain's, many drops at once; rain: the
+      // rush under a downpour, and only then. It was a hiss alone, the same from the first drop to the last)
+      N.au = { wind: mkLoop('bandpass', 360, .5), rain: mkLoop('bandpass', 2300, .4), drip: mkLoop('lowpass', 9000, .3, hRainBuf(2.9, 15, 11)), pour: mkLoop('lowpass', 8000, .3, hRainBuf(3.7, 90, 23)), fire: mkLoop('lowpass', 230, .5) };
     } catch (e) { N.au = null; return; }
   }
   const A = N.au, now = AC.currentTime, u = HU.cmd, cold = play && u ? hColdAt(u.x, u.y) > .5 : false, rain = play ? HWX.rain : 0, storm = play && HWX.k === 'storm' ? HWX.amt : 0;
   N.gust += (Math.random() - .5) * .04; N.gust = clamp(N.gust * .995, -1, 1);
   const hd = play && u && HS.fire ? hypot(u.x - hMid(), u.y - HPLAN.fire) : 1e9, fire = on ? Math.pow(clamp(1 - (hd - 30) / 250, 0, 1), 2) * (HS && HS.low ? .5 : 1) : 0;   // (fire: how loud the hearth is, from where you stand)
-  const wind = on ? (play ? .014 + HWX.wind * .1 + (cold ? .012 : 0) : .012) * (1 + N.gust * .35) : 0, rv = on ? rain * (.05 + storm * .04) : 0, dv = on ? rain * .012 : 0;
-  const set = (L, v) => { if (abs(v - L.l) > .0015) { L.l = v; try { L.g.gain.setTargetAtTime(v, now, .6); } catch (e) { } } };
-  set(A.wind, wind); set(A.rain, rv); set(A.drip, dv); set(A.fire, fire * .05);
+  // (9.1: a light rain is its patter; as it comes on harder the pour joins it, and under a downpour or a storm the rush)
+  const wind = on ? (play ? .014 + HWX.wind * .1 + (cold ? .012 : 0) : .012) * (1 + N.gust * .35) : 0, rv = on ? clamp((rain - .6) / .4, 0, 1) * .014 + storm * .03 : 0, dv = on ? clamp(rain / .25, 0, 1) * (.1 + rain * .05) : 0, pv = on ? clamp((rain - .3) / .6, 0, 1) * (.1 + storm * .05) : 0;
+  const set = (L, v) => { if (L && abs(v - L.l) > .0015) { L.l = v; try { L.g.gain.setTargetAtTime(v, now, .6); } catch (e) { } } };
+  set(A.wind, wind); set(A.rain, rv); set(A.drip, dv); set(A.pour, pv); set(A.fire, fire * .05);
   try { A.wind.f.frequency.setTargetAtTime(300 + N.gust * 120 + (play ? HWX.wind * 260 : 0), now, .8); } catch (e) { }
   if (!on) return; const t = performance.now(), day = play ? G.dn : .8, quiet = rain > .25 || storm > .1 || (play && HWX.k === 'fog' && HWX.amt > .5);
   // birdsong: a few kinds of call, now one, now another; as many far out as at home, a few more in the woods and the vale
@@ -51379,6 +51476,20 @@ function hNatSound() {
   // crickets after dark, in the warm
   if (play && day < .25 && !quiet && !cold && t > N.crikT) { N.crikT = t + 700 + Math.random() * 1600; hCricket(4300 + Math.random() * 500, 3 + ((Math.random() * 2) | 0)); }
   if (fire > .03 && t > N.snapT) { N.snapT = t + 90 + Math.random() * Math.random() * 1500; hFireSnap(fire); }
+}
+// (9.1) rain, drop by drop: a few seconds of drops landing, made once and played round and round (two of them, of
+// different lengths, never come round together). Each drop is a tap: a moment of noise dying away at once, with the ring
+// of what it lands on in it (a leaf, a roof, a stone: higher or lower, drop by drop), and now and then the lower plop of
+// one into a puddle. perSec: how many land in a second. A drop that lands near the end of it dies away at its start, so
+// that the round has no seam
+function hRainBuf(secs, perSec, seed) {
+  const sr = AC.sampleRate, n = (secs * sr) | 0, buf = AC.createBuffer(1, n, sr), d = buf.getChannelData(0), R = mulberry32(seed), count = round(secs * perSec); let top = 0;
+  for (let k = 0; k < count; k++) {
+    const at = (R() * n) | 0, low = R() < .12, f = low ? 420 + R() * 500 : 1300 * Math.pow(5, R()), tau = (low ? .012 + R() * .014 : .003 + R() * .007) * sr, a = (.2 + R() * R() * .8) * (low ? .8 : 1), w = TAU * f / sr, ph = R() * TAU, len = min(n, (tau * 5) | 0);
+    for (let i = 0; i < len; i++) d[(at + i) % n] += a * Math.exp(-i / tau) * (.4 * sin(w * i + ph) + .6 * (R() * 2 - 1));
+  }
+  for (let i = 0; i < n; i++) top = max(top, abs(d[i])); if (top > 0) for (let i = 0; i < n; i++) d[i] /= top;
+  return buf;
 }
 // wood burning near by: a snap or two, and now and then a knot that bursts or a log settling into the embers (v: how loud)
 function hFireSnap(v) {
@@ -51928,7 +52039,7 @@ function hFirePreview(c, x, y, w, h) {
 // ================================================================
 const HTITLE = { cv: null, w: 0, h: 0 };
 function hTitlePaint(w, h) {
-  const cv = document.createElement('canvas'), W = w + 120; cv.width = W; cv.height = h; const c = cv.getContext('2d');
+  const W = w + 120, [cv, c] = mk(W, h); c.imageSmoothingEnabled = true;   // (9.1: a kept picture as any other: 01-core/1-core.js mk)
   const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1a2518'); g.addColorStop(.55, '#22301d'); g.addColorStop(1, '#1b2316'); c.fillStyle = g; c.fillRect(0, 0, W, h);
   // the ground's grain
   for (let k = 0; k < W * h / 90; k++) { const x = hh(k, 1, 5) * W, y = hh(k, 2, 7) * h; c.fillStyle = hh(k, 3, 9) < .5 ? 'rgba(60,90,45,.35)' : 'rgba(20,30,15,.35)'; c.fillRect(round(x), round(y), 1 + (k % 3 === 0 ? 1 : 0), 1); }

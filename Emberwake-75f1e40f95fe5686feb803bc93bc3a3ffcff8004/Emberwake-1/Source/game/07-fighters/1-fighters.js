@@ -555,7 +555,7 @@ const outImg = outX.createImageData(RB, RB), ghostPool = [];
 const CPU_IMG = new WeakMap();
 function cpuImg(img) {
   let c = CPU_IMG.get(img); if (c) return c;
-  if (!img || !img.getContext || !img.width || !img.height) c = img;
+  if (!img || !img.getContext || !img.width || !img.height || img.kept) c = img;   // (9.1: a kept picture is in main memory already: 01-core/1-core.js mk)
   else { const w = img.width, h = img.height, [, rx] = mk(w, h), [cv2, x2] = mk(w, h, { willReadFrequently: true }); rx.drawImage(img, 0, 0); x2.putImageData(rx.getImageData(0, 0, w, h), 0, 0); c = cv2; }
   if (img) CPU_IMG.set(img, c); return c;
 }

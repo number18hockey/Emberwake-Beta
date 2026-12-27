@@ -492,7 +492,7 @@ function hChunk(cx, cy, now) {
   const C = HC, key = cy * 64 + cx; let ch = C.chunks.get(key);
   if (!ch) {
     ch = hChunkNew(cx, cy); C.chunks.set(key, ch);
-    if (C.chunks.size > 120) { let old = null, ok = 0; for (const [k2, v] of C.chunks) if (v !== ch && (!old || v.use < old.use)) { old = v; ok = k2; } C.chunks.delete(ok); }
+    if (C.chunks.size > (mobileDevice ? BALANCE_CONFIG.perf.ground.phone : BALANCE_CONFIG.perf.ground.keep)) { let old = null, ok = 0; for (const [k2, v] of C.chunks) if (v !== ch && (!old || v.use < old.use)) { old = v; ok = k2; } C.chunks.delete(ok); }
   }
   ch.use = C.use;
   if (ch.stale) { const nx = ch.next || (ch.next = hChunkNew(cx, cy)); if (!hChunkPaint(nx, now)) return ch; nx.use = C.use; C.chunks.set(key, nx); return nx; }
@@ -618,11 +618,18 @@ function hChunkRows(ch, rows) {
 function hShadeW(k, v) { if (k === 'bpost') return v === 1 ? 4 : 2; if (k === 'wmark') return 2; if (k === 'tree') return v < 2 ? 9 : 4; if (k !== 'wild') return 4; return v >= 12 && v <= 14 ? 14 : v >= 2 && v <= 5 ? 9 : v === 6 || v >= 16 ? 0 : v === 15 ? 3 : 4; }
 // the ground under a view of the world
 function hGroundDraw(c, left, top, vw, vh) {
-  const C = HC; C.use++; C.painted = 0; C.rows = 72;
+  const C = HC, GK = BALANCE_CONFIG.perf.ground; C.use++; C.painted = 0; C.rows = 0;
   const i0 = max(0, floor((left - C.x0) / 256)), i1 = min((C.W >> 8) - 1, floor((left + vw - C.x0) / 256)), j0 = max(0, floor((top - C.y0) / 256)), j1 = min((C.H >> 8) - 1, floor((top + vh - C.y0) / 256));
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const ch = hChunk(i, j, 1); if (ch) c.drawImage(ch.cv, C.x0 + i * 256, C.y0 + j * 256); else { c.fillStyle = '#2c552d'; c.fillRect(C.x0 + i * 256, C.y0 + j * 256, 256, 256); C.flat = (C.flat || 0) + 1; } }   // (C.flat: the bare squares ever drawn, which the camera's test counts)
-  // (and, a few rows a frame, the ring of squares just out of sight)
-  for (let j = j0 - 1; j <= j1 + 1 && C.rows > 0; j++) for (let i = i0 - 1; i <= i1 + 1 && C.rows > 0; i++) if ((i < i0 || i > i1 || j < j0 || j > j1) && i >= 0 && j >= 0 && i < C.W >> 8 && j < C.H >> 8) hChunk(i, j, 0);
+  // (and, a few rows a frame, the ring of squares just out of sight. 9.1: a slice of rows at a time, and no more once the
+  // painting has had its share of the frame: 72 rows every frame was a fifth of a frame and more on a slow machine, and
+  // the walk stuttered each time a new row of squares came near. The tests, which step the game themselves, paint by
+  // the count alone, so that what they see does not turn on how fast the machine is)
+  let more = GK.rows; const t0 = G.manual ? 0 : performance.now();
+  ring: for (let j = j0 - 1; j <= j1 + 1; j++) for (let i = i0 - 1; i <= i1 + 1; i++) if ((i < i0 || i > i1 || j < j0 || j > j1) && i >= 0 && j >= 0 && i < C.W >> 8 && j < C.H >> 8) {
+    for (;;) { const n = min(GK.slice, more); C.rows = n; hChunk(i, j, 0); const used = n - C.rows; more -= used; if (more <= 0 || (t0 && performance.now() - t0 > GK.ms)) break ring; if (used < n) break; }
+  }
+  C.rows = 0;
 }
 // the whole country as a small picture, a pixel for each tile: the war table's map, and the corner map
 function hCountryMap() {

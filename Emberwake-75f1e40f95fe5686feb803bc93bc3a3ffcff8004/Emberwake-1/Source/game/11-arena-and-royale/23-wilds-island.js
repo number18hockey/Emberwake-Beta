@@ -343,7 +343,7 @@ function wBrDistributeStructures(lakeAtX) {
 }
 // a small picture of the whole island for the map and the strip along the top
 function wBrMapArt() {
-  const s = 2, c = document.createElement('canvas'); c.width = ceil(WBRW / s); c.height = ceil(WBRH / s); const x = c.getContext('2d'), im = x.createImageData(c.width, c.height), d = im.data, hex = {}; const rgbOf = h => hex[h] || (hex[h] = [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+  const s = 2, [c, x] = mk(ceil(WBRW / s), ceil(WBRH / s)), im = x.createImageData(c.width, c.height), d = im.data, hex = {}; const rgbOf = h => hex[h] || (hex[h] = [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
   for (let tx = 0; tx < WBRW; tx += s) for (let ty = 0; ty < WBRH; ty += s) { const t = tiles[ty * WW + tx]; let col = null; if (TP[t].liquid === 1) col = '#3a7a9a'; else if (TP[t].liquid === 2) col = '#e2542b'; else if (TP[t].stalk) col = '#2f5a3a'; else if (TP[t].solid && !(t === BEDROCK && (tx < 3 || tx > WBRW - 4))) col = ty <= heights[tx] + 1 ? BR_MAPCOL[wBrBio(tx)] : ty >= BR_HOT ? '#4a2420' : ty < heights[tx] + 8 ? '#5a4a40' : '#3a3442'; else if (ty > heights[tx] + 4) col = '#1c1826'; if (!col) continue; const q = rgbOf(col), k = ((ty / s) * c.width + tx / s) * 4; d[k] = q[0]; d[k + 1] = q[1]; d[k + 2] = q[2]; d[k + 3] = 255; }
   x.putImageData(im, 0, 0); BR.mapCv = c;
 }

@@ -215,12 +215,16 @@ function hFolkDoing(f) {
 // one person, feet at (x, y)
 // (in the coat and the hat of their trade; a bowl in hand at supper; a lantern after dark: 54-trades.js, 55-homes.js)
 function hFolkDraw(f, x, y, plan) {
-  const tr = hTradeOf(f), S = hTradeSk(SK[f.sk] ? f.sk : 9, tr), t = TOWN.t + f.seed, moving = f.mv === 1 || (plan && f.mv === 2), eat = hEating(f), lan = !eat && hLanternOn(f); let held = null;
+  const tr = hTradeOf(f), S = hTradeSk(SK[f.sk] ? f.sk : 9, tr), t = TOWN.t + f.seed, moving = f.mv === 1 || (plan && f.mv === 2), eat = hEating(f), lan = !eat && hLanternOn(f);
   if (f.act === 'sleep') { hSleepDraw(f, S, x, y); f.lx = null; return; }   // (in a bedroll by the fire: 56-fireside.js)
-  drawEnt(48, 24, 40, c => {
-    const P = basePose(); let wp = null, off = null; P.bob = sin(t * .05) * .4; P.armA = 1.25; P.armB = 1.7;
-    if (moving) { const ph = f.ph, A = .7; P.l1a = sin(ph) * .8 * A; P.l1b = P.l1a - (.2 + .8 * max(0, cos(ph))) * A; P.l2a = sin(ph + PI) * .8 * A; P.l2b = P.l2a - (.2 + .8 * max(0, cos(ph + PI))) * A; P.bob = -abs(sin(ph)) * .9; P.armB = 1.6 - sin(ph) * .6; P.armA = 1.3 + sin(ph) * .3; }
-    if (f.carry) { off = hCarryOf(f) || null; P.armB = .35; P.armBext = .9; P.armA = .55; P.armExt = .75; P.lean = .06; }
+  // (9.1: their picture is kept between frames, 13-figures.js hPicKept. Only walking, with or without a load: one of the
+  // twelve pictures of a stride, kept for all who are dressed and laden alike. Else their own, held a few ticks)
+  const KK = BALANCE_CONFIG.perf.kept, wave = f.wave > 0, load = f.carry ? hCarryOf(f) || null : null, stride = plan && moving && !eat && !wave && (f.carry || !f.act);
+  const slot = stride ? ((round(f.ph / TAU * KK.stride) % KK.stride) + KK.stride) % KK.stride : 0, phw = stride ? slot * TAU / KK.stride : f.ph;
+  const rig = c => {
+    const P = basePose(); let wp = null, off = null, held = null; P.bob = sin(t * .05) * .4; P.armA = 1.25; P.armB = 1.7;
+    if (moving) { const ph = phw, A = .7; P.l1a = sin(ph) * .8 * A; P.l1b = P.l1a - (.2 + .8 * max(0, cos(ph))) * A; P.l2a = sin(ph + PI) * .8 * A; P.l2b = P.l2a - (.2 + .8 * max(0, cos(ph + PI))) * A; P.bob = -abs(sin(ph)) * .9; P.armB = 1.6 - sin(ph) * .6; P.armA = 1.3 + sin(ph) * .3; }
+    if (f.carry) { off = load; P.armB = .35; P.armBext = .9; P.armA = .55; P.armExt = .75; P.lean = .06; }
     else if (f.tool && IT[f.tool] && IT[f.tool].held) { wp = IT[f.tool]; P.armA = -.45; P.armExt = .7; P.wAng = -2.25; }
     else if (HACT[f.act]) wp = HACT[f.act].pose(P, t, f);   // (the newer work: 42-townlife.js)
     else if (f.act === 'build') { wp = IT.stone_hammer; const u = (t % 40) / 40; P.wAng = lerp(-2.6, .9, ease.out3(u)); P.armA = P.wAng; P.armExt = 1; P.lean = .12; }
@@ -241,7 +245,11 @@ function hFolkDraw(f, x, y, plan) {
     c.save(); c.scale(f.face, 1); drawRig(c, P, S, wp && wp.held ? wp : null, null, off);
     if (!f.carry) { const A = HACT[f.act], pr = A ? A.prop : HPROP[f.act]; if (pr) pr(c, P, t, f); }   // (an anvil, a stone being broken, a tankard)
     if (eat) hPropBowl(c, P); else if (lan) held = hPropLantern(c, P);
-    c.restore();
-  }, x, y, plan ? { unlit: 1 } : { ly: -10 });
+    c.restore(); return held;
+  };
+  let held = null;
+  if (!plan) drawEnt(48, 24, 40, c => { held = rig(c); }, x, y, { ly: -10 });
+  else if (stride) held = hPicKept('w' + f.sk + '|' + tr + '|' + f.face + '|' + f.carry + (load && load === HSEEN.logs ? '2' : '') + '|' + f.tool + '|' + (lan ? 1 : 0) + (tr === 'miner' ? (TOWN.t >> 3) & 1 : ''), KK.stride, slot, 1, rig, x, y);   // (a miner's lamp flickers on his hat: 54-trades.js)
+  else { const slow = !moving && !eat && !wave && (!f.act || HSTILL.has(f.act)); held = hPicKept('f' + f.n + '|' + f.seed + '|' + f.sk, 1, 0, f.act + '|' + f.face + '|' + (moving ? 1 : 0) + '|' + f.carry + '|' + (eat ? 1 : 0) + (lan ? 1 : 0) + (wave ? 1 : 0) + '|' + ((t / (slow ? KK.slow : KK.fast)) | 0), rig, x, y); }
   f.lx = held ? x + f.face * held[0] : null; f.ly = held ? y + held[1] : null;
 }

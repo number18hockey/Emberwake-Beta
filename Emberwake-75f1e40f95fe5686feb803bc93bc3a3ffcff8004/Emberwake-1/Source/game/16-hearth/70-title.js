@@ -5,7 +5,7 @@
 // ================================================================
 const HTITLE = { cv: null, w: 0, h: 0 };
 function hTitlePaint(w, h) {
-  const cv = document.createElement('canvas'), W = w + 120; cv.width = W; cv.height = h; const c = cv.getContext('2d');
+  const W = w + 120, [cv, c] = mk(W, h); c.imageSmoothingEnabled = true;   // (9.1: a kept picture as any other: 01-core/1-core.js mk)
   const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1a2518'); g.addColorStop(.55, '#22301d'); g.addColorStop(1, '#1b2316'); c.fillStyle = g; c.fillRect(0, 0, W, h);
   // the ground's grain
   for (let k = 0; k < W * h / 90; k++) { const x = hh(k, 1, 5) * W, y = hh(k, 2, 7) * h; c.fillStyle = hh(k, 3, 9) < .5 ? 'rgba(60,90,45,.35)' : 'rgba(20,30,15,.35)'; c.fillRect(round(x), round(y), 1 + (k % 3 === 0 ? 1 : 0), 1); }

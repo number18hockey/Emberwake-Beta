@@ -194,7 +194,7 @@ function brPOI(b, cx, name) {
 }
 // a small picture of the whole island for the map and the storm strip
 function brMapArt() {
-  const s = 2, c = document.createElement('canvas'); c.width = ceil(BRW / s); c.height = ceil(BRH / s); const x = c.getContext('2d');
+  const s = 2, [c, x] = mk(ceil(BRW / s), ceil(BRH / s));
   const col = { moor: '#4f7a3a', thorn: '#3d6a32', dunes: '#c9a46a', reach: '#d8e6ee', ash: '#6a6070' };
   for (let tx = 0; tx < BRW; tx += s) for (let ty = 0; ty < BRH; ty += s) { const t = tiles[ty * WW + tx]; if (!TP[t].solid || t === BEDROCK && (tx < 3 || tx > BRW - 4)) continue; x.fillStyle = ty <= heights[tx] + 1 ? col[brBio(tx)] : ty < heights[tx] + 8 ? '#5a4a40' : '#3a3442'; x.fillRect(tx / s, ty / s, 1, 1); }
   BR.mapCv = c;

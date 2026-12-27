@@ -217,7 +217,7 @@ function hDayTick() { const S = HS; if (!S) return; const p = hDayPhase(), p0 = 
 // the clock put on by a stretch of the day at once (the road: 49-wayside.js): the hours pass, and the dawns in them
 function hClockAdd(dc) { const S = HS, p = hDayPhase(); G.clock = (G.clock + dc) % 1; tickYear(dc); if (S) { S.day = hTownDay() + floor(p + dc); S.dayP = hDayPhase(); } }
 // the day and the hour, as the pause menu says them: the same as the bar at the top
-const hYearLine = () => 'DAY ' + hTownDay() + ' ' + hHourWord() + ' - ' + SEASON().n + (G.wx && G.wx.a > .3 ? ' - ' + (G.wx.k === 'rain' ? 'RAIN' : G.wx.k === 'hail' ? 'HAIL' : 'SNOW') : '');
+const hYearLine = () => 'DAY ' + hTownDay() + ' ' + hHourWord() + ' - ' + SEASON().n + (HWX.amt > .3 && HWX.k !== 'clear' ? ' - ' + HWX.k.toUpperCase() : '');   // (9.1: the Hearth's own sky, 65-weather.js: it named the old game's unseen weather)
 // what a season changes in the town, said when it turns (03-world/9-the-year.js asks: here a season is the length of the
 // day and of the night, and the weather that comes with it; nothing else)
 const hSeasonSub = k => k === 'highsun' ? 'the days run long now, and the nights short' : k === 'ashrest' ? 'the days run short now, and the nights long. snow comes' : k === 'kindling' ? 'the long nights are over: day and night run even again' : 'the long days are over: day and night run even again';

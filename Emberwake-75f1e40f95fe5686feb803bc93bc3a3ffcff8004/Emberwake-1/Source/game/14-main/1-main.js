@@ -2,6 +2,11 @@
 //  Main: sky, render pipeline, game loop, input, boot
 // ============================================================
 const cv = document.getElementById('c'), ctx = cv.getContext('2d'); TEXT_MAIN = ctx;   // (the lines drawn on it are kept: 01-core/1-core.js)
+// (9.1) the browser's graphics were reset: the screen's canvas comes back blank with nothing set on it. It is set up again
+// (resize), the layers and the blurs drawn afresh each frame are made again, and the next frame draws everything: the kept
+// pictures were never in graphics memory (01-core/1-core.js mk)
+cv.addEventListener('contextlost', () => { GFX.lost++; });
+cv.addEventListener('contextrestored', () => { GFX.back++; try { resize(); VEIL.frozen = false; BLM = null; } catch (e) { } });
 let acv, actx, lcv, lctx, fcv, fctx, gcv, gctx, glcv, glctx, tcv, tctx, vig, vigR, SIL = [], VEILS = [], SHARDMOON = null;
 const stars = []; for (let i = 0; i < 110; i++) stars.push([Math.random(), Math.random() * .75, Math.random() * TAU, Math.random() < .18 ? 2 : 1]);
 const veils = []; for (let i = 0; i < 7; i++) veils.push({ x: Math.random(), y: .08 + Math.random() * .34, k: i % 4, sp: .15 + Math.random() * .35, s: .8 + Math.random() * .7 });
@@ -45,7 +50,7 @@ function resize() {
   VS.baseUi = VS.ui;   // (menuUi, in the menu kit, may draw a phone held upright's menus bigger than this)
   VS.vw = W / VS.s; VS.vh = H / VS.s; VS.uw = W / VS.ui; VS.uh = H / VS.ui;
   ctx.imageSmoothingEnabled = false;
-  const bw = ceil(VS.vw) + 2, bh = ceil(VS.vh) + 2;[acv, actx] = mk(bw, bh);[lcv, lctx] = mk(bw, bh);[fcv, fctx] = mk(bw, bh);[gcv, gctx] = mk(bw, bh);[glcv, glctx] = mk(bw, bh); wctx = ctx;
+  const bw = ceil(VS.vw) + 2, bh = ceil(VS.vh) + 2;[acv, actx] = mk(bw, bh, LIVE);[lcv, lctx] = mk(bw, bh, LIVE);[fcv, fctx] = mk(bw, bh, LIVE);[gcv, gctx] = mk(bw, bh, LIVE);[glcv, glctx] = mk(bw, bh, LIVE); wctx = ctx;   // (9.1: drawn afresh each frame: in graphics memory)
   const mkV = (r, g, b, k) => { const [c, vx] = mk(64, 36); const d = vx.createImageData(64, 36); for (let Y = 0; Y < 36; Y++) for (let X = 0; X < 64; X++) { const q = hypot((X - 31.5) / 32, (Y - 17.5) / 18), i = (Y * 64 + X) * 4; d.data[i] = r; d.data[i + 1] = g; d.data[i + 2] = b; d.data[i + 3] = 255 * clamp((q - .62) * k, 0, 1); } vx.putImageData(d, 0, 0); return c; };
   vig = mkV(10, 6, 24, .75); vigR = mkV(190, 30, 30, 1.1);
 }

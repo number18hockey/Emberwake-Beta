@@ -27,7 +27,20 @@ function hh(a, b, c) { let n = (Math.imul(a | 0, 73856093) ^ Math.imul(b | 0, 19
 const hash2 = (x, y) => hh(x, y, SEED);
 function vnoise(x, y) { const xi = floor(x), yi = floor(y), xf = x - xi, yf = y - yi; const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf); return lerp(lerp(hash2(xi, yi), hash2(xi + 1, yi), u), lerp(hash2(xi, yi + 1), hash2(xi + 1, yi + 1), u), v); }
 function fbm(x, y, oct = 4) { let s = 0, a = .5, f = 1, n = 0; for (let i = 0; i < oct; i++) { s += a * vnoise(x * f, y * f); n += a; a *= .5; f *= 2; } return s / n; }
-function mk(w, h, opts) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', opts); x.imageSmoothingEnabled = false; return [c, x]; }
+// (9.1) WHERE A PICTURE LIVES. A picture the game keeps (a sprite, a square of ground, a strip of trees: drawn once and
+// used for a long time) lives in ordinary memory: KEPT, and what mk makes unless told otherwise. A browser would keep
+// each in graphics memory, and when its graphics are reset under the page (the driver restarts, graphics memory runs
+// out, a laptop wakes) every one of them comes back blank and stays blank: the ground went dark, and every building,
+// tree and person vanished until the page was loaded again. Some five thousand small canvases there were also slow to
+// make and took hundreds of megabytes of graphics memory, which is what brought the reset on. A canvas drawn afresh
+// every frame (the night's darkness, the weather's blur, the old game's layers) asks for graphics memory with LIVE:
+// lost, it is drawn again the next frame anyway. GFX counts the resets (14-main/1-main.js sets the screen up again)
+const KEPT = { willReadFrequently: true }, LIVE = { willReadFrequently: false }, GFX = { lost: 0, back: 0 };
+function mk(w, h, opts) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', opts || KEPT); x.imageSmoothingEnabled = false;
+  if (opts === LIVE) c.addEventListener('contextrestored', () => { x.imageSmoothingEnabled = false; }); else if (!opts || opts.willReadFrequently) c.kept = 1;
+  return [c, x];
+}
 function mixc(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
 const rgb = c => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
 

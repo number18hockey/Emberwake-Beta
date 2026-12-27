@@ -54,7 +54,7 @@ TOWN_PAGES = [
 ]
 AWAY = "closeUI(); HCALM.dead = null; 0"
 # (rain, so that the day beside the menu's heading says all it ever says: 'DAY 1 MORNING - EMBERFALL - RAIN'; and clear skies)
-RAIN, CLEAR = "G.wx = { k: 'rain', t: 9000, a: 1 }; 0", "G.wx = null; 0"
+RAIN, CLEAR = "HWX.k = 'rain'; HWX.amt = 1; 0", "HWX.k = 'clear'; HWX.amt = 0; 0"   # (9.1: the Hearth's own sky, 65-weather.js; it was the old game's unseen weather)
 # the menu's head: what its cards' headings say, and the day written on the menu (not the one in the bar over the town)
 HEAD = """(() => { const C = __K.cards.filter(k => k.id === 'pause'), on = t => C.some(k => t.q[0] >= k.q[0] && t.q[0] + t.q[2] <= k.q[0] + k.q[2] && t.q[1] >= k.q[1] && t.q[1] + t.q[3] <= k.q[1] + k.q[3]);
   return { heads: [...new Set(C.flatMap(k => k.fit))], day: [...new Set(__T.T.filter(t => on(t) && /^DAY \\d/.test(t.s)).map(t => t.s))], yl: hYearLine() }; })()"""

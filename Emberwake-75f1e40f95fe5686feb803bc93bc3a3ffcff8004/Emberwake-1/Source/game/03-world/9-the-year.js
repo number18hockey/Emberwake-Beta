@@ -36,6 +36,9 @@ function tickYear(dc) {
   if (WORLD.arena || DIM) return;
   const d0 = worldDays(), s0 = floor(d0 / SEASON_DAYS) % 4; G.days = d0 + dc; const s1 = seasonI();
   if (s1 !== s0 && G.state === 'play' && !G.cine) { const S = SEASONS[s1]; G.banner = { text: S.n, sub: WORLD.hearth ? hSeasonSub(S.k) : S.sub, t: 0 }; sfx('quest', 0); G.dirty = true; }   // (in the Hearth the banner says what the season changes there: 16-hearth/1-hearth.js)
+  // (9.1) The Hearth has a sky of its own (16-hearth/65-weather.js), and this one is never drawn there: but it went on
+  // falling all the same, unseen, and its rain was heard (rainSound, below) and dimmed the day under a clear sky
+  if (WORLD.hearth) { if (G.wx) G.wx = null; return; }
   const w = G.wx;
   if (w) { w.t--; w.a = w.t > 240 ? min(1, w.a + .004) : max(0, w.a - .0045); if (w.t <= 0 && w.a <= 0) { G.wx = null; if (!netGuest()) G.wxT = 3600 + frand(5400); } return; }
   if (netGuest() || G.state !== 'play') return;
@@ -43,7 +46,7 @@ function tickYear(dc) {
   if (G.ev || G.boss) return;
   for (const [k, ch] of SEASON().wx) if (Math.random() < ch * (wt('storms') ? 1.6 : 1)) { G.wx = { k, t: 5400 + floor(frand(5400)), a: 0 }; break; }
 }
-const wxA = k => G.wx && G.wx.k === k && !WORLD.arena && !DIM ? G.wx.a : 0;
+const wxA = k => G.wx && G.wx.k === k && !WORLD.arena && !DIM && !WORLD.hearth ? G.wx.a : 0;   // (9.1: not in the Hearth, which has a sky of its own: see tickYear)
 // rain and snow fall on open ground only; under a roof or underground you just hear about it
 function wxParticles() {
   const w = G.wx; if (!w || w.a <= .02 || WORLD.arena || DIM) return; const cx = G.cam.x, cy = G.cam.y, p = G.p;

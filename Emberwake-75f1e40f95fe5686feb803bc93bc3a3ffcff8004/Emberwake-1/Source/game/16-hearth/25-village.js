@@ -330,9 +330,8 @@ function hVilHand(P, main) {
 }
 function hVilDraw(e, x, y) {
   const S = e.skin || SK[e.sk] || SK[20], t = TOWN.t + e.seed, kid = e.k === 'kid', k = kid ? .72 : 1, a = e.cheer > 0 ? 'cheer' : e.act;   // (skin, hat: the coat and hat of a calling, 54-trades.js)
-  let held = null;
-  drawEnt(48, 24, 40, c => {
-    const P = basePose(); let wp = null; P.bob = sin(t * .05) * .4; P.armA = 1.25; P.armB = 1.7;
+  const rig = c => {
+    const P = basePose(); let wp = null, held = null; P.bob = sin(t * .05) * .4; P.armA = 1.25; P.armB = 1.7;
     if (e.mv) { const ph = e.ph, A = kid ? .85 : .7; P.l1a = sin(ph) * .8 * A; P.l1b = P.l1a - (.2 + .8 * max(0, cos(ph))) * A; P.l2a = sin(ph + PI) * .8 * A; P.l2b = P.l2a - (.2 + .8 * max(0, cos(ph + PI))) * A; P.bob = -abs(sin(ph)) * .9; P.armB = 1.6 - sin(ph) * .6; P.armA = 1.3 + sin(ph) * .3; }
     if (a === 'cheer') { const s = sin(t * .3); P.armA = -2.2 + s * .3; P.armB = -1.9 - s * .3; P.armExt = 1; P.armBext = 1; P.bob = -abs(sin(t * .22)) * 2.2; }
     else if (a === 'dance' || a === 'hop') { const s = sin(t * .16); P.bob = -abs(s) * 2.6; P.armA = -.5 + s * .9; P.armB = 2.4 - s * .9; }
@@ -351,8 +350,10 @@ function hVilDraw(e, x, y) {
     // what is carried that the rig cannot hold: the lamplighter's pole, the watch's lantern
     if (e.k === 'lamp') { const h = hVilHand(P, true), up = a === 'light', ex = up ? 7 : -6, ey = up ? -22 : -19; c.fillStyle = HPAL.wood[2]; for (let i = 0; i <= 22; i++) c.fillRect(round(h[0] + ex * i / 22), round(h[1] + ey * i / 22), 1, 1); c.fillStyle = HPAL.iron[3]; c.fillRect(round(h[0] + ex) - 1, round(h[1] + ey) - 1, 2, 2); held = [h[0] + ex, h[1] + ey - 1]; }
     if (e.k === 'watch') { const h = hVilHand(P, false); c.fillStyle = HPAL.iron[1]; c.fillRect(round(h[0]) - 1, round(h[1]), 3, 4); c.fillStyle = '#ffd98a'; c.fillRect(round(h[0]), round(h[1]) + 1, 1, 2); held = [h[0], h[1] + 2]; }
-    c.restore();
-  }, x, y, { unlit: 1 });
+    c.restore(); return held;
+  };
+  // (9.1: their picture is kept between frames, held a few ticks: 13-figures.js hPicKept)
+  const KK = BALANCE_CONFIG.perf.kept, held = hPicKept('v' + hPicId(e), 1, 0, a + '|' + e.face + '|' + (e.mv ? 1 : 0) + '|' + ((t / (!e.mv && (!a || HSTILL.has(a)) ? KK.slow : KK.fast)) | 0), rig, x, y);
   e.lx = held ? x + e.face * k * held[0] : null; e.ly = held ? y + k * held[1] : null;
   // (the carter's handcart, and the peddler's: 57-visitors.js)
   if (e.k === 'cart' || e.cart) { const s = hearthSprite('handcart', e.load ? e.gd : 0, 0); ctx.save(); ctx.translate(round(x + e.face * 10), 0); ctx.scale(e.face, 1); ctx.drawImage(s.cv, -s.ax, round(y) - s.h + 1); ctx.restore(); }
