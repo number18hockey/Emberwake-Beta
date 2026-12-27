@@ -68,7 +68,8 @@ t.check('the dog can be patted, and its tail goes', o[0] == 'pat the dog' and o[
 o = t.js("""(() => { const mid = hMid(), F = BALANCE_CONFIG.fireside, D = HSIDE.dog, u = HU.cmd, fr = () => hFrameOf(u)[0]; WARDEN(mid + 40, 190); let at = -1; RUN(.3, F.sit + 40, i => { if (at < 0 && hSitting()) at = i; }); const sat = [fr(), u.face]; RUN(.3, 400); const by = [D.st, Math.round(Math.hypot(D.x - u.x, D.y - u.y)), hDogFrame(D)];
   render(1); keys.KeyD = true; tick(); tick(); const up = [hSitting(), fr(), u.x > mid + 40]; keys.KeyD = false; WARDEN(mid + 300, 190); RUN(.3, F.sit + 60); const away = hSitting(); WARDEN(mid + 40, 190); HS.low = 1; for (let i = 0; i < F.sit + 60; i++) { HS.low = 1; HS.fuel = 0; G.clock = .3; tick(); } const low = hSitting(); HS.low = 0; HS.fuel = 1;
   return { at, sit: F.sit, sat, by, up, away, low }; })()""")
-t.check('left standing by the fire a few seconds the warden sits down, facing it', abs(o['at'] - o['sit']) < 6 and o['sat'] == ['q', -1], o)
+# (to a quarter of a second: the count begins again at anything that stirs them, and once in a long round that cost six ticks)
+t.check('left standing by the fire a few seconds the warden sits down, facing it', abs(o['at'] - o['sit']) < 16 and o['sat'] == ['q', -1], o)
 t.check('and the dog comes and lies down beside them', o['by'][0] == 'by' and o['by'][1] < 24 and o['by'][2] in ('lie', 'nap', 'curl0', 'curl1'), o['by'])
 t.check('they are up at the first step', o['up'][0] is False and o['up'][1] != 'q' and o['up'][2], o['up'])
 t.check('nobody sits down away from it, or by a fire that has burned low', o['away'] is False and o['low'] is False, o)

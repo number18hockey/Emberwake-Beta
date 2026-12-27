@@ -56,12 +56,12 @@ t.check('lamps and lanterns shine as warm as the fire, and so does a waystone yo
 # ---------------- as much life far out as at home, and nothing there to frighten ----------------
 # (an open meadow in the home vale, and one in the furthest ring in each kind of land, on the same fair noon and for as long.
 # birds: how many came down, the most about at once, and of what kinds; flies: the most butterflies at once; mist: how much
-# of it came up from ground that is neither marsh nor pinewood. HEAR: half an hour of the country's own sound, with nothing
+# of it came up from ground that is neither marsh nor pinewood. LISTEN: half an hour of the country's own sound, with nothing
 # played: how often a bird sings and a cricket is heard, how loud the wind is, and whatever else is asked for)
 t.js("""(() => { window.THERE = (ring, bio) => { const p = MEADOW(ring, bio); if (!p) return null; GOTO(p[0], p[1], .3, 2); HTINY.b = []; HTINY.f = []; HAIR.m = []; HAIR.n = [0, 0, 0, 0, 0]; const seen = new Set(), o = { far: +hFarOut(p[0], p[1]).toFixed(2), birds: 0, most: 0, who: [], flies: 0, mist: 0 }, up = hAirMake;
     window.hAirMake = function (k, x, y) { const b = hRegAt(x, y).bio, g = hKindAt(x, y); if (k === 0 && b !== 'fen' && g !== HK.marsh && !(b === 'wood' && g === HK.wood)) o.mist++; return up.apply(this, arguments); };
     RUN(.3, 1700, i => { FAIR(); if (i % 4 === 0) render(1); for (const b of HTINY.b) if (b.st === 'sit' && !seen.has(b)) { seen.add(b); o.birds++; if (!o.who.includes(b.who)) o.who.push(b.who); } o.most = Math.max(o.most, HTINY.b.length); o.flies = Math.max(o.flies, HTINY.f.length); }); window.hAirMake = up; return o; };
-  window.HEAR = (ring, bio, ck) => { const p = MEADOW(ring, bio); if (!p) return null; GOTO(p[0], p[1], ck, 60); FAIR(); const was = [AC, master, noiseBuf, muted, HNAT.au, hBirdCall, hCricket, hFireSnap, sfx], o = { song: 0, crickets: 0, wind: 0, else: [] }, loop = () => ({ l: -1, g: { gain: { setTargetAtTime() { } } }, f: { frequency: { setTargetAtTime() { } } } }); let T = 1e9;
+  window.LISTEN = (ring, bio, ck) => { const p = MEADOW(ring, bio); if (!p) return null; GOTO(p[0], p[1], ck, 60); FAIR(); const was = [AC, master, noiseBuf, muted, HNAT.au, hBirdCall, hCricket, hFireSnap, sfx], o = { song: 0, crickets: 0, wind: 0, else: [] }, loop = () => ({ l: -1, g: { gain: { setTargetAtTime() { } } }, f: { frequency: { setTargetAtTime() { } } } }); let T = 1e9;
     AC = { currentTime: 0 }; master = noiseBuf = {}; muted = false; HNAT.au = { wind: loop(), rain: loop(), drip: loop(), fire: loop() }; HNAT.songT = HNAT.crikT = HNAT.snapT = 0; window.hBirdCall = () => { o.song++; }; window.hCricket = () => { o.crickets++; }; window.hFireSnap = () => { }; sfx = n => { o.else.push(n); }; performance.now = () => T;
     try { for (let i = 0; i < 9000; i++) { T += 200; HNAT.gust = 0; hNatSound(); o.wind += HNAT.au.wind.l / 9000; } }
     finally { delete performance.now; AC = was[0]; master = was[1]; noiseBuf = was[2]; muted = was[3]; HNAT.au = was[4]; window.hBirdCall = was[5]; window.hCricket = was[6]; window.hFireSnap = was[7]; sfx = was[8]; } o.wind = +o.wind.toFixed(4); return o; }; return 1; })()""")
@@ -72,7 +72,7 @@ t.check('small birds come down far out as they do at home, in every kind of land
 t.check('each land has its own kinds, and no crows', all(o['who'] and 'crow' not in o['who'] for o in [home, *out.values()]), [home['who'], {b: o['who'] for b, o in out.items()}])
 t.check('and butterflies are about there, as many as at home', home['flies'] >= 2 and all(o['flies'] >= 2 for o in out.values()), [home['flies'], {b: o['flies'] for b, o in out.items()}])
 t.check('mist comes up from marshes and pinewoods, and nowhere for its being far out', all(o['mist'] == 0 for o in out.values()), {b: o['mist'] for b, o in out.items()})
-day, night = [{b: t.js("HEAR(%d, %s, %s)" % (3 if b != 'home' else 0, "'%s'" % b if b != 'home' else 'null', ck)) for b in ['home', *out]} for ck in ('.3', '.82')]
+day, night = [{b: t.js("LISTEN(%d, %s, %s)" % (3 if b != 'home' else 0, "'%s'" % b if b != 'home' else 'null', ck)) for b in ['home', *out]} for ck in ('.3', '.82')]
 t.check('birds sing out there by day about as often as at home, and crickets are heard by night as often', day['home']['song'] > 200 and night['home']['crickets'] > 600 and all(o['song'] > .65 * day['home']['song'] for o in day.values()) and all(o['crickets'] > .85 * night['home']['crickets'] for o in night.values()), [day, night])
 t.check('the wind is no louder there, and nothing calls from far off', all(o['else'] == [] and o['wind'] <= n['home']['wind'] + .002 for n in (day, night) for o in n.values()), [day, night])
 
