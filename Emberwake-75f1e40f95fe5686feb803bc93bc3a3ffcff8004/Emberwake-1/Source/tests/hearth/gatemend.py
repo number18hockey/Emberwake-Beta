@@ -44,7 +44,7 @@ w = t.pg.evaluate(WALK, [gx - 24, 186, 1200]); t.step(8)
 r = t.js("[HWD.near && HWD.near.label, HWD.near && HWD.near.hold, hGateMendNow('e')]")
 t.check('the warden at it: hold E to mend the east gate (and it says it was struck, and mends once nobody is at it)', bool(r[0]) and r[0].startswith('mend the east gate') and r[1] > 0 and r[2]['k'] == 'struck', [w, r])
 tip = hover_tip(gx, 184)
-t.check('its tip names it, and no more (kept plain: 63-calm.js)', bool(tip) and len(tip) == 1 and not any('MENDING' in s for s in tip), tip)
+t.check('the pointer on it writes nothing by it: no name, no MENDING (kept plain: 8-panels.js)', tip is None, tip)
 t.shot('hearth_gate_broken.png')
 
 # ---------------- mended by hand ----------------
@@ -60,7 +60,7 @@ BARS = """(() => { const P = CanvasRenderingContext2D.prototype, f = P.fillRect;
   try { render(1); } finally { P.fillRect = f; } return n; })()"""
 r = [t.js(BARS), t.js("(() => { const A = HWD.act, N = HWD.near, u = HU.cmd; HWD.near = { ref: 'x', x: u.x, y: u.y, h: 22 }; HWD.act = { n: 'x', t: 10, of: 40 }; const n = %s; HWD.near = N; HWD.act = A; return n; })()" % BARS)]
 t.check('the gate has a bar of its own: no second one, empty, hangs under it (what else is held at still has one)', r == [0, 1], r)
-t.check('under the warden\'s hands it mends, and how much stands is kept (its tip still names it and no more)', mid[0] and mid[0]['on'] and mid[0]['hand'] and mid[1] == 'gate:e' and mid[0]['pct'] >= 12 and bool(tip) and len(tip) == 1, [mid, tip])
+t.check('under the warden\'s hands it mends, and how much stands is kept (and the pointer on it still writes nothing)', mid[0] and mid[0]['on'] and mid[0]['hand'] and mid[1] == 'gate:e' and mid[0]['pct'] >= 12 and tip is None, [mid, tip])
 ok = t.until("!HS.gate.e.down", most=2400, by=1)
 t1 = t.js("HU.t")
 t.pg.keyboard.up('KeyE'); t.step(1)
