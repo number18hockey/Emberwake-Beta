@@ -13,8 +13,13 @@ t.check('the numbers are in the balance sheet', K['p95'] <= 20 and 256 % K['stri
 
 # ---------------------------------------------------------------- the same picture
 # two frames of the same instant (the clock and the dice held still), one with strips and one without
+# (the screen is read back a few times before the first of them. A browser that has had a canvas read back twice draws it
+# in ordinary memory from then on, not on the graphics card, and what is laid over the world half clear (the fire's light,
+# a plate of the HUD, the rim of a tree) comes out a shade off between the two: the third picture taken here, the one with
+# strips, differed from the first in a sixth of the screen by that alone, with or without strips. Nothing in the game reads
+# the screen back, so a player's is drawn one way throughout)
 DIFF = """(() => { const now = performance.now; const t0 = now.call(performance); performance.now = () => t0;
-  const K = BALANCE_CONFIG.perf.strip; const grab = () => ctx.getImageData(0, 0, cv.width, cv.height).data;
+  const K = BALANCE_CONFIG.perf.strip; const grab = () => ctx.getImageData(0, 0, cv.width, cv.height).data; render(1); grab(); grab(); grab();
   const rnd = Math.random; let seed = 7; const fake = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const frame = on => { K.on = on; Math.random = fake; for (let i = 0; i < 12; i++) render(1); seed = 7; render(1); Math.random = rnd; return grab(); };
   const A = frame(false), B = frame(false), Cc = frame(true); const st = [HSTRIP.on, HSTRIP.part, HSTRIP.one];
