@@ -133,7 +133,7 @@ function hWitchTick() {
   if (typeof hWildTick === 'function') hWildTick();
   if (typeof hSanctTick === 'function') hSanctTick();
   if (typeof hWayTick === 'function') hWayTick();   // (what is met along the roads, and the waystones: 49-wayside.js)
-  if (typeof hFogTick === 'function') hFogTick(); hGloomTick();   // (and how dark the land is: 33-gloom.js)
+  if (typeof hFogTick === 'function') hFogTick();
   if (typeof hRuneTick === 'function') hRuneTick();
   if (HU.t % 30 === 0 && typeof hAirLanterns === 'function') hAirLanterns();   // (a lantern in each squad after dark: 33-witch-air.js)
   if (HU.t % 15 === 0) hBossLook();
@@ -402,9 +402,9 @@ function hWitchOver(c, al) {
 // what gives light, of all this (14-view.js asks, for the night): fire on the ground, a spell in the air, a ward, the
 // stones' own glow; and the lanterns carried, the wisps and the places (33-witch-air.js, 31-wild-places.js)
 function hWitchLights(lights, x0, x1, y0, y1) {
-  for (const z of HWITCH.zones) if (z.x > x0 - 60 && z.x < x1 + 60 && z.y > y0 - 60 && z.y < y1 + 60) { if (z.k === 'flame' && z.t <= 0) lights.push([z.x, z.y - 4, z.r * 1.6, 1, BALANCE_CONFIG.gloom.fire.lamp]); else if (z.k === 'ward' || z.k === 'bane') lights.push([z.x, z.y, z.r * .9]); else if (z.t > 0 && z.t < 20) lights.push([z.x, z.y, z.r]); }
+  for (const z of HWITCH.zones) if (z.x > x0 - 60 && z.x < x1 + 60 && z.y > y0 - 60 && z.y < y1 + 60) { if (z.k === 'flame' && z.t <= 0) lights.push([z.x, z.y - 4, z.r * 1.6, BALANCE_CONFIG.firelight.lamp]); else if (z.k === 'ward' || z.k === 'bane') lights.push([z.x, z.y, z.r * .9]); else if (z.t > 0 && z.t < 20) lights.push([z.x, z.y, z.r]); }
   for (const p of HU.projs) if (p.K && p.K.spell) lights.push([p.x, p.y - 8, 30]);
-  for (const u of HU.list) if (u.onScreen && !u.dead && u.ws && u.ws.burn > HU.t) lights.push([u.x, u.y - 8, 26, 1, BALANCE_CONFIG.gloom.fire.lamp]);
+  for (const u of HU.list) if (u.onScreen && !u.dead && u.ws && u.ws.burn > HU.t) lights.push([u.x, u.y - 8, 26, BALANCE_CONFIG.firelight.lamp]);
   if (typeof hAirLights === 'function') hAirLights(lights, x0, x1, y0, y1);
   if (typeof hWildLights === 'function') hWildLights(lights, x0, x1, y0, y1);
   if (typeof hSanctLights === 'function') hSanctLights(lights, x0, x1, y0, y1);

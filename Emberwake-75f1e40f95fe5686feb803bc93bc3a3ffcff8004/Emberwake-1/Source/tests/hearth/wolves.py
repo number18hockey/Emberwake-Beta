@@ -1,6 +1,6 @@
 # Beasts you can read and beat (brief 3.1): a wolf's bite winds up long enough to see and is marked on the ground; a pack
 # rings you and sends one at a time, each crouching first (the tell); a calm pack writes no tag over itself (kept plain) and
-# growls before it wakes; its eyes shine in the dark; it breaks when its leader falls, and its den is quiet at once ('the
+# growls before it wakes; nothing of it shines at night; it breaks when its leader falls, and its den is quiet at once ('the
 # last wolf flees into the trees'), its runners fading only out of sight; a wounded beast limps slower than you walk; a
 # place is never let go of while one of its own is hurt or chased, and one left with some of them alive says so. Then the
 # scripted fights, played by a careful warden (tests/helpers/fightbot.js): a wolf one to one with the club is won, a pack
@@ -77,10 +77,15 @@ t.check("over the calm den, before it has seen you: no tag is written over it (k
 t.js("(%s)([%f, %f])" % (GO, *at(170))); t.step(16)
 r = t.js("(() => { const V = HSITE.live[%d], q = V.sq[0]; return [q.wb.st, TOWN.pops.some(p => p.text === 'GRRR'), TOWN.feed.slice(0, 4).map(f => f.text)]; })()" % S['id'])
 t.check('a growl first, while the pack is still calm: GRRR over the nearest, and a line that says what has seen you', r[0] == 'calm' and r[1] and any(f.startswith('A growl, low: a pack of') for f in r[2]), r)
-# (and at night, eyes in the dark)
+# (and at night they are as dark as the ground they are on: no glow is drawn on one, and over a few looks at the picture
+# none of them has a bright spot that stays. Their words and the banner put away first: those are drawn over them)
 t.js("G.clock = .9"); t.step(2)
-r = t.js("""(() => { const _g = hGlowDot; let n = 0; window.hGlowDot = function (c, x, y, r, rgb, a) { if (rgb === '255,211,90' && r === 4) n++; return _g(c, x, y, r, rgb, a); }; render(1); window.hGlowDot = _g; return [n, +(clamp(1.2 - G.dn * 1.35, 0, .7)).toFixed(2)]; })()""")
-t.check('at night their eyes shine in the dark, two by two', r[0] >= 2, r)
+r = t.js("""(() => { const V = HSITE.live[%d], U = V.units.filter(u => hAlive(u)), _g = hGlowDot, least = new Map(); let glows = 0; window.hGlowDot = function (c, x, y) { if (U.some(u => Math.hypot(u.x - x, u.y - 10 - y) < 26)) glows++; return _g.apply(this, arguments); };
+  for (let k = 0; k < 6; k++) { for (let i = 0; i < 9; i++) tick(); TOWN.pops.length = 0; TOWN.feed = []; G.banner = null; render(1); const Z = TOWN.z, g = cv.getContext('2d');
+    for (const u of U) { const x = (u.x - 16 - TOWN.vl) * Z, y = (u.y - 28 - TOWN.vt) * Z, w = 32 * Z, h = 30 * Z; if (!u.onScreen || x < 0 || y < cv.height * .16 || x + w > cv.width * .8 || y + h > cv.height * .86) continue; const d = g.getImageData(x | 0, y | 0, w | 0, h | 0).data; let m = 0; for (let i = 0; i < d.length; i += 4) m = Math.max(m, d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11); least.set(u, Math.min(least.has(u) ? least.get(u) : 255, m)); } }
+  window.hGlowDot = _g; return { dark: +(clamp(1.2 - G.dn * 1.35, 0, .7)).toFixed(2), glows, spots: [...least.values()].map(Math.round) }; })()""" % S['id'])
+e = t.js("Object.keys(HBEAST).filter(k => HBEAST[k].eye !== HBEAST.stag.eye)"); t.check('a wolf\'s eye, like every beast\'s, is as dark as a deer\'s', e == [], e)
+t.check('at night nothing of them shines: no eyes in the dark', r['dark'] >= .5 and r['glows'] == 0 and len(r['spots']) >= 2 and max(r['spots']) < 180, r)
 t.js("G.clock = .4"); t.step(2)
 
 # ---------------- awake: one at a time, each crouching first ----------------

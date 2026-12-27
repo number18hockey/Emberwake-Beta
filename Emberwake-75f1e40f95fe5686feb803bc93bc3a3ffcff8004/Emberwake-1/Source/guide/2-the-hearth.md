@@ -117,11 +117,11 @@ The fire's light claims **the land**: a broad, rounded stretch of ground about t
 3. **Build.** Press **B**, choose a hide tent, and put it down on the land by the fire, where its squares show green. A tent first (wanderers stay where there is a bed), then a stockpile, a woodcutters' camp and a field. Each is done when it stands: stand by the blueprint and **hold E** to lend your own hands to it.
 4. **The campfire.** Twenty wood and ten stone raise the fire. Press **E** at the hearth for its card and **RAISE**.
 
-![The first night: the fire lit, and eyes at the edge of its light](pictures/hearth_night.jpg)
+![The first night: the fire lit, and wolves at the edge of its light](pictures/hearth_night.jpg)
 
 With **QUEST POPUPS** on (in **SETTINGS**), the task at the top left says which comes next. At the hearth after dark, **E** held rests you until dawn.
 
-**The first night.** A howl, and two wolves come in by the road to the edge of the firelight and go up and down there, their eyes on the fire. Whoever is still out runs for home. **They never come into the light.** Keep within it and they let you be until dawn. Step out to them and they come for you; step back in and they turn away. Strike one, and both run. The light of a bigger fire reaches further, and that of a fire burning low hardly past its stones. With a gate across the road they stay outside it.
+**The first night.** A howl, and two wolves come in by the road to the edge of the firelight and go up and down there, watching the fire. Whoever is still out runs for home. **They never come into the light.** Keep within it and they let you be until dawn. Step out to them and they come for you; step back in and they turn away. Strike one, and both run. The light of a bigger fire reaches further, and that of a fire burning low hardly past its stones. With a gate across the road they stay outside it.
 
 What this world is like, each of its traits and what it means here, stands in the menu under **THIS WORLD**, and in a line on the hearth's card under **LAND**. (With **QUEST POPUPS** on, a card tells it too, once the fire is lit.)
 
@@ -462,14 +462,14 @@ One keeps each; a tavern or an apothecary of the third level takes two, and so d
 
 ### By the fire
 
-The country grows darker the further out you go (see *The country*). The fire is the other end of it: what you come home to.
+The fire is what you come home to.
 
 ![Supper by the first fire: one at the pot, the rest sat about it, the dog, and you](pictures/hearth_fireside.jpg)
 
 - **Somewhere to sit.** Two logs are drawn up to the first fire, and a kettle stands on its stones; from a campfire there are benches. By day someone with nothing to do may sit there a while. Late in the day those with nothing to do come in and sit down together, on the seats and then on the ground, arms about their knees. Where there are three of them or more, one stirs the pot while there is supper, and tells a story when it is over.
 - **After dark** a few sit up a while before they go home to bed. Those with no bed sleep there, each in a bedroll under a blanket. While something is about, nobody sits and nobody lies down.
 - **The dog.** A little after the first fire is lit a dog comes in along the road, stops short of the light to look, and stays for good. It sleeps by the fire, tries its luck with whoever has stopped near by, and sees you off as far as the last lamp. It barks at a foe that comes near, and growls at one it hears further off at night. Nothing hurts it. **E** beside it gives it a pat.
-- **Home again.** Come in from far off, or out of the dark, and the dog runs out to meet you, the people by the fire wave, and the children jump.
+- **Home again.** Come in from far off, and the dog runs out to meet you, the people by the fire wave, and the children jump.
 - **You sit down too.** Stand still by the fire for a few seconds, with nothing about, and you sit, and the dog comes to lie by you. Move, and you are up.
 
 None of this changes what the town makes, and none of it is saved. It is there so that home feels like home.
@@ -599,7 +599,7 @@ A guard raised just as the blow comes is a **PARRY**, and whoever struck reels. 
 
 **Mending.** Out of a fight your wounds close all the way: slowly out in the country, quickly by your own fire. A blow puts it off for a few seconds, and a fight stops it. The line under the bars says which.
 
-**Wolves** ring you and send one at a time. The one that is coming crouches, still and facing you, for a moment (the tell), then darts in for one bite, and hops back to the ring. Guard it (a little gets through a guard: jaws bruise), parry it (it reels), or meet it with a blow: a wolf on its dart is set on its bite, and only a parry or a heavy blow stops it. When the leader falls (the biggest), the pack breaks and runs, and its den is quiet at once. Before a pack wakes it growls, low; when it comes for you, it snarls. A pack that has had enough, or has lost you, is gone within a quarter of a minute. A beast under a quarter of its health limps, slower than you walk. At night their eyes shine. With a club, back off from a pack: a pack that is not at its own den gives up the chase.
+**Wolves** ring you and send one at a time. The one that is coming crouches, still and facing you, for a moment (the tell), then darts in for one bite, and hops back to the ring. Guard it (a little gets through a guard: jaws bruise), parry it (it reels), or meet it with a blow: a wolf on its dart is set on its bite, and only a parry or a heavy blow stops it. When the leader falls (the biggest), the pack breaks and runs, and its den is quiet at once. Before a pack wakes it growls, low; when it comes for you, it snarls. A pack that has had enough, or has lost you, is gone within a quarter of a minute. A beast under a quarter of its health limps, slower than you walk. With a club, back off from a pack: a pack that is not at its own den gives up the chase.
 
 **Bowmen** with nobody of their band left to close for them stand off and shoot. A stone (**5**) spoils a drawn shot, and after ten seconds or so of it they give it up and run.
 
@@ -767,13 +767,11 @@ The land itself is grander than it was: three rivers cross it, with stone bridge
 
 **The fog.** Over the ground itself, and over the corner map, a fog lies wherever nobody of yours has looked. It draws back from you as you walk (further with a hawk at your shoulder), from your soldiers, from the top of a watchtower, and from any stretch your scouts have put on the map; once drawn back, it stays back. The home vale is clear from the first. Once the council knows **CARTOGRAPHY**, the corner map is drawn whole (the ground is still under its fog until somebody looks).
 
-![Far out on a fair day: darker than at home, with small birds down in the grass and butterflies over it](pictures/hearth_dark.jpg)
+![Far out on a fair day: as light as at home, with small birds down in the grass and butterflies over it](pictures/hearth_far.jpg)
 
-**Light and dark.** Home is light. The further out you go the darker the land is, by day as well as after dark, and darkest of all along the edge. It is darker under thick trees, in the marshes and on the ash than on the open moor. There is as much life in it as at home: small birds sing and come down, and butterflies are about. Your own light reaches further where it is dark.
+**Far from home** the land is as light as in your own vale, by day and by night. There is as much life in it, too: small birds sing and come down, and butterflies are about.
 
-**Fire holds the dark off:** the hearth's over the town and the land about it, a lit waystone's round where it stands, and so does a place of yours. A stronghold taken lightens the whole of its stretch. While the hearth is cold, or burns low, the dark lies over your own vale too; light it, and it draws back. How dark each land is can be seen on the maps.
-
-**More walks in the dark, and no worse.** Where the land is darkest, what hunts there turns up about twice as often as in the light, in bands about half the size. All told there are no more of them, and none is stronger.
+**The further out, the more often something hunts you, and no worse.** Along the edge of the country what hunts there turns up about twice as often as near home, in bands about half the size. All told there are no more of them, and none is stronger. They come less often round a lit waystone, about a place of yours, and over the whole stretch of a stronghold you have taken.
 
 | A place | What it is |
 | --- | --- |
@@ -900,7 +898,7 @@ Out in the country, something worth stopping for comes along every little while:
 
 What has been used holds something again (perhaps something else) three days later. What the road turned up is gone once you are far from it. Standing about does not count as going anywhere, and the home vale has its own things to do.
 
-**After dark** the dark's own walk the country. Out past the home vale, about once in every two thousand paces a hunting band comes for you: wolves, gaunts or husks, by the land (where the land is darkest about twice as often, and about half as many). It is heard first, a howl, a thin cry or a moan off to one side (the chronicle says which way), and comes out of the dark on that side a moment later: fewer bands than the day sends, and worse ones. A lit waystone's ground and its stretch's roads are safe: nothing comes on them, whatever was heard keeps off once you reach them, and a band already out stops at the edge of the light. Nothing comes about the town itself.
+**After dark** the dark's own walk the country. Out past the home vale, about once in every two thousand paces a hunting band comes for you: wolves, gaunts or husks, by the land (along the edge of the country about twice as often, and about half as many). It is heard first, a howl, a thin cry or a moan off to one side (the chronicle says which way), and comes out of the dark on that side a moment later: fewer bands than the day sends, and worse ones. A lit waystone's ground and its stretch's roads are safe: nothing comes on them, whatever was heard keeps off once you reach them, and a band already out stops at the edge of the light. Nothing comes about the town itself.
 
 ### The waystones
 
@@ -1080,7 +1078,7 @@ The other wardens empty them too, and carry off what was kept there.
 
 **M** opens the map of the country about you, and the day waits while you look. You see:
 
-- the land and its rivers and roads, drawn darker where the land is darker, and the fog over what nobody of yours has seen (thinner once the council knows cartography);
+- the land and its rivers and roads, and the fog over what nobody of yours has seen (thinner once the council knows cartography);
 - the places you know, the waystones (lit or cold), and the walls and a gateway on each road;
 - your fire, any shadow rift, the cairns where rifts were sealed, and raids on the road;
 - you, and an amber **!** on whatever wants you this moment: raiders at the fire, a ram, somebody carried off, a holding of yours under attack. With **QUEST POPUPS** on, a **gold flag** too, where the task at hand is.

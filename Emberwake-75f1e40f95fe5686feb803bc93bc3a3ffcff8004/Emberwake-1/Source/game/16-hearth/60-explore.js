@@ -371,7 +371,7 @@ function hCartDraw(x, y, face, ph) {
 function hExploreList(list, lights, x0, x1, y0, y1) {
   const S = HS; if (!S || !S.post) return; const al = TOWN.al || 1, m = S.mule;
   if (m && m.x > x0 && m.x < x1 && m.y > y0 && m.y < y1 + 20) { const x = lerp(m.px === undefined ? m.x : m.px, m.x, al), y = lerp(m.py === undefined ? m.y : m.py, m.y, al); list.push([m.y, 2, () => hMuleDraw(m, x, y)]); }
-  for (const p of S.post.list) { if (p.x < x0 - 30 || p.x > x1 + 30 || p.y < y0 || p.y > y1 + 50) continue; list.push([p.y, 2, () => hPostDraw(p)]); list.push([p.y + 4, 2, () => hBrazierDraw(p.x - 16, p.y + 4, 1)]); lights.push([p.x - 16, p.y - 6, 58, 1, BALANCE_CONFIG.gloom.fire.lamp]); }
+  for (const p of S.post.list) { if (p.x < x0 - 30 || p.x > x1 + 30 || p.y < y0 || p.y > y1 + 50) continue; list.push([p.y, 2, () => hPostDraw(p)]); list.push([p.y + 4, 2, () => hBrazierDraw(p.x - 16, p.y + 4, 1)]); lights.push([p.x - 16, p.y - 6, 58, BALANCE_CONFIG.firelight.lamp]); }
   for (const q of S.post.carts) { const p = S.post.list[q.i]; if (!p) continue; const [x, y] = hCartPos(p, q); if (x < x0 || x > x1 || y < y0 || y > y1 + 20) continue; const face = hCartHome(p)[0] > p.x ? 1 : -1; list.push([y, 2, () => hCartDraw(x, y, face, q.t)]); }
   hCampList(list, lights, x0, x1, y0, y1);   // (the coven's camp: 61-modes.js)
 }

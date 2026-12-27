@@ -446,9 +446,9 @@ const HHIGH = {
     hHiAshlar(K, hx, wy, hw, 28); K.lit(hx, wy, hw, 27); rc(hx - 1, wy + 12, hw + 2, 1, St[5]);
     K.chim(hx + hw - 7, wy - 19, 5, 11); K.roof(hx - 3, wy - 14, hw + 6, 15, 'slate', 5);
     K.door(30, by - 11, 7, 11, { dark: true }); K.win(hx + 3, wy + 15, 4, 5); K.win(hx + hw - 7, wy + 15, 4, 5); K.win(hx + 4, wy + 4, 4, 5); K.win(hx + hw - 8, wy + 4, 4, 5);
-    { const h = 33, y = wy + 3, F = ['#3d3844', '#6f6878', '#9a93a3']; rc(h - 3, y, 7, 5, F[1]); rc(h - 2, y + 5, 5, 2, F[1]); rc(h - 1, y + 7, 3, 1, F[0]); px(h - 3, y - 1, F[2]); px(h - 4, y - 2, F[2]); px(h + 3, y - 1, F[2]); px(h + 4, y - 2, F[2]); px(h - 2, y + 2, '#ffd35a'); px(h + 2, y + 2, '#ffd35a'); rc(h - 1, y + 4, 3, 1, F[2]); px(h, y + 6, '#e8e3d2'); rc(h - 3, y, 7, 1, F[2]); }
-    // a cage in the near pen, eyes in the dark of it; a hawk on its perch by the far one; the trough, a bone
-    rc(4, by - 14, 11, 10, '#120d16'); for (let x = 4; x < 15; x += 2) rc(x, by - 14, 1, 10, I[4]); rc(3, by - 15, 13, 1, I[3]); rc(3, by - 4, 13, 1, I[2]); px(8, by - 9, '#ffd35a'); px(10, by - 9, '#ffd35a');
+    { const h = 33, y = wy + 3, F = ['#3d3844', '#6f6878', '#9a93a3']; rc(h - 3, y, 7, 5, F[1]); rc(h - 2, y + 5, 5, 2, F[1]); rc(h - 1, y + 7, 3, 1, F[0]); px(h - 3, y - 1, F[2]); px(h - 4, y - 2, F[2]); px(h + 3, y - 1, F[2]); px(h + 4, y - 2, F[2]); px(h - 2, y + 2, F[0]); px(h + 2, y + 2, F[0]); rc(h - 1, y + 4, 3, 1, F[2]); px(h, y + 6, '#e8e3d2'); rc(h - 3, y, 7, 1, F[2]); }
+    // a cage in the near pen, with hay on its floor; a hawk on its perch by the far one; the trough, a bone
+    rc(4, by - 14, 11, 10, '#120d16'); for (let x = 4; x < 15; x += 2) rc(x, by - 14, 1, 10, I[4]); rc(3, by - 15, 13, 1, I[3]); rc(3, by - 4, 13, 1, I[2]); for (let x = 5; x < 14; x += 2) { px(x, by - 5, HPAL.hay[2]); px(x, by - 6, HPAL.hay[x % 4 === 1 ? 3 : 1]); }
     K.post(58, by - 3, 22, Wd, 1); rc(54, by - 24, 9, 1, Wd[4]); rc(54, by - 23, 9, 1, Wd[1]); hHiHawk(K, 55, by - 32);
     hHiTrough(K, 48, by, 8); rc(40, by - 1, 5, 1, '#e8e3d2'); px(39, by - 2, '#e8e3d2'); px(45, by - 2, '#e8e3d2');
     K.post(hx - 1, by - 2, 24, Wd, 1); o.flag.push([hx - 1, by - 25]); K.lantern(hx + 6, by - 12); K.lantern(hx + hw - 9, by - 12);

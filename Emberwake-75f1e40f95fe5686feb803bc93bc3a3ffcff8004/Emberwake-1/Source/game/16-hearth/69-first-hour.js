@@ -224,7 +224,7 @@ function hRestHud(c, uw, uh) {
 // the other) to the edge of the fire's light, however far the land reaches by then, and go up and down there. They never
 // come into it: they come for whoever steps out to them, and turn away from whoever steps back in (17-sites.js); strike
 // one, and both run. When they are dead or gone, or it is dawn, the light has held, and rest is offered. It is told by a
-// howl, their eyes, the one '!' of the corner map and the map (hNightOneAt) and the chronicle; and by a banner, with
+// howl, the one '!' of the corner map and the map (hNightOneAt) and the chronicle; and by a banner, with
 // QUEST POPUPS on
 const hNightOneAt = () => { const w = HS.told.night1 === 1 && HFH.n1 && HFH.n1.find(o => hAlive(o) && !o.gone); return w ? { at: [w.x, w.y], t: 'WOLVES AT THE EDGE OF THE LIGHT' } : null; };
 function hNightOneTick() {
@@ -234,7 +234,7 @@ function hNightOneTick() {
     const sd = HC.sanct && HC.sanct.side ? -HC.sanct.side : 1, side = hGateUp(sd) && !hGateUp(-sd) ? -sd : sd, y = 184 + 14, pack = [], post = [hGateUp(side) ? hGateX(side) + side * N.gate : hMid() + side * max(N.stand, hFireGlow() + 40), y, side > 0 ? PI : 0];   // (their eyes on the fire)
     const q = hWildBand('wolf', N.wolves, hMid() + side * (hTownHalf() + N.edge), y, 2, { post, night1: 1 }, pack); for (const w of pack) w.night1 = 1; hSquadGo(q, ...post);
     HFH.n1 = pack; S.told.night1 = 1; G.dirty = true; sfx('howl', 0); hLog('Wolves at the edge of the light. They will not come into it; step out to them, and they come for you. Strike one, and they run.', '#c9cdd8');
-    G.bannerQ.length = 0; G.banner = null; G.banner = { text: 'EYES AT THE EDGE OF THE LIGHT', sub: N.wolves + ' wolves come to the fire. strike one, and they run: the light is yours to keep', t: 0, now: 1 };   // (now: whatever else was waiting to be said can wait)
+    G.bannerQ.length = 0; G.banner = null; G.banner = { text: 'WOLVES AT THE EDGE OF THE LIGHT', sub: N.wolves + ' wolves come to the fire. strike one, and they run: the light is yours to keep', t: 0, now: 1 };   // (now: whatever else was waiting to be said can wait)
     hNarrate('Wolves, drawn by the light. They will not come into it. Strike one, and they run: a wolf is braver than it is strong.', () => !!HFH.n1);   // (6.15: only while they are still about)
     return;
   }

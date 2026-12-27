@@ -93,7 +93,7 @@ function hCampTick(S) {
 }
 function hCampList(list, lights, x0, x1, y0, y1) {
   const p = hCampAt(); if (!p || p.x < x0 - 30 || p.x > x1 + 30 || p.y < y0 || p.y > y1 + 30) return;
-  list.push([p.y, 2, () => hCampDraw(p)]); list.push([p.y + 6, 2, () => hBrazierDraw(p.x + 14, p.y + 6, 1)]); lights.push([p.x + 14, p.y - 4, 64, 1, BALANCE_CONFIG.gloom.fire.lamp]);
+  list.push([p.y, 2, () => hCampDraw(p)]); list.push([p.y + 6, 2, () => hBrazierDraw(p.x + 14, p.y + 6, 1)]); lights.push([p.x + 14, p.y - 4, 64, BALANCE_CONFIG.firelight.lamp]);
 }
 function hCampDraw(p) {
   const c = ctx, x = round(p.x), y = round(p.y), Wd = HPAL.wood;

@@ -1,10 +1,9 @@
 // ============================================================
 //  THE HEARTH: the fireside. What makes the fire home, and not only a light.
-//  The country is darker and stranger the further out you go (33-gloom.js). This is the other end of it: what you come
-//  back to. People sit down together about the fire; someone stirs the pot, and someone tells a story when it is dark;
-//  those with no bed of their own sleep beside it in a bedroll; they wave when you come in out of the dark. A dog came in
-//  along the road the day the fire was lit, and stayed: it runs out to meet you, and lies by you. And stay by the fire a
-//  little yourself, and you sit down too.
+//  What you come back to. People sit down together about the fire; someone stirs the pot, and someone tells a story when
+//  it is dark; those with no bed of their own sleep beside it in a bedroll; they wave when you come in from far off. A dog
+//  came in along the road the day the fire was lit, and stayed: it runs out to meet you, and lies by you. And stay by the
+//  fire a little yourself, and you sit down too.
 //  None of it is saved, none of it can be hurt, and none of it changes anything. It is worked out afresh from the town, and
 //  a friend's game has its own.
 //    hSideTick     a tick of it (55-homes.js hLifeTick)          hSideList   what of it stands: the bedrolls, the dog (14-view.js)
@@ -15,7 +14,7 @@
 //  Its numbers: BALANCE_CONFIG.fireside
 // ============================================================
 // key: the country it all belongs to. dog: the hearth's dog, once it has come; wait: how long until it does. away: whether
-// the warden has been out in the dark since they were last met; metD, metF: when the dog, and the people, last made
+// the warden has been far from home since they were last met; metD, metF: when the dog, and the people, last made
 // something of it; by: whether they were by the fire a moment ago. bare: the folk with no bed of their own; rolls: a place
 // to lie for each. nt, n, spots: who is up by the fire tonight, counted anew each tick; up: how many there were. et, eve:
 // the same of the idle, late in the day. spr: the dog's pictures, once made
@@ -214,7 +213,7 @@ function hSideTick() {
   if (hSideLit() && TOWN.t % 27 === 4 && !fxPlain() && abs(hMid() - TOWN.camX) < 420) { const p = hPotAt(); hFx('steam', p[0] + (S.fire === 1 ? 11 : 0) + frand(-1, 1), p[1] - (S.fire === 1 ? 13 : p[2] ? 13 : 17), { life: 42, ph: frand(TAU) }); }   // (off the kettle, or the pot)
   if (u && !u.dead) {
     const far = hypot(u.x - hMid(), u.y - HPLAN.fire); A.by = far < 90 ? 1 : A.by === 1 ? (far > 120 ? 2 : 1) : A.by === 2 && far < 200 ? 2 : 0;   // (2: on the way out from it)
-    if (S.fire && (far > F.out[0] || hGloom(u.x, u.y) > F.out[1])) A.away = 1; else if (A.away && far < F.meet && u.st !== 'down' && !hVilAlarm()) { A.away = 0; hSideHail(u); }
+    if (S.fire && far > F.out) A.away = 1; else if (A.away && far < F.meet && u.st !== 'down' && !hVilAlarm()) { A.away = 0; hSideHail(u); }
     hSideStill(u, true);
   }
   for (const w of hCoWardens()) hSideStill(w.u, false);

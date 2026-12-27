@@ -62,7 +62,7 @@ Object.assign(HKIT, {
   rime: { reach: 12, arc: .9, wind: 16, rec: 22, dmg: 8, kb: .6, snd: 'swing2', chill: 150, dt: 'frost' },
   thorn: { reach: 16, arc: .8, wind: 14, rec: 22, dmg: 12, kb: 1.8, snd: 'swing' }
 });
-HBEAST.dire = { len: 21, ht: 9, leg: 7, hx: 5, hy: -3, hr: 4, sn: 5, ear: 2, tail: [8, 3, 2], col: ['#141218', '#2a2630', '#4a4452', '#8b8fa0'], eye: '#ff4a3a', ruff: 1, mane: 1 };
+HBEAST.dire = { len: 21, ht: 9, leg: 7, hx: 5, hy: -3, hr: 4, sn: 5, ear: 2, tail: [8, 3, 2], col: ['#141218', '#2a2630', '#4a4452', '#8b8fa0'], eye: '#1d131b', ruff: 1, mane: 1 };
 // (the dead's horn and a wraith's wail are voices, never notes: 71-danger.js hCry)
 // the looks of the robed and the plated (hBestLooks fills these in at the start)
 const HBSK = { cultist: 0, witch: 0, knight: 0, baron: 0, gristle: 0 };
@@ -342,7 +342,7 @@ function hBestTick() {
   if (HU.t % 30 === 0) hKnowSight();
   if (HU.t % 50) return;
   B.live = B.live.filter(u => { if (u.gone || u.dead) return false; if (!u.boss && hCoLeast(u.x, u.y) > 940 && !u.onScreen) { u.gone = true; return false; } return true; });
-  if (HU.t < B.t || c.st === 'down' || B.live.filter(u => !u.boss).length >= 9) return; const wd = hCoAny(), of = hGloomOften(hGloom(wd.x, wd.y)), few = n => hGloomFew(n, of); B.t = HU.t + round((560 + Math.random() * 640) / of);   // (the darker it is where they walk, the more often, and the fewer at a time: 33-gloom.js)
+  if (HU.t < B.t || c.st === 'down' || B.live.filter(u => !u.boss).length >= 9) return; const wd = hCoAny(), of = hFarOften(wd.x, wd.y), few = n => hFarFew(n, of); B.t = HU.t + round((560 + Math.random() * 640) / of);   // (the further out they walk, the more often, and the fewer at a time: 17-sites.js hFarOften)
   const a = Math.random() * TAU, d = 420 + Math.random() * 120, x = wd.x + cos(a) * d, y = wd.y + sin(a) * d * .68;
   if (hCoLeast(x, y) < 250 || !hInCountry(x, y, 50) || hFree(x, y, 8, 2) || (abs(x - hMid()) < hTownHalf() + 200 && y > 0 && y < 370) || HC.sites.some(s => hypot(s.x - x, s.y - y) < s.r + 80) || (HC.wild || []).some(s => hypot(s.x - x, s.y - y) < s.r + 70)) return;
   const R = hRegAt(x, y), night = G.dn <= .3, b = R.bio, r = Math.random(), ring = max(0, (R.ring | 0) - hConqRing(R)), L = B.live;

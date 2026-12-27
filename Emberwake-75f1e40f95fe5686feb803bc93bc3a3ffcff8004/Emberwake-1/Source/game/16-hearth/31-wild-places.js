@@ -171,8 +171,8 @@ function hWildLights(lights, x0, x1, y0, y1) {
     if (p.x < x0 - 120 || p.x > x1 + 120 || p.y < y0 - 120 || p.y > y1 + 140) continue; const st = W.wild[p.id] | 0;
     if (p.k === 'obelisk') lights.push([p.x, p.y - 20, st >= 2 ? 22 : 34]);
     else if (p.k === 'stones') lights.push([p.x, p.y, st >= 2 ? 44 : 60]);
-    else if (p.k === 'hut') { lights.push([p.x + 10, p.y - 12, 40, 1, BALANCE_CONFIG.gloom.fire.lamp]); lights.push([p.x + 26, p.y + 10, 30, 1, BALANCE_CONFIG.gloom.fire.lamp]); }
-    else if (p.k === 'tower' && st >= 2) lights.push([p.x, p.y - 52, 74, 1, BALANCE_CONFIG.gloom.fire.lamp]);
+    else if (p.k === 'hut') { lights.push([p.x + 10, p.y - 12, 40, BALANCE_CONFIG.firelight.lamp]); lights.push([p.x + 26, p.y + 10, 30, BALANCE_CONFIG.firelight.lamp]); }
+    else if (p.k === 'tower' && st >= 2) lights.push([p.x, p.y - 52, 74, BALANCE_CONFIG.firelight.lamp]);
     else if (p.k === 'shrine') lights.push([p.x, p.y - 18, 30]);
     else if (p.k === 'clearing') lights.push([p.x, p.y, 34]);
     else if (p.k === 'cache' && st < 2) lights.push([p.x, p.y - 12, 18]);

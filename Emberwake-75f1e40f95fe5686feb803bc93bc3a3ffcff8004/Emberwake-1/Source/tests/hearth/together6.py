@@ -316,15 +316,15 @@ if 'small' in PARTS:
     over(w)
 
 if 'fireside' in PARTS:
-    # (a young town with no beds in it yet; the dark of the country is worked out by each page, from what the host's town has lit)
+    # (a young town with no beds in it yet; how far out a place counts as is worked out by each page, from what the host's town has lit)
     w = Wire(grown=False, setup="HS.fire = 1; HS.fuel = 1; for (const r of ['wood', 'food']) HS.stock[r] = 60; for (let i = 0; i < 4; i++) hFolkCome(); HS.come = 1e9; 0"); h, g = w.host, w.guest
     h.evaluate(CALM); m = h.evaluate("hMid()"); put(h, m + 200, 190); put(g, m + 230, 190); w.run(40)
-    LAND = "() => [HC.cv, HC.tw === HC.th, HC.regs.filter(R => R.ring === 3).map(R => r2(hGloom(R.cx, R.cy))), r2(hGloom(hMid(), 184))]"
+    LAND = "() => [HC.cv, HC.tw === HC.th, HC.regs.filter(R => R.ring === 3).map(R => r2(hFarOut(R.cx, R.cy))), r2(hFarOut(hMid(), 184))]"
     a, b = h.evaluate(LAND), g.evaluate(LAND)
-    w.check("a friend's country is the same square, as dark in the same places, and light at home", a[:2] == b[:2] == [3, True] and max(abs(x - y) for x, y in zip(a[2], b[2])) < .02 and min(b[2]) > .5 and b[3] < .05, [a, b])
-    st = h.evaluate("(() => { const p = HC.way.stones.slice().sort((a, b) => hGloom(b.x, b.y) - hGloom(a.x, a.y))[0]; return [p.x, p.y, p.reg]; })()"); DK = "([x, y]) => r2(hGloom(x, y))"
-    d0 = g.evaluate(DK, st[:2]); h.evaluate("r => { HS.way.lit[r] = 1; }", st[2]); w.town(); w.run(600)
-    w.check('a waystone the host lights drives the dark back on a friend\'s page too', d0 > .6 and g.evaluate(DK, st[:2]) < .35 and abs(g.evaluate(DK, st[:2]) - h.evaluate(DK, st[:2])) < .02, [d0, g.evaluate(DK, st[:2]), h.evaluate(DK, st[:2])])
+    w.check("a friend's country is the same square, and each part of it as far out", a[:2] == b[:2] == [3, True] and max(abs(x - y) for x, y in zip(a[2], b[2])) < .02 and min(b[2]) > .5 and b[3] < .05, [a, b])
+    st = h.evaluate("(() => { const p = HC.way.stones.slice().sort((a, b) => hFarOut(b.x, b.y) - hFarOut(a.x, a.y))[0]; return [p.x, p.y, p.reg]; })()"); FAR = "([x, y]) => r2(hFarOut(x, y))"
+    d0 = g.evaluate(FAR, st[:2]); h.evaluate("r => { HS.way.lit[r] = 1; }", st[2]); w.town(); w.run(20)
+    w.check('a waystone the host lights makes it less on a friend\'s page too', d0 > .6 and g.evaluate(FAR, st[:2]) < .35 and abs(g.evaluate(FAR, st[:2]) - h.evaluate(FAR, st[:2])) < .02, [d0, g.evaluate(FAR, st[:2]), h.evaluate(FAR, st[:2])])
     DOG = "() => HSIDE.dog && [HSIDE.dog.st, Math.round(Math.hypot(HSIDE.dog.x - hMid(), HSIDE.dog.y - HPLAN.fire))]"
     w.check('the hearth\'s dog is there for a friend, by the fire', w.until(g, "HSIDE.dog && HSIDE.dog.st === 'lie'", 1500), g.evaluate(DOG))
     # ---- the night: those with no bed asleep by the fire, where the host sees them
@@ -337,10 +337,11 @@ if 'fireside' in PARTS:
     a, b = h.evaluate(SAT), g.evaluate(SAT); w.check('both sit down by the fire, and each sees the other sitting', a == b == [True, 'q', ['q']], [a, b])
     g.evaluate("keys.KeyA = true; 0"); w.run(30); g.evaluate("keys.KeyA = false; 0"); w.run(30); a, b = h.evaluate(SAT), g.evaluate(SAT)
     w.check('... until one of them gets up', a[0] is True and a[2] != ['q'] and b[0] is False and b[2] == ['q'], [a, b])
-    # ---- far out, where it is dark: the small life is about a friend there too, on their own page
+    # ---- far out: it is as light there on a friend's own page as at home, and the small life is about them there too
     at = g.evaluate("""() => { const C = HC; let best = null, bn = 0; for (const R of C.regs) if (R.ring === 3) for (let k = 0; k < 12; k++) { const x = R.x + 340 + hh(k, R.id, 21) * (HREG.w - 680), y = R.y + 230 + hh(k, R.id, 22) * (HREG.h - 460); if (hFree(x, y, 6, 0) || hColdAt(x, y) > .05 || C.sites.some(s => Math.hypot(s.x - x, s.y - y) < s.r + 260)) continue; let n = 0; for (let j = -4; j <= 4; j++) for (let i = -8; i <= 8; i++) if (hTinyLand(x + i * 26, y + j * 26)) n++; if (n > bn) { bn = n; best = [x, y]; } } return best; }""")
     h.evaluate("G.clock = .3; HWX.k = 'clear'; HWX.nk = ''; HWX.amt = HWX.rain = HWX.t = 0; HWX.end = 1e9; 0"); g.evaluate("([x, y]) => hFogReveal(x, y, 900)", at); put(g, at[0], at[1]); g.evaluate("render(1); TOWN.snap = 1; 0"); seen = w.until(g, "HTINY.b.length > 0 && HTINY.f.length > 0", 1500)
-    w.check('far out in the dark, birds and butterflies are about a friend too', seen and g.evaluate(DK, at) > .6, [at, g.evaluate(DK, at), g.evaluate("[HTINY.b.length, HTINY.f.length]")])
+    w.check('far out, birds and butterflies are about a friend too', seen and g.evaluate(FAR, at) > .6, [at, g.evaluate(FAR, at), g.evaluate("[HTINY.b.length, HTINY.f.length]")])
+    n = g.evaluate("(() => { const f = hPlanNight; let n = 0; window.hPlanNight = function () { n++; return f.apply(this, arguments); }; render(1); window.hPlanNight = f; return n; })()"); w.check('... and it is as light there as at home', n == 0, n)
     over(w)
 
 if 'taken' in PARTS:

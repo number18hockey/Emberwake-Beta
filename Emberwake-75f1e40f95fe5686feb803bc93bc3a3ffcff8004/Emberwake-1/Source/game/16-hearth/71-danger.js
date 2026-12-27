@@ -1,6 +1,6 @@
 // ============================================================
 // THE HEARTH: danger you can read (brief phase 3). Beasts that warn before they bite and break when their leader falls,
-// a den that is quiet when its pack runs, and eyes in the dark. The numbers are BALANCE_CONFIG.beasts
+// and a den that is quiet when its pack runs. The numbers are BALANCE_CONFIG.beasts
 // ============================================================
 
 // what the beasts and the dead sound like: a voice, never a note (hCry). A throat's buzz whose pitch never holds still,
@@ -90,20 +90,6 @@ function hSiteRan(V) {
   const s = n > 1 ? 'The last ' + n + ' ' + w + ' flee into the trees.' : 'The last ' + w + ' flees into the trees.'; hLog(s, '#b9bdd0'); return s;
 }
 
-// ---------------- what you see of them ----------------
-// eyes in the dark: a wolf's, a gaunt's, a dire wolf's, caught by whatever light there is (after the night is laid over all)
-const HEYE = { wolf: 1, gaunt: 1, hound: 0 };
-function hBeastEyes(c, al, nk) {
-  if (nk < BALANCE_CONFIG.beasts.eyes) return; const a = clamp((nk - BALANCE_CONFIG.beasts.eyes) * 3, 0, 1);
-  for (const u of HU.list) {
-    if (!u.onScreen || u.team === 0 || !hAlive(u) || u.prey || !u.look) continue; const k = u.look.beast; if (!HEYE[k] && u.bk !== 'dire') continue;
-    const B = HBEAST[k] || HBEAST.wolf, K = (u.look.k || 1), x = lerp(u.px, u.x, al), y = lerp(u.py, u.y, al), cr = u.crouch ? hCrouchK(u) : 0;
-    const ex = x + u.face * (B.len / 2 - 2 + B.hx + B.hr * .25) * K, ey = y + (-(B.leg + B.ht) + 3 + B.hy - B.hr * .45) * K * (1 - cr * .26), w = (HU.t + u.id * 37) % 260 < 6 ? 0 : 1;   // (and now and then a blink)
-    if (!w) continue; const col = k === 'gaunt' ? '255,138,61' : '255,211,90'; hGlowDot(c, ex, ey, 4, col, .55 * a * (u.lurk ? hVeil(u) : 1));
-    c.globalAlpha = a; c.fillStyle = k === 'gaunt' ? '#ffb070' : '#fff1a8'; c.fillRect(round(ex), round(ey), 1, 1); c.globalAlpha = 1;
-  }
-}
-
 // ---------------- the night roads (3.4) ----------------
 // At night the dark's own come by the road: one band for every travel.night.every pixels the warden walks in the
 // country (never on a lit stretch, never near home, never on the quiet road of the first days), heard first (a howl, a
@@ -141,10 +127,10 @@ function hNightWarn(k, a) {
   const w = hCompass(a); sfx(k === 'husk' ? 'moan' : 'howl', 0);
   hSay(k === 'wolf' ? 'A howl, off to the ' + w + '. Wolves have your scent.' : k === 'gaunt' ? 'A thin cry in the dark to the ' + w + ': gaunts, and they have seen your light.' : 'A moan from the ' + w + '. Something dead is walking this way.', '#ff9a8a');
 }
-// out of the dark: the band itself, into the country's own list (which lets it go once it is far behind you). Where the land
-// is darkest a band comes for a shorter walk (hNightTick), and as many times fewer are in it: 33-gloom.js
+// out of the dark: the band itself, into the country's own list (which lets it go once it is far behind you). Far out a band
+// comes for a shorter walk (hNightTick), and as many times fewer are in it: 17-sites.js hFarOften
 function hNightBand(k, R, x, y) {
-  const L = HSITE.amb, m = BALANCE_CONFIG.travel.night.more, of = hGloomOften(hGloom(x, y)), few = n => max(1, hGloomFew(n, of)); let q;
+  const L = HSITE.amb, m = BALANCE_CONFIG.travel.night.more, of = hFarOften(x, y), few = n => max(1, hFarFew(n, of)); let q;
   if (k === 'wolf') q = hWildBand('wolf', few(2 + R.ring + m + (R.home ? 0 : hTraitK('pack', 0))), x, y, 1, { stalk: 1 }, L);
   else if (k === 'gaunt') q = hWildBand('gaunt', few(2 + m), x, y, 2, { dark: 1, noRun: 1, bold: 1, stalk: 1, wake: 160 }, L);
   else q = hHuskBand(few(2 + R.ring + m), x, y, R.ring, L);
@@ -159,7 +145,7 @@ function hNightTurn(q) {
 function hNightTick() {
   const c = HU.cmd, N = BALANCE_CONFIG.travel.night, H = HNIGHT; if (!c || !HC.k || HU.t % 15) return;
   const night = G.dn <= .3, lit = hNightLit(c.x, c.y), off = c.st === 'down' || HSITE.ambT - HU.t > 600 || hOnClaim(c.x, c.y, N.home) || hWayQuietAt(c.x, c.y) || !hInCountry(c.x, c.y);   // (ambT held far off: a breather after a raid, 63-director.js; the spawner's own pace is never more than 580)
-  if (H.lx !== null) { const s = hypot(c.x - H.lx, c.y - H.ly); if (night && !lit && !off && s < 300) H.d += s * hGloomOften(hGloom(c.x, c.y)); } H.lx = c.x; H.ly = c.y;   // (a step of more than 300: the road taken, a fall: not walked)
+  if (H.lx !== null) { const s = hypot(c.x - H.lx, c.y - H.ly); if (night && !lit && !off && s < 300) H.d += s * hFarOften(c.x, c.y); } H.lx = c.x; H.ly = c.y;   // (a step of more than 300: the road taken, a fall: not walked)
   H.bands = H.bands.filter(q => q.units.some(u => hAlive(u)));
   if (lit) {   // (the light: what was heard keeps off, and what is out turns back)
     let n = 0; for (const q of H.bands) if (hNightTurn(q)) n++; H.bands = [];

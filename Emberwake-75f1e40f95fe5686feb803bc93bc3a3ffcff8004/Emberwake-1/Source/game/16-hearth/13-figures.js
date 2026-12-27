@@ -51,7 +51,7 @@ function hManPose(kit, f, k) {
 // ---------------- beasts ----------------
 // len, ht: the body. leg. hx, hy: where the head sits from the shoulder; hr: its size; sn: snout. col: dark, mid, light, pale
 const HBEAST = {
-  wolf: { len: 17, ht: 7, leg: 6, hx: 4, hy: -3, hr: 3.3, sn: 4, ear: 2, tail: [7, 3, 2], col: ['#2f3138', '#565a66', '#8b8fa0', '#c9cdd8'], eye: '#ffd35a', ruff: 1 },
+  wolf: { len: 17, ht: 7, leg: 6, hx: 4, hy: -3, hr: 3.3, sn: 4, ear: 2, tail: [7, 3, 2], col: ['#2f3138', '#565a66', '#8b8fa0', '#c9cdd8'], eye: '#1d131b', ruff: 1 },
   hound: { len: 15, ht: 6, leg: 6, hx: 4, hy: -3, hr: 3, sn: 4, ear: 1, flop: 1, tail: [6, -3, 1], col: ['#3d2a1e', '#7a5a3a', '#a8845c', '#e0d4b8'], eye: '#1d131b', collar: 1 },
   boar: { len: 16, ht: 9, leg: 4, hx: 3, hy: 1, hr: 4, sn: 4, ear: 1, tail: [2, -2, 1], col: ['#241a14', '#4a3628', '#6b4e36', '#8a6a4a'], eye: '#1d131b', tusk: 1, mane: 1 },
   bear: { len: 22, ht: 12, leg: 6, hx: 4, hy: 0, hr: 5, sn: 3, ear: 3, tail: null, col: ['#2b1d16', '#4a3323', '#6b4a2f', '#8a6644'], eye: '#1d131b', hump: 1 },
@@ -59,7 +59,7 @@ const HBEAST = {
   doe: { len: 15, ht: 6, leg: 8, hx: 4, hy: -7, hr: 2.6, sn: 3, ear: 2, tail: [2, 0, 1], col: ['#553a27', '#96724c', '#b8946c', '#e0d4b8'], eye: '#1d131b', neck: 1 },
   hare: { len: 7, ht: 4, leg: 2, hx: 2, hy: -1, hr: 2, sn: 1, ear: 4, tail: [1, -1, 2], col: ['#5a4a3a', '#96826a', '#b8a488', '#e8e3d2'], eye: '#1d131b' },
   fox: { len: 13, ht: 5, leg: 4, hx: 3, hy: -2, hr: 2.6, sn: 4, ear: 2, tail: [9, 1, 3], col: ['#5c2c14', '#c2601d', '#e8853a', '#f4efe6'], eye: '#1d131b', tip: 1 },
-  gaunt: { len: 19, ht: 6, leg: 8, hx: 5, hy: -1, hr: 3.2, sn: 5, ear: 0, tail: [8, 4, 1], col: ['#0e0b14', '#231c2e', '#3a3048', '#5a4a6a'], eye: '#ff8a3d', mane: 1, spine: 1 }
+  gaunt: { len: 19, ht: 6, leg: 8, hx: 5, hy: -1, hr: 3.2, sn: 5, ear: 0, tail: [8, 4, 1], col: ['#0e0b14', '#231c2e', '#3a3048', '#5a4a6a'], eye: '#1d131b', mane: 1, spine: 1 }
 };
 function hBeastRig(c, B, f, k, tint) {
   const C = B.col, by = -(B.leg + B.ht / 2), top = -(B.leg + B.ht); let ph = 0, amp = 0, sx = 0, low = 0, rear = 0;

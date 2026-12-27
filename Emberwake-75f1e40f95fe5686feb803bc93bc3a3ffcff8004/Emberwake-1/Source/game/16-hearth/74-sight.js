@@ -83,17 +83,16 @@ function hSightThrough(c, list, al) {
 }
 
 // ---------------- the night ----------------
-// how far a unit's own light reaches in the dark (0: none): the warden's (further where the country itself is dark:
-// 33-gloom.js), a torch, and after dark a raider's torch
+// how far a unit's own light reaches in the dark (0: none): the warden's, a torch, and after dark a raider's torch
 function hSightLight(q, nk) {
-  const V = BALANCE_CONFIG.view.night, L = BALANCE_CONFIG.gloom.light; if (q === HU.cmd) return V.me + HGLOOM.eye * lerp(L[1], L[0], clamp(G.dn, 0, 1));
+  const V = BALANCE_CONFIG.view.night; if (q === HU.cmd) return V.me;
   q.nightTorch = !q.torch && q.raid && nk > V.dark && q.st !== 'down' ? 1 : 0; return q.torch || (q.nightTorch ? V.raider : 0);
 }
 // a warm glow about the warden, and the torches the raiders carry, over the dark (14-view.js, after the night)
 function hSightNight(c, al, nk) {
   if (nk < .05) return; const V = BALANCE_CONFIG.view.night, u = HU.cmd, k = min(1, nk * 1.6);
   c.save(); c.globalCompositeOperation = 'lighter';
-  if (u && !u.hid && !u.dead) hWarmGlow(c, lerp(u.px, u.x, al), lerp(u.py, u.y, al) - 8, hSightLight(u, nk), .15 * k);
+  if (u && !u.hid && !u.dead) hWarmGlow(c, lerp(u.px, u.x, al), lerp(u.py, u.y, al) - 8, V.me, .15 * k);
   for (const q of HU.list) if (q.nightTorch && q.onScreen && !q.dead) hWarmGlow(c, lerp(q.px, q.x, al) + (q.face < 0 ? -5 : 5), lerp(q.py, q.y, al) - 16, V.raider, .16 * k);
   c.restore();
   for (const q of HU.list) {

@@ -3,9 +3,9 @@
 # that side a moment later, 420 to 500 px off. The ambient spawner sends only small game at night now. A lit stretch (a
 # burning waystone's safe ground, or a road of its region) is truly safe: nothing is counted on it and nothing comes; what
 # was heard keeps off when you reach it, and a band already out turns back at its edge.
-# How dark the land is has a say in it (16-hearth/33-gloom.js): where it is darkest a band comes for a shorter walk, and
-# there are as many times fewer in it. The numbers of the road are asked in land that is not dark at all, and then the same
-# walk is taken in the darkest there is.
+# How far out you are has a say in it (16-hearth/17-sites.js hFarOut): furthest out a band comes for a shorter walk, and
+# there are as many times fewer in it. The numbers of the road are asked as they are near home, and then the same walk is
+# taken as if it were as far out as there is.
 import os, sys, json, math
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(HERE, 'helpers'))
@@ -21,7 +21,7 @@ t.js("(() => { const _s = hSay; window.__said = []; window.hSay = function (text
 r = t.js("(() => { const N = BALANCE_CONFIG.travel.night; return [N.every, N.warn, N.near, N.home, N.more, G.dn]; })()")
 t.check('the numbers are in BALANCE_CONFIG.travel.night (every 2,000 px, heard warn ticks before), and it is night', r[0] == 2000 and r[1] > 60 and r[2][0] >= 400 and r[5] <= .3, r)
 
-t.js("window.__gloom = window.hGloom; window.hGloom = () => 0; 0")   # (no land of it dark, for now)
+t.js("window.hFarOut = () => 0; 0")   # (none of it far out, for now)
 # a stretch of open country, well out (past the home valley, no place near), to walk round and round in
 SPOT = """(() => { const open = (x, y) => { for (let dx = -120; dx <= 120; dx += 40) for (let dy = -80; dy <= 80; dy += 40) if (hFree(x + dx, y + dy, 6, 0)) return false; return true; };
   for (const R of HC.regs.filter(R => R.ring >= 1 && R.bio !== 'ash').sort((a, b) => a.ring - b.ring)) for (let k = 0; k < 400; k++) { const x = R.x + 150 + Math.random() * (HREG.w - 300), y = R.y + 120 + Math.random() * (HREG.h - 240);
@@ -55,16 +55,16 @@ t.check('fewer, and worse: each band one more than the dark sent before (wolves 
 hostile = [s for s in o['seen'] if not s[1]]
 t.check('and nothing else hostile came up out of the dark: the old spawner sends only small game at night', all(s[2] for s in hostile), o['seen'])
 
-# ---------------- the dark ----------------
-# (the same ground, as dark as any land is: gloom.often times as often, and about as many times fewer each time)
-t.js("window.hGloom = () => 1; G.clock = .7; HNIGHT.d = 0; HNIGHT.due = null; HNIGHT.bands = []; HNIGHT.lx = null; 0")
-of = t.js("BALANCE_CONFIG.gloom.often")
+# ---------------- far out ----------------
+# (the same ground, as far out as any land is: farout.often times as often, and about as many times fewer each time)
+t.js("window.hFarOut = () => 1; G.clock = .7; HNIGHT.d = 0; HNIGHT.due = null; HNIGHT.bands = []; HNIGHT.lx = null; 0")
+of = t.js("BALANCE_CONFIG.farout.often")
 d = t.js("(%s)(%s)" % (WALK, json.dumps([sp[0], sp[1], 4700])))
 gap = 2000 / of + 150 * 1.5   # (the walk that brings one, and the walk between hearing it and meeting it)
-t.check('in the darkest of the land: a band about %.1f times as often' % of, len(d['bands']) >= 4 and all(gap * .8 <= b[0] - (d['bands'][i - 1][0] if i else 0) <= gap * 1.45 for i, b in enumerate(d['bands'])), [d['bands'], round(gap)])
-t.check('...and small ones: none as big as the least that comes in the light', max(b[3] for b in d['bands']) < min(b[3] for b in o['bands']), [[b[3] for b in d['bands']], [b[3] for b in o['bands']]])
+t.check('furthest out: a band about %.1f times as often' % of, len(d['bands']) >= 4 and all(gap * .8 <= b[0] - (d['bands'][i - 1][0] if i else 0) <= gap * 1.45 for i, b in enumerate(d['bands'])), [d['bands'], round(gap)])
+t.check('...and small ones: none as big as the least that comes near home', max(b[3] for b in d['bands']) < min(b[3] for b in o['bands']), [[b[3] for b in d['bands']], [b[3] for b in o['bands']]])
 t.check('...each still heard first', all(b[8] is not None and abs(b[8] - 150) <= 16 for b in d['bands']), [b[8] for b in d['bands']])
-t.js("window.hGloom = () => 0; 0")
+t.js("window.hFarOut = () => 0; 0")
 
 # ---------------- the light ----------------
 # (a waystone of the country burns: its safe ground, and the roads of its region, are lit)

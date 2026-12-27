@@ -360,7 +360,7 @@ function hTableWalls(c, P, bx) {
 function hTableMap(c, mx, my, k) {
   const C = HC, S = HS, T = HWT, mw = round(C.tw * k), mh = round(C.th * k), b = (G.time >> 3) & 1, sel = T.sel, rw = HREG.w / 16 * k, rh = HREG.h / 16 * k;
   const P = (wx, wy) => [round(mx + (wx - C.x0) / 16 * k), round(my + (wy - C.y0) / 16 * k)], over = inR(mx, my, mw, mh), hv = over ? hTablePick(mouse.ux, mouse.uy, mx, my, k) : null;
-  c.fillStyle = INK; c.fillRect(mx - 1, my - 1, mw + 2, mh + 2); c.drawImage(hCountryMap(), mx, my, mw, mh); c.save(); c.beginPath(); c.rect(mx, my, mw, mh); c.clip(); hGloomMap(c, mx, my, k); c.restore();   // (the darker the land, the darker it is drawn: 33-gloom.js)
+  c.fillStyle = INK; c.fillRect(mx - 1, my - 1, mw + 2, mh + 2); c.drawImage(hCountryMap(), mx, my, mw, mh);
   // (B: the box of every mark drawn, so that a region's name crosses as few of them as it can: hTableNames, after them all)
   const B = [], bx = (x, y, w, h) => B.push([x, y, w, h]), lift = HMAPC().bright;
   for (const R of C.regs) {

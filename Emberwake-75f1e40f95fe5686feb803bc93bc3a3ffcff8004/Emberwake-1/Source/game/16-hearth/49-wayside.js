@@ -226,11 +226,11 @@ function hWayList(list, lights, shine, x0, x1, y0, y1) {
 function hWayLights(lights, x0, x1, y0, y1) {
   const C = HC; if (!C.way || !HS || !HS.way) return; const inb = (x, y, m) => x > x0 - m && x < x1 + m && y > y0 - m && y < y1 + m;
   for (const s of C.way.stones) {
-    if (!HS.way.lit[s.reg]) continue; if (inb(s.x, s.y, 160)) lights.push([s.x, s.y - 30, 150, 1, BALANCE_CONFIG.gloom.fire.lamp]);
+    if (!HS.way.lit[s.reg]) continue; if (inb(s.x, s.y, 160)) lights.push([s.x, s.y - 30, 150, BALANCE_CONFIG.firelight.lamp]);
     const R = C.regs[s.reg]; if (R.x > x1 + 60 || R.x + HREG.w < x0 - 60 || R.y > y1 + 60 || R.y + HREG.h < y0 - 60) continue;
-    for (const L of C.way.lamps[s.reg] || []) if (inb(L[0], L[1], 60)) lights.push([L[0] + 5, L[1] - 22, 46, 1, BALANCE_CONFIG.gloom.fire.lamp]);
+    for (const L of C.way.lamps[s.reg] || []) if (inb(L[0], L[1], 60)) lights.push([L[0] + 5, L[1] - 22, 46, BALANCE_CONFIG.firelight.lamp]);
   }
-  const one = p => { if (!inb(p.x, p.y, 80) || hWaySt(p) >= 2) return; const k = hWayKind(p); if (k === 'patrol') lights.push([p.x + 10, p.y - 4, 40, 1, BALANCE_CONFIG.gloom.fire.lamp]); else if (k === 'rune') lights.push([p.x, p.y - 14, 26]); else if (k === 'shrine') lights.push([p.x, p.y - 12, 28]); };
+  const one = p => { if (!inb(p.x, p.y, 80) || hWaySt(p) >= 2) return; const k = hWayKind(p); if (k === 'patrol') lights.push([p.x + 10, p.y - 4, 40, BALANCE_CONFIG.firelight.lamp]); else if (k === 'rune') lights.push([p.x, p.y - 14, 26]); else if (k === 'shrine') lights.push([p.x, p.y - 12, 28]); };
   for (const p of C.way.spots) one(p); for (const p of HWAY.tmp) one(p);
 }
 // what shines in its own colour, over the dark and the fog (14-view.js asks): a runestone's rune flickering, a cursed

@@ -106,7 +106,7 @@ if 'weather' in PARTS:
 # ---------------- who walks out there ----------------
 if 'life' in PARTS:
     t = town()
-    t.js("window.hGloom = () => 0; 0")   # (how dark the land is has its own say in how many come, and how often: gloom.py. Not here)
+    t.js("window.hFarOut = () => 0; 0")   # (how far out the land lies has its own say in how many come, and how often: farout.py. Not here)
     a = t.js("""(() => { const far = HC.sites.filter(s => s.kind === 'den' && hDenKind(s) === 'wolf' && !HC.regs[s.reg].home), home = HC.sites.filter(s => s.kind === 'den' && HC.regs[s.reg].home), n = (L, ...tr) => { __of(...tr); return L.map(s => hSiteComp(s).length); }; return { far: [n(far), n(far, 'feral')], home: [n(home), n(home, 'feral')] }; })()""")
     t.check('FERAL: a wolf more in every den', len(a['far'][0]) > 0 and a['far'][1] == [q + 1 for q in a['far'][0]], a)
     t.check('...but none more in the home vale', a['home'][0] == a['home'][1], a['home'])

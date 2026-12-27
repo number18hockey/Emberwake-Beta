@@ -2,6 +2,15 @@
 
 Newest first.
 
+## As light far out as at home, and no shining eyes
+
+The land no longer grows darker the further you go from the fire, and no beast's eyes shine at night.
+
+- **One light over the whole country.** By day the land is as bright along its edge as in your own vale, and the maps show it so. The mist over land nobody has seen is one colour everywhere. Your own vale stays light while the hearth is cold or burns low.
+- **One night, too.** It falls everywhere as it does about your own town, so out in the country it is lighter than it was. Your own light reaches as far in one place as in another.
+- **No eyes in the dark.** The eyes of wolves, dire wolves and gaunts shone at night, and were yellow, red and orange by day. Now they are dark, like a deer's. You still hear a pack before it comes.
+- **What stays.** The fire, the lamps and the lanterns are as warm as they were. What hunts far out still turns up more often there, in smaller bands, and is no stronger.
+
 ## Birds and butterflies in every land, and nothing eerie in the dark
 
 The country still grows darker the further you go from the fire, but it is only darker now. Everything that was there to be eerie is gone.

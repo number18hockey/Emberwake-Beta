@@ -657,8 +657,8 @@ const BALANCE_CONFIG = {
     // outline by side and no ring underfoot: a foe is not marked out in red (kept plain, 74-sight.js)
     through: .55,
     // night: how far the warden's own warm light reaches (it was 62), and the torch every raider carries once the dark
-    // is deeper than dark (fire-raisers carry their own)
-    night: { me: 78, raider: 30, dark: .25 },
+    // is deeper than dark (fire-raisers carry their own). deep: how dark the night falls, the same all over the country
+    night: { me: 78, raider: 30, dark: .25, deep: .6 },
     // pops: damage numbers. At most `most` at once (the oldest goes); the same number on the same one within merge ticks
     // is one number, counted ('12 x3'); each new one takes the next place of ring about the one struck (x, y from its
     // head); the warden's own wounds stand side pixels to its left, in their own colour
@@ -947,39 +947,27 @@ const BALANCE_CONFIG = {
     wear: { k: .45, most: .6, gate: .3, str: .3 }   // a party thrown back still wears the place down: at least one of those holding it (k times the odds' ratio of them, at most `most`); a stronghold's gate loses this share; a rival this much strength
   },
   //
-  // ---- light and dark over the country (16-hearth/33-gloom.js) ----
+  // ---- far out (16-hearth/17-sites.js hFarOut) ----
   //
-  // Home is light; the further out, the darker, by day too, as water is the deeper you are in it. It is how the land looks
-  // and how often something is met there; it makes nothing stronger, and nothing in it is there to frighten
-  gloom: {
-    ring: [0, .15, .48, .82, .95],   // how dark it is so many regions out from the fire: none, one, two, three, four (0 to 1)
+  // How far out in the wild each part of the country counts as, and how often something is met there. The land itself is as
+  // light there as at home, by day and by night
+  farout: {
+    ring: [0, .15, .48, .82, .95],   // so many regions out from the fire: none, one, two, three, four (0 to 1)
     land: { vale: 0, wood: .05, moor: -.08, fen: .1, crag: .02, ash: .14 },   // so much more, or less, by the land (all of it from a region and a half out)
-    trees: .14,   // so much more under thick trees, at the most
-    patch: .16,   // so much more or less from place to place: darker hollows, lighter stretches
-    hue: { vale: [9, 12, 30], wood: [6, 15, 20], moor: [12, 13, 32], fen: [8, 19, 19], crag: [11, 13, 27], ash: [16, 13, 21] },   // the colour of it, by the land
-    day: .5,   // how much of it is laid over the land at noon (1: the darkest places black)
-    night: .52,   // and at night, over the dark of the night itself
-    snow: 1.35,   // so many times as much of it lies on snow, which is pale
-    home: .86,   // how dark the night falls at home (1: as anywhere)
-    clear: 460,   // world pixels off the town's street within which the lit hearth thins it
-    low: .3,   // how much of it lies about the town while the hearth burns low
-    cold: .42,   // and over the home vale while the hearth is cold: lighting the fire drives it back
+    clear: 460,   // world pixels off the town's street within which it is less, while the hearth burns
     stone: [.2, 130, 600],   // about a lit waystone: the share of it left, out to the first many world pixels; all of it past the second
     own: [.25, 170, 640],   // the same about a place of yours
     taken: .45,   // the share of it left over a region you have taken
-    ease: .14,   // the share of the way it goes each half second, when something is lit or lost
-    light: [96, 34],   // how much further the warden's own light reaches in the darkest places, by day and by night
-    soft: .6,   // how much of the dark that light takes away by day (1: all of it, as at night)
-    map: [.7, .45],   // how dark the dark land is on the maps (0: no darker than the rest): the map and the war table, and the small one in the corner
-    // what turns up in the wild: up to so many times as often where it is darkest, and so many times fewer at a time, so that
-    // no more of it, and nothing stronger, comes in an hour than in the light
-    often: 2.2,
-    fog: .75,   // how much darker the fog lies over it, by day
-    // the fire's own warm light: how strong after dark over all it lights, close in, and close in by day; and how far after
-    // dark what a lamp or a lantern lights is turned to the colour of fire, and what the warden's own light does (0 to 1);
-    // dusky: the share of that by day, where it is darkest
-    fire: { far: .3, near: .34, day: .2, lamp: .75, own: .6, dusky: .6 }
+    // what turns up in the wild: up to so many times as often, furthest out, and so many times fewer at a time, so that no
+    // more of it, and nothing stronger, comes in an hour than near home
+    often: 2.2
   },
+  //
+  // ---- the fire's own light (16-hearth/33-firelight.js) ----
+  //
+  // How strong the hearth's warm light is after dark over all it lights, close in, and close in by day; and how far after
+  // dark what a lamp or a lantern lights is turned to the colour of fire, and what the warden's own light does (0 to 1)
+  firelight: { far: .3, near: .34, day: .2, lamp: .75, own: .6 },
   //
   // ---- the fireside (16-hearth/56-fireside.js) ----
   //
@@ -992,7 +980,7 @@ const BALANCE_CONFIG = {
     up: .705,   // until this time of night (the clock, 0 to 1) people sit up by the fire: all those with no bed of their own
     late: 4,   // and so many of the rest
     rolls: 6,   // at most so many bedrolls beside it, for those with no bed
-    out: [430, .3],   // you have been away: so many world pixels from the fire, or where the land is so dark (0 to 1)
+    out: 430,   // you have been away: so many world pixels from the fire
     meet: 270,   // and you are met so near it
     met: [1500, 5400],   // ticks before the dog makes as much of it again, and before the people do
     dog: {
@@ -1239,8 +1227,7 @@ const BALANCE_CONFIG = {
     charge: { low: .3, after: 1500 },   // all of them at once only when bold, once you are under low of your health, or after this long (at their own den they come quicker instead: dart.den)
     limp: { at: .25, pace: .72 },   // a wild beast under at of its health limps at pace times its speed (a wolf then runs slower than you walk)
     growl: 210,   // how near you come to a calm pack before it growls a warning (it only wakes nearer, at its own wake distance)
-    tag: 320,   // how near a calm band shows its tag over it ('3 WOLVES: HARD for you'), before it has seen you
-    eyes: .3   // how dark the night must be before beasts' eyes shine in it
+    tag: 320   // how near a calm band shows its tag over it ('3 WOLVES: HARD for you'), before it has seen you
   },
   //
   // ---- a soldier's death (16-hearth/67-fallen.js) ----

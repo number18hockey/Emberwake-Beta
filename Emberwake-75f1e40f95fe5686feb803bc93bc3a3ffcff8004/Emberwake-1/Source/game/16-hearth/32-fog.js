@@ -58,11 +58,11 @@ function hFogTick() {
 }
 // the fog's picture: a pixel for each square, softened at its edges, and laid over the world smoothed out
 function hFogPaint(col) {
-  const F = HFOG, w = F.cw, h = F.ch, img = F.g.createImageData(w, h), a = img.data, B = F.bits, D = HGLOOM.key === HC.key && HGLOOM.v, dk = BALANCE_CONFIG.gloom.fog;   // (over dark land the mist of the day is darker too: 33-gloom.js, the same squares)
+  const F = HFOG, w = F.cw, h = F.ch, img = F.g.createImageData(w, h), a = img.data, B = F.bits;
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     let s = 0, n = 0;
     for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) { const X = i + x, Y = j + y, k = (x ? 1 : 2) * (y ? 1 : 2); n += k; if (X < 0 || Y < 0 || X >= w || Y >= h || !B[Y * w + X]) s += k; }
-    const f = s / n, v = f * f * (3 - 2 * f), o = (j * w + i) * 4, q = D ? 1 - D[j * w + i] * dk : 1; a[o] = col[0] * q; a[o + 1] = col[1] * q; a[o + 2] = col[2] * q; a[o + 3] = round(v * 228);
+    const f = s / n, v = f * f * (3 - 2 * f), o = (j * w + i) * 4; a[o] = col[0]; a[o + 1] = col[1]; a[o + 2] = col[2]; a[o + 3] = round(v * 228);
   }
   F.g.putImageData(img, 0, 0); F.dirty = false;
 }

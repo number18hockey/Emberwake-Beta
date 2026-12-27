@@ -16,6 +16,7 @@
 //    hHerdMind   boars and bears: left alone they leave you alone. Come close, or strike one, and all of them come at a run
 //    hMobMind    husks: no fear and no plan. They come straight at the nearest living thing, moaning (71-danger.js hCry)
 //    hPreyBrain  deer, hares, foxes: away from whatever comes near
+//  How often something of the wild is met goes by how far out you are: hFarOut, hFarOften, hFarFew
 //  HS.land[id]   what you have done to a place: { c: the day it was cleared, n: how many are left, own, left: loot not yet carried off, d }
 // ============================================================
 const HSITE = { live: {}, parts: new Map(), key: null, amb: [], ambT: 0 };
@@ -326,13 +327,28 @@ function hPreyBrain(u) {
 }
 
 // ---------------- the life of the country, wherever you are ----------------
-// Deer on the edge of a wood, a hare in the grass; and after dark, what hunts. Made a little way past what you can see, and let go far behind you.
-// Where the land is dark something is met more often, and fewer of it at a time (33-gloom.js hGloomOften, hGloomFew)
+// How far out in the wild a point of the country is, 0 (home) to 1 (the ash along its edge): by how many regions out it
+// lies, and by what the land is. Less of it about the town while its fire burns, round a lit waystone and a place of yours,
+// and over a region you have taken
+function hFarOut(x, y) {
+  const C = HC, S = HS, F = BALANCE_CONFIG.farout, L = F.ring, dx = abs(x - hMid()), dy = abs(y - 184), r = min(L.length - 1.001, hypot(dx / HREG.w, dy / HREG.h)), q = floor(r), R = hRegAt(x, y);
+  let v = lerp(L[q], L[q + 1], r - q) + F.land[R.bio] * min(1, r / 1.5); if (hConqReg(R.id)) v *= F.taken;
+  const less = (p, [left, r0, r1]) => { v *= lerp(left, 1, hSm(r0, r1, hypot(x - p.x, y - p.y))); };
+  if (C.way && S.way) for (const p of C.way.stones) if (S.way.lit[p.reg]) less(p, F.stone);
+  for (const p of C.sites) if (S.land[p.id] && S.land[p.id].own) less(p, F.own);
+  if (S.fire) v *= hSm(80, F.clear, hypot(max(0, dx - hTownHalf()), dy)); return clamp(v, 0, 1);
+}
+// The further out, the more often something turns up (`often` times as often, furthest out), and as many times fewer come at
+// a time: in an hour no more of it comes than near home, and nothing stronger; only there is more often something about
+const hFarOften = (x, y) => lerp(1, BALANCE_CONFIG.farout.often, hSm(.1, .85, hFarOut(x, y)));
+// how many come, out of what would have been a band of n: n / k of them on the whole, a whole number by chance (0: nothing, this time)
+function hFarFew(n, k) { const q = n / k, w = floor(q + 1e-9); return w + (Math.random() < q - w ? 1 : 0); }
+// Deer on the edge of a wood, a hare in the grass; and after dark, what hunts. Made a little way past what you can see, and let go far behind you
 function hAmbTick() {
   hNightTick();   // (the night roads: a band for so far walked in the dark, heard before it comes. 71-danger.js)
   const c = HU.cmd, A = HSITE; if (!c || HU.t % 45 || c.st === 'down') return;
   A.amb = A.amb.filter(u => { if (u.gone || u.dead) return false; if (hDist(u, c) > 860 && !u.onScreen && !hCoNearAny(u, 860)) { u.gone = true; return false; }   /* (nor while a friend is by it: 98-together.js) */ return true; });
-  if (A.amb.length >= 13 || HU.t < A.ambT) return; const wd = hCoAny(), of = hGloomOften(hGloom(wd.x, wd.y)), few = n => hGloomFew(n, of); A.ambT = HU.t + round((200 + Math.random() * 380) / of);   // (the darker it is where they walk, the more often, and the fewer at a time: 33-gloom.js)
+  if (A.amb.length >= 13 || HU.t < A.ambT) return; const wd = hCoAny(), of = hFarOften(wd.x, wd.y), few = n => hFarFew(n, of); A.ambT = HU.t + round((200 + Math.random() * 380) / of);   // (the further out they walk, the more often, and the fewer at a time)
   const a = Math.random() * TAU, d = 400 + Math.random() * 130, x = wd.x + cos(a) * d, y = wd.y + sin(a) * d * .68;   // (round one of the wardens, when a friend is here: 99-abroad.js)
   if (hCoLeast(x, y) < 250 || !hInCountry(x, y, 50) || hFree(x, y, 6, 1) || (abs(x - hMid()) < hTownHalf() + 170 && y > 30 && y < 340) || HC.sites.some(s => hypot(s.x - x, s.y - y) < s.r + 60) || hInCastle(x, y, 90)) return;
   if (typeof hWaySafe === 'function' && hWaySafe(x, y)) return;   // (nothing comes up out of the dark near a lit waystone: 49-wayside.js)

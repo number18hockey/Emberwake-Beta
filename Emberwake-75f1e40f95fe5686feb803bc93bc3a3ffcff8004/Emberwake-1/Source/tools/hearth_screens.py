@@ -131,7 +131,7 @@ def moon_next(t):
     t.js("hBoardToggle('table'); 0"); away(t); t.step(4); return shot(t)
 
 
-# ---------------- home, and the dark ----------------
+# ---------------- home, and far from it ----------------
 @picture('fireside')
 def fireside(t):
     # (a young town late in the day: people sat about the fire, one at the pot, the dog, and the warden sat down with them)
@@ -141,19 +141,19 @@ def fireside(t):
     print('by the fire:', t.js("[HS.folk.map(f => f.act), hSitting(), HSIDE.dog && HSIDE.dog.st]")); return shot(t)
 
 
-@picture('dark')
-def dark(t):
-    # (far out on a fair day, in a clearing with trees about it where it is as dark as it gets and the grass is short, so that
-    # the birds on it can be seen: a few come down, and butterflies over it)
+@picture('far')
+def far(t):
+    # (far out on a fair day, in a clearing with trees about it and the grass short, so that the birds on it can be seen: a
+    # few come down, and butterflies over it)
     t.js("HS.fire = 1; HS.fuel = 1; HS.lit = 1; 0"); t.step(60); t.js(QUIET); t.js("window.hSitesTick = () => {}; 0")
     x, y, g, n = t.js("""(() => { const C = HC, L = []; hNatFresh(); for (const R of C.regs) if (R.ring > 1 && (R.bio === 'wood' || R.bio === 'crag') && hColdAt(R.cx, R.cy) < .1) for (let k = 0; k < 60; k++) { const x = Math.round(R.x + 330 + hh(k, 3, 7) * (HREG.w - 660)), y = Math.round(R.y + 200 + hh(k, 5, 9) * (HREG.h - 400)); if (hFree(x, y, 6, 0) || C.sites.some(s => Math.hypot(s.x - x, s.y - y) < s.r + 260)) continue;
       let w = 0, open = 0, tall = 0; for (let i = -9; i <= 9; i += 3) for (let j = -5; j <= 5; j++) if (hKindAt(x + i * 30, y + j * 30) === HK.wood) w++; for (let i = -6; i <= 6; i++) for (let j = -3; j <= 3; j++) if (hTinyLand(x + i * 18, y + j * 18)) open++; if (w < 16 || w > 46 || open < 80) continue;
-      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) for (const q of hNatChunk((x - C.x0 >> 8) + i, (y - C.y0 >> 8) + j) || []) if (Math.abs(q[1] - x) < 130 && Math.abs(q[0] - y) < 80) tall++; L.push([x, y, hGloom(x, y), tall, w]); } const good = q => q[2] - q[3] * .02 + q[4] * .015; return (L.sort((a, b) => good(b) - good(a))[0] || [0, 0, 0, 0]).slice(0, 4); })()""")
-    if not g: raise SystemExit('hearth_dark.jpg: no clearing in a dark wood to stand in')
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) for (const q of hNatChunk((x - C.x0 >> 8) + i, (y - C.y0 >> 8) + j) || []) if (Math.abs(q[1] - x) < 130 && Math.abs(q[0] - y) < 80) tall++; L.push([x, y, hFarOut(x, y), tall, w]); } const good = q => q[2] - q[3] * .02 + q[4] * .015; return (L.sort((a, b) => good(b) - good(a))[0] || [0, 0, 0, 0]).slice(0, 4); })()""")
+    if not g: raise SystemExit('hearth_far.jpg: no clearing in a far wood to stand in')
     t.pg.evaluate("([x, y]) => hFogReveal(x, y, 900)", [x, y]); t.pg.evaluate(STAND, [x, y, 0]); FAIR = "G.clock = .3; HWX.k = 'clear'; HWX.nk = ''; HWX.amt = 0; 0"; t.js(FAIR); t.js("render(1); TOWN.snap = 1; 0"); t.step(150)   # (long enough for the corner map to be drawn)
     t.pg.evaluate("""([x, y]) => { HTINY.b = []; HTINY.f = []; for (const [i, j] of [[-74, -30], [-88, -18], [-66, -14], [70, 34], [86, 24], [58, -46]]) if (hTinyLand(x + i, y + j)) { const b = hTinyBird(x + i, y + j, 0, true); b.face = i > 0 ? -1 : 1; b.life = b.hop = 1e9; }
       [[-34, -58], [40, -26], [-24, 44]].forEach(([i, j], k) => HTINY.f.push({ x: x + i, y: y + j, vx: .1, vy: .05, t: 60, life: 900, c: k, ph: k * 2 })); }""", [x, y])
-    t.js(FAIR); t.step(6); away(t); t.js(HUSH); print('the dark there:', g, 'tufts:', n, 'birds, butterflies:', t.js("[HTINY.b.filter(b => b.st === 'sit').length, HTINY.f.length]")); return shot(t)
+    t.js(FAIR); t.step(6); away(t); t.js(HUSH); print('how far out:', g, 'tufts:', n, 'birds, butterflies:', t.js("[HTINY.b.filter(b => b.st === 'sit').length, HTINY.f.length]")); return shot(t)
 
 
 # ---------------- moments ----------------

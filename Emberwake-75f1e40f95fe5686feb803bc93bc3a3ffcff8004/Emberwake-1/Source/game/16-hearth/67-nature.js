@@ -175,7 +175,7 @@ function hNatSound() {
   set(A.wind, wind); set(A.rain, rv); set(A.drip, dv); set(A.fire, fire * .05);
   try { A.wind.f.frequency.setTargetAtTime(300 + N.gust * 120 + (play ? HWX.wind * 260 : 0), now, .8); } catch (e) { }
   if (!on) return; const t = performance.now(), day = play ? G.dn : .8, quiet = rain > .25 || storm > .1 || (play && HWX.k === 'fog' && HWX.amt > .5);
-  // birdsong: a few kinds of call, now one, now another; as many out in the dark as at home, a few more in the woods and the vale
+  // birdsong: a few kinds of call, now one, now another; as many far out as at home, a few more in the woods and the vale
   if (day > .4 && !quiet && !cold && t > N.songT) {
     const b = play && u ? hRegAt(u.x, u.y).bio : 'wood', often = b === 'wood' || b === 'vale' ? 1.3 : 1;
     N.songT = t + (2600 + Math.random() * 7000) / often; hBirdCall(Math.random(), 2400 + Math.random() * 1500, .012 + Math.random() * .01);
