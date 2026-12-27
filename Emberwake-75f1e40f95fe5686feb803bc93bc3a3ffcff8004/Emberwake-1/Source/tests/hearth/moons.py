@@ -71,8 +71,11 @@ t.check('a raid already on the field when it rises is its raid: the banner names
 
 # ---------------- 9.4: the warnings ----------------
 # (the red moon on the top bar: whether it is drawn, and what the day says when it is pointed at)
-RED = """(() => { let n = 0; const P = CanvasRenderingContext2D.prototype, o = P.drawImage; P.drawImage = function (im) { if (im && im === HUI_IC.moonRed) n++; return o.apply(this, arguments); };
-  const m = [mouse.x, mouse.y]; mouse.x = (VS.uw - 30) * VS.ui; mouse.y = 9 * VS.ui; try { render(1); } finally { P.drawImage = o; } const tip = TOWN.tip ? TOWN.tip.map(l => l[0]) : []; [mouse.x, mouse.y] = m; return [n > 0, tip]; })()"""
+# (is a red moon drawn on the top bar, and what is written when it is pointed at: the pointer is put on the moon where the
+# game drew it, since where it stands depends on what else the bar holds)
+RED = """(() => { let n = 0, at = null; const P = CanvasRenderingContext2D.prototype, o = P.drawImage; P.drawImage = function (im, x, y) { if (im && im === HUI_IC.moonRed) { n++; if (!at) at = [x, y]; } return o.apply(this, arguments); };
+  const m = [mouse.x, mouse.y]; let tip = []; try { mouse.x = 2; mouse.y = (VS.uh - 2) * VS.ui; render(1); if (at) { mouse.x = (at[0] + 4) * VS.ui; mouse.y = (at[1] + 3) * VS.ui; render(1); tip = TOWN.tip ? TOWN.tip.map(l => l[0]) : []; } } finally { P.drawImage = o; [mouse.x, mouse.y] = m; }
+  return [n > 0, tip]; })()"""
 AT = """((day, ck, n) => { CLEAR(); const S = HS, E = S.endg; E.moon = 0; E.moonDay = 0; S.fire = 4; S.low = 0; S.fuel = .95; S.day = day; S.dayP = undefined; G.clock = ck; for (let i = 0; i < n; i++) tick(); return [HUDW(), TOWN.feed.map(f => f.text), SAID('Tomorrow night the moon rises red.'), hTownDay()]; })"""
 f = M['first']
 w0 = t.js("(%s)(%d, .6, 30)" % (AT, f - 2)); m0 = t.js(RED)
