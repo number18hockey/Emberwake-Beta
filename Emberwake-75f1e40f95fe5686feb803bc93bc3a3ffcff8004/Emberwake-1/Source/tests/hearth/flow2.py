@@ -47,10 +47,12 @@ camp = t.js(CAMP + "('1s')")
 t.check('a woodcutters\' camp is worked by two hands', camp[2] == 2, camp)
 # (8.9: the pop over a bundle put down names who brought it and from where, over them: hPopAt, "Rosa +6 wood from the
 # woodcutters' camp", where it was a bare "+6" by hAdd's own pop)
+# (counted over 13,680 ticks, a morning of the plain clock from .12 to noon, whatever pace this world's day runs at: a new
+# world begins in a season dealt to it, and in the one with short days noon came after 11,400 ticks and nine bundles)
 r = t.js("""(() => { const add = hAdd, pop = hPop, popAt = hPopAt, got = [], pops = []; window.hPop = function (x, s, col) { pops.push([HU.t, String(s)]); return pop.apply(this, arguments); };
   window.hPopAt = function (x, y, s, col) { pops.push([HU.t, String(s)]); return popAt.apply(this, arguments); };
   window.hAdd = function (res, n, x) { const k = add.apply(this, arguments); if (res === 'wood' && /hFolkTick/.test(new Error().stack)) got.push([HU.t, k]); return k; };
-  try { let n = 0; while (G.clock < .5 && n < 30000) { tick(); n++; } } finally { window.hAdd = add; window.hPop = pop; window.hPopAt = popAt; }
+  try { for (let n = 0; n < 13680; n++) tick(); } finally { window.hAdd = add; window.hPop = pop; window.hPopAt = popAt; }
   const named = pops.filter(p => /^\\S.* \\+\\d+ wood from the /.test(p[1]));
   const gaps = got.slice(1).map((q, i) => q[0] - got[i][0]); return { got, gaps, mean: gaps.length ? gaps.reduce((a, b) => a + b, 0) / gaps.length : 0, pops: named.length, said: named.slice(0, 2).map(p => p[1]), most: BALANCE_CONFIG.flow.haul.most }; })()""")
 print('bundles', json.dumps(r)[:400], flush=True)
@@ -173,13 +175,9 @@ mid = t.js("hMid()")
 t.pg.evaluate(WALK, [mid + 10, 176, 1500]); t.js("hNearScan()"); t.pg.evaluate(HOLD, 3); t.js("render(1); render(1)")
 t.check('E at the hearth opens its card', t.js("TOWN.sel") == '0p', t.js("TOWN.sel"))
 d = t.js(DRAWN)
-land = [q for q in d if q[0] == 'LAND']
-names = [q for q in d if land and abs(q[2] - land[0][2]) <= 1 and q[1] > land[0][1] and T['names'].lower()[:12] in q[0]]
-t.check('the hearth\'s card has a LAND row with their names', bool(land) and bool(names), [land, names])
-if land:
-    p = t.pg.evaluate(PAGE, [land[0][1] + 40, land[0][2] + 3]); t.pg.mouse.move(p[0], p[1]); t.step(1)
-    tip = t.js("(() => { render(1); return (TOWN.tip || []).map(l => l[0]); })()")
-    t.check('...and over it, what they are', any(l.startswith('this land: ') for l in tip), tip)
+land = [q for q in d if q[0] == 'LAND' or T['names'].lower()[:12] in q[0].lower()]
+# (the card itself says nothing of the land any more: plainer.py. The fire's tooltip, above, and THIS WORLD in the menu do)
+t.check('the hearth\'s card has no LAND row (the plain card)', not land, land)
 t.shot('flow2_hearth_card.png')
 t.pg.mouse.move(640, 400); t.key('Escape')
 t.step(2)
