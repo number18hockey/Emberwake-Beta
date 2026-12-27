@@ -10,7 +10,7 @@
 //  (The small birds that come down and go up again, the butterflies, the fish: 97-small.js)
 //  None of it is saved, and none of it is anything but seen and heard.
 // ============================================================
-const HNAT = { s: null, key: '', bk: '', t: 0, ch: new Map(), flat: new Map(), bits: [], spr: new Map(), birds: new Map(), rT: 0, au: null, gust: 0, songT: 0, crikT: 0, darkT: 0, snapT: 0, flockT: 5400, flock: null };
+const HNAT = { s: null, key: '', bk: '', t: 0, ch: new Map(), flat: new Map(), bits: [], spr: new Map(), birds: new Map(), rT: 0, au: null, gust: 0, songT: 0, crikT: 0, snapT: 0, flockT: 5400, flock: null };
 // (the four kinds of tuft: tall grass with drying tips, grass in flower, fern, reeds)
 const HNAT_P = [
   ['#2c5228', '#3a6a31', '#4d8239', '#659944', '#86ad52', '#aabf64'], ['#2c5228', '#3a6a31', '#4d8239', '#659944', '#7aa54c', '#94b85a'],
@@ -156,9 +156,8 @@ function hNatSkyDraw(c) {
 }
 
 // ---------------- the sound of it ----------------
-// the wind and the rain, always going and only as loud as the weather; birdsong by day, crickets at night. Where the land is
-// dark (33-gloom.js) the wind is lower and louder, few birds sing, and now and then something calls a long way off; by the
-// hearth its fire is heard, burning. Quiet in the menus, on the title only a breeze and a bird now and then
+// the wind and the rain, always going and only as loud as the weather; birdsong by day, in every land, and crickets at
+// night; by the hearth its fire is heard, burning. Quiet in the menus, on the title only a breeze and a bird now and then
 function hNatSound() {
   if (!AC || !master || !noiseBuf) return; const N = HNAT, play = G.state === 'play' && hearthOver() && !!HS, title = G.state === 'title', on = (play || title) && !muted;
   if (!N.au) {
@@ -170,21 +169,19 @@ function hNatSound() {
   }
   const A = N.au, now = AC.currentTime, u = HU.cmd, cold = play && u ? hColdAt(u.x, u.y) > .5 : false, rain = play ? HWX.rain : 0, storm = play && HWX.k === 'storm' ? HWX.amt : 0;
   N.gust += (Math.random() - .5) * .04; N.gust = clamp(N.gust * .995, -1, 1);
-  const dark = play ? HGLOOM.eye : 0, hd = play && u && HS.fire ? hypot(u.x - hMid(), u.y - HPLAN.fire) : 1e9, fire = on ? Math.pow(clamp(1 - (hd - 30) / 250, 0, 1), 2) * (HS && HS.low ? .5 : 1) : 0;   // (fire: how loud the hearth is, from where you stand)
-  const wind = on ? (play ? .014 + HWX.wind * .1 + (cold ? .012 : 0) + dark * .016 : .012) * (1 + N.gust * .35) : 0, rv = on ? rain * (.05 + storm * .04) : 0, dv = on ? rain * .012 : 0;
+  const hd = play && u && HS.fire ? hypot(u.x - hMid(), u.y - HPLAN.fire) : 1e9, fire = on ? Math.pow(clamp(1 - (hd - 30) / 250, 0, 1), 2) * (HS && HS.low ? .5 : 1) : 0;   // (fire: how loud the hearth is, from where you stand)
+  const wind = on ? (play ? .014 + HWX.wind * .1 + (cold ? .012 : 0) : .012) * (1 + N.gust * .35) : 0, rv = on ? rain * (.05 + storm * .04) : 0, dv = on ? rain * .012 : 0;
   const set = (L, v) => { if (abs(v - L.l) > .0015) { L.l = v; try { L.g.gain.setTargetAtTime(v, now, .6); } catch (e) { } } };
   set(A.wind, wind); set(A.rain, rv); set(A.drip, dv); set(A.fire, fire * .05);
-  try { A.wind.f.frequency.setTargetAtTime(300 + N.gust * 120 + (play ? HWX.wind * 260 : 0) - dark * 90, now, .8); } catch (e) { }
+  try { A.wind.f.frequency.setTargetAtTime(300 + N.gust * 120 + (play ? HWX.wind * 260 : 0), now, .8); } catch (e) { }
   if (!on) return; const t = performance.now(), day = play ? G.dn : .8, quiet = rain > .25 || storm > .1 || (play && HWX.k === 'fog' && HWX.amt > .5);
-  // birdsong: a few kinds of call, now one, now another, more in the woods
+  // birdsong: a few kinds of call, now one, now another; as many out in the dark as at home, a few more in the woods and the vale
   if (day > .4 && !quiet && !cold && t > N.songT) {
-    const b = play && u ? hRegAt(u.x, u.y).bio : 'wood', often = (b === 'wood' || b === 'vale' ? 1 : b === 'ash' ? .2 : .55) * lerp(1.3, .15, dark);
+    const b = play && u ? hRegAt(u.x, u.y).bio : 'wood', often = b === 'wood' || b === 'vale' ? 1.3 : 1;
     N.songT = t + (2600 + Math.random() * 7000) / often; hBirdCall(Math.random(), 2400 + Math.random() * 1500, .012 + Math.random() * .01);
   }
   // crickets after dark, in the warm
-  if (play && day < .25 && !quiet && !cold && t > N.crikT) { N.crikT = t + (700 + Math.random() * 1600) * (1 + dark * 2); hCricket(4300 + Math.random() * 500, 3 + ((Math.random() * 2) | 0)); }
-  // out in the dark, a long way off: a crow by day, an owl by night, a tree that creaks (97-small.js)
-  if (dark > .3 && !quiet && t > N.darkT) { if (N.darkT) sfx(Math.random() < .3 ? 'creak' : day > .3 ? 'cawfar' : 'owl', 0); N.darkT = t + (8000 + Math.random() * 15000) / dark; }
+  if (play && day < .25 && !quiet && !cold && t > N.crikT) { N.crikT = t + 700 + Math.random() * 1600; hCricket(4300 + Math.random() * 500, 3 + ((Math.random() * 2) | 0)); }
   if (fire > .03 && t > N.snapT) { N.snapT = t + 90 + Math.random() * Math.random() * 1500; hFireSnap(fire); }
 }
 // wood burning near by: a snap or two, and now and then a knot that bursts or a log settling into the embers (v: how loud)

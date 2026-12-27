@@ -4,9 +4,9 @@
 //  in it: a little more under thick trees, more in the fens, most of all out in the ash. The fire holds it off, and so do a
 //  lit waystone, a place of yours, and a stronghold taken (over the whole of its region). With the hearth cold, or burning
 //  low, it lies over the home vale too: lighting the fire drives it back.
-//  It is how the land looks and sounds, and what lives there. Small birds and butterflies keep to the light. Mist, crows
-//  and eyes that only watch are of the dark, and the wild's own walk there more often, in smaller bands (17-sites.js,
-//  30-bestiary.js). It makes nothing stronger; and your own light reaches further where it is dark.
+//  It is how the land looks, and there is nothing in it to frighten: birds sing and come down and butterflies are about as
+//  much out there as at home (67-nature.js, 97-small.js). The wild's own walk there more often, in smaller bands
+//  (17-sites.js, 30-bestiary.js); it makes nothing stronger, and your own light reaches further where it is dark.
 //    hGloom(x, y)   how dark a point of the country is, 0 to 1
 //    HGLOOM         a number to each 64-pixel square, the fog's own squares (32-fog.js). base: the land's own; to: what it is
 //                   to be now, with all that holds it off; v: what it is, on its way there; pale: where it lies on snow; cv:
@@ -15,10 +15,9 @@
 //    hGloomMap      the dark over a map (97-map.js, 18-wartable.js, 8-panels.js)      hHearthGlow   the fire's own warm light (14-view.js)
 //    hLightWarm     the warm light of the lamps, the lanterns and your own (14-view.js)
 //    hGloomOften    how much more often something turns up for its being dark      hGloomFew   and how many fewer come at a time
-//    hWatchTick     the eyes that only watch, and hWatchDraw their picture (14-view.js, over the night)
 //  None of it is saved: it is made of the land, and of what the town has lit and taken. The numbers: BALANCE_CONFIG.gloom
 // ============================================================
-const HGLOOM = { cell: 64, key: null, cw: 0, ch: 0, base: null, col: null, pale: null, to: null, v: null, cv: null, g: null, sig: '', eye: 0, going: 0, edge: null, tint: null };
+const HGLOOM = { cell: 64, key: null, cw: 0, ch: 0, base: null, col: null, pale: null, to: null, v: null, cv: null, g: null, sig: '', eye: 0, going: 0, tint: null };
 
 // ---------------- how dark it is ----------------
 // each square made the mean of itself and those round it, so that no edge shows (n numbers to a square)
@@ -75,7 +74,7 @@ function hGloomTick() {
     if (!D.v) { D.v = Float32Array.from(D.to); D.going = 0; hGloomPaint(); }   // (a country come to: it is as it is)
     else if (D.going) { let far = 0; for (let o = 0; o < D.v.length; o++) { const e = D.to[o] - D.v[o]; D.v[o] += e * BALANCE_CONFIG.gloom.ease; far = max(far, abs(e)); } if (far < .01) { D.v.set(D.to); D.going = 0; } hGloomPaint(); }   // (something lit, or lost: the dark goes back, or comes in, over some seconds)
   }
-  const e = hGloom(u.x, u.y); D.eye = fresh || TOWN.snap ? e : D.eye + (e - D.eye) * .05; hWatchTick();
+  const e = hGloom(u.x, u.y); D.eye = fresh || TOWN.snap ? e : D.eye + (e - D.eye) * .05;
 }
 function hGloom(x, y) {
   const D = HGLOOM, C = HC, v = D.v; if (!v || D.key !== C.key) return 0; const fx = clamp((x - C.x0) / D.cell - .5, 0, D.cw - 1.001), fy = clamp((y - C.y0) / D.cell - .5, 0, D.ch - 1.001), i = floor(fx), j = floor(fy), o = j * D.cw + i;
@@ -90,34 +89,6 @@ const hGloomOften = g => lerp(1, BALANCE_CONFIG.gloom.often, hSm(.1, .85, g));
 // how many come, out of what would have been a band of n: n / k of them on the whole, a whole number by chance (0: nothing, this time)
 function hGloomFew(n, k) { const q = n / k, w = floor(q + 1e-9); return w + (Math.random() < q - w ? 1 : 0); }
 
-// ---------------- what only watches ----------------
-// Pale eyes, low among the trees and the rocks where it is dark. They come open, blink, follow you a little, and go out when
-// anyone comes near. That is all they do, and there is nothing behind them. (A beast's own shine yellow, in its head:
-// 71-danger.js hBeastEyes.) None with EFFECTS: PLAIN or FPS MODE; none of it told: a friend's game has its own
-const HWATCH = { e: [] };
-function hWatchNear(x, y, r) { for (const q of HU.list) if (q.team === 0 && !q.dead && !q.gone && abs(q.x - x) < r && abs(q.y - y) < r && hypot(q.x - x, q.y - y) < r) return true; return false; }
-function hWatchAt(x, y) { const B = BALANCE_CONFIG.gloom.watch, k = hInCountry(x, y, 30) ? hKindAt(x, y) : -1; return (k === HK.wood || k === HK.rock) && hGloom(x, y) > lerp(B.dark[1], B.dark[0], clamp(G.dn, 0, 1)) && hFogSeen(x, y) && !hWatchNear(x, y, B.near * 1.35); }
-function hWatchTick() {
-  const W = HWATCH, B = BALANCE_CONFIG.gloom.watch; if (fxPlain() || !TOWN.vw) { W.e.length = 0; return; }
-  if (HU.t % B.every === 0 && W.e.length < B.most) for (let i = 0; i < 4; i++) {
-    const x = round(TOWN.vl + 16 + Math.random() * (TOWN.vw - 32)), y = round(TOWN.vt + 24 + Math.random() * (TOWN.vh - 36)); if (!hWatchAt(x, y)) continue;
-    W.e.push({ x, y, t: 0, life: frand(B.life[0], B.life[1]), out: 0, ph: floor(frand(200)), w: 3 + floor(frand(2)) }); break;
-  }
-  W.e = W.e.filter(e => {
-    e.t++; if (!e.out && (e.t > e.life || (e.t % 6 === 0 && hWatchNear(e.x, e.y, B.near)))) e.out = 9; if (e.out && --e.out <= 0) return false;
-    return e.x > TOWN.vl - 60 && e.x < TOWN.vl + TOWN.vw + 60 && e.y > TOWN.vt - 60 && e.y < TOWN.vt + TOWN.vh + 60;
-  });
-}
-function hWatchDraw(c) {
-  const u = HU.cmd, dim = lerp(1, .7, clamp(G.dn, 0, 1));
-  for (const e of HWATCH.e) {
-    const s = (e.t + e.ph) % 210; if (s < 5 || (s > 11 && s < 15 && e.ph & 1)) continue;   // (a blink, and now and then two)
-    const a = min(1, e.t / 50, e.out ? e.out / 9 : 1) * dim, x = e.x + (u && abs(u.x - e.x) > 30 ? sign(u.x - e.x) : 0);
-    hGlowDot(c, x + e.w / 2 + .5, e.y + .5, 7, '176,206,190', .22 * a); c.globalAlpha = a * .92; c.fillStyle = '#dde8d2'; c.fillRect(x, e.y, 1, 1); c.fillRect(x + e.w, e.y, 1, 1);
-  }
-  c.globalAlpha = 1;
-}
-
 // ---------------- on the screen ----------------
 // how much of it is laid over the view now, by the hour (0: there is none of it in sight, and nothing to lay)
 function hGloomK(left, top, vw, vh) {
@@ -126,17 +97,11 @@ function hGloomK(left, top, vw, vh) {
 }
 // the nights at home are a little lighter than those out in the country
 const hGloomNight = () => lerp(BALANCE_CONFIG.gloom.home, 1, hSm(0, .25, HGLOOM.eye));
-// the dark over the view, on the night's own canvas before its lights are cut out of it: the land's, and closing in from
-// the edges of the screen where the warden stands in deep of it
+// the dark over the view, on the night's own canvas before its lights are cut out of it
 function hGloomLay(g, left, top, vw, vh, k) {
   const D = HGLOOM, C = HC, s = D.cell, i0 = max(0, floor((left - C.x0) / s) - 1), i1 = min(D.cw - 1, floor((left + vw - C.x0) / s) + 1), j0 = max(0, floor((top - C.y0) / s) - 1), j1 = min(D.ch - 1, floor((top + vh - C.y0) / s) + 1);
   g.imageSmoothingEnabled = true; g.globalAlpha = min(1, k * BALANCE_CONFIG.gloom.snow); g.drawImage(D.cv, i0, j0, i1 - i0 + 1, j1 - j0 + 1, C.x0 + i0 * s - left, C.y0 + j0 * s - top, (i1 - i0 + 1) * s, (j1 - j0 + 1) * s);
-  const e = clamp((D.eye - .2) * BALANCE_CONFIG.gloom.edge, 0, .5); if (e > .01) { g.globalAlpha = e; g.drawImage(hGloomEdge(), 0, 0, vw + 1, vh + 1); }
   g.globalAlpha = 1;
-}
-function hGloomEdge() {
-  if (HGLOOM.edge) return HGLOOM.edge; const [cv, g] = mk(64, 36); g.save(); g.scale(1, 36 / 64); const q = g.createRadialGradient(32, 32, 13, 32, 32, 40);
-  q.addColorStop(0, 'rgba(8,11,24,0)'); q.addColorStop(.55, 'rgba(8,11,24,.45)'); q.addColorStop(1, 'rgba(8,11,24,1)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); g.restore(); return HGLOOM.edge = cv;
 }
 // over a map of the country whose tiles are drawn k pixels wide from (ox, oy): the dark parts of the land are dark on it too
 // (less so on the small one in the corner, that it may be read at a glance)

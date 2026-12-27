@@ -46,9 +46,10 @@ def role(w, gid, r):
     w.run(12)
 
 
-# open ground well away from the town and from water, for a warden to stand on [x, y]
+# open ground well away from the town and from water, for a warden to stand on [x, y]; and clear of every place that keeps
+# anyone (in one country in ten it lay in a den, and the wolves had more to say about it than the lightning)
 OPEN = """(() => { const m = hMid(); for (let r = 900; r < 2200; r += 40) for (let a = 0; a < 24; a++) { const x = m + Math.cos(a / 12 * Math.PI) * r, y = 184 + Math.sin(a / 12 * Math.PI) * r * .7;
-  if (!hInCountry(x, y, 120) || hColdAt(x, y) > .2 || hKindAt(x, y) !== HK.grass) continue; let ok = 1; for (let i = -6; i <= 6 && ok; i++) for (let j = -6; j <= 6; j++) if (hKindAt(x + i * 16, y + j * 16) === HK.water || (abs(i) < 3 && abs(j) < 3 && hFree(x + i * 16, y + j * 16, 6, 0))) { ok = 0; break; } if (ok) return [x, y]; } return null; })()"""
+  if (!hInCountry(x, y, 120) || hColdAt(x, y) > .2 || hKindAt(x, y) !== HK.grass || HC.sites.some(s => Math.hypot(s.x - x, s.y - y) < s.r + 320) || (HC.wild || []).some(s => Math.hypot(s.x - x, s.y - y) < 260)) continue; let ok = 1; for (let i = -6; i <= 6 && ok; i++) for (let j = -6; j <= 6; j++) if (hKindAt(x + i * 16, y + j * 16) === HK.water || (abs(i) < 3 && abs(j) < 3 && hFree(x + i * 16, y + j * 16, 6, 0))) { ok = 0; break; } if (ok) return [x, y]; } return null; })()"""
 # the deep water nearest the town, and dry ground on its shore: [x, y, x, y] (dry all round, slantwise too: two wardens set
 # down on one spot push each other a step apart, and one of them could stand in the water then)
 DEEP = """(() => { const C = HC, m = hMid(); let best = null, bd = 1e9; for (let j = 3; j < C.th - 3; j++) for (let i = 3; i < C.tw - 3; i++) { const o = j * C.tw + i; if (C.k[o] !== HK.water) continue; let all = 1;
@@ -336,10 +337,10 @@ if 'fireside' in PARTS:
     a, b = h.evaluate(SAT), g.evaluate(SAT); w.check('both sit down by the fire, and each sees the other sitting', a == b == [True, 'q', ['q']], [a, b])
     g.evaluate("keys.KeyA = true; 0"); w.run(30); g.evaluate("keys.KeyA = false; 0"); w.run(30); a, b = h.evaluate(SAT), g.evaluate(SAT)
     w.check('... until one of them gets up', a[0] is True and a[2] != ['q'] and b[0] is False and b[2] == ['q'], [a, b])
-    # ---- what only watches is each page's own
-    at = g.evaluate("""() => { const C = HC; let best = null, bg = 0; for (const R of C.regs) if (R.ring > 1) for (let k = 0; k < 40; k++) { const x = R.x + 200 + (k * 137) % (HREG.w - 400), y = R.y + 200 + (k * 211) % (HREG.h - 400), q = hGloom(x, y); if (q <= bg || hFree(x, y, 6, 0)) continue; let n = 0; for (let i = -9; i <= 9; i += 3) for (let j = -7; j <= 7; j += 2) if (hKindAt(x + i * 20, y + j * 20) === HK.wood) n++; if (n > 12) { bg = q; best = [x, y]; } } return best; }""")
-    h.evaluate("G.clock = .8; 0"); g.evaluate("([x, y]) => hFogReveal(x, y, 900)", at); put(g, at[0], at[1]); g.evaluate("render(1); TOWN.snap = 1; 0"); seen = w.until(g, "HWATCH.e.length > 0", 900)
-    w.check('out in the dark, eyes watch a friend from the trees, on their own page only', seen and h.evaluate("HWATCH.e.length") == 0, [at, g.evaluate("HWATCH.e.length"), h.evaluate("HWATCH.e.length")])
+    # ---- far out, where it is dark: the small life is about a friend there too, on their own page
+    at = g.evaluate("""() => { const C = HC; let best = null, bn = 0; for (const R of C.regs) if (R.ring === 3) for (let k = 0; k < 12; k++) { const x = R.x + 340 + hh(k, R.id, 21) * (HREG.w - 680), y = R.y + 230 + hh(k, R.id, 22) * (HREG.h - 460); if (hFree(x, y, 6, 0) || hColdAt(x, y) > .05 || C.sites.some(s => Math.hypot(s.x - x, s.y - y) < s.r + 260)) continue; let n = 0; for (let j = -4; j <= 4; j++) for (let i = -8; i <= 8; i++) if (hTinyLand(x + i * 26, y + j * 26)) n++; if (n > bn) { bn = n; best = [x, y]; } } return best; }""")
+    h.evaluate("G.clock = .3; HWX.k = 'clear'; HWX.nk = ''; HWX.amt = HWX.rain = HWX.t = 0; HWX.end = 1e9; 0"); g.evaluate("([x, y]) => hFogReveal(x, y, 900)", at); put(g, at[0], at[1]); g.evaluate("render(1); TOWN.snap = 1; 0"); seen = w.until(g, "HTINY.b.length > 0 && HTINY.f.length > 0", 1500)
+    w.check('far out in the dark, birds and butterflies are about a friend too', seen and g.evaluate(DK, at) > .6, [at, g.evaluate(DK, at), g.evaluate("[HTINY.b.length, HTINY.f.length]")])
     over(w)
 
 if 'taken' in PARTS:

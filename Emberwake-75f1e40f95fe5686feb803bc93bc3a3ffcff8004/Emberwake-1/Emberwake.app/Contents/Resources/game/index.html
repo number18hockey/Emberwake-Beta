@@ -1015,8 +1015,8 @@ const BALANCE_CONFIG = {
   //
   // ---- light and dark over the country (16-hearth/33-gloom.js) ----
   //
-  // Home is light and friendly; the further out, the darker, by day too, as water is the deeper you are in it. It is how the
-  // land looks and sounds and what is met there, and it makes nothing stronger
+  // Home is light; the further out, the darker, by day too, as water is the deeper you are in it. It is how the land looks
+  // and how often something is met there; it makes nothing stronger, and nothing in it is there to frighten
   gloom: {
     ring: [0, .15, .48, .82, .95],   // how dark it is so many regions out from the fire: none, one, two, three, four (0 to 1)
     land: { vale: 0, wood: .05, moor: -.08, fen: .1, crag: .02, ash: .14 },   // so much more, or less, by the land (all of it from a region and a half out)
@@ -1027,7 +1027,6 @@ const BALANCE_CONFIG = {
     night: .52,   // and at night, over the dark of the night itself
     snow: 1.35,   // so many times as much of it lies on snow, which is pale
     home: .86,   // how dark the night falls at home (1: as anywhere)
-    edge: .5,   // how much it closes in from the edges of the screen, for where the warden stands
     clear: 460,   // world pixels off the town's street within which the lit hearth thins it
     low: .3,   // how much of it lies about the town while the hearth burns low
     cold: .42,   // and over the home vale while the hearth is cold: lighting the fire drives it back
@@ -1041,9 +1040,6 @@ const BALANCE_CONFIG = {
     // what turns up in the wild: up to so many times as often where it is darkest, and so many times fewer at a time, so that
     // no more of it, and nothing stronger, comes in an hour than in the light
     often: 2.2,
-    // the eyes that only watch: at most so many pairs in sight; how dark a place they want, by day and by night; how near
-    // anyone comes before they go out; a try for another every so many ticks; how long one stays, in ticks
-    watch: { most: 5, dark: [.45, .25], near: 105, every: 24, life: [300, 1000] },
     fog: .75,   // how much darker the fog lies over it, by day
     // the fire's own warm light: how strong after dark over all it lights, close in, and close in by day; and how far after
     // dark what a lamp or a lantern lights is turned to the colour of fire, and what the warden's own light does (0 to 1);
@@ -1535,15 +1531,15 @@ const BALANCE_CONFIG = {
   // ---- the small life that minds you, and the small sounds (16-hearth/97-small.js) ----
   // Seen and heard, and nothing else: it gives nothing, takes nothing, and is left out by EFFECTS: PLAIN and FPS MODE.
   tiny: {
-    birds: 7,           // the most small birds about at once, in sight, where it is light (fewer the darker the land; crows before a raid are not counted)
+    birds: 7,           // the most small birds about at once, in sight, in any land (crows before a raid are not counted)
     flock: [1, 3],      // how many come down together
-    every: 260,         // ticks between a few coming down and the next few, while there is room for more
+    every: 210,         // ticks between a few coming down and the next few, while there is room for more
     room: 90,           // world pixels: they come down only where nobody stands nearer than this
     scare: 46,          // ...and go up when somebody walks this near (someone running, half as far again)
     stay: [700, 1600],  // ticks one stays down, if nobody puts it up
     again: .55,         // the share of those put up that come down again a little further on
     crows: [4, 6],      // how many go up on the side a raid is coming from, as its horn sounds
-    flies: 3,           // the most butterflies in sight at once, where it is light
+    flies: 3,           // the most butterflies in sight at once, in any land
     rings: 4,           // the most rings on still water in sight at once...
     rain: 12,           // ...and while it rains
     moon: [[.6, .34, 7], [.7, .26, 5]],   // the moon seen in still water, and the second of TWIN MOONS: where in the view (0..1 across, 0..1 down), and how wide, in world pixels from its middle
@@ -34272,8 +34268,8 @@ function hearthRenderOver(al) {
   hTeleOver(ctx, al);   // (a captain's great blow, over the bodies: 50-combat.js)
   hFxDraw(ctx, al); if (!plain) hAirUnder(ctx, al);   // (the mist, the ash on the wind: 33-witch-air.js)
   // night, the lights, and everything that burns
-  if (nk > .02 || gk > 0) { hPlanNight(left, top, vw, vh, lights, nk, gk); hLightWarm(ctx, lights, nk); hSightNight(ctx, al, nk); hBeastEyes(ctx, al, max(nk, gk * HGLOOM.eye)); }   // (the warden's warm light, the raiders' torches: 74-sight.js)   // (and eyes in the dark: 71-danger.js)
-  if (mid > x0 - 200 && mid < x1 + 200) hHearthGlow(ctx, nk); hWatchDraw(ctx);   // (the fire's own light on all about it, and eyes that only watch: 33-gloom.js)
+  if (nk > .02 || gk > 0) { hPlanNight(left, top, vw, vh, lights, nk, gk); hLightWarm(ctx, lights, nk); hSightNight(ctx, al, nk); hBeastEyes(ctx, al, nk); }   // (the warden's warm light, the raiders' torches: 74-sight.js)   // (and eyes in the dark: 71-danger.js)
+  if (mid > x0 - 200 && mid < x1 + 200) hHearthGlow(ctx, nk);   // (the fire's own light on all about it: 33-gloom.js)
   hEndTint(left, top, vw, vh);   // (a blood moon reddens the night: 62-endgame.js)
   if (S.fire && mid > x0 && mid < x1) { const s = hHearthSpr(), k = hFlameK(); for (const q of s.fire) hFlame(ctx, mid - s.ax + q[0], HPLAN.fire - s.h + q[1], q[2], k); }
   { const wk = S.fire && !S.low ? clamp(nk * 1.5, 0, 1) : 0; for (const q of shine) { if (!plain) hGlowOf(ctx, q[0], q[1], q[2], q[4] !== undefined ? q[4] * clamp(nk * 1.5, 0, 1) : wk); if (q[3]) { ctx.globalAlpha = 1; hBurnDraw(ctx, q[0], q[1], q[2]); } } ctx.globalAlpha = 1; }
@@ -40637,9 +40633,9 @@ function hFogMini(c, x, y, w, h, sx, sy) {
 //  in it: a little more under thick trees, more in the fens, most of all out in the ash. The fire holds it off, and so do a
 //  lit waystone, a place of yours, and a stronghold taken (over the whole of its region). With the hearth cold, or burning
 //  low, it lies over the home vale too: lighting the fire drives it back.
-//  It is how the land looks and sounds, and what lives there. Small birds and butterflies keep to the light. Mist, crows
-//  and eyes that only watch are of the dark, and the wild's own walk there more often, in smaller bands (17-sites.js,
-//  30-bestiary.js). It makes nothing stronger; and your own light reaches further where it is dark.
+//  It is how the land looks, and there is nothing in it to frighten: birds sing and come down and butterflies are about as
+//  much out there as at home (67-nature.js, 97-small.js). The wild's own walk there more often, in smaller bands
+//  (17-sites.js, 30-bestiary.js); it makes nothing stronger, and your own light reaches further where it is dark.
 //    hGloom(x, y)   how dark a point of the country is, 0 to 1
 //    HGLOOM         a number to each 64-pixel square, the fog's own squares (32-fog.js). base: the land's own; to: what it is
 //                   to be now, with all that holds it off; v: what it is, on its way there; pale: where it lies on snow; cv:
@@ -40648,10 +40644,9 @@ function hFogMini(c, x, y, w, h, sx, sy) {
 //    hGloomMap      the dark over a map (97-map.js, 18-wartable.js, 8-panels.js)      hHearthGlow   the fire's own warm light (14-view.js)
 //    hLightWarm     the warm light of the lamps, the lanterns and your own (14-view.js)
 //    hGloomOften    how much more often something turns up for its being dark      hGloomFew   and how many fewer come at a time
-//    hWatchTick     the eyes that only watch, and hWatchDraw their picture (14-view.js, over the night)
 //  None of it is saved: it is made of the land, and of what the town has lit and taken. The numbers: BALANCE_CONFIG.gloom
 // ============================================================
-const HGLOOM = { cell: 64, key: null, cw: 0, ch: 0, base: null, col: null, pale: null, to: null, v: null, cv: null, g: null, sig: '', eye: 0, going: 0, edge: null, tint: null };
+const HGLOOM = { cell: 64, key: null, cw: 0, ch: 0, base: null, col: null, pale: null, to: null, v: null, cv: null, g: null, sig: '', eye: 0, going: 0, tint: null };
 
 // ---------------- how dark it is ----------------
 // each square made the mean of itself and those round it, so that no edge shows (n numbers to a square)
@@ -40708,7 +40703,7 @@ function hGloomTick() {
     if (!D.v) { D.v = Float32Array.from(D.to); D.going = 0; hGloomPaint(); }   // (a country come to: it is as it is)
     else if (D.going) { let far = 0; for (let o = 0; o < D.v.length; o++) { const e = D.to[o] - D.v[o]; D.v[o] += e * BALANCE_CONFIG.gloom.ease; far = max(far, abs(e)); } if (far < .01) { D.v.set(D.to); D.going = 0; } hGloomPaint(); }   // (something lit, or lost: the dark goes back, or comes in, over some seconds)
   }
-  const e = hGloom(u.x, u.y); D.eye = fresh || TOWN.snap ? e : D.eye + (e - D.eye) * .05; hWatchTick();
+  const e = hGloom(u.x, u.y); D.eye = fresh || TOWN.snap ? e : D.eye + (e - D.eye) * .05;
 }
 function hGloom(x, y) {
   const D = HGLOOM, C = HC, v = D.v; if (!v || D.key !== C.key) return 0; const fx = clamp((x - C.x0) / D.cell - .5, 0, D.cw - 1.001), fy = clamp((y - C.y0) / D.cell - .5, 0, D.ch - 1.001), i = floor(fx), j = floor(fy), o = j * D.cw + i;
@@ -40723,34 +40718,6 @@ const hGloomOften = g => lerp(1, BALANCE_CONFIG.gloom.often, hSm(.1, .85, g));
 // how many come, out of what would have been a band of n: n / k of them on the whole, a whole number by chance (0: nothing, this time)
 function hGloomFew(n, k) { const q = n / k, w = floor(q + 1e-9); return w + (Math.random() < q - w ? 1 : 0); }
 
-// ---------------- what only watches ----------------
-// Pale eyes, low among the trees and the rocks where it is dark. They come open, blink, follow you a little, and go out when
-// anyone comes near. That is all they do, and there is nothing behind them. (A beast's own shine yellow, in its head:
-// 71-danger.js hBeastEyes.) None with EFFECTS: PLAIN or FPS MODE; none of it told: a friend's game has its own
-const HWATCH = { e: [] };
-function hWatchNear(x, y, r) { for (const q of HU.list) if (q.team === 0 && !q.dead && !q.gone && abs(q.x - x) < r && abs(q.y - y) < r && hypot(q.x - x, q.y - y) < r) return true; return false; }
-function hWatchAt(x, y) { const B = BALANCE_CONFIG.gloom.watch, k = hInCountry(x, y, 30) ? hKindAt(x, y) : -1; return (k === HK.wood || k === HK.rock) && hGloom(x, y) > lerp(B.dark[1], B.dark[0], clamp(G.dn, 0, 1)) && hFogSeen(x, y) && !hWatchNear(x, y, B.near * 1.35); }
-function hWatchTick() {
-  const W = HWATCH, B = BALANCE_CONFIG.gloom.watch; if (fxPlain() || !TOWN.vw) { W.e.length = 0; return; }
-  if (HU.t % B.every === 0 && W.e.length < B.most) for (let i = 0; i < 4; i++) {
-    const x = round(TOWN.vl + 16 + Math.random() * (TOWN.vw - 32)), y = round(TOWN.vt + 24 + Math.random() * (TOWN.vh - 36)); if (!hWatchAt(x, y)) continue;
-    W.e.push({ x, y, t: 0, life: frand(B.life[0], B.life[1]), out: 0, ph: floor(frand(200)), w: 3 + floor(frand(2)) }); break;
-  }
-  W.e = W.e.filter(e => {
-    e.t++; if (!e.out && (e.t > e.life || (e.t % 6 === 0 && hWatchNear(e.x, e.y, B.near)))) e.out = 9; if (e.out && --e.out <= 0) return false;
-    return e.x > TOWN.vl - 60 && e.x < TOWN.vl + TOWN.vw + 60 && e.y > TOWN.vt - 60 && e.y < TOWN.vt + TOWN.vh + 60;
-  });
-}
-function hWatchDraw(c) {
-  const u = HU.cmd, dim = lerp(1, .7, clamp(G.dn, 0, 1));
-  for (const e of HWATCH.e) {
-    const s = (e.t + e.ph) % 210; if (s < 5 || (s > 11 && s < 15 && e.ph & 1)) continue;   // (a blink, and now and then two)
-    const a = min(1, e.t / 50, e.out ? e.out / 9 : 1) * dim, x = e.x + (u && abs(u.x - e.x) > 30 ? sign(u.x - e.x) : 0);
-    hGlowDot(c, x + e.w / 2 + .5, e.y + .5, 7, '176,206,190', .22 * a); c.globalAlpha = a * .92; c.fillStyle = '#dde8d2'; c.fillRect(x, e.y, 1, 1); c.fillRect(x + e.w, e.y, 1, 1);
-  }
-  c.globalAlpha = 1;
-}
-
 // ---------------- on the screen ----------------
 // how much of it is laid over the view now, by the hour (0: there is none of it in sight, and nothing to lay)
 function hGloomK(left, top, vw, vh) {
@@ -40759,17 +40726,11 @@ function hGloomK(left, top, vw, vh) {
 }
 // the nights at home are a little lighter than those out in the country
 const hGloomNight = () => lerp(BALANCE_CONFIG.gloom.home, 1, hSm(0, .25, HGLOOM.eye));
-// the dark over the view, on the night's own canvas before its lights are cut out of it: the land's, and closing in from
-// the edges of the screen where the warden stands in deep of it
+// the dark over the view, on the night's own canvas before its lights are cut out of it
 function hGloomLay(g, left, top, vw, vh, k) {
   const D = HGLOOM, C = HC, s = D.cell, i0 = max(0, floor((left - C.x0) / s) - 1), i1 = min(D.cw - 1, floor((left + vw - C.x0) / s) + 1), j0 = max(0, floor((top - C.y0) / s) - 1), j1 = min(D.ch - 1, floor((top + vh - C.y0) / s) + 1);
   g.imageSmoothingEnabled = true; g.globalAlpha = min(1, k * BALANCE_CONFIG.gloom.snow); g.drawImage(D.cv, i0, j0, i1 - i0 + 1, j1 - j0 + 1, C.x0 + i0 * s - left, C.y0 + j0 * s - top, (i1 - i0 + 1) * s, (j1 - j0 + 1) * s);
-  const e = clamp((D.eye - .2) * BALANCE_CONFIG.gloom.edge, 0, .5); if (e > .01) { g.globalAlpha = e; g.drawImage(hGloomEdge(), 0, 0, vw + 1, vh + 1); }
   g.globalAlpha = 1;
-}
-function hGloomEdge() {
-  if (HGLOOM.edge) return HGLOOM.edge; const [cv, g] = mk(64, 36); g.save(); g.scale(1, 36 / 64); const q = g.createRadialGradient(32, 32, 13, 32, 32, 40);
-  q.addColorStop(0, 'rgba(8,11,24,0)'); q.addColorStop(.55, 'rgba(8,11,24,.45)'); q.addColorStop(1, 'rgba(8,11,24,1)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); g.restore(); return HGLOOM.edge = cv;
 }
 // over a map of the country whose tiles are drawn k pixels wide from (ox, oy): the dark parts of the land are dark on it too
 // (less so on the small one in the corner, that it may be read at a glance)
@@ -40802,9 +40763,9 @@ function hLightWarm(c, lights, nk) {
 
 // ============================================================
 //  THE HEARTH: the air of the country.
-//  Mist lies on the cursed marsh, drifts through the pinewoods and lies wherever the land is dark (33-gloom.js); ash blows
-//  across the ruined borderlands, and now and then a spark goes up out of it. After dark there are fireflies over the wood
-//  and the vale, most of them near home, and out on the marsh there are wisps, which are not fireflies. One soldier in each squad carries a lantern after dark, and a rune cut into
+//  Mist lies on the cursed marsh and drifts through the pinewoods; ash blows across the ruined borderlands, and now
+//  and then a spark goes up out of it. After dark there are fireflies over the wood and the vale, and out on the marsh
+//  there are wisps, which are not fireflies. One soldier in each squad carries a lantern after dark, and a rune cut into
 //  the warden's blade or coat shows in the dark.
 //    HAIR.m       the motes in view: 0 mist, 1 ash, 2 a firefly, 3 a wisp, 4 a spark      hGlowDot   a soft glow of a colour
 //    hAirUnder    what the night darkens with the ground: the mist, the ash  (14-view.js asks, before the night)
@@ -40847,11 +40808,11 @@ function hAirStep(L, T, Rt, B, t) {
   // something new, now and then, somewhere in view where the land would have it
   if (t % 3 === 0 && C.k) for (let n = 0; n < 2; n++) {
     const x = L - 40 + Math.random() * (Rt - L + 80), y = T - 20 + Math.random() * (B - T + 60); if (!hInCountry(x, y, 10) || hInTown(x - hMid(), y)) continue;
-    const R = hRegAt(x, y), b = R.bio, k = hKindAt(x, y), r = Math.random(), g = hGloom(x, y);   // (g: how dark the land is there. Mist lies wherever it is dark, by day too, and the fireflies keep to the light: 33-gloom.js)
+    const R = hRegAt(x, y), b = R.bio, k = hKindAt(x, y), r = Math.random();
     if (k === HK.water || k === HK.road || k === HK.bridge) { if (b === 'fen' && k === HK.water && A.n[0] < HAIR_MAX[0] && r < .3) hAirMake(0, x, y); continue; }
-    if (A.n[0] < HAIR_MAX[0] && !R.home && (b === 'fen' ? r < .35 : r < (g - .3) * .3 || ((k === HK.marsh || (k === HK.wood && b === 'wood')) && r < (nk > .3 ? .22 : .1)))) hAirMake(0, x, y);
+    if (A.n[0] < HAIR_MAX[0] && !R.home && (b === 'fen' ? r < .35 : (k === HK.marsh || (k === HK.wood && b === 'wood')) && r < (nk > .3 ? .22 : .1))) hAirMake(0, x, y);
     else if (b === 'ash' && A.n[1] < HAIR_MAX[1] && r < .9) hAirMake(1, x, y);
-    else if (nk > .45 && A.n[2] < HAIR_MAX[2] * (1 - g * .75) && (b === 'wood' || b === 'vale' || b === 'moor') && k !== HK.rock && Math.random() < .6) hAirMake(2, x, y);
+    else if (nk > .45 && A.n[2] < HAIR_MAX[2] && (b === 'wood' || b === 'vale' || b === 'moor') && k !== HK.rock && r < .6) hAirMake(2, x, y);
     if (nk > .4 && b === 'fen' && A.n[3] < HAIR_MAX[3] && (k === HK.marsh || k === HK.grass) && Math.random() < .03) hAirMake(3, x, y);
     if ((b === 'ash' || hDuskRed() > .06) && A.n[4] < HAIR_MAX[4] && Math.random() < .05) hAirMake(4, x, y);   // (and on the wind of a red dusk: 62-endgame.js)
   }
@@ -51346,7 +51307,7 @@ function hNamesUsed() { const S = HS, u = new Set(S.folk.map(f => f.n)); for (co
 //  (The small birds that come down and go up again, the butterflies, the fish: 97-small.js)
 //  None of it is saved, and none of it is anything but seen and heard.
 // ============================================================
-const HNAT = { s: null, key: '', bk: '', t: 0, ch: new Map(), flat: new Map(), bits: [], spr: new Map(), birds: new Map(), rT: 0, au: null, gust: 0, songT: 0, crikT: 0, darkT: 0, snapT: 0, flockT: 5400, flock: null };
+const HNAT = { s: null, key: '', bk: '', t: 0, ch: new Map(), flat: new Map(), bits: [], spr: new Map(), birds: new Map(), rT: 0, au: null, gust: 0, songT: 0, crikT: 0, snapT: 0, flockT: 5400, flock: null };
 // (the four kinds of tuft: tall grass with drying tips, grass in flower, fern, reeds)
 const HNAT_P = [
   ['#2c5228', '#3a6a31', '#4d8239', '#659944', '#86ad52', '#aabf64'], ['#2c5228', '#3a6a31', '#4d8239', '#659944', '#7aa54c', '#94b85a'],
@@ -51492,9 +51453,8 @@ function hNatSkyDraw(c) {
 }
 
 // ---------------- the sound of it ----------------
-// the wind and the rain, always going and only as loud as the weather; birdsong by day, crickets at night. Where the land is
-// dark (33-gloom.js) the wind is lower and louder, few birds sing, and now and then something calls a long way off; by the
-// hearth its fire is heard, burning. Quiet in the menus, on the title only a breeze and a bird now and then
+// the wind and the rain, always going and only as loud as the weather; birdsong by day, in every land, and crickets at
+// night; by the hearth its fire is heard, burning. Quiet in the menus, on the title only a breeze and a bird now and then
 function hNatSound() {
   if (!AC || !master || !noiseBuf) return; const N = HNAT, play = G.state === 'play' && hearthOver() && !!HS, title = G.state === 'title', on = (play || title) && !muted;
   if (!N.au) {
@@ -51506,21 +51466,19 @@ function hNatSound() {
   }
   const A = N.au, now = AC.currentTime, u = HU.cmd, cold = play && u ? hColdAt(u.x, u.y) > .5 : false, rain = play ? HWX.rain : 0, storm = play && HWX.k === 'storm' ? HWX.amt : 0;
   N.gust += (Math.random() - .5) * .04; N.gust = clamp(N.gust * .995, -1, 1);
-  const dark = play ? HGLOOM.eye : 0, hd = play && u && HS.fire ? hypot(u.x - hMid(), u.y - HPLAN.fire) : 1e9, fire = on ? Math.pow(clamp(1 - (hd - 30) / 250, 0, 1), 2) * (HS && HS.low ? .5 : 1) : 0;   // (fire: how loud the hearth is, from where you stand)
-  const wind = on ? (play ? .014 + HWX.wind * .1 + (cold ? .012 : 0) + dark * .016 : .012) * (1 + N.gust * .35) : 0, rv = on ? rain * (.05 + storm * .04) : 0, dv = on ? rain * .012 : 0;
+  const hd = play && u && HS.fire ? hypot(u.x - hMid(), u.y - HPLAN.fire) : 1e9, fire = on ? Math.pow(clamp(1 - (hd - 30) / 250, 0, 1), 2) * (HS && HS.low ? .5 : 1) : 0;   // (fire: how loud the hearth is, from where you stand)
+  const wind = on ? (play ? .014 + HWX.wind * .1 + (cold ? .012 : 0) : .012) * (1 + N.gust * .35) : 0, rv = on ? rain * (.05 + storm * .04) : 0, dv = on ? rain * .012 : 0;
   const set = (L, v) => { if (abs(v - L.l) > .0015) { L.l = v; try { L.g.gain.setTargetAtTime(v, now, .6); } catch (e) { } } };
   set(A.wind, wind); set(A.rain, rv); set(A.drip, dv); set(A.fire, fire * .05);
-  try { A.wind.f.frequency.setTargetAtTime(300 + N.gust * 120 + (play ? HWX.wind * 260 : 0) - dark * 90, now, .8); } catch (e) { }
+  try { A.wind.f.frequency.setTargetAtTime(300 + N.gust * 120 + (play ? HWX.wind * 260 : 0), now, .8); } catch (e) { }
   if (!on) return; const t = performance.now(), day = play ? G.dn : .8, quiet = rain > .25 || storm > .1 || (play && HWX.k === 'fog' && HWX.amt > .5);
-  // birdsong: a few kinds of call, now one, now another, more in the woods
+  // birdsong: a few kinds of call, now one, now another; as many out in the dark as at home, a few more in the woods and the vale
   if (day > .4 && !quiet && !cold && t > N.songT) {
-    const b = play && u ? hRegAt(u.x, u.y).bio : 'wood', often = (b === 'wood' || b === 'vale' ? 1 : b === 'ash' ? .2 : .55) * lerp(1.3, .15, dark);
+    const b = play && u ? hRegAt(u.x, u.y).bio : 'wood', often = b === 'wood' || b === 'vale' ? 1.3 : 1;
     N.songT = t + (2600 + Math.random() * 7000) / often; hBirdCall(Math.random(), 2400 + Math.random() * 1500, .012 + Math.random() * .01);
   }
   // crickets after dark, in the warm
-  if (play && day < .25 && !quiet && !cold && t > N.crikT) { N.crikT = t + (700 + Math.random() * 1600) * (1 + dark * 2); hCricket(4300 + Math.random() * 500, 3 + ((Math.random() * 2) | 0)); }
-  // out in the dark, a long way off: a crow by day, an owl by night, a tree that creaks (97-small.js)
-  if (dark > .3 && !quiet && t > N.darkT) { if (N.darkT) sfx(Math.random() < .3 ? 'creak' : day > .3 ? 'cawfar' : 'owl', 0); N.darkT = t + (8000 + Math.random() * 15000) / dark; }
+  if (play && day < .25 && !quiet && !cold && t > N.crikT) { N.crikT = t + 700 + Math.random() * 1600; hCricket(4300 + Math.random() * 500, 3 + ((Math.random() * 2) | 0)); }
   if (fire > .03 && t > N.snapT) { N.snapT = t + 90 + Math.random() * Math.random() * 1500; hFireSnap(fire); }
 }
 // wood burning near by: a snap or two, and now and then a knot that bursts or a log settling into the embers (v: how loud)
@@ -57112,7 +57070,7 @@ const HTINY_BIRD = {
   sparrow: ['#7a5636', '#4e3522', '#c9ab80', '#2c2637'], robin: ['#6a523a', '#4a3828', '#d9653c', '#2c2637'], blackbird: ['#2a2634', '#191622', '#3a3648', '#f0a83c'], starling: ['#34324a', '#201f30', '#5e5a78', '#c9a24a'],
   wagtail: ['#7c8294', '#2c2a38', '#f4f0e6', '#1d1820'], jackdaw: ['#2c2a38', '#1a1824', '#6e6c80', '#16141f'], crow: ['#1f1d28', '#131119', '#2e2b3a', '#0e0b14']
 };
-const HTINY_OF = { vale: ['sparrow', 'robin', 'blackbird'], wood: ['robin', 'blackbird', 'sparrow'], moor: ['starling', 'sparrow'], fen: ['wagtail', 'starling'], crag: ['jackdaw', 'sparrow'], ash: ['crow'], cold: ['robin'] };
+const HTINY_OF = { vale: ['sparrow', 'robin', 'blackbird'], wood: ['robin', 'blackbird', 'sparrow'], moor: ['starling', 'sparrow'], fen: ['wagtail', 'starling'], crag: ['jackdaw', 'sparrow'], ash: ['sparrow', 'starling'], cold: ['robin'] };
 // standing, at the ground, and on the wing: up, and down (facing right)
 const HTINY_ART = [['..bb.', '..bbk', 'wwsb.', '.ss..'], ['.....', 'w....', '.wbb.', '.ssbk'], ['..w...', '..ww..', '.bbbbk', 'w.ss..'], ['......', '.bbbbk', 'wwws..', '..w...']];
 const HTINY_WING = ['#f6f1df', '#ffd86a', '#a8d2ff', '#ffa860'];   // (the butterflies)
@@ -57142,7 +57100,7 @@ function hTinyNear(x, y, r) {
 }
 
 // ---------------- the birds ----------------
-function hTinyWho(x, y) { return hGloom(x, y) > .5 ? 'crow' : fpick(hColdAt(x, y) > .5 ? HTINY_OF.cold : HTINY_OF[hRegAt(x, y).bio] || HTINY_OF.vale); }   // (where the land is dark, crows: 33-gloom.js)
+function hTinyWho(x, y) { return fpick(hColdAt(x, y) > .5 ? HTINY_OF.cold : HTINY_OF[hRegAt(x, y).bio] || HTINY_OF.vale); }
 // a bird on its way down to (x, y), from the air a little way off; or there already
 function hTinyBird(x, y, who, down) {
   const a = frand(TAU), far = frand(90, 150), b = { who: who || hTinyWho(x, y), st: 'in', t: 0, x: x + cos(a) * far, y: y + sin(a) * far * .5, z: frand(34, 52), a: 1, face: cos(a) > 0 ? -1 : 1, vx: 0, vy: 0, vz: 0, ph: floor(frand(60)), hop: 0, hopT: 0, wait: 0, away: null, life: 0, again: 0, x0: x, y0: y };
@@ -57233,17 +57191,16 @@ function hTinyTick() {
   const vw = TOWN.vw || 480, vh = TOWN.vh || 270, L = TOWN.vw ? TOWN.vl : u.x - vw / 2, T = TOWN.vw ? TOWN.vt : u.y - vh / 2, fair = hTinyFair(), any = m => m.x > L - 220 && m.x < L + vw + 220 && m.y > T - 220 && m.y < T + vh + 220;
   hTinyWater(A, L, T, vw, vh);
   if (horn && hInTown(u.x - hMid(), u.y)) { const n = B.crows[0] + floor(frand(B.crows[1] - B.crows[0] + 1)), s = S.raid.side < 0 ? -1 : 1; if (S.raid.two) { hTinyCrows(ceil(n / 2), s, L, T, vw, vh); hTinyCrows(floor(n / 2), -s, L, T, vw, vh); } else hTinyCrows(n, s, L, T, vw, vh); }
-  // a few more birds, where there is room and nobody about
-  // (the lighter the land, the more of them: a hedge full of birds about the hearth, a crow or two out in the dark. 33-gloom.js)
-  const down = A.b.filter(b => b.st !== 'over').length, light = 1 - HGLOOM.eye, most = round(B.birds * lerp(.3, 1, light));
-  if (fair && A.t % round(B.every * lerp(1.7, .8, light)) === 0 && down < most) for (let i = 0; i < 6; i++) {
+  // a few more birds, where there is room and nobody about, as many far out as at home
+  const down = A.b.filter(b => b.st !== 'over').length;
+  if (fair && A.t % B.every === 0 && down < B.birds) for (let i = 0; i < 6; i++) {
     const x = L + 24 + frand(vw - 48), y = T + 30 + frand(vh - 60); if (!hTinyLand(x, y) || hTinyNear(x, y, B.room)) continue;
-    for (let n = min(most - down, B.flock[0] + floor(frand(B.flock[1] - B.flock[0] + 1))), who = hTinyWho(x, y); n > 0; n--) { const X = x + frand(-14, 14), Y = y + frand(-8, 8); if (hTinyLand(X, Y)) hTinyBird(X, Y, who); }
+    for (let n = min(B.birds - down, B.flock[0] + floor(frand(B.flock[1] - B.flock[0] + 1))), who = hTinyWho(x, y); n > 0; n--) { const X = x + frand(-14, 14), Y = y + frand(-8, 8); if (hTinyLand(X, Y)) hTinyBird(X, Y, who); }
     break;
   }
   A.b = A.b.filter(b => hTinyFly(b, u) && (b.st === 'over' || any(b)));
-  // a butterfly: over grass, in the warm, wandering; gone with the light
-  if (fair && A.t % 45 === 7 && A.f.length < round(B.flies * light)) { const x = L + frand(vw), y = T + frand(vh); if (hTinyMeadow(x, y)) A.f.push({ x, y, vx: frand(-.2, .2), vy: frand(-.12, .12), t: 0, life: frand(600, 1200), c: floor(frand(HTINY_WING.length)), ph: frand(TAU) }); }
+  // a butterfly: over grass in any land, in the warm, wandering; gone with the day
+  if (fair && A.t % 45 === 7 && A.f.length < B.flies) { const x = L + frand(vw), y = T + frand(vh); if (hTinyMeadow(x, y)) A.f.push({ x, y, vx: frand(-.2, .2), vy: frand(-.12, .12), t: 0, life: frand(600, 1200), c: floor(frand(HTINY_WING.length)), ph: frand(TAU) }); }
   A.f = A.f.filter(m => {
     m.t++; m.vx = clamp(m.vx + frand(-.04, .04), -.34, .34); m.vy = clamp(m.vy + frand(-.03, .03), -.22, .22); if (hTinyMeadow(m.x + m.vx * 20, m.y + m.vy * 20)) { m.x += m.vx; m.y += m.vy; } else { m.vx = -m.vx; m.vy = -m.vy; }
     if (!fair) m.life = min(m.life, m.t + 40); return m.t < m.life && any(m);
@@ -57252,7 +57209,7 @@ function hTinyTick() {
   const wet = HWX.rain > .15; if (A.t % (wet ? 3 : 24) === 0 && A.r.length < (wet ? B.rain : B.rings)) for (let i = 0; i < 2; i++) { const x = round(L + frand(vw)), y = round(T + frand(vh)); if (hTinyStill(x, y)) { A.r.push({ x, y, t: 0, life: wet ? 26 : 84, big: wet ? 3 : 7, fish: !wet && Math.random() < B.fish ? 1 : 0 }); break; } }
   A.r = A.r.filter(m => { if (++m.t === 18 && m.fish && hypot(m.x - u.x, m.y - u.y) < 280) sfx('plip', 200); return m.t < m.life; });
 }
-const hTinyMeadow = (x, y) => { if (!hInCountry(x, y, 20) || hKindAt(x, y) !== HK.grass || hColdAt(x, y) > .1) return false; const b = hRegAt(x, y).bio; return b !== 'ash' && b !== 'fen'; };
+const hTinyMeadow = (x, y) => hInCountry(x, y, 20) && hKindAt(x, y) === HK.grass && hColdAt(x, y) <= .1;   // (open ground, with no snow on it)
 
 // ---------------- its picture ----------------
 // the rings, the birds that are down and the butterflies: on the ground, behind whatever stands nearer than they do
@@ -57337,9 +57294,6 @@ function hTinyDawn(u) {
   const cry = (dur, f, p, at, o) => hCry(Object.assign({ dur, f, p, at, jit: .035, jr: 22, air: 2.5, open: [.9, 1.05], rough: .45, rate: 85, a: .14, r: .4 }, o));
   SFX.cluck = () => { const f = 400 + Math.random() * 90; for (let i = 0; i < 3; i++) cry(.085, f * (1 + i * .05), [[0, .85], [.3, 1.15], [1, .8]], i * .12, { fm: [[900, 3, 1], [1900, 4, .6], [3300, 5, .3]], vol: .03, r: .55 }); };
   SFX.caw = () => { const f = 310 + Math.random() * 40; for (let i = 0; i < 2; i++) cry(.32, f * (1 - i * .06), [[0, .9], [.25, 1.08], [1, .82]], i * .46, { fm: [[1100, 3, 1], [1750, 4, .7], [3000, 5, .3]], air: 5, rough: .75, vol: .03 }); };
-  SFX.cawfar = () => cry(.36, 290 + Math.random() * 40, [[0, .92], [.25, 1.06], [1, .8]], 0, { fm: [[900, 3, 1], [1500, 4, .4]], air: 5, rough: .7, vol: .016 });   // (one, a long way off: 67-nature.js, by day where the land is dark)
-  SFX.owl = () => { const f = 370 + Math.random() * 30, o = { fm: [[400, 6, 1], [800, 7, .14]], air: 1.4, rough: .08, rate: 12, jit: .012, jr: 7, open: [.96, 1], vol: .034, a: .28, r: .5 }; cry(.5, f, [[0, .96], [.35, 1.03], [1, .94]], 0, o); cry(.13, f, [[0, .97], [1, 1]], 1.15, o); cry(.72, f, [[0, 1], [.3, 1.03], [1, .9]], 1.4, o); };   // (one long, one short, one long that dies away)
-  SFX.creak = () => { noise(.55, .05, 210, 300, 15, 'bandpass', 0, .3); noise(.4, .03, 520, 610, 17, 'bandpass', .12, .22); };   // (a tree leaning on another in the wind)
   SFX.cock = () => {   // (three short, one long that falls away at its end)
     const f = 500 + Math.random() * 60, o = { fm: [[1050, 3, 1], [2100, 4, .7], [3400, 5, .35]], vol: .034 };
     cry(.13, f * 1.1, [[0, .9], [.4, 1.05], [1, .95]], 0, o); cry(.1, f * 1.25, [[0, .95], [1, 1.05]], .17, o); cry(.2, f * 1.5, [[0, .92], [.4, 1.04], [1, 1]], .3, o); cry(.75, f * 1.45, [[0, .95], [.15, 1.08], [.6, 1.04], [1, .72]], .54, o);

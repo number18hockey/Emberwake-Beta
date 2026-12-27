@@ -1,6 +1,7 @@
-# light and dark over the country (16-hearth/33-gloom.js): home light and friendly, the land darker the further out; what
-# holds it off; the picture of it, by day and by night; the eyes that only watch; and that it makes nothing harder: more
-# often something out there, but so many fewer at a time. And the country itself, a square with the fire in its middle
+# light and dark over the country (16-hearth/33-gloom.js): home light, the land darker the further out; what holds it off;
+# the picture of it, by day and by night; as much life in it as at home (birds, their song, butterflies), and nothing there
+# to frighten; and that it makes nothing harder: more often something out there, but so many fewer at a time. And the
+# country itself, a square with the fire in its middle
 import json, sys
 from hearth import Town
 t = Town(quests=False)
@@ -33,7 +34,7 @@ t.check('a waystone lit out there holds it off, and so does a place of yours, an
 
 # ---------------- the picture of it ----------------
 def look(ring, ck):
-    return t.pg.evaluate("""([ring, ck]) => { const p = ring ? SPOT(ring) : [hMid() + 40, 200]; GOTO(p[0], p[1], ck, 2); HWATCH.e = []; const a = LUM(), b = LIGHT(); return [+(a[0] / b[0]).toFixed(3), Math.round(a[0]), +a[1].toFixed(2), +hGloom(p[0], p[1]).toFixed(2)]; }""", [ring, ck])
+    return t.pg.evaluate("""([ring, ck]) => { const p = ring ? SPOT(ring) : [hMid() + 40, 200]; GOTO(p[0], p[1], ck, 2); const a = LUM(), b = LIGHT(); return [+(a[0] / b[0]).toFixed(3), Math.round(a[0]), +a[1].toFixed(2), +hGloom(p[0], p[1]).toFixed(2)]; }""", [ring, ck])
 day, night = [look(q, .3) for q in range(4)], [look(q, .8) for q in range(4)]
 t.check('by day it takes nothing from the light at home, and more of it the further out: about a third of it at the edge of the country', day[0][0] > .98 and .5 < day[3][0] < .85 and day[3][0] < day[2][0] < day[1][0] + .02, day)
 t.check('after dark too: the night at home is bright beside a night far out', night[0][0] > .95 and night[3][0] < .9 and night[2][0] < .93, night)   # (each against itself with no dark laid: one land's ground is paler than another's)
@@ -44,18 +45,31 @@ o = t.js("""(() => { const seen = [], f = hLightWarm; window.hLightWarm = functi
   const s = (HC.wild || []).find(q => q.kind === 'obelisk' || q.k === 'obelisk'); let far = null; if (s) { GOTO(s.x + 40, s.y + 40, .8, 30); far = seen.pop().filter(q => Math.hypot(q[0] - s.x, q[1] - s.y) < 40); } const w = HC.way.stones[0]; HS.way.lit[w.reg] = 1; GOTO(w.x + 50, w.y + 30, .8, 30); const st = seen.pop().filter(q => Math.hypot(q[0] - w.x, q[1] - w.y) < 40 && q[2] > 100); delete HS.way.lit[w.reg]; window.hLightWarm = f; HS.fire = 1; return { lamps: home.filter(q => q[4] > .5).length, own: home.filter(q => q[4] === 0).length, cold: far && far.map(q => q[4] | 0), stone: st.map(q => q[4]) }; })()""")
 t.check('lamps and lanterns shine as warm as the fire, and so does a waystone you have lit; the strange lights of the wild stay cold', o['lamps'] >= 2 and (not o['cold'] or not any(o['cold'])) and len(o['stone']) == 1 and o['stone'][0] > .5, o)
 
-# ---------------- the eyes that only watch ----------------
-o = t.js("""(() => { const B = BALANCE_CONFIG.gloom.watch, R = { home: 0, most: 0, wild: 0, units: 0, near: 1e9, light: 1, ground: 0 }; const go = (n, f) => { for (let i = 0; i < n; i++) { G.clock = .8; HS.fuel = 1; HS.low = 0; HU.cmd.hp = HU.cmd.maxhp; tick(); if (i % 4 === 0) render(1); f && f(); } };
-  GOTO(hMid(), 200, .8, 2); go(900, () => { R.home = Math.max(R.home, HWATCH.e.length); }); const n0 = HU.list.length;
-  // (beside the trees: the place out there with the most of them in sight)
-  let best = null, bn = -1; for (const r of HC.regs.filter(r => r.ring >= 2)) for (let k = 0; k < 14; k++) { const x = r.x + 330 + hh(k, r.id, 11) * (HREG.w - 660), y = r.y + 220 + hh(k, r.id, 12) * (HREG.h - 440); if (hFree(x, y, 5, 0) || !HC.ok[hTileOf(x, y)] || HC.sites.some(s => Math.hypot(s.x - x, s.y - y) < s.r + 260)) continue; let n = 0; for (let j = -9; j <= 9; j++) for (let i = -17; i <= 17; i++) { const q = hKindAt(x + i * 18, y + j * 18); if (q === HK.wood || q === HK.rock) n++; } n *= hGloom(x, y); if (n > bn) { bn = n; best = [x, y]; } }
-  GOTO(best[0], best[1], .8, 2); go(2400, () => { const e = HWATCH.e; R.most = Math.max(R.most, e.length); for (const q of e) if (q.t === 1) { R.wild++; const d = Math.hypot(q.x - HU.cmd.x, q.y - HU.cmd.y); R.near = Math.min(R.near, d); R.light = Math.min(R.light, hGloom(q.x, q.y)); const g = hKindAt(q.x, q.y); if (g !== HK.wood && g !== HK.rock) R.ground++; } });
-  R.units = HU.list.filter(u => HWATCH.e.includes(u)).length; const e = HWATCH.e.find(q => !q.out && q.life - q.t > 60) || HWATCH.e[0]; R.out = null; if (e) { HU.cmd.x = HU.cmd.px = e.x + 40; HU.cmd.y = HU.cmd.py = e.y + 10; for (let i = 0; i < 30; i++) tick(); R.out = !HWATCH.e.includes(e); }
-  return R; })()""")
-t.check('eyes open among the trees and rocks out there after dark, a few pairs at a time, and never at home', o['home'] == 0 and o['wild'] >= 2 and 1 <= o['most'] <= 5 and o['ground'] == 0 and o['light'] > .2, o)
-t.check('there is nothing behind them, they open well away from you, and go out when you come near', o['units'] == 0 and o['near'] > 100 and o['out'] is True, o)
-o = t.js("(() => { const f = SETTINGS.fx; SETTINGS.fx = 'plain'; const on = fxPlain(); for (let i = 0; i < 200; i++) { tick(); if (i % 4 === 0) render(1); } SETTINGS.fx = f; return [on, HWATCH.e.length]; })()")
-t.check('with EFFECTS: PLAIN there are none', o == [True, 0], o)
+# ---------------- as much life out in the dark as at home, and nothing there to frighten ----------------
+# (an open meadow in the home vale, and one in the darkest ring in each kind of land, on the same fair noon and for as long.
+# birds: how many came down, the most about at once, and of what kinds; flies: the most butterflies at once; mist: how much
+# of it came up from ground that is neither marsh nor pinewood. HEAR: half an hour of the country's own sound, with nothing
+# played: how often a bird sings and a cricket is heard, how loud the wind is, and whatever else is asked for)
+t.js("""(() => { window.MEADOW = (ring, bio) => { let best = null, bn = 0; for (const R of HC.regs.filter(r => r.ring === ring && (!bio || r.bio === bio))) for (let k = 0; k < 24; k++) { const x = R.x + 340 + hh(k, R.id, 21) * (HREG.w - 680), y = R.y + 230 + hh(k, R.id, 22) * (HREG.h - 460); if (hInTown(x - hMid(), y) || hFree(x, y, 5, 0) || !HC.ok[hTileOf(x, y)] || hColdAt(x, y) > .05 || HC.sites.some(s => Math.hypot(s.x - x, s.y - y) < s.r + 260)) continue;
+    let n = 0; for (let j = -4; j <= 4; j++) for (let i = -8; i <= 8; i++) { const X = x + i * 26, Y = y + j * 26; if (hInCountry(X, Y, 24) && hKindAt(X, Y) === HK.grass && hFree(X, Y, 5, 0) === 0) n++; } if (n > bn) { bn = n; best = [x, y]; } } return best; };
+  window.FAIR = () => { HWX.k = 'clear'; HWX.nk = ''; HWX.amt = HWX.rain = HWX.t = 0; HWX.end = 1e9; HWX.wind = .1; };
+  window.THERE = (ring, bio) => { const p = MEADOW(ring, bio); if (!p) return null; FAIR(); GOTO(p[0], p[1], .3, 2); HTINY.b = []; HTINY.f = []; HAIR.m = []; HAIR.n = [0, 0, 0, 0, 0]; const seen = new Set(), o = { dark: +hGloom(p[0], p[1]).toFixed(2), birds: 0, most: 0, who: [], flies: 0, mist: 0 }, up = hAirMake;
+    window.hAirMake = function (k, x, y) { const b = hRegAt(x, y).bio, g = hKindAt(x, y); if (k === 0 && b !== 'fen' && g !== HK.marsh && !(b === 'wood' && g === HK.wood)) o.mist++; return up.apply(this, arguments); };
+    RUN(.3, 1700, i => { FAIR(); if (i % 4 === 0) render(1); for (const b of HTINY.b) if (b.st === 'sit' && !seen.has(b)) { seen.add(b); o.birds++; if (!o.who.includes(b.who)) o.who.push(b.who); } o.most = Math.max(o.most, HTINY.b.length); o.flies = Math.max(o.flies, HTINY.f.length); }); window.hAirMake = up; return o; };
+  window.HEAR = (ring, bio, ck) => { const p = MEADOW(ring, bio); if (!p) return null; FAIR(); GOTO(p[0], p[1], ck, 60); FAIR(); const was = [AC, master, noiseBuf, muted, HNAT.au, hBirdCall, hCricket, hFireSnap, sfx], o = { song: 0, crickets: 0, wind: 0, else: [] }, loop = () => ({ l: -1, g: { gain: { setTargetAtTime() { } } }, f: { frequency: { setTargetAtTime() { } } } }); let T = 1e9;
+    AC = { currentTime: 0 }; master = noiseBuf = {}; muted = false; HNAT.au = { wind: loop(), rain: loop(), drip: loop(), fire: loop() }; HNAT.songT = HNAT.crikT = HNAT.snapT = 0; window.hBirdCall = () => { o.song++; }; window.hCricket = () => { o.crickets++; }; window.hFireSnap = () => { }; sfx = n => { o.else.push(n); }; performance.now = () => T;
+    try { for (let i = 0; i < 9000; i++) { T += 200; HNAT.gust = 0; hNatSound(); o.wind += HNAT.au.wind.l / 9000; } }
+    finally { delete performance.now; AC = was[0]; master = was[1]; noiseBuf = was[2]; muted = was[3]; HNAT.au = was[4]; window.hBirdCall = was[5]; window.hCricket = was[6]; window.hFireSnap = was[7]; sfx = was[8]; } o.wind = +o.wind.toFixed(4); return o; }; return 1; })()""")
+home, out = t.js("THERE(0)"), {b: t.js("THERE(3, '%s')" % b) for b in ('wood', 'moor', 'fen', 'crag', 'ash')}
+out = {b: o for b, o in out.items() if o}   # (a kind of land that lies under snow out there, or is not there, is left out)
+print('   ', home, out, flush=True)
+t.check('small birds come down far out in the dark as they do at home, in every kind of land', len(out) >= 3 and home['birds'] >= 4 and all(o['dark'] > .6 and o['birds'] >= .5 * home['birds'] and 3 <= o['most'] <= 7 for o in out.values()), [home, out])
+t.check('each land has its own kinds, and no crows', all(o['who'] and 'crow' not in o['who'] for o in [home, *out.values()]), [home['who'], {b: o['who'] for b, o in out.items()}])
+t.check('and butterflies are about there, as many as at home', home['flies'] >= 2 and all(o['flies'] >= 2 for o in out.values()), [home['flies'], {b: o['flies'] for b, o in out.items()}])
+t.check('mist comes up from marshes and pinewoods, and nowhere for its being dark', all(o['mist'] == 0 for o in out.values()), {b: o['mist'] for b, o in out.items()})
+day, night = [{b: t.js("HEAR(%d, %s, %s)" % (3 if b != 'home' else 0, "'%s'" % b if b != 'home' else 'null', ck)) for b in ['home', *out]} for ck in ('.3', '.82')]
+t.check('birds sing out there by day about as often as at home, and crickets are heard by night as often', day['home']['song'] > 200 and night['home']['crickets'] > 600 and all(o['song'] > .65 * day['home']['song'] for o in day.values()) and all(o['crickets'] > .85 * night['home']['crickets'] for o in night.values()), [day, night])
+t.check('the wind is no louder there, and nothing calls out of the dark', all(o['else'] == [] and o['wind'] <= n['home']['wind'] + .002 for n in (day, night) for o in n.values()), [day, night])
 
 # ---------------- more often, no harder ----------------
 o = t.js("""(() => { const N = 40000, O = [0, .3, .6, 1].map(g => +hGloomOften(g).toFixed(3)), few = []; for (const n of [1, 3, 4, 5]) for (const k of [1, 1.6, 2.2]) { let s = 0, most = 0; for (let i = 0; i < N; i++) { const q = hGloomFew(n, k); s += q; most = Math.max(most, q); } few.push([n, k, +(s / N * k / n).toFixed(3), most]); } return { O, few }; })()""")

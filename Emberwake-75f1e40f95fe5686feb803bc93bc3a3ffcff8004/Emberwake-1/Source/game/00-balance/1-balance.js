@@ -949,8 +949,8 @@ const BALANCE_CONFIG = {
   //
   // ---- light and dark over the country (16-hearth/33-gloom.js) ----
   //
-  // Home is light and friendly; the further out, the darker, by day too, as water is the deeper you are in it. It is how the
-  // land looks and sounds and what is met there, and it makes nothing stronger
+  // Home is light; the further out, the darker, by day too, as water is the deeper you are in it. It is how the land looks
+  // and how often something is met there; it makes nothing stronger, and nothing in it is there to frighten
   gloom: {
     ring: [0, .15, .48, .82, .95],   // how dark it is so many regions out from the fire: none, one, two, three, four (0 to 1)
     land: { vale: 0, wood: .05, moor: -.08, fen: .1, crag: .02, ash: .14 },   // so much more, or less, by the land (all of it from a region and a half out)
@@ -961,7 +961,6 @@ const BALANCE_CONFIG = {
     night: .52,   // and at night, over the dark of the night itself
     snow: 1.35,   // so many times as much of it lies on snow, which is pale
     home: .86,   // how dark the night falls at home (1: as anywhere)
-    edge: .5,   // how much it closes in from the edges of the screen, for where the warden stands
     clear: 460,   // world pixels off the town's street within which the lit hearth thins it
     low: .3,   // how much of it lies about the town while the hearth burns low
     cold: .42,   // and over the home vale while the hearth is cold: lighting the fire drives it back
@@ -975,9 +974,6 @@ const BALANCE_CONFIG = {
     // what turns up in the wild: up to so many times as often where it is darkest, and so many times fewer at a time, so that
     // no more of it, and nothing stronger, comes in an hour than in the light
     often: 2.2,
-    // the eyes that only watch: at most so many pairs in sight; how dark a place they want, by day and by night; how near
-    // anyone comes before they go out; a try for another every so many ticks; how long one stays, in ticks
-    watch: { most: 5, dark: [.45, .25], near: 105, every: 24, life: [300, 1000] },
     fog: .75,   // how much darker the fog lies over it, by day
     // the fire's own warm light: how strong after dark over all it lights, close in, and close in by day; and how far after
     // dark what a lamp or a lantern lights is turned to the colour of fire, and what the warden's own light does (0 to 1);
@@ -1469,15 +1465,15 @@ const BALANCE_CONFIG = {
   // ---- the small life that minds you, and the small sounds (16-hearth/97-small.js) ----
   // Seen and heard, and nothing else: it gives nothing, takes nothing, and is left out by EFFECTS: PLAIN and FPS MODE.
   tiny: {
-    birds: 7,           // the most small birds about at once, in sight, where it is light (fewer the darker the land; crows before a raid are not counted)
+    birds: 7,           // the most small birds about at once, in sight, in any land (crows before a raid are not counted)
     flock: [1, 3],      // how many come down together
-    every: 260,         // ticks between a few coming down and the next few, while there is room for more
+    every: 210,         // ticks between a few coming down and the next few, while there is room for more
     room: 90,           // world pixels: they come down only where nobody stands nearer than this
     scare: 46,          // ...and go up when somebody walks this near (someone running, half as far again)
     stay: [700, 1600],  // ticks one stays down, if nobody puts it up
     again: .55,         // the share of those put up that come down again a little further on
     crows: [4, 6],      // how many go up on the side a raid is coming from, as its horn sounds
-    flies: 3,           // the most butterflies in sight at once, where it is light
+    flies: 3,           // the most butterflies in sight at once, in any land
     rings: 4,           // the most rings on still water in sight at once...
     rain: 12,           // ...and while it rains
     moon: [[.6, .34, 7], [.7, .26, 5]],   // the moon seen in still water, and the second of TWIN MOONS: where in the view (0..1 across, 0..1 down), and how wide, in world pixels from its middle

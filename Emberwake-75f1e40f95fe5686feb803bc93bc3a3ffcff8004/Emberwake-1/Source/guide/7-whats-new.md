@@ -2,6 +2,16 @@
 
 Newest first.
 
+## Birds and butterflies in every land, and nothing eerie in the dark
+
+The country still grows darker the further you go from the fire, but it is only darker now. Everything that was there to be eerie is gone.
+
+- **No eyes among the trees.** Nothing watches you out there any more, and no owl, crow or creaking tree is heard from far off.
+- **Birds everywhere.** They sing and come down as much far out as they do near home. On the ash, where only crows came down, there are sparrows and starlings.
+- **Butterflies too,** over the grass in any land that is not under snow, the marshes and the ash among them.
+- **The rest of it.** Mist lies on the marshes and in the pinewoods again, and not wherever it is dark. Fireflies are out in the far woods as well as near home. The wind is no louder out there, and the edges of the screen no longer close in.
+- **What stays.** Home is still the bright end of the country, and fire still holds the dark off. What hunts in the darkest places still turns up more often, in smaller bands.
+
 ## A fire to come home to, and a darker country round it
 
 The fire is more of a home now. The country grows darker the further you go from it, by day too. And a new town's country is a square.

@@ -767,9 +767,9 @@ The land itself is grander than it was: three rivers cross it, with stone bridge
 
 **The fog.** Over the ground itself, and over the corner map, a fog lies wherever nobody of yours has looked. It draws back from you as you walk (further with a hawk at your shoulder), from your soldiers, from the top of a watchtower, and from any stretch your scouts have put on the map; once drawn back, it stays back. The home vale is clear from the first. Once the council knows **CARTOGRAPHY**, the corner map is drawn whole (the ground is still under its fog until somebody looks).
 
-![Far out after dark: your own light, and something among the trees that watches](pictures/hearth_dark.jpg)
+![Far out on a fair day: darker than at home, with small birds down in the grass and butterflies over it](pictures/hearth_dark.jpg)
 
-**Light and dark.** Home is light. The further out you go the darker the land is, by day as well as after dark: colder and murkier, and darkest of all along the edge. It is darker under thick trees, in the marshes and on the ash than on the open moor. Small birds and butterflies keep to the light. In the dark the wind is lower, a crow calls, an owl, a tree that creaks; and pale eyes open among the trees, watch you, and go out when you come near. They never do more than that. Your own light reaches further where it is dark.
+**Light and dark.** Home is light. The further out you go the darker the land is, by day as well as after dark, and darkest of all along the edge. It is darker under thick trees, in the marshes and on the ash than on the open moor. There is as much life in it as at home: small birds sing and come down, and butterflies are about. Your own light reaches further where it is dark.
 
 **Fire holds the dark off:** the hearth's over the town and the land about it, a lit waystone's round where it stands, and so does a place of yours. A stronghold taken lightens the whole of its stretch. While the hearth is cold, or burns low, the dark lies over your own vale too; light it, and it draws back. How dark each land is can be seen on the maps.
 
@@ -839,7 +839,7 @@ Lakes lie about the country (in a world begun now). You can wade in. In deep wat
 
 ### Grass, birds and berries
 
-Tall grass, flowers, ferns and reeds rustle and lie flat as you walk through them, and stand up again a few minutes later. Now and then a flock of birds goes over. Small birds come down by day where it is quiet, a robin or a sparrow in the vale and other kinds further out, and go up as you walk at them. Still water has its rings and now and then a fish, and on a clear night the moon. A berry bush shows what is left on it, and stands bare once picked. Ore wants a pickaxe: iron tools from the forge. Deer, hares and foxes are quick, but they can be caught, and fall to a few blows.
+Tall grass, flowers, ferns and reeds rustle and lie flat as you walk through them, and stand up again a few minutes later. Now and then a flock of birds goes over. Small birds come down by day where it is quiet, in every land, a robin or a sparrow in the vale and other kinds further out, and go up as you walk at them. Butterflies wander over the grass wherever there is no snow. Still water has its rings and now and then a fish, and on a clear night the moon. A berry bush shows what is left on it, and stands bare once picked. Ore wants a pickaxe: iron tools from the forge. Deer, hares and foxes are quick, but they can be caught, and fall to a few blows.
 
 ### What walks out there
 

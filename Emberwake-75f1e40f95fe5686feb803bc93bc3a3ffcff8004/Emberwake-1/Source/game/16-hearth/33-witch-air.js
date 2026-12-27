@@ -1,8 +1,8 @@
 // ============================================================
 //  THE HEARTH: the air of the country.
-//  Mist lies on the cursed marsh, drifts through the pinewoods and lies wherever the land is dark (33-gloom.js); ash blows
-//  across the ruined borderlands, and now and then a spark goes up out of it. After dark there are fireflies over the wood
-//  and the vale, most of them near home, and out on the marsh there are wisps, which are not fireflies. One soldier in each squad carries a lantern after dark, and a rune cut into
+//  Mist lies on the cursed marsh and drifts through the pinewoods; ash blows across the ruined borderlands, and now
+//  and then a spark goes up out of it. After dark there are fireflies over the wood and the vale, and out on the marsh
+//  there are wisps, which are not fireflies. One soldier in each squad carries a lantern after dark, and a rune cut into
 //  the warden's blade or coat shows in the dark.
 //    HAIR.m       the motes in view: 0 mist, 1 ash, 2 a firefly, 3 a wisp, 4 a spark      hGlowDot   a soft glow of a colour
 //    hAirUnder    what the night darkens with the ground: the mist, the ash  (14-view.js asks, before the night)
@@ -45,11 +45,11 @@ function hAirStep(L, T, Rt, B, t) {
   // something new, now and then, somewhere in view where the land would have it
   if (t % 3 === 0 && C.k) for (let n = 0; n < 2; n++) {
     const x = L - 40 + Math.random() * (Rt - L + 80), y = T - 20 + Math.random() * (B - T + 60); if (!hInCountry(x, y, 10) || hInTown(x - hMid(), y)) continue;
-    const R = hRegAt(x, y), b = R.bio, k = hKindAt(x, y), r = Math.random(), g = hGloom(x, y);   // (g: how dark the land is there. Mist lies wherever it is dark, by day too, and the fireflies keep to the light: 33-gloom.js)
+    const R = hRegAt(x, y), b = R.bio, k = hKindAt(x, y), r = Math.random();
     if (k === HK.water || k === HK.road || k === HK.bridge) { if (b === 'fen' && k === HK.water && A.n[0] < HAIR_MAX[0] && r < .3) hAirMake(0, x, y); continue; }
-    if (A.n[0] < HAIR_MAX[0] && !R.home && (b === 'fen' ? r < .35 : r < (g - .3) * .3 || ((k === HK.marsh || (k === HK.wood && b === 'wood')) && r < (nk > .3 ? .22 : .1)))) hAirMake(0, x, y);
+    if (A.n[0] < HAIR_MAX[0] && !R.home && (b === 'fen' ? r < .35 : (k === HK.marsh || (k === HK.wood && b === 'wood')) && r < (nk > .3 ? .22 : .1))) hAirMake(0, x, y);
     else if (b === 'ash' && A.n[1] < HAIR_MAX[1] && r < .9) hAirMake(1, x, y);
-    else if (nk > .45 && A.n[2] < HAIR_MAX[2] * (1 - g * .75) && (b === 'wood' || b === 'vale' || b === 'moor') && k !== HK.rock && Math.random() < .6) hAirMake(2, x, y);
+    else if (nk > .45 && A.n[2] < HAIR_MAX[2] && (b === 'wood' || b === 'vale' || b === 'moor') && k !== HK.rock && r < .6) hAirMake(2, x, y);
     if (nk > .4 && b === 'fen' && A.n[3] < HAIR_MAX[3] && (k === HK.marsh || k === HK.grass) && Math.random() < .03) hAirMake(3, x, y);
     if ((b === 'ash' || hDuskRed() > .06) && A.n[4] < HAIR_MAX[4] && Math.random() < .05) hAirMake(4, x, y);   // (and on the wind of a red dusk: 62-endgame.js)
   }

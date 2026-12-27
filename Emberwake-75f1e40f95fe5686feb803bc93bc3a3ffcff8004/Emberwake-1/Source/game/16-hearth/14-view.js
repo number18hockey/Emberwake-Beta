@@ -129,8 +129,8 @@ function hearthRenderOver(al) {
   hTeleOver(ctx, al);   // (a captain's great blow, over the bodies: 50-combat.js)
   hFxDraw(ctx, al); if (!plain) hAirUnder(ctx, al);   // (the mist, the ash on the wind: 33-witch-air.js)
   // night, the lights, and everything that burns
-  if (nk > .02 || gk > 0) { hPlanNight(left, top, vw, vh, lights, nk, gk); hLightWarm(ctx, lights, nk); hSightNight(ctx, al, nk); hBeastEyes(ctx, al, max(nk, gk * HGLOOM.eye)); }   // (the warden's warm light, the raiders' torches: 74-sight.js)   // (and eyes in the dark: 71-danger.js)
-  if (mid > x0 - 200 && mid < x1 + 200) hHearthGlow(ctx, nk); hWatchDraw(ctx);   // (the fire's own light on all about it, and eyes that only watch: 33-gloom.js)
+  if (nk > .02 || gk > 0) { hPlanNight(left, top, vw, vh, lights, nk, gk); hLightWarm(ctx, lights, nk); hSightNight(ctx, al, nk); hBeastEyes(ctx, al, nk); }   // (the warden's warm light, the raiders' torches: 74-sight.js)   // (and eyes in the dark: 71-danger.js)
+  if (mid > x0 - 200 && mid < x1 + 200) hHearthGlow(ctx, nk);   // (the fire's own light on all about it: 33-gloom.js)
   hEndTint(left, top, vw, vh);   // (a blood moon reddens the night: 62-endgame.js)
   if (S.fire && mid > x0 && mid < x1) { const s = hHearthSpr(), k = hFlameK(); for (const q of s.fire) hFlame(ctx, mid - s.ax + q[0], HPLAN.fire - s.h + q[1], q[2], k); }
   { const wk = S.fire && !S.low ? clamp(nk * 1.5, 0, 1) : 0; for (const q of shine) { if (!plain) hGlowOf(ctx, q[0], q[1], q[2], q[4] !== undefined ? q[4] * clamp(nk * 1.5, 0, 1) : wk); if (q[3]) { ctx.globalAlpha = 1; hBurnDraw(ctx, q[0], q[1], q[2]); } } ctx.globalAlpha = 1; }
