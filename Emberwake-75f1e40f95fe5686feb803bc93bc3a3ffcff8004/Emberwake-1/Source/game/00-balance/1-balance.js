@@ -1473,6 +1473,18 @@ const BALANCE_CONFIG = {
     kept: { fast: 4, slow: 16, stride: 12, most: 1800, keep: 1300 },
     fx: 160   // the most sparks, puffs and flashes alive at once (it was 160, written into hFx)
   },
+  // ---- water: wading and swimming (16-hearth/66-lands.js; how deep it is: 10-country.js hDepthAt) ----
+  water: {
+    deep: 7,      // world pixels in from the water's edge: from here on it is swum. Nearer the edge it is waded, lower with every step in
+    out: .8,      // a swimmer is on their feet again where it is this much of that deep (so that nobody is in and out of it along the line)
+    wet: .15,     // ...and someone walking in is heard to once they are this far in, of the way to swimming
+    waist: .6,    // how far down those who cannot swim are seen to stand in it, of the way to swimming (the deep holds them back)
+    slow: 2.1,    // how many times slower swimming is than walking on open ground (wading: in between, by the depth)
+    swim: .07,    // breath a tick of swimming costs (a tick of running costs .34: 15-warden.js)
+    tread: .1,    // ...and a tick of treading water (SPACE held), which keeps a swimmer afloat where they are
+    tired: .6,    // with no breath left a swimmer goes at this much of their speed, and cannot tread water
+    sink: 170     // ticks a swimmer who neither swims nor treads water takes to go under
+  },
   // ---- the small life that minds you, and the small sounds (16-hearth/97-small.js) ----
   // Seen and heard, and nothing else: it gives nothing, takes nothing, and is left out by EFFECTS: PLAIN and FPS MODE.
   tiny: {
@@ -1487,8 +1499,28 @@ const BALANCE_CONFIG = {
     flies: 3,           // the most butterflies in sight at once, in any land
     rings: 4,           // the most rings on still water in sight at once...
     rain: 12,           // ...and while it rains
-    moon: [[.6, .34, 7], [.7, .26, 5]],   // the moon seen in still water, and the second of TWIN MOONS: where in the view (0..1 across, 0..1 down), and how wide, in world pixels from its middle
-    fish: .14,          // the share of the rings that are a fish's
+    fish: {             // the fish, in water deep enough for them: shadows under it, and now and then one leaps
+      most: 6,          // the most in sight at once
+      every: 45,        // ticks between one coming into sight and the next, while there is room for more
+      leap: .0002,      // the chance, each tick, that one leaps, in water of middling depth...
+      deep: [12, 2.6],  // ...where it is this deep or deeper (pixels in from the edge), so many times as often...
+      shy: [6, .25],    // ...and where it is shallower than this, so many times
+      near: 280,        // world pixels: how far off a splash is heard
+      // by size: how long its shadow is, the least depth it keeps to, how fast it swims, how high and how far it leaps, and what it costs a swimmer it comes down on
+      kinds: [{ len: 4, deep: 3.5, sp: .32, up: 7, far: 12, dmg: 2 }, { len: 6, deep: 8, sp: .27, up: 10, far: 16, dmg: 4 }, { len: 9, deep: 13, sp: .22, up: 13, far: 21, dmg: 6 }]
+    },
+    shine: {            // silver on the water, on some nights (there is no moon in it)
+      nights: .45,      // the share of the nights that have it, under a clear enough sky
+      least: .55,       // how strong the faintest of those nights is (the strongest: 1)
+      patches: 9,       // the most patches of it in sight at once, on the strongest night
+      r: [14, 70],      // world pixels: how far a patch reaches from its middle (no further than the water there has room for)
+      life: [500, 1100],   // ticks a patch lasts
+      deep: 5,          // how deep the water at its middle has to be
+      rate: .0007,      // glints a tick, for each square pixel of a patch's reach
+      all: .5,          // ...and the chance, each tick, of one somewhere else on the water in sight
+      glints: 220       // the most glints alive at once
+    },
+    ripples: [5, 46],   // the strokes the wind draws on the water in sight: in a light air, and in a gale
     hens: 22,           // world pixels: how near someone running has to come before a hen runs
     cock: 520           // world pixels: how far from the hens a cock is heard at dawn
   },

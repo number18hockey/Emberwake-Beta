@@ -110,7 +110,7 @@ function hearthRenderOver(al) {
     if (!q.dead) { const lr = hSightLight(q, nk); if (lr) lights.push([q.x, q.y - 8, lr, q === u ? F.own : F.lamp]); if (abs(TOWN.mx - q.x) < 7 && TOWN.my > q.y - 24 && TOWN.my < q.y + 3 && q !== u) TOWN.hoverUnit = q; }
   }
   hSightFocus();   // (who the leaves are cut away about: 74-sight.js)
-  hTinyLights(lights); hWitchLights(lights, x0, x1, y0, y1);   // (fire on the ground, spells in the air, lanterns carried: 28-witch.js)
+  hWitchLights(lights, x0, x1, y0, y1);   // (fire on the ground, spells in the air, lanterns carried: 28-witch.js)
   list.sort((a, b) => a[0] - b[0]);
   hStripsMark(list, x0, x1, y0, y1);   // (7.7: a quiet band of the country's trees and stones is one picture, not a hundred: 98-strips.js)
   for (let li = 0, pi = 0, P = HSTRIP.plans[0]; li < list.length; li++) {

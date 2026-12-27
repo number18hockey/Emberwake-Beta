@@ -147,23 +147,23 @@ if 'sky' in PARTS:
     a, b, c = t.js("__dawn([], 'clear')"), t.js("__dawn(['mist'], 'clear')"), t.js("__dawn(['mist'], 'rain')")
     t.check('MISTBOUND: a light mist at dawn, gone before the day is old; no fog so thick as to blind', a['most'] == 0 and .25 < b['most'] < .7 and b['when'][0] > .93 and .02 < b['when'][1] < .2, [a, b])
     t.check('...and none on a morning of rain', c['most'] == 0, c)
-    # the sky in still water: what is added to the picture of a lake at midnight, in spots of light: small ones (stars), and as wide as a moon
-    a = t.js("""(() => { const v = [TOWN.vw || 640, TOWN.vh || 360], spots = BALANCE_CONFIG.tiny.moon.map(m => [(m[0] - .5) * v[0], (m[1] - .5) * v[1]]); let at = null;
-      for (let y = HC.y0 + 420; y < HC.y0 + HC.H - 420; y += 32) for (let x = HC.x0 + 420; x < HC.x0 + HC.W - 420; x += 32) { let ok = hKindAt(x, y) !== HK.rock; for (const [i, k] of spots) for (const d of [-14, 0, 14]) ok = ok && hTinyStill(Math.round(x + i + d), Math.round(y + k)) && hTinyStill(Math.round(x + i), Math.round(y + k + d)); if (!ok) continue;
+    # the sky in still water: what the small things draw over a lake at midnight, alone, in spots of light: small ones (the
+    # stars of a STARLIT land), and none as wide as a moon. (A moon lay there once, and two of them under TWIN MOONS; the
+    # silver that lies on the water some nights is tests/hearth/water.py's, and is kept out of this. What they draw is asked
+    # of them directly: two pictures of the whole land differ by its mist and its fireflies too)
+    a = t.js("""(() => { let at = null; const sh = hTinyShine; window.hTinyShine = () => 0;
+      for (let y = HC.y0 + 420; y < HC.y0 + HC.H - 420; y += 32) for (let x = HC.x0 + 420; x < HC.x0 + HC.W - 420; x += 32) { if (hKindAt(x, y) === HK.rock || !hTinyStill(x, y)) continue;
         let n = 0; for (let j = -3; j <= 3; j++) for (let i = -4; i <= 4; i++) if (hTinyStill(x + i * 60, y + j * 45)) n++; if (!at || n > at[2]) at = [x, y, n]; }
-      if (!at) return null; const c = HU.cmd, x0 = c.x, y0 = c.y; c.x = c.px = at[0]; c.y = c.py = at[1]; hFogReveal(at[0], at[1], 700); G.clock = .8; updateSun(); HWX.k = 'clear'; HWX.amt = 0;
-      const pic = () => { render(1); const Z = TOWN.z, w = Math.floor(TOWN.vw), h = Math.floor(TOWN.vh), d = ctx.getImageData(0, 0, Math.round(w * Z), Math.round(h * Z)), L = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (Math.floor((y + .5) * Z) * d.width + Math.floor((x + .5) * Z)) * 4; L[y * w + x] = d.data[o] + d.data[o + 1] + d.data[o + 2]; } return [L, w, h]; };
-      const look = () => { TOWN.snap = 1; hCamTick(); hCamTick(); render(1); for (let i = 0; i < 90; i++) hTinyTick(); HTINY.r = []; HTINY.b = []; HTINY.f = []; const [A, w, h] = pic(), mn = HTINY.mn, st = HTINY.st; HTINY.mn = [0, 0]; HTINY.st = []; const [B] = pic(); HTINY.mn = mn; HTINY.st = st;
-        // (the moons counted in the picture itself: a reed or a ripple may cut one in two, so what lies within 30 of a wide spot is of the same moon;
-        // the stars, a pixel or two each, as they are drawn, alone: rain and motes would be counted with them)
-        const spots = on => { const seen = new Uint8Array(w * h), wide = []; let few = 0; for (let i = 0; i < w * h; i++) { if (!on(i) || seen[i]) continue; let n = 0, sx = 0, sy = 0; const q = [i]; seen[i] = 1; while (q.length) { const j = q.pop(); n++; sx += j % w; sy += (j / w) | 0; for (const k of [j - 1, j + 1, j - w, j + w, j - 2 * w, j + 2 * w]) if (k >= 0 && k < w * h && !seen[k] && on(k)) { seen[k] = 1; q.push(k); } } if (n <= 20) few++; else if (!wide.some(m => Math.hypot(m[0] - sx / n, m[1] - sy / n) < 30)) wide.push([sx / n, sy / n]); } return [few, wide.length]; }, [v, g] = mk(w, h); g.translate(-TOWN.vl, -TOWN.vt); HTINY.mn = [0, 0]; hTinyGround(g); HTINY.mn = mn; const d = g.getImageData(0, 0, w, h).data;
-        return [spots(i => d[i * 4 + 3] > 90)[0], spots(i => A[i] - B[i] > 90)[1]]; };
+      if (!at) { window.hTinyShine = sh; return null; } const c = HU.cmd, x0 = c.x, y0 = c.y; c.x = c.px = at[0]; c.y = c.py = at[1]; hFogReveal(at[0], at[1], 700); G.clock = .8; updateSun(); HWX.k = 'clear'; HWX.amt = 0;
+      const look = () => { TOWN.snap = 1; hCamTick(); hCamTick(); render(1); for (let i = 0; i < 90; i++) hTinyTick(); HTINY.r = []; HTINY.b = []; HTINY.f = []; HTINY.fi = []; HTINY.wv = []; const w = Math.floor(TOWN.vw), h = Math.floor(TOWN.vh);
+        // (the spots of what they draw: the small ones, a star's pixel or two each; and the wide ones, as a moon would be: what lies within 30 of a wide spot is of the same one)
+        const spots = on => { const seen = new Uint8Array(w * h), wide = []; let few = 0; for (let i = 0; i < w * h; i++) { if (!on(i) || seen[i]) continue; let n = 0, sx = 0, sy = 0; const q = [i]; seen[i] = 1; while (q.length) { const j = q.pop(); n++; sx += j % w; sy += (j / w) | 0; for (const k of [j - 1, j + 1, j - w, j + w, j - 2 * w, j + 2 * w]) if (k >= 0 && k < w * h && !seen[k] && on(k)) { seen[k] = 1; q.push(k); } } if (n <= 20) few++; else if (!wide.some(m => Math.hypot(m[0] - sx / n, m[1] - sy / n) < 30)) wide.push([sx / n, sy / n]); } return [few, wide.length]; }, [v, g] = mk(w, h); g.translate(-TOWN.vl, -TOWN.vt); hTinyGround(g); hTinySky(g); const d = g.getImageData(0, 0, w, h).data;
+        return spots(i => d[i * 4 + 3] > 90); };
       const out = { at }; for (const tr of ['', 'starlit', 'twomoons']) { tr ? __of(tr) : __of(); out[tr || 'plain'] = look(); } __of(); HWX.k = 'rain'; HWX.amt = 1; out.rain = look(); HWX.k = 'clear'; HWX.amt = 0; G.clock = .3; updateSun(); out.day = look();
-      G.clock = .8; updateSun(); c.x = c.px = hMid(); c.y = c.py = 200; out.town = look(); c.x = c.px = x0; c.y = c.py = y0; return out; })()""")
-    t.check('by night the moon lies in still water; not by day, nor in the rain', a is not None and a['plain'][1] == 1 and a['rain'] == [0, 0] and a['day'] == [0, 0], a)
-    t.check('...and none where there is no water', a is not None and a['town'] == [0, 0], a)
-    t.check('TWIN MOONS: two of them', a is not None and a['twomoons'][1] == 2, a)
-    t.check('STARLIT: and a few stars, where another land has none', a is not None and 5 <= a['starlit'][0] <= 90 and a['plain'][0] == 0 and a['starlit'][1] == 1, a)
+      G.clock = .8; updateSun(); c.x = c.px = hMid(); c.y = c.py = 200; out.town = look(); c.x = c.px = x0; c.y = c.py = y0; window.hTinyShine = sh; return out; })()""")
+    t.check('there is no moon in the water: not in a plain land, nor in a starlit one, nor under two moons', a is not None and a['plain'][1] == 0 and a['starlit'][1] == 0 and a['twomoons'][1] == 0, a)
+    t.check('...and nothing of the sky in it by day, in the rain, or where there is no water', a is not None and a['rain'] == [0, 0] and a['day'] == [0, 0] and a['town'] == [0, 0], a)
+    t.check('STARLIT: a few stars lie in still water, where another land has none', a is not None and 5 <= a['starlit'][0] <= 90 and a['plain'][0] == 0 and a['twomoons'][0] == 0, a)
     over(t)
 
 # ---------------- dry ground: every place stands on land ----------------

@@ -44,6 +44,23 @@ function hFh(lx, ly) {
   const C = HC, tx = clamp(lx >> 4, 0, C.tw - 1), ty = clamp(ly >> 4, 0, C.th - 1), fx = clamp((lx - tx * 16) / 16, 0, 1), fy = clamp((ly - ty * 16) / 16, 0, 1), LW = C.tw + 1, o = ty * LW + tx, f = C.fh;
   return (f[o] * (1 - fx) + f[o + 1] * fx) * (1 - fy) + (f[o + LW] * (1 - fx) + f[o + LW + 1] * fx) * fy;
 }
+// how wet the land is at a point, alone (hDepthAt asks it of everyone who stands near water)
+function hFm(lx, ly) {
+  const C = HC, tx = clamp(lx >> 4, 0, C.tw - 1), ty = clamp(ly >> 4, 0, C.th - 1), fx = clamp((lx - tx * 16) / 16, 0, 1), fy = clamp((ly - ty * 16) / 16, 0, 1), LW = C.tw + 1, o = ty * LW + tx, f = C.fm;
+  return (f[o] * (1 - fx) + f[o + 1] * fx) * (1 - fy) + (f[o + LW] * (1 - fx) + f[o + LW + 1] * fx) * fy;
+}
+// how deep the water is at a point of the world, in pixels in from its edge, exactly as the painter has it below: 0 on
+// dry ground, on a bridge and in the town. A tile is water or it is not (HC.k), but the water's edge runs through the
+// tiles: who stands on the bank in one stands on dry ground, and who stands in the wet corner of another is in the water
+// (HPOOLD: how many pixels of depth a pool's wetness over HPOOL is worth. A lake's bed falls about a pixel for each
+// pixel in from its shore, as a river's does, to 17 or so in its middle; a pool in a marsh is seldom deep enough to swim)
+const HPOOLD = 12;
+function hDepthAt(x, y) {
+  const C = HC; if (!C.k) return 0; const lx = x - C.x0, ly = y - C.y0; if (!(lx >= 0 && ly >= 0 && lx < C.W && ly < C.H) || hInTown(lx - C.W / 2, y)) return 0;
+  const wtv = hMapAt(C.wt, lx, ly), pool = hFm(lx, ly) - HPOOL; if (wtv >= 128 && pool <= 0) return 0;
+  if (hMapAt(C.rd, lx, ly) < 158) return 0;   // (a bridge over it)
+  return max(wtv < 128 ? (128 - wtv) / 5 : 0, pool > 0 ? pool * HPOOLD : 0);
+}
 // whether a point is bare rock, as the painter has it: high ground, off the roads, out of the water, outside every place
 // (off the bottom of the country it is: no cliff is painted there)
 function hRockPx(lx, ly, sites) {
@@ -339,7 +356,14 @@ function hFree(x, y, r, team) {
   return 0;
 }
 // how slow the ground is at a point (1: open ground), for one who is light on their feet or not
-function hSlowAt(x, y, light) { const C = HC, o = hTileOf(x, y), k = C.k[o]; return k === HK.wood ? (light ? 1.25 : 1.75) : k === HK.marsh ? (light ? 1.3 : 1.6) : k === HK.road || k === HK.bridge ? .88 : k === HK.water ? 2.1 : C.tk && C.tk[o] && hMapAt(C.tr, x - C.x0, y - C.y0) < 134 ? BALANCE_CONFIG.trails.speed : 1; }   // (a trail is a little quicker than grass: 79-trails.js. Swimming is slow: 66-lands.js)
+// (water slows by its depth, as far as swimming, on whatever tile it lies: its edge runs through the tiles. 66-lands.js)
+function hSlowAt(x, y, light) {
+  const C = HC, o = hTileOf(x, y), k = C.k[o];
+  if (k === HK.water || hShoreT(o)) { const d = hDepthAt(x, y), W = BALANCE_CONFIG.water; if (d > 0) return 1 + (W.slow - 1) * min(1, d / W.deep); if (k === HK.water) return 1; }
+  return k === HK.wood ? (light ? 1.25 : 1.75) : k === HK.marsh ? (light ? 1.3 : 1.6) : k === HK.road || k === HK.bridge ? .88 : C.tk && C.tk[o] && hMapAt(C.tr, x - C.x0, y - C.y0) < 134 ? BALANCE_CONFIG.trails.speed : 1;   // (a trail is a little quicker than grass: 79-trails.js)
+}
+// (whether one of the tiles about a tile is water: there may be water on it too)
+function hShoreT(o) { const k = HC.k, w = HC.tw, W = HK.water; return k[o - 1] === W || k[o + 1] === W || k[o - w] === W || k[o + w] === W || k[o - w - 1] === W || k[o - w + 1] === W || k[o + w - 1] === W || k[o + w + 1] === W; }
 
 // ---------------- finding the way ----------------
 const HPF = { g: null, f: null, from: null, mark: null, heap: null, hk: null, run: 0, n: 0, calls: 0, longT: -1e9 };   // (longT: when the last long look for a band was taken)
@@ -480,6 +504,15 @@ function hThings(cx, cy) {
 }
 
 // ---------------- the ground itself, painted a square at a time ----------------
+// the colour of water so deep (pixels in from its edge): pale in the shallows and darker with every step in, each shade
+// run into the next as a pond's are, with nothing ruled between them; its ripples a little lighter. WA: the six blues,
+// darkest first. What comes back is used at once
+const HWATC = { o: [0, 0, 0], at: [0, 1.2, 3.5, 7, 11, 16] };   // (at: how deep each of the six blues lies, palest first. The third is where swimming begins)
+function hWaterCol(WA, depth, sp, n, rip) {
+  const o = HWATC.o, A = HWATC.at, d = max(0, depth + (n - .5) * 1.6 + (sp - .5) * .6); let i = 0; while (i < 4 && d > A[i + 1]) i++;
+  const a = WA[5 - i], b = WA[4 - i], t = clamp((d - A[i]) / (A[i + 1] - A[i]), 0, 1), k = rip && depth >= 1.6 ? (depth < 6 ? .34 : .2) : 0, R = WA[4];
+  for (let j = 0; j < 3; j++) { const v = a[j] + (b[j] - a[j]) * t; o[j] = v + (R[j] - v) * k; } return o;
+}
 const HGROUND = {
   GR: ['#28502b', '#316030', '#3a6e35', '#467f3b', '#559044', '#67a04e'], HE: ['#3f4a2b', '#4b5631', '#5c6638', '#6e7541', '#81854b', '#969658'], AS: ['#29252f', '#342f3a', '#403a45', '#4e4752', '#5e5760', '#70686e'],
   MR: ['#1d3529', '#264232', '#2f4e38', '#3a5a3d', '#476742', '#2c4a55'], WA: ['#1a3350', '#214264', '#29547a', '#356b92', '#5690b2', '#a9d2de'], FL: ['#ffd35a', '#f4efe6', '#e88bd0']
@@ -571,8 +604,8 @@ function hChunkRows(ch, rows) {
           else { const rowI = ly >> 2, off = (rowI & 1) * 3, gx = (lx + off) % 6, gy = ly & 3, cell = hh(((lx + off) / 6) | 0, rowI, 61); c = gx === 0 || gy === 0 ? ST[1] : gy === 1 ? ST[cell > .7 ? 5 : 4] : ST[cell > .8 ? 4 : cell > .4 ? 3 : 2]; }   // and its deck, laid in setts
         }
         else if (water) {
-          const depth = max(wtv < 128 ? (128 - wtv) / 5 : 0, pool > 0 ? pool * 26 : 0), rip = ((lx + (ly >> 1) * 3) % 17 === 0 || (lx * 3 + ly * 5) % 41 === 0) && sp > .35;
-          c = depth < 1.6 ? (sp < .5 ? WA[5] : WA[4]) : WA[depth < 4 ? 3 : depth < 8 ? 2 : 1]; if (rip && depth >= 1.6) c = WA[depth < 6 ? 4 : 3]; if (depth > 9 && sp < .2) c = WA[0];
+          const depth = max(wtv < 128 ? (128 - wtv) / 5 : 0, pool > 0 ? pool * HPOOLD : 0), rip = ((lx + (ly >> 1) * 3) % 17 === 0 || (lx * 3 + ly * 5) % 41 === 0) && sp > .35;
+          c = hWaterCol(WA, depth, sp, n, rip);   // (pale at its edge and darker with every step in, each shade run into the next)
           if (rdv < 172) c = WA[depth < 1.6 ? 3 : 0];   // (a bridge's shadow on the water, either side of it)
         }
         else if (road) { const mm = n + (sp - .5) * .5; c = DR[mm > .58 ? 4 : 3]; if (sp > .99) c = ST[4]; else if (sp < .04) c = DR[2]; }

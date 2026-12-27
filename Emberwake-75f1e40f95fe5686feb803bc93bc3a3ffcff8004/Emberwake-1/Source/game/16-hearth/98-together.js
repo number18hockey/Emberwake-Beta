@@ -86,11 +86,11 @@ function hCoFields(u, f) {
     if (v === null) delete u[k]; else if (k === '_wk') { try { const w = JSON.parse(v); if (w && typeof w === 'object') u.wk = w; } catch (e) { } } else if (typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean') u[k] = v; }
 }
 // where it is and what it is at: [id, x, y, life, what it is doing, how long of it is left, the way it faces, marks]
-function hCoHot(u) { return [u.id, r1(u.x), r1(u.y), r1(u.hp), u.dead ? 7 : max(0, HCO_ST.indexOf(u.st)), u.stT | 0, r2(u.ang), (u.guard ? 1 : 0) | (u.brace ? 2 : 0) | (u.flee > 0 ? 4 : 0) | (u.calm ? 8 : 0) | (u.inv > 0 ? 16 : 0) | (u.hid ? 32 : 0) | (u.fly ? 64 : 0)]; }
+function hCoHot(u) { return [u.id, r1(u.x), r1(u.y), r1(u.hp), u.dead ? 7 : max(0, HCO_ST.indexOf(u.st)), u.stT | 0, r2(u.ang), (u.guard ? 1 : 0) | (u.brace ? 2 : 0) | (u.flee > 0 ? 4 : 0) | (u.calm ? 8 : 0) | (u.inv > 0 ? 16 : 0) | (u.hid ? 32 : 0) | (u.fly ? 64 : 0) | ((u === HU.cmd ? HSWIM.tread : u.trd) ? 128 : 0)]; }   // (128: treading water, 66-lands.js)
 function hCoHotIn(u, h) {
   u.nx = num(h[1], u.x); u.ny = num(h[2], u.y); u.ang = num(h[6], u.ang); const b = h[7] | 0;
   if (!(HU.t - (u.hitT | 0) < 24) && !u.partner) { u.hp = num(h[3], u.hp); u.hpSeen = u.hp; }   // (a blow of this game's own just landed on it: the host has not counted it yet)
-  u.guard = b & 1; u.brace = b & 2 ? 1 : 0; u.flee = b & 4 ? 1 : 0; u.calm = b & 8 ? 1 : 0; if (b & 16) u.inv = max(u.inv | 0, 6); u.hid = b & 32 ? 1 : 0; u.fly = b & 64 ? 1 : 0;
+  u.guard = b & 1; u.brace = b & 2 ? 1 : 0; u.flee = b & 4 ? 1 : 0; u.calm = b & 8 ? 1 : 0; if (b & 16) u.inv = max(u.inv | 0, 6); u.hid = b & 32 ? 1 : 0; u.fly = b & 64 ? 1 : 0; u.trd = b & 128 ? 1 : 0;
   hCoSetSt(u, h[4] | 0, h[5] | 0);
 }
 // what it is at has changed, by word from the other game: a blow begun is wound up, one landed leaves its arc in the air
@@ -821,7 +821,7 @@ function hCoMsg(P, m, H) {
     switch (t) {
       case 'Hme': {
         const cu = P.cu, h = m.h; if (!Array.isArray(h)) return true; cu.maxhp = clamp(num(m.mx, 100), 1, 5000); cu.hpNet = clamp(num(h[3], 0), 0, cu.maxhp); cu.hp = cu.hpNet; if (hCoOwn(HKIT, m.k)) cu.kit = m.k; cu.fast = clamp(num(m.f, 1), .3, 3); P.hand = typeof m.a === 'string' ? m.a.slice(0, 16) : '';
-        cu.nx = num(h[1], cu.x); cu.ny = num(h[2], cu.y); cu.ang = num(h[6], cu.ang); const b = h[7] | 0; cu.guard = b & 1; cu.hid = b & 32 ? 1 : 0; if (b & 16) cu.inv = max(cu.inv | 0, 6); hCoSetSt(cu, clamp(h[4] | 0, 0, 6), h[5] | 0);
+        cu.nx = num(h[1], cu.x); cu.ny = num(h[2], cu.y); cu.ang = num(h[6], cu.ang); const b = h[7] | 0; cu.guard = b & 1; cu.hid = b & 32 ? 1 : 0; cu.trd = b & 128 ? 1 : 0; if (b & 16) cu.inv = max(cu.inv | 0, 6); hCoSetSt(cu, clamp(h[4] | 0, 0, 6), h[5] | 0);
         if (m.l) { const L = hCoLookIn(m.l); if (L) cu.look = L; } P.raising = typeof m.r === 'string' ? m.r.slice(0, 24) : ''; if (m.n) cu.name = cu.onlineName = P.name = hCoFreeName(P, m.n); return true;
       }
       case 'Hraw': hCoRawIn(P, m); return true;

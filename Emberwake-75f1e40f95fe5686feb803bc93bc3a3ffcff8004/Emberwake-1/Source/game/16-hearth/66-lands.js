@@ -6,13 +6,14 @@
 //    the cold    the northernmost regions lie under snow: white ground, frosted water, snowy pines in place of the
 //                broadleaf, snow for rain (65-weather.js), polar bears where brown bears would be
 //    lakes       a town begun from now on (HS.v27) has lakes in its country as well as its rivers
-//    swimming    the warden can go into deep water, slowly, with nothing in hand, and must keep swimming: still, they
-//                sink, and once the water has closed over their head they drown
+//    water       is as deep as it is painted: who walks in stands lower the further in they go, and where it is deep the
+//                warden swims, slowly, with nothing in hand, for a little breath. Still, a swimmer sinks, and once the
+//                water has closed over their head they drown; SPACE treads water
 //  An older town's country is laid out exactly as it was (lakes come only with a new one); the mountains, the snow and
 //  the swimming are how any country is shown and walked, and move nothing in it.
 // ============================================================
 const HSNOWY = 65536;   // (a thing out in the country whose seed is past this is its own picture under snow)
-const HSWIM = { in: false, sink: 0, me: false, dr: 0 };
+const HSWIM = { in: false, sink: 0, me: false, dr: 0, k: 0, d: 0, tread: 0, t: 0, wet: 0 };
 const HMT = { key: '', ch: new Map(), spr: new Map(), made: 0 };
 
 // ---------------- the cold north ----------------
@@ -138,32 +139,69 @@ function hLakesMake(LW, th) {
   }
 }
 
-// ---------------- swimming ----------------
-// (who of the wardens is in deep water, and how far they have sunk: null if on dry land. Your own; and for the look of it
-// each of those you share a town with, by the same rule: whether they drown is for their own game to say)
-const hSwimOf = u => u === HU.cmd ? (HSWIM.in ? HSWIM : null) : u.coW && u.sw && u.sw.in ? u.sw : null;
-function hSwimSee(u) {
-  const W = u.sw || (u.sw = { in: false, sink: 0 }), wet = u.st !== 'down' && !u.dead && hKindAt(u.x, u.y) === HK.water; if (!wet) { W.in = false; W.sink = 0; return; }
-  if (!W.in) { W.in = true; W.sink = .1; if (u.onScreen) sfx('swim', 0); } W.sink = clamp(W.sink + (u.moving > .3 ? -.012 : 1 / 170), 0, .95); if (u.moving > .3 && u.onScreen && HU.t % 40 === 20) sfx('swim', 0);
+// ---------------- water: wading and swimming ----------------
+// Water is as deep as it is painted (10-country.js hDepthAt): nothing at its edge, and more with every step in. Whoever
+// walks into it stands lower in it the further in they go: anyone at its margins, and the warden, who alone goes on to
+// where it is deep. From there (BALANCE_CONFIG.water.deep) they swim: slowly, with nothing in hand, for a little breath,
+// less than running takes; with none left, slower still. A swimmer who stops sinks, and once the water has closed over
+// their head they drown; SPACE held keeps them where they are, treading water, for a little more breath than swimming,
+// while they have any.
+// (HSWIM, your own warden: in, swimming; k, how far in they stand, 0 dry to 1 swimming; d, the depth under them; sink,
+// how far under a swimmer has gone; tread, treading water; t, ticks swum)
+const hWetK = d => d > 0 ? min(1, d / BALANCE_CONFIG.water.deep) : 0;
+// who is in the water, and how (null: on dry ground). Your own warden and those you share a town with as the last tick
+// found them, by the same rule in every game (whether they drown is for their own game to say); anyone else by where they
+// stand, and never past the waist: they do not swim, and the deep holds them back
+const HWADE = { in: false, sink: 0, k: 0, tread: 0 };
+function hSwimOf(u) {
+  if (u === HU.cmd) return HSWIM.k > 0 ? HSWIM : null; if (u.coW) return u.sw && u.sw.k > 0 ? u.sw : null;
+  if (u.fly || u.dead || u.st === 'down') return null; const k = hWetK(hDepthAt(u.x, u.y)); if (k <= 0) return null; HWADE.k = min(k, BALANCE_CONFIG.water.waist); return HWADE;
 }
-// (a tick: in the water or out of it; still, sinking; moving, afloat. Under, drowned)
+// (where they stand now: W.k; whether they have just walked in, far enough to be heard to; whether they swim. Once
+// swimming, they swim until the water is a little shallower than where it began: nobody is in and out of it along a line)
+function hSwimStep(W, k) { const K = BALANCE_CONFIG.water; let in0 = 0; W.k = k; if (k <= 0) W.wet = 0; else if (!W.wet && k > K.wet) { W.wet = 1; in0 = 1; } return [W.in ? k >= K.out : k >= 1, in0]; }
+function hSwimSee(u) {
+  const W = u.sw || (u.sw = { in: false, sink: 0, k: 0, tread: 0, wet: 0 }), [sw, in0] = hSwimStep(W, u.st !== 'down' && !u.dead ? hWetK(hDepthAt(u.x, u.y)) : 0), mv = u.moving > .15, on = u.onScreen;
+  if (!sw) { if (on) { if (W.in) sfx('swimout', 0); else if (in0) sfx('wadein', 400); } W.in = false; W.sink = 0; W.tread = 0; return; }
+  if (!W.in) { W.in = true; W.sink = .1; if (on) sfx('swim', 0); }
+  W.tread = u.trd && !mv ? 1 : 0; W.sink = clamp(W.sink + (mv ? -.012 : W.tread ? -.02 : 1 / BALANCE_CONFIG.water.sink), 0, .95); if (on && HU.t % 40 === 20) { if (mv) sfx('stroke', 0); else if (W.tread) sfx('tread', 0); }
+}
+// (water thrown up about someone going in or coming out)
+function hSwimDrops(u, n) { for (let i = 0; i < n; i++) hFx('chip', u.x + frand(-5, 5), u.y - 1, { life: 14 + floor(frand(8)), vx: frand(-.45, .45), vy: -frand(.7, 1.3), fl: u.y, col: '#e4f1f8', c2: '#a9d2de' }); }
+// (a tick: on dry ground, wading, or swimming. A swimmer: moving, afloat; treading water, afloat; still, sinking; under, drowned)
 function hLandsTick() {
   for (const w of hCoWardens()) hSwimSee(w.u);
-  const u = HU.cmd, W = HSWIM; if (!u || u.dead || u.st === 'down' || HWD.fall) { W.in = false; W.sink = 0; return; }
-  const wet = hKindAt(u.x, u.y) === HK.water; if (!wet) { W.in = false; W.sink = 0; return; }
-  if (!W.in) { W.in = true; W.sink = .1; sfx('swim', 0); for (let k = 0; k < 6; k++) hFx('dust', u.x + (Math.random() - .5) * 10, u.y - 2, { life: 12 }); }
-  if (u.moving > .3) { W.sink = max(0, W.sink - .012); if (HU.t % 40 === 0) sfx('swim', 0); } else W.sink += 1 / 170;
+  const u = HU.cmd, W = HSWIM, K = BALANCE_CONFIG.water; if (!u || u.dead || u.st === 'down' || HWD.fall) { W.in = false; W.sink = 0; W.k = 0; W.d = 0; W.tread = 0; W.wet = 0; return; }
+  const d = W.d = hDepthAt(u.x, u.y), [sw, in0] = hSwimStep(W, hWetK(d));
+  if (!sw) {   // (dry, or wading: on their feet)
+    if (W.in) { sfx('swimout', 0); hSwimDrops(u, 5); } else if (in0) { sfx('wadein', 400); hSwimDrops(u, 3); }
+    W.in = false; W.sink = 0; W.tread = 0; return;
+  }
+  if (!W.in) { W.in = true; W.sink = .1; W.t = 0; sfx('swim', 0); hSwimDrops(u, 7); }
+  const mv = u.moving > .15, tread = !mv && !!keys.Space && u.stam > 0 && !UI.open; W.t++; W.tread = tread ? 1 : 0; HWD.spent = HU.t;   // (no breath comes back in the water)
+  if (!mv && keys.Space && u.stam <= 0) HFEEL.noBreath = G.time;   // (no breath left to tread water on: the bar says so)
+  if (mv) { W.sink = max(0, W.sink - .012); u.stam = max(0, u.stam - K.swim); if (W.t % 34 === 0) sfx(W.t % 68 ? 'stroke' : 'stroke2', 0); }
+  else if (tread) { W.sink = max(0, W.sink - .02); u.stam = max(0, u.stam - K.tread); u.walk += .09; if (W.t % 44 === 0) sfx('tread', 0); }
+  else W.sink += 1 / K.sink;
   if (W.sink >= 1) { W.sink = 1; if (hWxHarm(u)) hWound(u, u.hp + 999, null, 'drown'); }
 }
-// the warden in the water: only what is above it is seen, lower the deeper they have sunk, and rings round them
-// (13-figures.js hUnitDraw asks)
-function hSwimDraw(c, u, x, y, ghost) {
-  const W = hSwimOf(u) || HSWIM, dip = round(8 + W.sink * 20), X = round(x), wl = round(y) - 5;
-  c.save(); c.beginPath(); c.rect(X - 48, wl - 96, 96, 96); c.clip(); HSWIM.dr = 1; hUnitDraw(c, u, x, y + dip, ghost); HSWIM.dr = 0; c.restore();
-  if (ghost) return; const k = .5 + .5 * sin(HU.t * .15);
-  c.fillStyle = 'rgba(205,228,242,.6)'; c.fillRect(X - 7 - round(k * 2), wl, 14 + round(k * 4), 1); c.fillStyle = 'rgba(205,228,242,.28)'; c.fillRect(X - 11 - round(k * 3), wl + 2, 22 + round(k * 6), 1);
+// someone in the water: only what is above it is seen, lower the further in they stand and the deeper a swimmer has
+// sunk, with rings round them; treading water, they rise and fall (13-figures.js hUnitDraw asks)
+function hSwimDraw(c, u, x, y, ghost, W) {
+  if (!W) W = hSwimOf(u) || HSWIM; const k = W.k, bob = W.tread ? sin(HU.t * .17) * 1.5 : 0, dip = round(8 * k + W.sink * 20 + bob), X = round(x), wl = round(y) - round(5 * k);
+  c.save(); c.beginPath(); c.rect(X - 48, wl - 96, 96, 96); c.clip(); HSWIM.dr = W.tread ? 2 : 1; try { hUnitDraw(c, u, x, y + dip, ghost); } finally { HSWIM.dr = 0; } c.restore();   // (dr 2: treading water, 13-figures.js hFrameOf)
+  if (ghost || k < .2) return; const q = .5 + .5 * sin(HU.t * (W.tread ? .24 : .15)), a = min(1, (k - .2) * 2.5), w = round(7 * (.5 + .5 * k));
+  c.fillStyle = 'rgba(205,228,242,' + (.6 * a).toFixed(2) + ')'; c.fillRect(X - w - round(q * 2), wl, w * 2 + round(q * 4), 1); c.fillStyle = 'rgba(205,228,242,' + (.28 * a).toFixed(2) + ')'; c.fillRect(X - w - 4 - round(q * 3), wl + 2, w * 2 + 8 + round(q * 6), 1);
 }
-Object.assign(SFX, { swim() { noise(.22, .07, 900, 300, .6, 'lowpass'); noise(.12, .04, 2400, 1200, .9, 'bandpass', .05); } });
+Object.assign(SFX, {
+  swim() { noise(.22, .07, 900, 300, .6, 'lowpass'); noise(.12, .04, 2400, 1200, .9, 'bandpass', .05); },   // (in to the neck: a plunge)
+  wadein() { noise(.16, .035, 1500, 700, .7); noise(.1, .02, 2600, 1500, .9, 'bandpass', .06); },   // (a foot into the shallows)
+  footwade() { const k = 1 + (Math.random() - .5) * .3; noise(.13, .03, 1300 * k, 600, .8); noise(.08, .016, 2800 * k, 1700, 1, 'bandpass', .05); },   // (wading: each step through the water)
+  stroke() { noise(.2, .04, 700, 320, .7, 'lowpass'); noise(.14, .022, 2000, 1100, .9, 'bandpass', .09); },   // (an arm through the water...)
+  stroke2() { noise(.22, .036, 600, 280, .7, 'lowpass'); noise(.12, .024, 2300, 1300, .9, 'bandpass', .11); },   // (...and the other)
+  tread() { noise(.26, .026, 520, 300, .8, 'lowpass', 0, .08); noise(.1, .014, 1900, 1200, 1, 'bandpass', .12); },   // (treading water: a soft paddling)
+  swimout() { noise(.2, .04, 1100, 500, .7); for (let i = 0; i < 4; i++) noise(.05, .016, 3000 + i * 300, 2000, 2, 'bandpass', .12 + i * .07); }   // (out of it, and the water running off)
+});
 
 // ---------------- the polar bear ----------------
 HBEAST.pbear = Object.assign({}, HBEAST.bear, { len: 23, col: ['#8e99a8', '#c6d0db', '#e4ebf1', '#fbfdff'] });

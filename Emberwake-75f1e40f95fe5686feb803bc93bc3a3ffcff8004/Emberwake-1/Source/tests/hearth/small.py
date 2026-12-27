@@ -5,7 +5,7 @@
 #           from them, those by them a moment after; some come down again farther off. Never more than a few; none at
 #           night, in the rain, or with EFFECTS: PLAIN or FPS MODE; and the game's own dice are never touched
 #   crows   as the horn sounds, crows go up on the side the raid comes from and cross the town, once for each raid
-#   water   rings on still water, more of them in the rain, and now and then a fish; nothing on dry land
+#   water   rings on still water, more of them in the rain, and now and then a fish leaps; nothing on dry land
 #   flies   a butterfly or two over the grass on a fair day, and none after dark
 #   feet    your own footfalls, by what is underfoot; none standing still, in the water or in a roll
 #   yard    a cock at dawn where hens are kept; the hens scatter from someone running, and come back to their yard
@@ -25,7 +25,7 @@ t.step(30); t.grow()
 t.js("""(() => { HS.nextRaid = 1e12; HS.come = 1e12; HBESTS.t = 1e12; HSITE.ambT = 1e15; HS.told.night1 = 2; HS.life.next = 1e9; HVIL.fest = 0; HS.fuel = 1; G.clock = .3;
   HS.lots['2s'] = { k: 'farm', lv: 2, up: 0, b: 0, seed: 5, acc: 0 }; delete HS.ruins['2s']; hBlocksBuild();
   window.hWayTick = () => {}; window.hSitesTick = () => {};
-  window.LIFE = () => typeof HTINY === 'undefined' ? { b: [], f: [], r: [] } : HTINY;
+  window.LIFE = () => typeof HTINY === 'undefined' ? { b: [], f: [], r: [], fi: [] } : HTINY;
   window.heard = []; const s0 = sfx; sfx = function (n) { heard.push(n); return s0.apply(this, arguments); };
   window.go = (x, y) => { const u = HU.cmd; u.x = u.px = x; u.y = u.py = y; u.hp = u.maxhp = 9999; u.stam = 100; TOWN.snap = 1; render(1); render(1); };
   // a place of that kind of ground, with as much of it about as can be had, away from the town and from anything kept
@@ -90,15 +90,18 @@ if 'crows' in want:
     t.check('and somebody in the street has a word about it', len(o) == 1, o)
 
 if 'water' in want:
-    p = t.js("place(HK.water, 90, (x, y) => hColdAt(x, y) < .1)")
+    p = t.js("place(HK.water, 90, (x, y) => hColdAt(x, y) < .1 && hDepthAt(x, y) > 9) || place(HK.water, 90, (x, y) => hColdAt(x, y) < .1)")   # (deep enough for fish, if there is such water)
     # (stood on the bank, with the water in sight)
     o = t.js("""(() => { const [x, y] = %s; let at = null; for (let r = 20; r < 420 && !at; r += 10) for (let a = 0; a < 24 && !at; a++) { const X = x + cos(a * .2618) * r, Y = y + sin(a * .2618) * r; if (hKindAt(X, Y) !== HK.water && hFree(X, Y, 6, 0) === 0) at = [X, Y]; } if (!at) return null; go(at[0], at[1]);
-      // (how many rings, how many of them a fish's, how many on dry land, the most at once, how many fish were heard, and how many went in within earshot, 280 px)
-      const run = (set, n) => { LIFE().r.length = 0; let made = 0, fish = 0, dry = 0, most = 0, near = 0; const seen = new Set(), u = HU.cmd; heard.length = 0; for (let i = 0; i < n; i++) { set(); tick(); most = Math.max(most, LIFE().r.length); for (const m of LIFE().r) { if (!seen.has(m)) { seen.add(m); made++; if (m.fish) fish++; if (hKindAt(m.x, m.y) !== HK.water) dry++; } if (m.fish && m.t === 18 && hypot(m.x - u.x, m.y - u.y) < 280) near++; } } return [made, fish, dry, most, heard.filter(s => s === 'plip').length, near]; };
+      // (how many rings of the water's own, how many a fish made, how many of either on dry land, the most of its own at once, how many fish were heard going in, how many went in within earshot, 280 px, and how many leapt)
+      const run = (set, n) => { LIFE().r.length = 0; LIFE().fi = []; let made = 0, fish = 0, dry = 0, most = 0, near = 0, leaps = 0; const seen = new Set(), up = new Map(), u = HU.cmd; heard.length = 0;
+        for (let i = 0; i < n; i++) { set(); tick(); let own = 0; for (const m of LIFE().r) { if (!m.fish) own++; if (!seen.has(m)) { seen.add(m); if (m.fish) fish++; else made++; if (hDepthAt(m.x, m.y) <= 0) dry++; } } most = Math.max(most, own);
+          for (const m of LIFE().fi) { if (m.j && !m.j.b) up.set(m, 1); else if (!m.j && up.has(m)) { up.delete(m); leaps++; if (hypot(m.x - u.x, m.y - u.y) < 280) near++; } } }
+        return [made, fish, dry, most, heard.filter(s => /^splash/.test(s)).length, near, leaps]; };
       const f = () => run(() => { G.clock = .3; }, 3000); let fair = f(), n = 3000; for (let k = 0; k < 4 && !fair[5]; k++) { const g = f(); n += 3000; fair = fair.map((v, i) => i === 3 ? Math.max(v, g[i]) : v + g[i]); }   // (and on, until one has gone in near enough)
       const rain = run(() => { G.clock = .3; HWX.k = 'rain'; HWX.nk = ''; HWX.amt = 1; HWX.t = 0; }, 600); HWX.k = 'clear'; HWX.nk = ''; HWX.amt = 0; HWX.rain = 0; return [fair, rain, n]; })()""" % json.dumps(p))
     t.check('on still water a ring opens now and then, never on dry land', bool(o) and o[0][0] >= 5 and o[0][2] == 0 and o[0][3] <= 4, o)
-    t.check('now and then it is a fish, and you hear it go in if it is not far off', bool(o) and 1 <= o[0][1] <= o[0][0] * .5 and o[0][4] == o[0][5] >= 1, o)
+    t.check('now and then a fish leaps, and you hear it go in if it is not far off', bool(o) and o[0][6] >= 1 and o[0][1] >= o[0][6] and o[0][4] == o[0][5] >= 1, o)
     t.check('in the rain the water is full of small rings', bool(o) and o[1][0] / 600 > 4 * o[0][0] / o[2] and o[1][2] == 0, o)
 
 if 'flies' in want:
@@ -124,10 +127,11 @@ if 'feet' in want:
     names = [most(o.get(k)) for k in ('grass', 'road', 'wood', 'marsh', 'snow', 'street')]
     t.check('grass, an earth road, leaves, wet ground, snow and paving each have a sound of their own', all(names) and len(set(names)) == 6, names)
     t.check('standing still, nothing', o['still'] == [] and bool(o['grass']), o['still'])
-    # (with nothing in the way for as far as a run goes in that time)
+    # (with nothing in the way for as far as a run goes in that time; and for the swim, water deep enough to swim in,
+    # and still deep where a second's swim takes them)
     o = t.js("""(() => { const clear = (x, y) => { for (let d = 0; d < 330; d += 8) if (hFree(x + d, y, 6, 0) || hKindAt(x + d, y) === HK.water) return false; return true; }, warm = (x, y) => hColdAt(x, y) < .1, p = place(HK.grass, 200, (x, y) => warm(x, y) && clear(x, y)) || place(HK.grass, 200, warm), feet = () => heard.filter(s => /^foot/.test(s)).length; go(p[0], p[1]); heard.length = 0; for (let i = 0; i < 120; i++) { keys.KeyD = true; HU.cmd.stam = 100; tick(); } const walk = feet(), d0 = HU.cmd.x - p[0];
       go(p[0], p[1]); heard.length = 0; for (let i = 0; i < 120; i++) { keys.KeyD = keys.ShiftLeft = true; HU.cmd.stam = 100; tick(); } const run = feet(); keys.KeyD = keys.ShiftLeft = false; go(p[0], p[1]); for (let i = 0; i < 10; i++) tick(); heard.length = 0; HU.cmd.stam = 100; pressed.Space = true; keys.KeyD = true; tick(); pressed.Space = false; let roll = 0; while (HU.cmd.st === 'roll') { tick(); roll++; } keys.KeyD = false; const r = feet();
-      const w = place(HK.water, 60, (x, y) => hColdAt(x, y) < .1); go(w[0], w[1]); for (let i = 0; i < 4; i++) tick(); heard.length = 0; for (let i = 0; i < 40; i++) { keys.KeyA = true; tick(); } keys.KeyA = false; const wet = feet(), swam = HSWIM.in; go(hMid(), 220); for (let i = 0; i < 5; i++) tick(); return [walk, run, roll, r, wet, swam]; })()""")
+      const w = place(HK.water, 60, (x, y) => hColdAt(x, y) < .1 && hDepthAt(x, y) > 10 && hDepthAt(x - 40, y) > 8) || place(HK.water, 60, (x, y) => hColdAt(x, y) < .1); go(w[0], w[1]); for (let i = 0; i < 4; i++) tick(); heard.length = 0; for (let i = 0; i < 40; i++) { keys.KeyA = true; tick(); } keys.KeyA = false; const wet = feet(), swam = HSWIM.in; go(hMid(), 220); for (let i = 0; i < 5; i++) tick(); return [walk, run, roll, r, wet, swam]; })()""")
     t.check('quicker at a run; none in a roll and none swimming', o[1] > o[0] > 0 and o[2] > 8 and o[3] == 0 and o[4] == 0 and o[5], o)
 
 if 'yard' in want:

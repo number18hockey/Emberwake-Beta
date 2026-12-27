@@ -19,6 +19,12 @@ const HWX_LONG = { clear: [10800, 21600], rain: [7200, 14400], storm: [5400, 108
 // (whom the weather may hurt in this game: in your own country everyone but a friend's warden, in a friend's nobody but your
 // own. So each of those who share a town is hurt in their own game, and once; who only looks on is not touched)
 const hWxHarm = o => onlineCanBuild() && (netGuest() ? o === HU.cmd : !o.partner);
+// the wind: which way it blows (an angle) and how hard (0 to 1). It turns, rises and falls slowly by the world's own
+// clock, so that everyone in a shared town has the same wind: a light air even under a clear sky, and the weather's own
+// on top of it (HWX.wind, below)
+const hWindN = (t, s) => { const i = floor(t), f = t - i, e = f * f * (3 - 2 * f); return hh(i, s, 91) * (1 - e) + hh(i + 1, s, 91) * e; };
+const hWindAng = () => hWindN(worldDays() * 2.3, 3) * TAU * 2;
+const hWindAmt = () => clamp(.06 + .2 * hWindN(worldDays() * 6.1, 5) + HWX.wind, 0, 1);
 
 // whether what falls about here falls as snow: in the cold north, and all over a land of LONG WINTER (90-flow.js)
 const hWxSnows = (x, y) => wt('frozen') || hColdAt(x, y) > .5;

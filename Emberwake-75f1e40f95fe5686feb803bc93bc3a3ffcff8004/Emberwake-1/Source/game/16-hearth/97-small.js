@@ -1,21 +1,26 @@
 // ============================================================
 //  THE HEARTH: the small life that minds you, and the small sounds.
-//  Nothing here does anything. It is there to be come upon: small birds that come down on open ground by day, peck about,
-//  and go up when someone walks at them; crows that go up on the side a raid is coming from, as the horn sounds; a
-//  butterfly or two over the grass on a fair day; rings on still water, and now and then a fish; the moon in it by night;
-//  hens that scatter from someone running. And the sounds of small things: your own footfalls, by what is underfoot; a cock at dawn where hens
-//  are kept; your guard going up; a salve on the boil.
+//  Nothing here does anything, but for one thing. It is there to be come upon: small birds that come down on open ground
+//  by day, peck about, and go up when someone walks at them; crows that go up on the side a raid is coming from, as the
+//  horn sounds; a butterfly or two over the grass on a fair day; rings on still water; fish under it, seen as shadows,
+//  that leap now and then (the one thing: a fish that comes down on a swimmer costs them a little); the wind's strokes
+//  across the water; on some nights, silver on it; hens that scatter from someone running. And the sounds of small
+//  things: your own footfalls, by what is underfoot; a cock at dawn where hens are kept; your guard going up; a salve
+//  on the boil.
 //  None of it is saved and none of it told: a friend's game has its own. It is drawn from Math.random, never from the
 //  world's own dice. EFFECTS: PLAIN and FPS MODE leave out what is seen of it, with the rest of the air.
 //    hTinyTick      a tick of it (67-nature.js, at the end of its own)
-//    hTinyGround    what of it is on the ground and the water (14-view.js, before all that stands)      hTinyLights   the moon's light on the water
-//    hTinySky       what of it is on the wing (67-nature.js hNatSkyDraw: over the night, under the weather)
+//    hTinyGround    what of it is on the ground and the water (14-view.js, before all that stands)
+//    hTinySky       what of it is on the wing, and the silver on the water (67-nature.js hNatSkyDraw: over the night,
+//                   under the weather)
 //    hTinyScatter   a hen with someone running at it (56-livestock.js)      hTinySteam   a pot on the boil (8-panels.js)
 //  Its numbers: BALANCE_CONFIG.tiny
 // ============================================================
-// b, f, r: the birds, the butterflies, the rings. mn, st: how far the moons are seen in the water, and which stars. raid: whether a raid was known of a tick ago. day: the day it was then.
+// b, f, r: the birds, the butterflies, the rings. fi: the fish. wv: the wind's strokes on the water. sh, gl, shK: the
+// patches of silver on it, their glints, and how silver tonight is. st: which stars are seen in the water. raid: whether
+// a raid was known of a tick ago. day: the day it was then.
 // cock, crows: when a cock is next to be heard, and how often still. foot: the last footfall, counted by the walk's own picture
-const HTINY = { key: '', t: 0, b: [], f: [], r: [], mn: [0, 0], st: [], si: 0, raid: false, day: 0, cock: 0, crows: 0, steam: 0, foot: 0, spr: {} };
+const HTINY = { key: '', t: 0, b: [], f: [], r: [], fi: [], wv: [], sh: [], gl: [], shK: 0, st: [], si: 0, raid: false, day: 0, cock: 0, crows: 0, steam: 0, foot: 0, spr: {} };
 // each small bird: its back, its wing, its breast, its beak; and which of them are met in each kind of country
 const HTINY_BIRD = {
   sparrow: ['#7a5636', '#4e3522', '#c9ab80', '#2c2637'], robin: ['#6a523a', '#4a3828', '#d9653c', '#2c2637'], blackbird: ['#2a2634', '#191622', '#3a3648', '#f0a83c'], starling: ['#34324a', '#201f30', '#5e5a78', '#c9a24a'],
@@ -36,7 +41,7 @@ function hTinySpr(who, f) { const id = who + f, P = HTINY_BIRD[who]; return HTIN
 // open ground a small bird would come down on: grass or a road, with nothing standing on it
 function hTinyLand(x, y) { if (!hInCountry(x, y, 20)) return false; const k = hKindAt(x, y); return (k === HK.grass || k === HK.road) && hFree(x, y, 5, 0) === 0; }
 // still water, clear of its banks, and not frozen
-function hTinyStill(x, y) { if (!hInCountry(x, y, 24) || hColdAt(x, y) > .3) return false; for (const [dx, dy] of [[0, 0], [-14, 0], [14, 0], [0, -10], [0, 10]]) if (hKindAt(x + dx, y + dy) !== HK.water) return false; return true; }
+function hTinyStill(x, y) { if (!hInCountry(x, y, 24) || hColdAt(x, y) > .3) return false; for (const [dx, dy] of [[0, 0], [-14, 0], [14, 0], [0, -10], [0, 10]]) if (hKindAt(x + dx, y + dy) !== HK.water || hDepthAt(x + dx, y + dy) <= 0) return false; return true; }   // (water by its depth too: a tile that counts as water has dry ground on it along the shore, 10-country.js hDepthAt)
 // a day for being out in: light, and no rain, snow, storm or thick fog
 const hTinyFair = () => G.dn > .4 && HWX.rain < .15 && !HWX.tor && !(HWX.amt > .3 && HWX.k !== 'clear' && HWX.k !== 'rain');
 const hTinyRuns = u => u.st === 'roll' || hypot(u.x - u.px, u.y - u.py) > 1.6;   // (27-feel.js raises dust at the same pace)
@@ -100,29 +105,18 @@ function hTinyCrows(n, side, L, T, vw, vh) {
   }
 }
 
-// ---------------- the sky in still water ----------------
-// By night, under a clear sky: the moon, where there is water still and wide enough to hold it, broken a little by the
-// ripples; two of them in a land of TWIN MOONS, red on the night of a blood moon; and in a STARLIT one the stars too
-// (90-flow.js). They are the sky's, not the water's: each keeps its place in the view, and slides over the lake as you walk
+// ---------------- the stars in still water ----------------
+// In a STARLIT land (90-flow.js), by night, under a clear sky: the stars, where there is water still and wide enough to
+// hold them. They are the sky's, not the water's: each keeps its place in the view, and slides over the lake as you
+// walk. (The moon lay in the water too, a white disc that slid about the lake as you walked. It is gone: what the night
+// does to water is further down, the silver on it)
 function hTinyWater(A, L, T, vw, vh) {
-  const B = BALANCE_CONFIG.tiny, nk = hNightK() > .5 && !(HWX.amt > .25 && HWX.k !== 'clear'), to = (k, on) => k + clamp((on ? 1 : 0) - k, -.06, .06);
-  for (let i = 0; i < 2; i++) { const m = B.moon[i], on = nk && (!i || wt('twomoons')); A.mn[i] = on || A.mn[i] > 0 ? to(A.mn[i], on && hTinyStill(round(L + vw * m[0]), round(T + vh * m[1]))) : 0; }
-  const n = nk && wt('starlit') ? BALANCE_CONFIG.flow.trait.starlit.stars : 0; if (!n && !A.st.length) return; if (A.st.length !== n) A.st = Array(n).fill(0);
+  const nk = hNightK() > .5 && !(HWX.amt > .25 && HWX.k !== 'clear'), n = nk && wt('starlit') ? BALANCE_CONFIG.flow.trait.starlit.stars : 0; if (!n && !A.st.length) return; if (A.st.length !== n) A.st = Array(n).fill(0);
   for (let j = 0; j < 12; j++) { const i = A.si = (A.si + 1) % max(1, n), s = hTinyStar(i); if (n) A.st[i] = hTinyStill(round(L + vw * s[0]), round(T + vh * s[1])) ? 1 : 0; }   // (each looked at every seven ticks or so: less far than the bank is wide)
 }
 const hTinyStar = i => [hh(i, 7, 41), hh(i, 13, 43)];
-const hTinyMoonAt = i => { const m = BALANCE_CONFIG.tiny.moon[i]; return [TOWN.vl + round(TOWN.vw * m[0]), TOWN.vt + round(TOWN.vh * m[1]), m[2]]; };   // (a whole number of pixels into the view, so that it lies still there as you walk)
-// (and the light of a moon on the water about it: 14-view.js)
-function hTinyLights(lights) { for (let i = 0; i < 2; i++) if (HTINY.mn[i] > .1) { const [x, y, r] = hTinyMoonAt(i); lights.push([x, y, r * 4 * HTINY.mn[i]]); } }
 function hTinyWaterDraw(c) {
-  const A = HTINY, L = TOWN.vl, T = TOWN.vt, vw = TOWN.vw, vh = TOWN.vh, red = HS.endg && HS.endg.moon;
-  for (let i = 0; i < 2; i++) {
-    const k = A.mn[i]; if (!(k > 0)) continue; const [x, y, r] = hTinyMoonAt(i), h = round(r * .86); c.fillStyle = red ? '#ff9a80' : '#f4f6ff';
-    // (round above; toward its foot each row slides a little with the ripples; and under it a few broken strokes of its light)
-    for (let j = -h; j <= h; j++) { const w = round(r * Math.sqrt(1 - (j / (h + .5)) ** 2)), low = clamp(j / h, 0, 1); c.globalAlpha = k * (1 - low * .25); c.fillRect(x - w + round(sin(A.t * .05 + j * 1.7 + i) * low * 1.6), y + j, w * 2 + 1, 1); }
-    for (let j = 0; j < 3; j++) { const q = sin(A.t * .04 + j * 2.3 + i), w = round(r * (.62 - j * .17) * (.75 + q * .25)); if (w < 1) continue; c.globalAlpha = k * (.6 - j * .16); c.fillRect(x - w + round(q * 1.4), y + h + 2 + j * 2, w * 2 + 1, 1); }
-    if (r > 5) { c.fillStyle = red ? '#d9705c' : '#c9d0e4'; c.globalAlpha = k * .8; c.fillRect(x - 3, y - 3, 3, 2); c.fillRect(x + 1, y - 1, 3, 2); c.fillRect(x - 2, y + 1, 2, 1); }
-  }
+  const A = HTINY, L = TOWN.vl, T = TOWN.vt, vw = TOWN.vw, vh = TOWN.vh;
   c.fillStyle = '#ffffff';
   for (let i = 0; i < A.st.length; i++) {
     if (!A.st[i]) continue; const s = hTinyStar(i), x = L + round(vw * s[0]), y = T + round(vh * s[1]), k = .7 + .3 * sin(A.t * (.03 + hh(i, 3, 5) * .05) + i); c.globalAlpha = k; c.fillRect(x, y, i % 3 ? 1 : 2, 1);
@@ -131,14 +125,162 @@ function hTinyWaterDraw(c) {
   c.globalAlpha = 1;
 }
 
+// ---------------- the fish ----------------
+// how deep the water is at a point, for what lives on it: nothing off the country's edge, and nothing where it is frozen
+const hTinyDeep = (x, y) => hInCountry(x, y, 24) && hColdAt(x, y) <= .3 ? hDepthAt(x, y) : 0;
+// Shadows under the water, each going its own way: small ones wherever it is deep enough for them, bigger ones only out
+// where it is deepest. Now and then one leaps: out, over, and in again with a splash as big as it is, more often out in
+// the deep. None of them minds anyone: where one comes down is where its own way took it, and if that is a swimmer's
+// head it costs them a little, and the fish bounces off. (m.sz: 0 the small ones, to 2. m.d: how deep it is where it is.
+// m.bad: how long it has found no way on. m.j: a leap)
+function hFishTick(A, F, u, L, T, vw, vh) {
+  if (A.t % F.every === 0 && A.fi.length < F.most) for (let i = 0; i < 5; i++) {
+    const x = round(L - 40 + frand(vw + 80)), y = round(T - 40 + frand(vh + 80)), d = hTinyDeep(x, y); if (d < F.kinds[0].deep) continue;
+    let sz = 0; while (sz < 2 && d >= F.kinds[sz + 1].deep && Math.random() < .55) sz++;
+    A.fi.push({ x, y, a: frand(TAU), va: 0, sz, t: floor(frand(200)), age: 0, ph: frand(TAU), bad: 0, d, j: null }); break;
+  }
+  A.fi = A.fi.filter(m => hFishSwim(m, F, u) && m.x > L - 140 && m.x < L + vw + 140 && m.y > T - 140 && m.y < T + vh + 140);
+}
+function hFishSwim(m, F, u) {
+  const K = F.kinds[m.sz]; m.t++; m.age++; if (m.j) return hFishLeap(m, K, u);
+  // its own way, turning a little all the time; and round again where the water ahead is too shallow for it
+  m.va = clamp(m.va + frand(-.012, .012), -.05, .05); m.a += m.va;
+  if (m.t % 3 === 0) {
+    m.d = hTinyDeep(m.x, m.y); if (m.d <= 0) return false;
+    if (hTinyDeep(m.x + cos(m.a) * 14, m.y + sin(m.a) * 10) < K.deep) { if (!m.tu) m.tu = m.va < 0 ? -1 : 1; m.a += m.tu * .5; m.va = 0; if (++m.bad > 60) return false; } else { m.tu = 0; m.bad = max(0, m.bad - 2); }   // (round the one way until the way ahead is clear: turning now left, now right took it straight up the shore)
+  }
+  const sp = K.sp * (.7 + .3 * sin(m.t * .05 + m.ph)) * (m.tu ? .35 : 1); m.x += cos(m.a) * sp; m.y += sin(m.a) * sp * .7;   // (hardly moving while it turns)
+  // a leap: more often out in the deep than near the shore
+  if (m.t % 10 === 0 && m.age > 60 && Math.random() < F.leap * 10 * (m.d >= F.deep[0] ? F.deep[1] : m.d < F.shy[0] ? F.shy[1] : 1)) hFishUp(m, K);
+  return true;
+}
+function hFishUp(m, K) {
+  const far = K.far * frand(.8, 1.2), ca = cos(m.a), sa = sin(m.a) * .7, x1 = m.x + ca * far, y1 = m.y + sa * far; if (hTinyDeep(x1, y1) < K.deep || hTinyDeep(x1 + ca * 10, y1 + sa * 10) < K.deep) return;   // (it comes down in water deep enough for it, with room to swim on)
+  hFishFly(m, x1, y1, round(18 + K.up * 1.2), K.up * frand(.85, 1.15), 0); hFishSplash(m.x, m.y, m.sz, .5);
+}
+// (through the air from where it is to (x1, y1), in T ticks, h high at the top of it. b: it has bounced off someone already.
+// What is seen of it is an effect, HFXK.fish: over whoever is in the water, and under the night)
+function hFishFly(m, x1, y1, T, h, b) { const len = BALANCE_CONFIG.tiny.fish.kinds[m.sz].len; m.j = { t: 0, T, x0: m.x, y0: m.y, x1, y1, h, b }; hFx('fish', m.x, m.y, { life: T + ceil(len * T / (hypot(x1 - m.x, y1 - m.y) + 2 * h + 1)), T, x1, y1, h, sz: m.sz, len }); }   // (its life: the leap, and its tail going in after its head)
+function hFishLeap(m, K, u) {
+  const J = m.j, p = min(1, ++J.t / J.T); m.x = lerp(J.x0, J.x1, p); m.y = lerp(J.y0, J.y1, p); if (p < 1) return true;
+  m.j = null;
+  // down on a swimmer: a knock, and off it bounces, the once, into the water beside them
+  if (!J.b && u && !u.dead && u.st !== 'down' && HSWIM.k > .3 && hypot(m.x - u.x, m.y - u.y) < 5 + m.sz * 1.5) {
+    const a = atan2(m.y - u.y, m.x - u.x) + frand(-.6, .6), far = 9 + m.sz * 2, bx = m.x + cos(a) * far, by = m.y + sin(a) * far * .7, wet = hTinyDeep(bx, by) >= K.deep * .6;
+    hFishHit(u, K); m.a = a; hFishFly(m, wet ? bx : m.x, wet ? by : m.y, 14, 5 + m.sz, 1); return true;
+  }
+  hFishSplash(m.x, m.y, m.sz, 1); return true;
+}
+// (what it costs: a little, more from a bigger fish, and never the last of a life)
+function hFishHit(u, K) { sfx('fishbump', 0); const n = min(K.dmg, u.hp - 1); if (n > 0 && hWxHarm(u)) hWound(u, n, null, 'fish'); }
+// a fish through the water's skin: drops thrown up, a ring, and the sound of it if it is not far off, all of them as big
+// as the fish (k: how much of it: going out, less than coming down)
+function hFishSplash(x, y, sz, k) {
+  const u = HU.cmd, n = round((3 + sz * 3) * k);
+  for (let i = 0; i < n; i++) hFx('chip', x + frand(-1.5 - sz, 1.5 + sz), y, { life: 15 + sz * 4 + floor(frand(6)), vx: frand(-.5, .5) * (1 + sz * .4), vy: -frand(.8, 1.4) * (1 + sz * .25), fl: y + 1, col: '#e4f1f8', c2: '#a9d2de', sz: sz > 1 && i % 2 ? 2 : 1 });
+  HTINY.r.push({ x: round(x), y: round(y), t: 0, life: 44 + sz * 16, big: round((4 + sz * 4) * (.6 + .4 * k)), fish: 1 });
+  if (u && hypot(x - u.x, y - u.y) < BALANCE_CONFIG.tiny.fish.near) sfx(k < 1 ? 'plip' : 'splash' + sz, 90);
+}
+// under the water: its shadow, long and narrow, the tail going from side to side; fainter while it finds no way on
+function hFishDraw(c) {
+  const F = BALANCE_CONFIG.tiny.fish; c.fillStyle = '#060e1c';
+  for (const m of HTINY.fi) {
+    if (m.j) continue; const len = F.kinds[m.sz].len, ca = cos(m.a), sa = sin(m.a) * .7; c.globalAlpha = (.44 + m.sz * .06) * min(1, m.age / 50) * (1 - min(1, m.bad / 60)); c.beginPath();
+    for (let i = 0; i < len; i++) { const p = i / (len - 1), wig = sin(m.t * .32 + m.ph - i * .8) * p * 1.1, th = m.sz && p > .12 && p < .62 ? 1 + m.sz : 1; c.rect(round(m.x - ca * i - sa * wig) - (th >> 1), round(m.y - sa * i + ca * wig * .7) - (th >> 1), th, max(1, th - 1)); }
+    c.fill();   // (as one shape: where its parts lie over one another it is no darker)
+  }
+  c.globalAlpha = 1;
+}
+// out of the water: the fish itself, silver, along the arc it flies, head first and its tail after it, each part of it
+// a pixel behind the last along that arc (so it is as long in the air as under the water); what is still under, or
+// under again, is not seen
+HFXK.fish = (c, f, k, t) => {
+  const n = f.len, dx = f.x1 - f.x, dy = f.y1 - f.y; let q = t / f.T, x = f.x + dx * q, y = f.y + dy * q - sin(q * PI) * f.h;
+  for (let i = 0; i < n && q > 0; i++) {
+    if (q < 1) { const th = f.sz && i > 0 && i < n * .62 ? 1 + f.sz : 1, X = round(x) - (th >> 1), Y = round(y) - (th >> 1); c.fillStyle = i === n - 1 ? '#9fb3c6' : '#e9f0f6'; c.fillRect(X, Y, th, th); if (th > 1) { c.fillStyle = '#7f95ab'; c.fillRect(X, Y + th - 1, th, 1); } }
+    for (let d = 0; d < 1 && q > 0;) { q -= .012; const nx = f.x + dx * q, ny = f.y + dy * q - sin(q * PI) * f.h; d += hypot(nx - x, ny - y); x = nx; y = ny; }   // (back along its way by a pixel)
+  }
+};
+Object.assign(SFX, {
+  splash0() { noise(.1, .03, 2600, 1400, 1); noise(.08, .016, 1200, 700, .8, 'lowpass', .03); },   // (a small fish back in the water)
+  splash1() { noise(.16, .045, 1900, 800, .8); noise(.14, .03, 800, 400, .7, 'lowpass', .03); },
+  splash2() { noise(.24, .065, 1400, 500, .7); noise(.22, .05, 600, 220, .7, 'lowpass', .04); noise(.1, .02, 3000, 1800, 1, 'bandpass', .14); },   // (a big one: heard across the lake)
+  fishbump() { noise(.07, .05, 500, 200, .8, 'lowpass'); noise(.05, .03, 1800, 900, 1); }   // (a fish come down on a swimmer's head)
+});
+
+// ---------------- silver on the water ----------------
+// On some nights, by the day's own number, under a clear enough sky, the water is brighter: broad patches of it lie
+// silver, the water under each a little lighter, with a scatter of glints that come and go. Other nights have none of it
+function hTinyShine() {
+  const S = HS, Q = BALANCE_CONFIG.tiny.shine; if (!S || hNightK() < .5 || (HWX.amt > .25 && HWX.k !== 'clear')) return 0;
+  const d = S.day | 0; return hh(d, 7, SEED ^ 21331) < Q.nights ? Q.least + (1 - Q.least) * hh(d, 9, SEED ^ 733) : 0;
+}
+function hShineTick(A, Q, L, T, vw, vh) {
+  A.shK = clamp(A.shK + clamp(hTinyShine() - A.shK, -.008, .008), 0, 1); if (A.shK <= 0) { if (A.sh.length || A.gl.length) { A.sh = []; A.gl = []; } return; }
+  if (A.t % 12 === 0 && A.sh.length < round(Q.patches * A.shK)) hShinePatch(A, Q, round(L + frand(vw)), round(T + frand(vh)));
+  if (A.gl.length < Q.glints && Math.random() < Q.all * A.shK) { const x = round(L + frand(vw)), y = round(T + frand(vh)); if (hTinyDeep(x, y) > 1.5 && hShineOpen(x, y)) A.gl.push({ x, y, t: 0, life: 26 + floor(frand(46)), w: 1 + floor(frand(2)), k: A.shK * .7 }); }   // (and a thin scatter of it on all the water in sight)
+  A.sh = A.sh.filter(p => ++p.t < p.life && p.x > L - 200 && p.x < L + vw + 200 && p.y > T - 200 && p.y < T + vh + 200);
+  for (const p of A.sh) {
+    p.k = clamp(min(p.t, p.life - p.t) / 150, 0, 1) * A.shK;
+    if (A.gl.length < Q.glints && Math.random() < p.k * p.r * p.r * Q.rate) { const a = frand(TAU), d = Math.sqrt(Math.random()) * p.r, x = round(p.x + cos(a) * d), y = round(p.y + sin(a) * d * .62); if (hShineOpen(x, y)) A.gl.push({ x, y, t: 0, life: 26 + floor(frand(46)), w: 1 + floor(frand(3)), k: p.k }); }
+  }
+  A.gl = A.gl.filter(m => ++m.t < m.life);
+}
+// (a glint lies on open water: none on an island or a bank, and none where the trees of the near bank stand over it)
+const hShineOpen = (x, y) => hTinyDeep(x, y) > 1 && hKindAt(x, y + 14) !== HK.wood && hKindAt(x, y + 30) !== HK.wood;
+// a patch of it about (x, y), as wide as the water there has room for: its rim lies on water, and so does all of its picture
+function hShinePatch(A, Q, x, y) {
+  if (hTinyDeep(x, y) < Q.deep || A.sh.some(p => hypot(p.x - x, p.y - y) < p.r + Q.r[0])) return;
+  const fits = r => { for (let i = 0; i < 8; i++) if (hTinyDeep(x + cos(i / 8 * TAU) * r, y + sin(i / 8 * TAU) * r * .62) < 1) return false; return true; };
+  let r = frand(Q.r[0], Q.r[1]); while (r >= Q.r[0] * .6 && !fits(r)) r *= .8; if (r < Q.r[0] * .6) return;
+  const p = { x, y, r: round(r), t: 0, life: frand(Q.life[0], Q.life[1]), k: 0 }; hShinePic(p); A.sh.push(p);
+}
+// its picture, made the once: the glow, with all that is not water cut out of it (an island, a spit of the bank: a pixel
+// is water here exactly where the painter has it so, 10-country.js hDepthAt), and whatever of the country stands in front
+// of that water (the trees and the stones of its near bank). (p.x0, p.y0: where its corner lies)
+function hShinePic(p) {
+  const r = p.r, w = 2 * r, h = 2 * round(r * .62), x0 = p.x - r, y0 = p.y - (h >> 1), [cv, g] = mk(w, h);
+  g.save(); g.translate(r, h / 2); g.scale(1, .62); const gr = g.createRadialGradient(0, 0, r * .1, 0, 0, r);
+  gr.addColorStop(0, 'rgba(196,212,240,.28)'); gr.addColorStop(.6, 'rgba(196,212,240,.15)'); gr.addColorStop(1, 'rgba(196,212,240,0)'); g.fillStyle = gr; g.fillRect(-r, -r / .62, r * 2, r * 2 / .62); g.restore();
+  g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000';
+  for (let j = 0; j < h; j++) {   // (row by row, and only as far as the glow reaches)
+    const q = (j + .5 - h / 2) / (r * .62), hw = q * q < 1 ? ceil(r * Math.sqrt(1 - q * q)) : 0, a = max(0, r - hw), b = min(w, r + hw);
+    for (let i = a, run = -1; i <= b; i++) { const dry = i < b && hDepthAt(x0 + i, y0 + j) <= 0; if (dry) { if (run < 0) run = i; } else if (run >= 0) { g.fillRect(run, j, i - run, 1); run = -1; } }
+  }
+  const list = []; hThingsList(list, [], x0 - 60, x0 + w + 60, y0, y0 + h + 110); for (const e of list) if (e[1] === 0) { const t = e[2], s = hearthSprite(t[2], t[3], t[4]); g.drawImage(s.cv, t[1] - s.ax - x0, t[0] - s.h - y0); }
+  g.globalCompositeOperation = 'source-over'; p.cv = cv; p.x0 = x0; p.y0 = y0;
+}
+// (over the night, so that it is as bright as it is: hTinySky. The water under each patch a little lighter, and its glints)
+function hShineDraw(c) {
+  const A = HTINY;
+  for (const p of A.sh) { if (p.k < .02 || !p.cv) continue; c.globalAlpha = min(1, p.k); c.drawImage(p.cv, p.x0, p.y0); }
+  c.fillStyle = '#eef3ff';
+  for (const m of A.gl) { const e = clamp(min(m.t, m.life - m.t) / 8, 0, 1) * m.k; c.globalAlpha = e * (.6 + .4 * sin(m.t * .55 + m.x)); c.fillRect(m.x - (m.w >> 1), m.y, m.w, 1); if (m.w > 2 && m.t % 12 < 6) { c.globalAlpha = e * .5; c.fillRect(m.x, m.y - 1, 1, 3); } }
+  c.globalAlpha = 1;
+}
+
+// ---------------- the wind on the water ----------------
+// short pale strokes that run before the wind across any water in sight: a few in a light air, and more of them, longer
+// and faster, the harder it blows (65-weather.js hWindAng, hWindAmt)
+function hRippleTick(A, R, L, T, vw, vh) {
+  const w = hWindAmt(), a = hWindAng(), n = round(R[0] + (R[1] - R[0]) * w), v = .05 + w * .55, vx = cos(a) * v, vy = sin(a) * v * .6;
+  for (let i = 0, most = 3 + round(w * 9); i < most && A.wv.length < n; i++) { const x = L + frand(vw), y = T + frand(vh); if (hTinyDeep(x, y) > 1.5) A.wv.push({ x, y, t: 0, life: 50 + floor(frand(70)), w: 2 + floor(frand(2 + w * 4)), k: frand(.7, 1.3) }); }
+  A.wv = A.wv.filter(m => { m.x += vx * m.k; m.y += vy * m.k; return ++m.t < m.life && (m.t % 6 !== 0 || hTinyDeep(m.x, m.y) > .8); });
+}
+function hRippleDraw(c) {
+  const nk = hNightK(); c.fillStyle = '#cfe6f0';
+  for (const m of HTINY.wv) { c.globalAlpha = clamp(min(m.t, m.life - m.t) / 14, 0, 1) * (.34 - nk * .16); c.fillRect(round(m.x) - (m.w >> 1), round(m.y), m.w, 1); }
+  c.globalAlpha = 1;
+}
+
 // ---------------- a tick of it ----------------
 function hTinyTick() {
   const A = HTINY, B = BALANCE_CONFIG.tiny, S = HS, u = HU.cmd; if (!S || !u || !HC.k) return; const R = !!(S.raid && S.raid.seen);
-  if (A.key !== HC.key) Object.assign(A, { key: HC.key, b: [], f: [], r: [], mn: [0, 0], st: [], si: 0, raid: R, day: S.day, cock: 0, crows: 0, steam: 0 });   // (come to a country: a raid already on, or a day already begun, is no news)
+  if (A.key !== HC.key) Object.assign(A, { key: HC.key, b: [], f: [], r: [], fi: [], wv: [], sh: [], gl: [], shK: 0, st: [], si: 0, raid: R, day: S.day, cock: 0, crows: 0, steam: 0 });   // (come to a country: a raid already on, or a day already begun, is no news)
   A.t++; hTinyFeet(u); hTinyDawn(u);
   if (A.steam > 0 && --A.steam % 5 === 0) hFx('steam', hMid() + frand(-5, 5), HPLAN.fire - 12 + frand(-2, 2), { life: 34, ph: frand(TAU) });
   const horn = R && !A.raid; A.raid = R;
-  if (fxPlain()) { if (A.b.length || A.f.length || A.r.length) { A.b = []; A.f = []; A.r = []; } A.mn = [0, 0]; A.st = []; return; }
+  if (fxPlain()) { if (A.b.length || A.f.length || A.r.length || A.fi.length || A.wv.length || A.sh.length || A.gl.length) { A.b = []; A.f = []; A.r = []; A.fi = []; A.wv = []; A.sh = []; A.gl = []; } A.shK = 0; A.st = []; return; }
   const vw = TOWN.vw || 480, vh = TOWN.vh || 270, L = TOWN.vw ? TOWN.vl : u.x - vw / 2, T = TOWN.vw ? TOWN.vt : u.y - vh / 2, fair = hTinyFair(), any = m => m.x > L - 220 && m.x < L + vw + 220 && m.y > T - 220 && m.y < T + vh + 220;
   hTinyWater(A, L, T, vw, vh);
   if (horn && hInTown(u.x - hMid(), u.y)) { const n = B.crows[0] + floor(frand(B.crows[1] - B.crows[0] + 1)), s = S.raid.side < 0 ? -1 : 1; if (S.raid.two) { hTinyCrows(ceil(n / 2), s, L, T, vw, vh); hTinyCrows(floor(n / 2), -s, L, T, vw, vh); } else hTinyCrows(n, s, L, T, vw, vh); }
@@ -156,22 +298,19 @@ function hTinyTick() {
     m.t++; m.vx = clamp(m.vx + frand(-.04, .04), -.34, .34); m.vy = clamp(m.vy + frand(-.03, .03), -.22, .22); if (hTinyMeadow(m.x + m.vx * 20, m.y + m.vy * 20)) { m.x += m.vx; m.y += m.vy; } else { m.vx = -m.vx; m.vy = -m.vy; }
     if (!fair) m.life = min(m.life, m.t + 40); return m.t < m.life && any(m);
   });
-  // rings on still water, many and small under rain; and the fish that makes one
-  const wet = HWX.rain > .15; if (A.t % (wet ? 3 : 24) === 0 && A.r.length < (wet ? B.rain : B.rings)) for (let i = 0; i < 2; i++) { const x = round(L + frand(vw)), y = round(T + frand(vh)); if (hTinyStill(x, y)) { A.r.push({ x, y, t: 0, life: wet ? 26 : 84, big: wet ? 3 : 7, fish: !wet && Math.random() < B.fish ? 1 : 0 }); break; } }
-  A.r = A.r.filter(m => { if (++m.t === 18 && m.fish && hypot(m.x - u.x, m.y - u.y) < 280) sfx('plip', 200); return m.t < m.life; });
+  // rings on still water, many and small under rain; the fish; the silver; the wind's strokes
+  const wet = HWX.rain > .15; if (A.t % (wet ? 3 : 24) === 0 && A.r.length < (wet ? B.rain : B.rings)) for (let i = 0; i < 2; i++) { const x = round(L + frand(vw)), y = round(T + frand(vh)); if (hTinyStill(x, y)) { A.r.push({ x, y, t: 0, life: wet ? 26 : 84, big: wet ? 3 : 7 }); break; } }
+  A.r = A.r.filter(m => ++m.t < m.life);
+  hFishTick(A, B.fish, u, L, T, vw, vh); hShineTick(A, B.shine, L, T, vw, vh); hRippleTick(A, B.ripples, L, T, vw, vh);
 }
 const hTinyMeadow = (x, y) => hInCountry(x, y, 20) && hKindAt(x, y) === HK.grass && hColdAt(x, y) <= .1;   // (open ground, with no snow on it)
 
 // ---------------- its picture ----------------
-// the rings, the birds that are down and the butterflies: on the ground, behind whatever stands nearer than they do
+// the wind's strokes, the fish, the rings, the birds that are down and the butterflies: on the ground and the water, behind whatever stands nearer than they do
 function hTinyGround(c) {
-  const A = HTINY; if (A.st.length || A.mn[0] > 0 || A.mn[1] > 0) hTinyWaterDraw(c);
+  const A = HTINY; if (A.st.length) hTinyWaterDraw(c); if (A.wv.length) hRippleDraw(c); if (A.fi.length) hFishDraw(c);
   if (!A.b.length && !A.f.length && !A.r.length) return;
-  for (const m of A.r) {
-    const x = m.x, y = m.y, t0 = m.fish ? 18 : 0;
-    if (m.t < t0) { const p = m.t / t0, X = round(x + (p - .5) * 7), Y = round(y - sin(p * PI) * 6), up = p < .5; c.globalAlpha = 1; c.fillStyle = '#e4edf5'; c.fillRect(X, Y, 2, 1); c.fillRect(X + (up ? 1 : -1), Y + (up ? -1 : 1), 2, 1); c.fillStyle = '#7f95ab'; c.fillRect(X - 1, Y + (up ? 1 : -1), 1, 1); continue; }   // (the fish: a flick of silver)
-    const p = (m.t - t0) / (m.life - t0), r = 1 + floor(p * m.big), s = hTinyRing(r); c.globalAlpha = (1 - p) * .6; c.drawImage(s, x - r, y - (s.height >> 1));
-  }
+  for (const m of A.r) { const p = m.t / m.life, r = 1 + floor(p * m.big), s = hTinyRing(r); c.globalAlpha = (1 - p) * .6; c.drawImage(s, m.x - r, m.y - (s.height >> 1)); }
   for (const b of A.b) {
     if (b.st !== 'sit') continue; const x = round(b.x), y = round(b.y); c.globalAlpha = .24; c.fillStyle = '#0e0b14'; c.fillRect(x - 2, y, 5, 1); c.globalAlpha = 1; hTinyDraw(c, b, !b.hopT && (b.t + b.ph) % 60 < 9 ? 1 : 0);
   }
@@ -184,6 +323,7 @@ function hTinyGround(c) {
 function hTinyDraw(c, b, f) { const s = hTinySpr(b.who, f), x = round(b.x), y = round(b.y - b.z); if (b.face < 0) { c.save(); c.translate(x, 0); c.scale(-1, 1); c.drawImage(s, -3, y - s.height + 1); c.restore(); } else c.drawImage(s, x - 2, y - s.height + 1); }
 // the birds on the wing, and the crows (seen from above, as the flocks that cross the sky are: 67-nature.js hBirdSpr)
 function hTinySky(c) {
+  if (HTINY.sh.length || HTINY.gl.length) hShineDraw(c);   // (the silver on the water)
   for (const b of HTINY.b) {
     if (b.st === 'sit' || b.t <= 0) continue; const x = round(b.x), y = round(b.y);
     c.globalAlpha = b.a * .18; c.fillStyle = '#0e0b14'; c.fillRect(x - 2, y, 5, 1); if (b.st === 'over') c.fillRect(x - 4, y - 1, 9, 1); c.globalAlpha = b.a;
@@ -213,7 +353,7 @@ function hTinyFeet(u) {
   if (u.dead || u.hid || u.st === 'roll' || u.st === 'down' || HSWIM.in) return; sfx(hTinyFoot(u.x, u.y), 70);
 }
 function hTinyFoot(x, y) {
-  const o = hTileOf(x, y), k = HC.k[o], dx = abs(x - hMid());
+  const o = hTileOf(x, y), k = HC.k[o], dx = abs(x - hMid()); if (hDepthAt(x, y) > 0) return 'footwade';   // (wading: 66-lands.js)
   if (k === HK.bridge) return hBridgePosts().tb.some(b => x > b[0] && x < b[2] && y > b[1] && y < b[3]) ? 'footwood' : 'footstone';
   if (k === HK.marsh) return 'footmud'; if (hColdAt(x, y) > .5) return 'footsnow'; if (k === HK.rock || hPaved(o) || hTinyCobbled(dx, x, y)) return 'footstone';
   if (k === HK.road || hWearLv(o) > 1 || (HC.tk && HC.tk[o] === 2) || (hInTown(dx, y) && y > HPLAN.r0 && y < HPLAN.r1)) return 'footearth';

@@ -156,13 +156,14 @@ function hFrameOf(u) {
   if (u.st === 'wind') { const w = u.windT || max(3, round(HKIT[u.kit].wind * (u.fast || 1))), k = 1 - u.stT / w; return ['a', man ? min(2, floor(k * 3)) : min(1, floor(k * 2))]; }
   if (u.st === 'rec' && HU.t - u.struck < 9) return ['s', HU.t - u.struck < 4 ? 0 : 1];
   if (u.fly) return ['w', (HU.t >> 3) & 3];
+  if (HSWIM.dr === 2 && man) return ['w', (HU.t >> 3) % 6];   // (treading water: arms and legs going. 66-lands.js)
   if (man && (u.guard || u.brace) && u.moving < .3) return ['g', 0];
   if (u.moving > .22) return ['w', floor(u.walk) % (man ? 6 : 4)];
   if (man && u.sitT > 0) { if (u === HU.cmd && hResting()) return ['z', sin(performance.now() / 700) > .1 ? 1 : 0]; if (hSatDown(u)) return ['q', ((HU.t + u.id * 7) >> 6) & 1]; }   // (a warden by the fire: 56-fireside.js)
   return ['i', ((HU.t + u.id * 7) >> 5) & 1];
 }
 function hUnitDraw(c, u, x, y, ghost) {
-  if (!HSWIM.dr && hSwimOf(u)) { hSwimDraw(c, u, x, y, ghost); return; }   // (swimming: only what is above the water is seen. 66-lands.js)
+  { const W = HSWIM.dr ? null : hSwimOf(u); if (W) { hSwimDraw(c, u, x, y, ghost, W); return; } }   // (in the water: only what is above it is seen. 66-lands.js)
   const L = u.look; if (!L) return;
   if (u.fly && !ghost) { const d = atan2(sin(u.ang - (u.dang === undefined ? u.ang : u.dang)), cos(u.ang - (u.dang === undefined ? u.ang : u.dang))); u.dang = (u.dang === undefined ? u.ang : u.dang) + d * .12; }   // (a bird turns smoothly, whatever its mind does from one tick to the next)
   const fr = hFrameOf(u), s = hFigure(L, fr[0], fr[1], u.flash > 2 && !u.dead), X = round(x), up = u.fly ? 18 + sin((HU.t + u.id * 9) * .05) * 2 : 0, Y = round(y - up);

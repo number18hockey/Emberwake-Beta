@@ -531,11 +531,11 @@ function hLogPut(L, most, text, col, d, h) {
 // table's own letter, and what it does. A phone has no keys: its rows are the buttons it shows, 14-main/3-touch.js)
 function hLedKeyRows() {
   const L = hKeyLetter;
-  if (mobileDevice) return [['WALKING AND FIGHTING', [['STICK', 'walk'], ['RUN', 'held: run'], ['STRIKE', 'strike: the third in a row is heavy'], ['GUARD', 'held: guard'], ['ROLL', 'roll'], ['USE', 'use; hold it to work'], ['HEAL', 'a salve'], ['POT', 'throw a fire pot'], ['STONE', 'throw a stone']]],
+  if (mobileDevice) return [['WALKING AND FIGHTING', [['STICK', 'walk'], ['RUN', 'held: run'], ['STRIKE', 'strike: the third in a row is heavy'], ['GUARD', 'held: guard'], ['ROLL', 'roll; held in deep water: float'], ['USE', 'use; hold it to work'], ['HEAL', 'a salve'], ['POT', 'throw a fire pot'], ['STONE', 'throw a stone']]],
     ...(togetherOn() ? [['WITH A FRIEND', [['CHAT', 'say something']]]] : []),
     ['THE TOWN', [['BOOK', 'build, the town, the army, the forge, quests'], ['MAP', 'the country, and the war table'], ...(hRealmOn() ? [['FLAG', 'the realm']] : []), ['TOUCH', 'a building: its card'], ['2 FINGERS', 'nearer, or further off']]],
     ['COMMAND', [['ORDERS', 'held: the order wheel. slide to one, let go'], ['EYE', 'look down on the field'], ['MENU', 'the menu']]]];
-  return [['WALKING AND FIGHTING', [['W A S D', 'walk'], ['SHIFT', 'run'], ['LEFT MOUSE', 'strike: the third in a row is heavy'], ['RIGHT MOUSE', 'guard'], ['SPACE', 'roll'], [L('use'), 'use; hold it to work'], ...(HSPELL_ON ? [[HSPELL_CAP.join(' '), 'the four spells to hand']] : []), [L('salve'), 'a salve'], [L('pot'), 'throw a fire pot'], ['5', 'throw a stone']]],   // (6.5: the key table's own letters)
+  return [['WALKING AND FIGHTING', [['W A S D', 'walk'], ['SHIFT', 'run'], ['LEFT MOUSE', 'strike: the third in a row is heavy'], ['RIGHT MOUSE', 'guard'], ['SPACE', 'roll; held in deep water: float'], [L('use'), 'use; hold it to work'], ...(HSPELL_ON ? [[HSPELL_CAP.join(' '), 'the four spells to hand']] : []), [L('salve'), 'a salve'], [L('pot'), 'throw a fire pot'], ['5', 'throw a stone']]],   // (6.5: the key table's own letters)
     // (with a friend in the town: 98-together.js)
     ...(togetherOn() ? [['WITH A FRIEND', [[L('give'), 'hand them what you carry'], [L('call'), 'call them to you'], ['ENTER', 'say something']]]] : []),
     ['THE TOWN', [[L('build'), 'build'], [L('town'), 'the town: stores, and people (' + L('people') + ')'], [L('army'), 'the army'], [L('forge'), HSPELL_ON ? 'forge & magic' : 'the forge'], [L('upgrades'), 'upgrades'], [L('quests'), 'quests'], [L('map'), 'the map (' + L('board') + ' on it: the war table)'], [L('realm'), 'the realm']]],

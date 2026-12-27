@@ -167,10 +167,12 @@ t.js("(" + TP + ")(%s)" % json.dumps(far))
 
 # ---- a lake: swimming, and drowning
 t.check('a new town has lakes in it', t.js("HS.v27") == 1, t.js("HS.v27"))
-lk = t.js("""(() => { const C = HC, tw = C.tw; for (let j = 2; j < C.th - 2; j++) for (let i = 2; i < tw - 2; i++) { const o = j * tw + i; if (C.k[o] !== HK.water || C.k[o + tw] === HK.water) continue; const lx = i * 16 + 8, ly = j * 16 + 8; if (hMapAt(C.wt, lx, ly) < 220) continue; const x = C.x0 + lx, y = C.y0 + ly + 22; if (!hFree(x, y, 5, 0) && C.k[o - tw] === HK.water && C.k[o - 2 * tw] === HK.water) return [x, y]; } return null; })()""")
+lk = t.js("""(() => { const C = HC, tw = C.tw; for (let j = 2; j < C.th - 2; j++) for (let i = 2; i < tw - 2; i++) { const o = j * tw + i; if (C.k[o] !== HK.water || C.k[o + tw] === HK.water) continue; const lx = i * 16 + 8, ly = j * 16 + 8; if (hMapAt(C.wt, lx, ly) < 220) continue; const x = C.x0 + lx, y = C.y0 + ly + 22; let deep = 0; for (let d = 0; d < 110 && !deep; d += 4) { const w = hDepthAt(x, C.y0 + ly - d); if (d > 8 && w <= 0) break; if (w >= 9) deep = 1; }   // (deep further in, with water all the way to it)
+      if (deep && !hFree(x, y, 5, 0) && C.k[o - tw] === HK.water && C.k[o - 2 * tw] === HK.water) return [x, y]; } return null; })()""")
 if lk:
     t.js("(" + TP + ")(%s)" % json.dumps(lk))
-    r = t.js("(() => { keys.KeyW = true; for (let i = 0; i < 50; i++) tick(); keys.KeyW = false; render(1); return [HSWIM.in, HSWIM.sink]; })()")
+    # (in from the bank: wading, lower at every step, and swimming from where it is deep: tests/hearth/water.py)
+    r = t.js("(() => { keys.KeyW = true; let n = 0; while (n < 600 && !HSWIM.in) { tick(); n++; } keys.KeyW = false; render(1); return [HSWIM.in, HSWIM.sink, n]; })()")
     t.check('the warden wades into deep water and swims', r[0] is True, r)
     t.shot('hearth_calm_swim.png')
     r = t.js("(() => { for (let i = 0; i < 200; i++) tick(); render(1); return [HU.cmd.hp, HWD.fall]; })()")

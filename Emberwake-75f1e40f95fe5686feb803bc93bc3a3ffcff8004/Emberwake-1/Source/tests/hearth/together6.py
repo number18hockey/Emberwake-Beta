@@ -53,8 +53,8 @@ OPEN = """(() => { const m = hMid(); for (let r = 900; r < 2200; r += 40) for (l
 # the deep water nearest the town, and dry ground on its shore: [x, y, x, y] (dry all round, slantwise too: two wardens set
 # down on one spot push each other a step apart, and one of them could stand in the water then)
 DEEP = """(() => { const C = HC, m = hMid(); let best = null, bd = 1e9; for (let j = 3; j < C.th - 3; j++) for (let i = 3; i < C.tw - 3; i++) { const o = j * C.tw + i; if (C.k[o] !== HK.water) continue; let all = 1;
-  for (let a = -2; a <= 2 && all; a++) for (let b = -2; b <= 2; b++) if (C.k[o + a * C.tw + b] !== HK.water) { all = 0; break; } if (!all) continue; const x = C.x0 + i * 16 + 8, y = C.y0 + j * 16 + 8, d = Math.hypot(x - m, y - 184); if (d >= bd) continue;
-  let s = null; for (let r = 48; r < 170 && !s; r += 16) for (let a = 0; a < 16; a++) { const X = x + Math.cos(a / 8 * Math.PI) * r, Y = y + Math.sin(a / 8 * Math.PI) * r * .8; if (hInCountry(X, Y, 30) && [[0, 0], [20, 0], [-20, 0], [0, 16], [0, -16]].every(q => !hFree(X + q[0], Y + q[1], 6, 0)) && [...Array(25).keys()].every(q => hKindAt(X + (q % 5 - 2) * 14, Y + ((q / 5 | 0) - 2) * 14) !== HK.water)) { s = [X, Y]; break; } } if (s) { bd = d; best = [x, y, s[0], s[1]]; } } return best; })()"""
+  for (let a = -2; a <= 2 && all; a++) for (let b = -2; b <= 2; b++) if (C.k[o + a * C.tw + b] !== HK.water) { all = 0; break; } if (!all) continue; const x = C.x0 + i * 16 + 8, y = C.y0 + j * 16 + 8, d = Math.hypot(x - m, y - 184); if (d >= bd || hDepthAt(x, y) < 10) continue;   // (deep enough to swim in: 66-lands.js)
+  let s = null; for (let r = 48; r < 170 && !s; r += 16) for (let a = 0; a < 16; a++) { const X = x + Math.cos(a / 8 * Math.PI) * r, Y = y + Math.sin(a / 8 * Math.PI) * r * .8; if (hInCountry(X, Y, 30) && [[0, 0], [20, 0], [-20, 0], [0, 16], [0, -16]].every(q => !hFree(X + q[0], Y + q[1], 6, 0)) && [...Array(25).keys()].every(q => hKindAt(X + (q % 5 - 2) * 14, Y + ((q / 5 | 0) - 2) * 14) !== HK.water && hDepthAt(X + (q % 5 - 2) * 14, Y + ((q / 5 | 0) - 2) * 14) <= 0)) { s = [X, Y]; break; } } if (s) { bd = d; best = [x, y, s[0], s[1]]; } } return best; })()"""
 
 if 'sky' in PARTS:
     w = Wire(); h, g = w.host, w.guest
@@ -121,8 +121,8 @@ if 'water' in PARTS:
     w = Wire(); h, g = w.host, w.guest
     h.evaluate(CALM)
     at = h.evaluate(DEEP); put(h, at[2], at[3]); put(g, at[2], at[3]); w.run(30)
-    # (whoever is drawn with only their head above the water, in one picture)
-    DRAWN = "() => { const L = new Set(), f0 = hSwimDraw; hSwimDraw = function (c, u, ...a) { L.add(u === HU.cmd ? 'me' : u.onlineName || u.name || '?'); return f0(c, u, ...a); }; try { render(1); render(1); } finally { hSwimDraw = f0; } return [...L]; }"
+    # (whoever is drawn with only their head above the water, in one picture: swimming, not wading in the shallows)
+    DRAWN = "() => { const L = new Set(), f0 = hSwimDraw; hSwimDraw = function (c, u, ...a) { const W = a[3] || hSwimOf(u) || HSWIM; if (W.in) L.add(u === HU.cmd ? 'me' : u.onlineName || u.name || '?'); return f0(c, u, ...a); }; try { render(1); render(1); } finally { hSwimDraw = f0; } return [...L]; }"
     w.check('(nobody swims on the shore)', h.evaluate(DRAWN) == [] and g.evaluate(DRAWN) == [], [h.evaluate(DRAWN), g.evaluate(DRAWN)])
     put(g, at[0], at[1]); w.run(24)
     w.check('a friend who goes into deep water swims', g.evaluate("HSWIM.in") is True and g.evaluate(DRAWN) == ['me'], [g.evaluate("HSWIM.in"), g.evaluate(DRAWN)])
@@ -131,6 +131,15 @@ if 'water' in PARTS:
     w.check('...until they are out of it', g.evaluate("HSWIM.in") is False and h.evaluate(DRAWN) == [], [g.evaluate("HSWIM.in"), h.evaluate(DRAWN)])
     put(h, at[0], at[1]); w.run(24)
     w.check('the host swimming is seen swimming by a friend', g.evaluate(DRAWN) == ['HOSTA'], g.evaluate(DRAWN))
+    # (SPACE treads water: it is told to the others with where each warden is, and they see it)
+    TREAD = "(() => hCoWardens().map(q => [q.u.trd | 0, q.u.sw ? q.u.sw.tread : -1]))()"
+    h.evaluate("keys.Space = true; 0"); w.run(30)
+    w.check('the host treading water is seen treading it by a friend', h.evaluate("HSWIM.tread") == 1 and g.evaluate(TREAD) == [[1, 1]], [h.evaluate("HSWIM.tread"), g.evaluate(TREAD)])
+    h.evaluate("keys.Space = false; 0"); w.run(30)
+    w.check('...and seen to stop', h.evaluate("HSWIM.tread") == 0 and g.evaluate(TREAD) == [[0, 0]], [h.evaluate("HSWIM.tread"), g.evaluate(TREAD)])
+    put(h, at[2], at[3]); put(g, at[0], at[1]); w.run(20); g.evaluate("keys.Space = true; 0"); w.run(30)
+    w.check('a friend treading water is seen treading it by the host', g.evaluate("HSWIM.tread") == 1 and h.evaluate(TREAD) == [[1, 1]], [g.evaluate("HSWIM.tread"), h.evaluate(TREAD)])
+    g.evaluate("keys.Space = false; 0"); put(g, at[2], at[3]); w.run(20)
     put(h, at[2], at[3]); put(g, at[0], at[1]); w.run(260)
     w.check('a friend who floats still for four seconds goes under', g.evaluate("HU.cmd.st === 'down' || !!HWD.fall") is True and h.evaluate("hCoPeers()[0].cu.st") == 'down', [g.evaluate("[HU.cmd.st, HWD.fall, HSWIM.sink]"), h.evaluate("hCoPeers()[0].cu.st")])
     # (nobody can get them out of there, so they are not kept waiting for it as the fallen on dry land are)

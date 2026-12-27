@@ -2,6 +2,20 @@
 
 Newest first.
 
+## Water you wade into, fish that leap, and silver nights
+
+Water is as deep as it looks now, and nobody swims on dry land at its edge any more.
+
+- **Wade in.** At the edge you stand in it. Every step further in takes you a little lower and a little slower, down to the neck. From there you swim.
+- **Its colour shows how deep it is.** Pale along the bank and darker with every step in, the shades run into one another as a pond's do.
+- **Swimming takes breath.** A little, less than running, and none comes back while you are in the water. Hold **SPACE** to tread water where you are: you bob there, and it takes a little more. Float still without it and you sink, as before. With no breath left you cannot tread water, and you swim slowly. The **KEYS** page says so in a few words (on a phone it is the **ROLL** button, held).
+- **Fish.** Shadows swim under the water, the big ones only out in the deep. Now and then one leaps, most often far out, with a splash as big as the fish. One that comes down on a swimmer's head costs a little life and bounces off. It is never aimed at you, and it never takes the last of a life.
+- **No moon in the water.** On some nights the water lies silver in patches instead, and is brighter for it. On other nights it is only dark.
+- **The wind moves the water.** It draws short strokes across it, a few in a light air and many in a gale, going the way it blows.
+- **You hear it.** The first step in, each step through the shallows, the plunge, each stroke, treading water, and the water running off you as you come out. A friend swimming nearby is heard too.
+- **The others wade.** Your people and the beasts do not swim. Where water comes over ground they can walk, they stand in it to the waist.
+- **What to know.** Small marsh pools are mostly waded, seldom swum. Frozen water has no fish, no strokes and no silver. With **EFFECTS: PLAIN** or **FPS MODE** the fish, the strokes and the silver are left out. Each game draws its own, so friends in one town do not see the same fish.
+
 ## One town, and everyone in it has the same say
 
 A town played together has no host any more. Everyone in it is a member, and every member can do everything.

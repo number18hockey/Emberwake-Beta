@@ -1539,6 +1539,18 @@ const BALANCE_CONFIG = {
     kept: { fast: 4, slow: 16, stride: 12, most: 1800, keep: 1300 },
     fx: 160   // the most sparks, puffs and flashes alive at once (it was 160, written into hFx)
   },
+  // ---- water: wading and swimming (16-hearth/66-lands.js; how deep it is: 10-country.js hDepthAt) ----
+  water: {
+    deep: 7,      // world pixels in from the water's edge: from here on it is swum. Nearer the edge it is waded, lower with every step in
+    out: .8,      // a swimmer is on their feet again where it is this much of that deep (so that nobody is in and out of it along the line)
+    wet: .15,     // ...and someone walking in is heard to once they are this far in, of the way to swimming
+    waist: .6,    // how far down those who cannot swim are seen to stand in it, of the way to swimming (the deep holds them back)
+    slow: 2.1,    // how many times slower swimming is than walking on open ground (wading: in between, by the depth)
+    swim: .07,    // breath a tick of swimming costs (a tick of running costs .34: 15-warden.js)
+    tread: .1,    // ...and a tick of treading water (SPACE held), which keeps a swimmer afloat where they are
+    tired: .6,    // with no breath left a swimmer goes at this much of their speed, and cannot tread water
+    sink: 170     // ticks a swimmer who neither swims nor treads water takes to go under
+  },
   // ---- the small life that minds you, and the small sounds (16-hearth/97-small.js) ----
   // Seen and heard, and nothing else: it gives nothing, takes nothing, and is left out by EFFECTS: PLAIN and FPS MODE.
   tiny: {
@@ -1553,8 +1565,28 @@ const BALANCE_CONFIG = {
     flies: 3,           // the most butterflies in sight at once, in any land
     rings: 4,           // the most rings on still water in sight at once...
     rain: 12,           // ...and while it rains
-    moon: [[.6, .34, 7], [.7, .26, 5]],   // the moon seen in still water, and the second of TWIN MOONS: where in the view (0..1 across, 0..1 down), and how wide, in world pixels from its middle
-    fish: .14,          // the share of the rings that are a fish's
+    fish: {             // the fish, in water deep enough for them: shadows under it, and now and then one leaps
+      most: 6,          // the most in sight at once
+      every: 45,        // ticks between one coming into sight and the next, while there is room for more
+      leap: .0002,      // the chance, each tick, that one leaps, in water of middling depth...
+      deep: [12, 2.6],  // ...where it is this deep or deeper (pixels in from the edge), so many times as often...
+      shy: [6, .25],    // ...and where it is shallower than this, so many times
+      near: 280,        // world pixels: how far off a splash is heard
+      // by size: how long its shadow is, the least depth it keeps to, how fast it swims, how high and how far it leaps, and what it costs a swimmer it comes down on
+      kinds: [{ len: 4, deep: 3.5, sp: .32, up: 7, far: 12, dmg: 2 }, { len: 6, deep: 8, sp: .27, up: 10, far: 16, dmg: 4 }, { len: 9, deep: 13, sp: .22, up: 13, far: 21, dmg: 6 }]
+    },
+    shine: {            // silver on the water, on some nights (there is no moon in it)
+      nights: .45,      // the share of the nights that have it, under a clear enough sky
+      least: .55,       // how strong the faintest of those nights is (the strongest: 1)
+      patches: 9,       // the most patches of it in sight at once, on the strongest night
+      r: [14, 70],      // world pixels: how far a patch reaches from its middle (no further than the water there has room for)
+      life: [500, 1100],   // ticks a patch lasts
+      deep: 5,          // how deep the water at its middle has to be
+      rate: .0007,      // glints a tick, for each square pixel of a patch's reach
+      all: .5,          // ...and the chance, each tick, of one somewhere else on the water in sight
+      glints: 220       // the most glints alive at once
+    },
+    ripples: [5, 46],   // the strokes the wind draws on the water in sight: in a light air, and in a gale
     hens: 22,           // world pixels: how near someone running has to come before a hen runs
     cock: 520           // world pixels: how far from the hens a cock is heard at dawn
   },
@@ -32956,6 +32988,23 @@ function hFh(lx, ly) {
   const C = HC, tx = clamp(lx >> 4, 0, C.tw - 1), ty = clamp(ly >> 4, 0, C.th - 1), fx = clamp((lx - tx * 16) / 16, 0, 1), fy = clamp((ly - ty * 16) / 16, 0, 1), LW = C.tw + 1, o = ty * LW + tx, f = C.fh;
   return (f[o] * (1 - fx) + f[o + 1] * fx) * (1 - fy) + (f[o + LW] * (1 - fx) + f[o + LW + 1] * fx) * fy;
 }
+// how wet the land is at a point, alone (hDepthAt asks it of everyone who stands near water)
+function hFm(lx, ly) {
+  const C = HC, tx = clamp(lx >> 4, 0, C.tw - 1), ty = clamp(ly >> 4, 0, C.th - 1), fx = clamp((lx - tx * 16) / 16, 0, 1), fy = clamp((ly - ty * 16) / 16, 0, 1), LW = C.tw + 1, o = ty * LW + tx, f = C.fm;
+  return (f[o] * (1 - fx) + f[o + 1] * fx) * (1 - fy) + (f[o + LW] * (1 - fx) + f[o + LW + 1] * fx) * fy;
+}
+// how deep the water is at a point of the world, in pixels in from its edge, exactly as the painter has it below: 0 on
+// dry ground, on a bridge and in the town. A tile is water or it is not (HC.k), but the water's edge runs through the
+// tiles: who stands on the bank in one stands on dry ground, and who stands in the wet corner of another is in the water
+// (HPOOLD: how many pixels of depth a pool's wetness over HPOOL is worth. A lake's bed falls about a pixel for each
+// pixel in from its shore, as a river's does, to 17 or so in its middle; a pool in a marsh is seldom deep enough to swim)
+const HPOOLD = 12;
+function hDepthAt(x, y) {
+  const C = HC; if (!C.k) return 0; const lx = x - C.x0, ly = y - C.y0; if (!(lx >= 0 && ly >= 0 && lx < C.W && ly < C.H) || hInTown(lx - C.W / 2, y)) return 0;
+  const wtv = hMapAt(C.wt, lx, ly), pool = hFm(lx, ly) - HPOOL; if (wtv >= 128 && pool <= 0) return 0;
+  if (hMapAt(C.rd, lx, ly) < 158) return 0;   // (a bridge over it)
+  return max(wtv < 128 ? (128 - wtv) / 5 : 0, pool > 0 ? pool * HPOOLD : 0);
+}
 // whether a point is bare rock, as the painter has it: high ground, off the roads, out of the water, outside every place
 // (off the bottom of the country it is: no cliff is painted there)
 function hRockPx(lx, ly, sites) {
@@ -33251,7 +33300,14 @@ function hFree(x, y, r, team) {
   return 0;
 }
 // how slow the ground is at a point (1: open ground), for one who is light on their feet or not
-function hSlowAt(x, y, light) { const C = HC, o = hTileOf(x, y), k = C.k[o]; return k === HK.wood ? (light ? 1.25 : 1.75) : k === HK.marsh ? (light ? 1.3 : 1.6) : k === HK.road || k === HK.bridge ? .88 : k === HK.water ? 2.1 : C.tk && C.tk[o] && hMapAt(C.tr, x - C.x0, y - C.y0) < 134 ? BALANCE_CONFIG.trails.speed : 1; }   // (a trail is a little quicker than grass: 79-trails.js. Swimming is slow: 66-lands.js)
+// (water slows by its depth, as far as swimming, on whatever tile it lies: its edge runs through the tiles. 66-lands.js)
+function hSlowAt(x, y, light) {
+  const C = HC, o = hTileOf(x, y), k = C.k[o];
+  if (k === HK.water || hShoreT(o)) { const d = hDepthAt(x, y), W = BALANCE_CONFIG.water; if (d > 0) return 1 + (W.slow - 1) * min(1, d / W.deep); if (k === HK.water) return 1; }
+  return k === HK.wood ? (light ? 1.25 : 1.75) : k === HK.marsh ? (light ? 1.3 : 1.6) : k === HK.road || k === HK.bridge ? .88 : C.tk && C.tk[o] && hMapAt(C.tr, x - C.x0, y - C.y0) < 134 ? BALANCE_CONFIG.trails.speed : 1;   // (a trail is a little quicker than grass: 79-trails.js)
+}
+// (whether one of the tiles about a tile is water: there may be water on it too)
+function hShoreT(o) { const k = HC.k, w = HC.tw, W = HK.water; return k[o - 1] === W || k[o + 1] === W || k[o - w] === W || k[o + w] === W || k[o - w - 1] === W || k[o - w + 1] === W || k[o + w - 1] === W || k[o + w + 1] === W; }
 
 // ---------------- finding the way ----------------
 const HPF = { g: null, f: null, from: null, mark: null, heap: null, hk: null, run: 0, n: 0, calls: 0, longT: -1e9 };   // (longT: when the last long look for a band was taken)
@@ -33392,6 +33448,15 @@ function hThings(cx, cy) {
 }
 
 // ---------------- the ground itself, painted a square at a time ----------------
+// the colour of water so deep (pixels in from its edge): pale in the shallows and darker with every step in, each shade
+// run into the next as a pond's are, with nothing ruled between them; its ripples a little lighter. WA: the six blues,
+// darkest first. What comes back is used at once
+const HWATC = { o: [0, 0, 0], at: [0, 1.2, 3.5, 7, 11, 16] };   // (at: how deep each of the six blues lies, palest first. The third is where swimming begins)
+function hWaterCol(WA, depth, sp, n, rip) {
+  const o = HWATC.o, A = HWATC.at, d = max(0, depth + (n - .5) * 1.6 + (sp - .5) * .6); let i = 0; while (i < 4 && d > A[i + 1]) i++;
+  const a = WA[5 - i], b = WA[4 - i], t = clamp((d - A[i]) / (A[i + 1] - A[i]), 0, 1), k = rip && depth >= 1.6 ? (depth < 6 ? .34 : .2) : 0, R = WA[4];
+  for (let j = 0; j < 3; j++) { const v = a[j] + (b[j] - a[j]) * t; o[j] = v + (R[j] - v) * k; } return o;
+}
 const HGROUND = {
   GR: ['#28502b', '#316030', '#3a6e35', '#467f3b', '#559044', '#67a04e'], HE: ['#3f4a2b', '#4b5631', '#5c6638', '#6e7541', '#81854b', '#969658'], AS: ['#29252f', '#342f3a', '#403a45', '#4e4752', '#5e5760', '#70686e'],
   MR: ['#1d3529', '#264232', '#2f4e38', '#3a5a3d', '#476742', '#2c4a55'], WA: ['#1a3350', '#214264', '#29547a', '#356b92', '#5690b2', '#a9d2de'], FL: ['#ffd35a', '#f4efe6', '#e88bd0']
@@ -33483,8 +33548,8 @@ function hChunkRows(ch, rows) {
           else { const rowI = ly >> 2, off = (rowI & 1) * 3, gx = (lx + off) % 6, gy = ly & 3, cell = hh(((lx + off) / 6) | 0, rowI, 61); c = gx === 0 || gy === 0 ? ST[1] : gy === 1 ? ST[cell > .7 ? 5 : 4] : ST[cell > .8 ? 4 : cell > .4 ? 3 : 2]; }   // and its deck, laid in setts
         }
         else if (water) {
-          const depth = max(wtv < 128 ? (128 - wtv) / 5 : 0, pool > 0 ? pool * 26 : 0), rip = ((lx + (ly >> 1) * 3) % 17 === 0 || (lx * 3 + ly * 5) % 41 === 0) && sp > .35;
-          c = depth < 1.6 ? (sp < .5 ? WA[5] : WA[4]) : WA[depth < 4 ? 3 : depth < 8 ? 2 : 1]; if (rip && depth >= 1.6) c = WA[depth < 6 ? 4 : 3]; if (depth > 9 && sp < .2) c = WA[0];
+          const depth = max(wtv < 128 ? (128 - wtv) / 5 : 0, pool > 0 ? pool * HPOOLD : 0), rip = ((lx + (ly >> 1) * 3) % 17 === 0 || (lx * 3 + ly * 5) % 41 === 0) && sp > .35;
+          c = hWaterCol(WA, depth, sp, n, rip);   // (pale at its edge and darker with every step in, each shade run into the next)
           if (rdv < 172) c = WA[depth < 1.6 ? 3 : 0];   // (a bridge's shadow on the water, either side of it)
         }
         else if (road) { const mm = n + (sp - .5) * .5; c = DR[mm > .58 ? 4 : 3]; if (sp > .99) c = ST[4]; else if (sp < .04) c = DR[2]; }
@@ -34240,13 +34305,14 @@ function hFrameOf(u) {
   if (u.st === 'wind') { const w = u.windT || max(3, round(HKIT[u.kit].wind * (u.fast || 1))), k = 1 - u.stT / w; return ['a', man ? min(2, floor(k * 3)) : min(1, floor(k * 2))]; }
   if (u.st === 'rec' && HU.t - u.struck < 9) return ['s', HU.t - u.struck < 4 ? 0 : 1];
   if (u.fly) return ['w', (HU.t >> 3) & 3];
+  if (HSWIM.dr === 2 && man) return ['w', (HU.t >> 3) % 6];   // (treading water: arms and legs going. 66-lands.js)
   if (man && (u.guard || u.brace) && u.moving < .3) return ['g', 0];
   if (u.moving > .22) return ['w', floor(u.walk) % (man ? 6 : 4)];
   if (man && u.sitT > 0) { if (u === HU.cmd && hResting()) return ['z', sin(performance.now() / 700) > .1 ? 1 : 0]; if (hSatDown(u)) return ['q', ((HU.t + u.id * 7) >> 6) & 1]; }   // (a warden by the fire: 56-fireside.js)
   return ['i', ((HU.t + u.id * 7) >> 5) & 1];
 }
 function hUnitDraw(c, u, x, y, ghost) {
-  if (!HSWIM.dr && hSwimOf(u)) { hSwimDraw(c, u, x, y, ghost); return; }   // (swimming: only what is above the water is seen. 66-lands.js)
+  { const W = HSWIM.dr ? null : hSwimOf(u); if (W) { hSwimDraw(c, u, x, y, ghost, W); return; } }   // (in the water: only what is above it is seen. 66-lands.js)
   const L = u.look; if (!L) return;
   if (u.fly && !ghost) { const d = atan2(sin(u.ang - (u.dang === undefined ? u.ang : u.dang)), cos(u.ang - (u.dang === undefined ? u.ang : u.dang))); u.dang = (u.dang === undefined ? u.ang : u.dang) + d * .12; }   // (a bird turns smoothly, whatever its mind does from one tick to the next)
   const fr = hFrameOf(u), s = hFigure(L, fr[0], fr[1], u.flash > 2 && !u.dead), X = round(x), up = u.fly ? 18 + sin((HU.t + u.id * 9) * .05) * 2 : 0, Y = round(y - up);
@@ -34380,7 +34446,7 @@ function hearthRenderOver(al) {
     if (!q.dead) { const lr = hSightLight(q, nk); if (lr) lights.push([q.x, q.y - 8, lr, q === u ? F.own : F.lamp]); if (abs(TOWN.mx - q.x) < 7 && TOWN.my > q.y - 24 && TOWN.my < q.y + 3 && q !== u) TOWN.hoverUnit = q; }
   }
   hSightFocus();   // (who the leaves are cut away about: 74-sight.js)
-  hTinyLights(lights); hWitchLights(lights, x0, x1, y0, y1);   // (fire on the ground, spells in the air, lanterns carried: 28-witch.js)
+  hWitchLights(lights, x0, x1, y0, y1);   // (fire on the ground, spells in the air, lanterns carried: 28-witch.js)
   list.sort((a, b) => a[0] - b[0]);
   hStripsMark(list, x0, x1, y0, y1);   // (7.7: a quiet band of the country's trees and stones is one picture, not a hundred: 98-strips.js)
   for (let li = 0, pi = 0, P = HSTRIP.plans[0]; li < list.length; li++) {
@@ -34603,8 +34669,8 @@ function hCmdBrain(u) {
   // nothing, 12-units.js hHit), and nothing stuns you for it
   const g = canFight && free && !wheel && mouse.r && u.st !== 'wind' && u.st !== 'stun'; if (g) { if (!u.guard) sfx('guard', 200); u.guardT = u.guard ? u.guardT + 1 : 0; u.guard = 1; hBreathOut(u); } else u.guard = 0;
   if (mv && (keys.ShiftLeft || keys.ShiftRight) && u.stam <= 4) HFEEL.noBreath = G.time;   // (no breath left to run on: the bar says so)
-  if (mv) { const run = (keys.ShiftLeft || keys.ShiftRight) && u.stam > 4 && !u.guard; u.mx = u.x + kx * 24; u.my = u.y + ky * 24; u.pace = u.guard ? .42 : run ? 1.32 * hWearyK('run') : 1; if (run) { u.stam -= .34; HWD.spent = HU.t; } if (HWD.act) HWD.act = null; }
-  if (HSWIM.in) { u.guard = 0; HWD.hold = 0; HWD.rbuf = HWD.abuf = -99; return; }   // (swimming: nothing in hand, nothing but keeping afloat. 66-lands.js)
+  if (mv) { const run = (keys.ShiftLeft || keys.ShiftRight) && u.stam > 4 && !u.guard && !HSWIM.in; u.mx = u.x + kx * 24; u.my = u.y + ky * 24; u.pace = HSWIM.in ? (u.stam > 0 ? 1 : BALANCE_CONFIG.water.tired) : u.guard ? .42 : run ? 1.32 * hWearyK('run') : 1; if (run) { u.stam -= .34; HWD.spent = HU.t; } if (HWD.act) HWD.act = null; }
+  if (HSWIM.in) { u.guard = 0; HWD.hold = 0; HWD.rbuf = HWD.abuf = -99; return; }   // (swimming: nothing in hand, nothing but keeping afloat; SPACE treads water. 66-lands.js)
   if (!free || wheel) { HWD.hold = 0; return; }
   if (!canFight) { HWD.hold = 0; HWD.rbuf = HWD.abuf = -99; return; }
   // the roll: the way you are going; standing, (9.2) toward where you look. It went the other way, a step back from the
@@ -41739,11 +41805,11 @@ function hLogPut(L, most, text, col, d, h) {
 // table's own letter, and what it does. A phone has no keys: its rows are the buttons it shows, 14-main/3-touch.js)
 function hLedKeyRows() {
   const L = hKeyLetter;
-  if (mobileDevice) return [['WALKING AND FIGHTING', [['STICK', 'walk'], ['RUN', 'held: run'], ['STRIKE', 'strike: the third in a row is heavy'], ['GUARD', 'held: guard'], ['ROLL', 'roll'], ['USE', 'use; hold it to work'], ['HEAL', 'a salve'], ['POT', 'throw a fire pot'], ['STONE', 'throw a stone']]],
+  if (mobileDevice) return [['WALKING AND FIGHTING', [['STICK', 'walk'], ['RUN', 'held: run'], ['STRIKE', 'strike: the third in a row is heavy'], ['GUARD', 'held: guard'], ['ROLL', 'roll; held in deep water: float'], ['USE', 'use; hold it to work'], ['HEAL', 'a salve'], ['POT', 'throw a fire pot'], ['STONE', 'throw a stone']]],
     ...(togetherOn() ? [['WITH A FRIEND', [['CHAT', 'say something']]]] : []),
     ['THE TOWN', [['BOOK', 'build, the town, the army, the forge, quests'], ['MAP', 'the country, and the war table'], ...(hRealmOn() ? [['FLAG', 'the realm']] : []), ['TOUCH', 'a building: its card'], ['2 FINGERS', 'nearer, or further off']]],
     ['COMMAND', [['ORDERS', 'held: the order wheel. slide to one, let go'], ['EYE', 'look down on the field'], ['MENU', 'the menu']]]];
-  return [['WALKING AND FIGHTING', [['W A S D', 'walk'], ['SHIFT', 'run'], ['LEFT MOUSE', 'strike: the third in a row is heavy'], ['RIGHT MOUSE', 'guard'], ['SPACE', 'roll'], [L('use'), 'use; hold it to work'], ...(HSPELL_ON ? [[HSPELL_CAP.join(' '), 'the four spells to hand']] : []), [L('salve'), 'a salve'], [L('pot'), 'throw a fire pot'], ['5', 'throw a stone']]],   // (6.5: the key table's own letters)
+  return [['WALKING AND FIGHTING', [['W A S D', 'walk'], ['SHIFT', 'run'], ['LEFT MOUSE', 'strike: the third in a row is heavy'], ['RIGHT MOUSE', 'guard'], ['SPACE', 'roll; held in deep water: float'], [L('use'), 'use; hold it to work'], ...(HSPELL_ON ? [[HSPELL_CAP.join(' '), 'the four spells to hand']] : []), [L('salve'), 'a salve'], [L('pot'), 'throw a fire pot'], ['5', 'throw a stone']]],   // (6.5: the key table's own letters)
     // (with a friend in the town: 98-together.js)
     ...(togetherOn() ? [['WITH A FRIEND', [[L('give'), 'hand them what you carry'], [L('call'), 'call them to you'], ['ENTER', 'say something']]]] : []),
     ['THE TOWN', [[L('build'), 'build'], [L('town'), 'the town: stores, and people (' + L('people') + ')'], [L('army'), 'the army'], [L('forge'), HSPELL_ON ? 'forge & magic' : 'the forge'], [L('upgrades'), 'upgrades'], [L('quests'), 'quests'], [L('map'), 'the map (' + L('board') + ' on it: the war table)'], [L('realm'), 'the realm']]],
@@ -50794,6 +50860,12 @@ const HWX_LONG = { clear: [10800, 21600], rain: [7200, 14400], storm: [5400, 108
 // (whom the weather may hurt in this game: in your own country everyone but a friend's warden, in a friend's nobody but your
 // own. So each of those who share a town is hurt in their own game, and once; who only looks on is not touched)
 const hWxHarm = o => onlineCanBuild() && (netGuest() ? o === HU.cmd : !o.partner);
+// the wind: which way it blows (an angle) and how hard (0 to 1). It turns, rises and falls slowly by the world's own
+// clock, so that everyone in a shared town has the same wind: a light air even under a clear sky, and the weather's own
+// on top of it (HWX.wind, below)
+const hWindN = (t, s) => { const i = floor(t), f = t - i, e = f * f * (3 - 2 * f); return hh(i, s, 91) * (1 - e) + hh(i + 1, s, 91) * e; };
+const hWindAng = () => hWindN(worldDays() * 2.3, 3) * TAU * 2;
+const hWindAmt = () => clamp(.06 + .2 * hWindN(worldDays() * 6.1, 5) + HWX.wind, 0, 1);
 
 // whether what falls about here falls as snow: in the cold north, and all over a land of LONG WINTER (90-flow.js)
 const hWxSnows = (x, y) => wt('frozen') || hColdAt(x, y) > .5;
@@ -50972,13 +51044,14 @@ Object.assign(SFX, { thunderFar() { noise(2.6, .6, 220, 40, .6, 'lowpass', 0, .5
 //    the cold    the northernmost regions lie under snow: white ground, frosted water, snowy pines in place of the
 //                broadleaf, snow for rain (65-weather.js), polar bears where brown bears would be
 //    lakes       a town begun from now on (HS.v27) has lakes in its country as well as its rivers
-//    swimming    the warden can go into deep water, slowly, with nothing in hand, and must keep swimming: still, they
-//                sink, and once the water has closed over their head they drown
+//    water       is as deep as it is painted: who walks in stands lower the further in they go, and where it is deep the
+//                warden swims, slowly, with nothing in hand, for a little breath. Still, a swimmer sinks, and once the
+//                water has closed over their head they drown; SPACE treads water
 //  An older town's country is laid out exactly as it was (lakes come only with a new one); the mountains, the snow and
 //  the swimming are how any country is shown and walked, and move nothing in it.
 // ============================================================
 const HSNOWY = 65536;   // (a thing out in the country whose seed is past this is its own picture under snow)
-const HSWIM = { in: false, sink: 0, me: false, dr: 0 };
+const HSWIM = { in: false, sink: 0, me: false, dr: 0, k: 0, d: 0, tread: 0, t: 0, wet: 0 };
 const HMT = { key: '', ch: new Map(), spr: new Map(), made: 0 };
 
 // ---------------- the cold north ----------------
@@ -51104,32 +51177,69 @@ function hLakesMake(LW, th) {
   }
 }
 
-// ---------------- swimming ----------------
-// (who of the wardens is in deep water, and how far they have sunk: null if on dry land. Your own; and for the look of it
-// each of those you share a town with, by the same rule: whether they drown is for their own game to say)
-const hSwimOf = u => u === HU.cmd ? (HSWIM.in ? HSWIM : null) : u.coW && u.sw && u.sw.in ? u.sw : null;
-function hSwimSee(u) {
-  const W = u.sw || (u.sw = { in: false, sink: 0 }), wet = u.st !== 'down' && !u.dead && hKindAt(u.x, u.y) === HK.water; if (!wet) { W.in = false; W.sink = 0; return; }
-  if (!W.in) { W.in = true; W.sink = .1; if (u.onScreen) sfx('swim', 0); } W.sink = clamp(W.sink + (u.moving > .3 ? -.012 : 1 / 170), 0, .95); if (u.moving > .3 && u.onScreen && HU.t % 40 === 20) sfx('swim', 0);
+// ---------------- water: wading and swimming ----------------
+// Water is as deep as it is painted (10-country.js hDepthAt): nothing at its edge, and more with every step in. Whoever
+// walks into it stands lower in it the further in they go: anyone at its margins, and the warden, who alone goes on to
+// where it is deep. From there (BALANCE_CONFIG.water.deep) they swim: slowly, with nothing in hand, for a little breath,
+// less than running takes; with none left, slower still. A swimmer who stops sinks, and once the water has closed over
+// their head they drown; SPACE held keeps them where they are, treading water, for a little more breath than swimming,
+// while they have any.
+// (HSWIM, your own warden: in, swimming; k, how far in they stand, 0 dry to 1 swimming; d, the depth under them; sink,
+// how far under a swimmer has gone; tread, treading water; t, ticks swum)
+const hWetK = d => d > 0 ? min(1, d / BALANCE_CONFIG.water.deep) : 0;
+// who is in the water, and how (null: on dry ground). Your own warden and those you share a town with as the last tick
+// found them, by the same rule in every game (whether they drown is for their own game to say); anyone else by where they
+// stand, and never past the waist: they do not swim, and the deep holds them back
+const HWADE = { in: false, sink: 0, k: 0, tread: 0 };
+function hSwimOf(u) {
+  if (u === HU.cmd) return HSWIM.k > 0 ? HSWIM : null; if (u.coW) return u.sw && u.sw.k > 0 ? u.sw : null;
+  if (u.fly || u.dead || u.st === 'down') return null; const k = hWetK(hDepthAt(u.x, u.y)); if (k <= 0) return null; HWADE.k = min(k, BALANCE_CONFIG.water.waist); return HWADE;
 }
-// (a tick: in the water or out of it; still, sinking; moving, afloat. Under, drowned)
+// (where they stand now: W.k; whether they have just walked in, far enough to be heard to; whether they swim. Once
+// swimming, they swim until the water is a little shallower than where it began: nobody is in and out of it along a line)
+function hSwimStep(W, k) { const K = BALANCE_CONFIG.water; let in0 = 0; W.k = k; if (k <= 0) W.wet = 0; else if (!W.wet && k > K.wet) { W.wet = 1; in0 = 1; } return [W.in ? k >= K.out : k >= 1, in0]; }
+function hSwimSee(u) {
+  const W = u.sw || (u.sw = { in: false, sink: 0, k: 0, tread: 0, wet: 0 }), [sw, in0] = hSwimStep(W, u.st !== 'down' && !u.dead ? hWetK(hDepthAt(u.x, u.y)) : 0), mv = u.moving > .15, on = u.onScreen;
+  if (!sw) { if (on) { if (W.in) sfx('swimout', 0); else if (in0) sfx('wadein', 400); } W.in = false; W.sink = 0; W.tread = 0; return; }
+  if (!W.in) { W.in = true; W.sink = .1; if (on) sfx('swim', 0); }
+  W.tread = u.trd && !mv ? 1 : 0; W.sink = clamp(W.sink + (mv ? -.012 : W.tread ? -.02 : 1 / BALANCE_CONFIG.water.sink), 0, .95); if (on && HU.t % 40 === 20) { if (mv) sfx('stroke', 0); else if (W.tread) sfx('tread', 0); }
+}
+// (water thrown up about someone going in or coming out)
+function hSwimDrops(u, n) { for (let i = 0; i < n; i++) hFx('chip', u.x + frand(-5, 5), u.y - 1, { life: 14 + floor(frand(8)), vx: frand(-.45, .45), vy: -frand(.7, 1.3), fl: u.y, col: '#e4f1f8', c2: '#a9d2de' }); }
+// (a tick: on dry ground, wading, or swimming. A swimmer: moving, afloat; treading water, afloat; still, sinking; under, drowned)
 function hLandsTick() {
   for (const w of hCoWardens()) hSwimSee(w.u);
-  const u = HU.cmd, W = HSWIM; if (!u || u.dead || u.st === 'down' || HWD.fall) { W.in = false; W.sink = 0; return; }
-  const wet = hKindAt(u.x, u.y) === HK.water; if (!wet) { W.in = false; W.sink = 0; return; }
-  if (!W.in) { W.in = true; W.sink = .1; sfx('swim', 0); for (let k = 0; k < 6; k++) hFx('dust', u.x + (Math.random() - .5) * 10, u.y - 2, { life: 12 }); }
-  if (u.moving > .3) { W.sink = max(0, W.sink - .012); if (HU.t % 40 === 0) sfx('swim', 0); } else W.sink += 1 / 170;
+  const u = HU.cmd, W = HSWIM, K = BALANCE_CONFIG.water; if (!u || u.dead || u.st === 'down' || HWD.fall) { W.in = false; W.sink = 0; W.k = 0; W.d = 0; W.tread = 0; W.wet = 0; return; }
+  const d = W.d = hDepthAt(u.x, u.y), [sw, in0] = hSwimStep(W, hWetK(d));
+  if (!sw) {   // (dry, or wading: on their feet)
+    if (W.in) { sfx('swimout', 0); hSwimDrops(u, 5); } else if (in0) { sfx('wadein', 400); hSwimDrops(u, 3); }
+    W.in = false; W.sink = 0; W.tread = 0; return;
+  }
+  if (!W.in) { W.in = true; W.sink = .1; W.t = 0; sfx('swim', 0); hSwimDrops(u, 7); }
+  const mv = u.moving > .15, tread = !mv && !!keys.Space && u.stam > 0 && !UI.open; W.t++; W.tread = tread ? 1 : 0; HWD.spent = HU.t;   // (no breath comes back in the water)
+  if (!mv && keys.Space && u.stam <= 0) HFEEL.noBreath = G.time;   // (no breath left to tread water on: the bar says so)
+  if (mv) { W.sink = max(0, W.sink - .012); u.stam = max(0, u.stam - K.swim); if (W.t % 34 === 0) sfx(W.t % 68 ? 'stroke' : 'stroke2', 0); }
+  else if (tread) { W.sink = max(0, W.sink - .02); u.stam = max(0, u.stam - K.tread); u.walk += .09; if (W.t % 44 === 0) sfx('tread', 0); }
+  else W.sink += 1 / K.sink;
   if (W.sink >= 1) { W.sink = 1; if (hWxHarm(u)) hWound(u, u.hp + 999, null, 'drown'); }
 }
-// the warden in the water: only what is above it is seen, lower the deeper they have sunk, and rings round them
-// (13-figures.js hUnitDraw asks)
-function hSwimDraw(c, u, x, y, ghost) {
-  const W = hSwimOf(u) || HSWIM, dip = round(8 + W.sink * 20), X = round(x), wl = round(y) - 5;
-  c.save(); c.beginPath(); c.rect(X - 48, wl - 96, 96, 96); c.clip(); HSWIM.dr = 1; hUnitDraw(c, u, x, y + dip, ghost); HSWIM.dr = 0; c.restore();
-  if (ghost) return; const k = .5 + .5 * sin(HU.t * .15);
-  c.fillStyle = 'rgba(205,228,242,.6)'; c.fillRect(X - 7 - round(k * 2), wl, 14 + round(k * 4), 1); c.fillStyle = 'rgba(205,228,242,.28)'; c.fillRect(X - 11 - round(k * 3), wl + 2, 22 + round(k * 6), 1);
+// someone in the water: only what is above it is seen, lower the further in they stand and the deeper a swimmer has
+// sunk, with rings round them; treading water, they rise and fall (13-figures.js hUnitDraw asks)
+function hSwimDraw(c, u, x, y, ghost, W) {
+  if (!W) W = hSwimOf(u) || HSWIM; const k = W.k, bob = W.tread ? sin(HU.t * .17) * 1.5 : 0, dip = round(8 * k + W.sink * 20 + bob), X = round(x), wl = round(y) - round(5 * k);
+  c.save(); c.beginPath(); c.rect(X - 48, wl - 96, 96, 96); c.clip(); HSWIM.dr = W.tread ? 2 : 1; try { hUnitDraw(c, u, x, y + dip, ghost); } finally { HSWIM.dr = 0; } c.restore();   // (dr 2: treading water, 13-figures.js hFrameOf)
+  if (ghost || k < .2) return; const q = .5 + .5 * sin(HU.t * (W.tread ? .24 : .15)), a = min(1, (k - .2) * 2.5), w = round(7 * (.5 + .5 * k));
+  c.fillStyle = 'rgba(205,228,242,' + (.6 * a).toFixed(2) + ')'; c.fillRect(X - w - round(q * 2), wl, w * 2 + round(q * 4), 1); c.fillStyle = 'rgba(205,228,242,' + (.28 * a).toFixed(2) + ')'; c.fillRect(X - w - 4 - round(q * 3), wl + 2, w * 2 + 8 + round(q * 6), 1);
 }
-Object.assign(SFX, { swim() { noise(.22, .07, 900, 300, .6, 'lowpass'); noise(.12, .04, 2400, 1200, .9, 'bandpass', .05); } });
+Object.assign(SFX, {
+  swim() { noise(.22, .07, 900, 300, .6, 'lowpass'); noise(.12, .04, 2400, 1200, .9, 'bandpass', .05); },   // (in to the neck: a plunge)
+  wadein() { noise(.16, .035, 1500, 700, .7); noise(.1, .02, 2600, 1500, .9, 'bandpass', .06); },   // (a foot into the shallows)
+  footwade() { const k = 1 + (Math.random() - .5) * .3; noise(.13, .03, 1300 * k, 600, .8); noise(.08, .016, 2800 * k, 1700, 1, 'bandpass', .05); },   // (wading: each step through the water)
+  stroke() { noise(.2, .04, 700, 320, .7, 'lowpass'); noise(.14, .022, 2000, 1100, .9, 'bandpass', .09); },   // (an arm through the water...)
+  stroke2() { noise(.22, .036, 600, 280, .7, 'lowpass'); noise(.12, .024, 2300, 1300, .9, 'bandpass', .11); },   // (...and the other)
+  tread() { noise(.26, .026, 520, 300, .8, 'lowpass', 0, .08); noise(.1, .014, 1900, 1200, 1, 'bandpass', .12); },   // (treading water: a soft paddling)
+  swimout() { noise(.2, .04, 1100, 500, .7); for (let i = 0; i < 4; i++) noise(.05, .016, 3000 + i * 300, 2000, 2, 'bandpass', .12 + i * .07); }   // (out of it, and the water running off)
+});
 
 // ---------------- the polar bear ----------------
 HBEAST.pbear = Object.assign({}, HBEAST.bear, { len: 23, col: ['#8e99a8', '#c6d0db', '#e4ebf1', '#fbfdff'] });
@@ -57114,22 +57224,27 @@ function hEdgeArrow(c, uw, uh, sx, sy, col, lab, dy) {
 
 // ============================================================
 //  THE HEARTH: the small life that minds you, and the small sounds.
-//  Nothing here does anything. It is there to be come upon: small birds that come down on open ground by day, peck about,
-//  and go up when someone walks at them; crows that go up on the side a raid is coming from, as the horn sounds; a
-//  butterfly or two over the grass on a fair day; rings on still water, and now and then a fish; the moon in it by night;
-//  hens that scatter from someone running. And the sounds of small things: your own footfalls, by what is underfoot; a cock at dawn where hens
-//  are kept; your guard going up; a salve on the boil.
+//  Nothing here does anything, but for one thing. It is there to be come upon: small birds that come down on open ground
+//  by day, peck about, and go up when someone walks at them; crows that go up on the side a raid is coming from, as the
+//  horn sounds; a butterfly or two over the grass on a fair day; rings on still water; fish under it, seen as shadows,
+//  that leap now and then (the one thing: a fish that comes down on a swimmer costs them a little); the wind's strokes
+//  across the water; on some nights, silver on it; hens that scatter from someone running. And the sounds of small
+//  things: your own footfalls, by what is underfoot; a cock at dawn where hens are kept; your guard going up; a salve
+//  on the boil.
 //  None of it is saved and none of it told: a friend's game has its own. It is drawn from Math.random, never from the
 //  world's own dice. EFFECTS: PLAIN and FPS MODE leave out what is seen of it, with the rest of the air.
 //    hTinyTick      a tick of it (67-nature.js, at the end of its own)
-//    hTinyGround    what of it is on the ground and the water (14-view.js, before all that stands)      hTinyLights   the moon's light on the water
-//    hTinySky       what of it is on the wing (67-nature.js hNatSkyDraw: over the night, under the weather)
+//    hTinyGround    what of it is on the ground and the water (14-view.js, before all that stands)
+//    hTinySky       what of it is on the wing, and the silver on the water (67-nature.js hNatSkyDraw: over the night,
+//                   under the weather)
 //    hTinyScatter   a hen with someone running at it (56-livestock.js)      hTinySteam   a pot on the boil (8-panels.js)
 //  Its numbers: BALANCE_CONFIG.tiny
 // ============================================================
-// b, f, r: the birds, the butterflies, the rings. mn, st: how far the moons are seen in the water, and which stars. raid: whether a raid was known of a tick ago. day: the day it was then.
+// b, f, r: the birds, the butterflies, the rings. fi: the fish. wv: the wind's strokes on the water. sh, gl, shK: the
+// patches of silver on it, their glints, and how silver tonight is. st: which stars are seen in the water. raid: whether
+// a raid was known of a tick ago. day: the day it was then.
 // cock, crows: when a cock is next to be heard, and how often still. foot: the last footfall, counted by the walk's own picture
-const HTINY = { key: '', t: 0, b: [], f: [], r: [], mn: [0, 0], st: [], si: 0, raid: false, day: 0, cock: 0, crows: 0, steam: 0, foot: 0, spr: {} };
+const HTINY = { key: '', t: 0, b: [], f: [], r: [], fi: [], wv: [], sh: [], gl: [], shK: 0, st: [], si: 0, raid: false, day: 0, cock: 0, crows: 0, steam: 0, foot: 0, spr: {} };
 // each small bird: its back, its wing, its breast, its beak; and which of them are met in each kind of country
 const HTINY_BIRD = {
   sparrow: ['#7a5636', '#4e3522', '#c9ab80', '#2c2637'], robin: ['#6a523a', '#4a3828', '#d9653c', '#2c2637'], blackbird: ['#2a2634', '#191622', '#3a3648', '#f0a83c'], starling: ['#34324a', '#201f30', '#5e5a78', '#c9a24a'],
@@ -57150,7 +57265,7 @@ function hTinySpr(who, f) { const id = who + f, P = HTINY_BIRD[who]; return HTIN
 // open ground a small bird would come down on: grass or a road, with nothing standing on it
 function hTinyLand(x, y) { if (!hInCountry(x, y, 20)) return false; const k = hKindAt(x, y); return (k === HK.grass || k === HK.road) && hFree(x, y, 5, 0) === 0; }
 // still water, clear of its banks, and not frozen
-function hTinyStill(x, y) { if (!hInCountry(x, y, 24) || hColdAt(x, y) > .3) return false; for (const [dx, dy] of [[0, 0], [-14, 0], [14, 0], [0, -10], [0, 10]]) if (hKindAt(x + dx, y + dy) !== HK.water) return false; return true; }
+function hTinyStill(x, y) { if (!hInCountry(x, y, 24) || hColdAt(x, y) > .3) return false; for (const [dx, dy] of [[0, 0], [-14, 0], [14, 0], [0, -10], [0, 10]]) if (hKindAt(x + dx, y + dy) !== HK.water || hDepthAt(x + dx, y + dy) <= 0) return false; return true; }   // (water by its depth too: a tile that counts as water has dry ground on it along the shore, 10-country.js hDepthAt)
 // a day for being out in: light, and no rain, snow, storm or thick fog
 const hTinyFair = () => G.dn > .4 && HWX.rain < .15 && !HWX.tor && !(HWX.amt > .3 && HWX.k !== 'clear' && HWX.k !== 'rain');
 const hTinyRuns = u => u.st === 'roll' || hypot(u.x - u.px, u.y - u.py) > 1.6;   // (27-feel.js raises dust at the same pace)
@@ -57214,29 +57329,18 @@ function hTinyCrows(n, side, L, T, vw, vh) {
   }
 }
 
-// ---------------- the sky in still water ----------------
-// By night, under a clear sky: the moon, where there is water still and wide enough to hold it, broken a little by the
-// ripples; two of them in a land of TWIN MOONS, red on the night of a blood moon; and in a STARLIT one the stars too
-// (90-flow.js). They are the sky's, not the water's: each keeps its place in the view, and slides over the lake as you walk
+// ---------------- the stars in still water ----------------
+// In a STARLIT land (90-flow.js), by night, under a clear sky: the stars, where there is water still and wide enough to
+// hold them. They are the sky's, not the water's: each keeps its place in the view, and slides over the lake as you
+// walk. (The moon lay in the water too, a white disc that slid about the lake as you walked. It is gone: what the night
+// does to water is further down, the silver on it)
 function hTinyWater(A, L, T, vw, vh) {
-  const B = BALANCE_CONFIG.tiny, nk = hNightK() > .5 && !(HWX.amt > .25 && HWX.k !== 'clear'), to = (k, on) => k + clamp((on ? 1 : 0) - k, -.06, .06);
-  for (let i = 0; i < 2; i++) { const m = B.moon[i], on = nk && (!i || wt('twomoons')); A.mn[i] = on || A.mn[i] > 0 ? to(A.mn[i], on && hTinyStill(round(L + vw * m[0]), round(T + vh * m[1]))) : 0; }
-  const n = nk && wt('starlit') ? BALANCE_CONFIG.flow.trait.starlit.stars : 0; if (!n && !A.st.length) return; if (A.st.length !== n) A.st = Array(n).fill(0);
+  const nk = hNightK() > .5 && !(HWX.amt > .25 && HWX.k !== 'clear'), n = nk && wt('starlit') ? BALANCE_CONFIG.flow.trait.starlit.stars : 0; if (!n && !A.st.length) return; if (A.st.length !== n) A.st = Array(n).fill(0);
   for (let j = 0; j < 12; j++) { const i = A.si = (A.si + 1) % max(1, n), s = hTinyStar(i); if (n) A.st[i] = hTinyStill(round(L + vw * s[0]), round(T + vh * s[1])) ? 1 : 0; }   // (each looked at every seven ticks or so: less far than the bank is wide)
 }
 const hTinyStar = i => [hh(i, 7, 41), hh(i, 13, 43)];
-const hTinyMoonAt = i => { const m = BALANCE_CONFIG.tiny.moon[i]; return [TOWN.vl + round(TOWN.vw * m[0]), TOWN.vt + round(TOWN.vh * m[1]), m[2]]; };   // (a whole number of pixels into the view, so that it lies still there as you walk)
-// (and the light of a moon on the water about it: 14-view.js)
-function hTinyLights(lights) { for (let i = 0; i < 2; i++) if (HTINY.mn[i] > .1) { const [x, y, r] = hTinyMoonAt(i); lights.push([x, y, r * 4 * HTINY.mn[i]]); } }
 function hTinyWaterDraw(c) {
-  const A = HTINY, L = TOWN.vl, T = TOWN.vt, vw = TOWN.vw, vh = TOWN.vh, red = HS.endg && HS.endg.moon;
-  for (let i = 0; i < 2; i++) {
-    const k = A.mn[i]; if (!(k > 0)) continue; const [x, y, r] = hTinyMoonAt(i), h = round(r * .86); c.fillStyle = red ? '#ff9a80' : '#f4f6ff';
-    // (round above; toward its foot each row slides a little with the ripples; and under it a few broken strokes of its light)
-    for (let j = -h; j <= h; j++) { const w = round(r * Math.sqrt(1 - (j / (h + .5)) ** 2)), low = clamp(j / h, 0, 1); c.globalAlpha = k * (1 - low * .25); c.fillRect(x - w + round(sin(A.t * .05 + j * 1.7 + i) * low * 1.6), y + j, w * 2 + 1, 1); }
-    for (let j = 0; j < 3; j++) { const q = sin(A.t * .04 + j * 2.3 + i), w = round(r * (.62 - j * .17) * (.75 + q * .25)); if (w < 1) continue; c.globalAlpha = k * (.6 - j * .16); c.fillRect(x - w + round(q * 1.4), y + h + 2 + j * 2, w * 2 + 1, 1); }
-    if (r > 5) { c.fillStyle = red ? '#d9705c' : '#c9d0e4'; c.globalAlpha = k * .8; c.fillRect(x - 3, y - 3, 3, 2); c.fillRect(x + 1, y - 1, 3, 2); c.fillRect(x - 2, y + 1, 2, 1); }
-  }
+  const A = HTINY, L = TOWN.vl, T = TOWN.vt, vw = TOWN.vw, vh = TOWN.vh;
   c.fillStyle = '#ffffff';
   for (let i = 0; i < A.st.length; i++) {
     if (!A.st[i]) continue; const s = hTinyStar(i), x = L + round(vw * s[0]), y = T + round(vh * s[1]), k = .7 + .3 * sin(A.t * (.03 + hh(i, 3, 5) * .05) + i); c.globalAlpha = k; c.fillRect(x, y, i % 3 ? 1 : 2, 1);
@@ -57245,14 +57349,162 @@ function hTinyWaterDraw(c) {
   c.globalAlpha = 1;
 }
 
+// ---------------- the fish ----------------
+// how deep the water is at a point, for what lives on it: nothing off the country's edge, and nothing where it is frozen
+const hTinyDeep = (x, y) => hInCountry(x, y, 24) && hColdAt(x, y) <= .3 ? hDepthAt(x, y) : 0;
+// Shadows under the water, each going its own way: small ones wherever it is deep enough for them, bigger ones only out
+// where it is deepest. Now and then one leaps: out, over, and in again with a splash as big as it is, more often out in
+// the deep. None of them minds anyone: where one comes down is where its own way took it, and if that is a swimmer's
+// head it costs them a little, and the fish bounces off. (m.sz: 0 the small ones, to 2. m.d: how deep it is where it is.
+// m.bad: how long it has found no way on. m.j: a leap)
+function hFishTick(A, F, u, L, T, vw, vh) {
+  if (A.t % F.every === 0 && A.fi.length < F.most) for (let i = 0; i < 5; i++) {
+    const x = round(L - 40 + frand(vw + 80)), y = round(T - 40 + frand(vh + 80)), d = hTinyDeep(x, y); if (d < F.kinds[0].deep) continue;
+    let sz = 0; while (sz < 2 && d >= F.kinds[sz + 1].deep && Math.random() < .55) sz++;
+    A.fi.push({ x, y, a: frand(TAU), va: 0, sz, t: floor(frand(200)), age: 0, ph: frand(TAU), bad: 0, d, j: null }); break;
+  }
+  A.fi = A.fi.filter(m => hFishSwim(m, F, u) && m.x > L - 140 && m.x < L + vw + 140 && m.y > T - 140 && m.y < T + vh + 140);
+}
+function hFishSwim(m, F, u) {
+  const K = F.kinds[m.sz]; m.t++; m.age++; if (m.j) return hFishLeap(m, K, u);
+  // its own way, turning a little all the time; and round again where the water ahead is too shallow for it
+  m.va = clamp(m.va + frand(-.012, .012), -.05, .05); m.a += m.va;
+  if (m.t % 3 === 0) {
+    m.d = hTinyDeep(m.x, m.y); if (m.d <= 0) return false;
+    if (hTinyDeep(m.x + cos(m.a) * 14, m.y + sin(m.a) * 10) < K.deep) { if (!m.tu) m.tu = m.va < 0 ? -1 : 1; m.a += m.tu * .5; m.va = 0; if (++m.bad > 60) return false; } else { m.tu = 0; m.bad = max(0, m.bad - 2); }   // (round the one way until the way ahead is clear: turning now left, now right took it straight up the shore)
+  }
+  const sp = K.sp * (.7 + .3 * sin(m.t * .05 + m.ph)) * (m.tu ? .35 : 1); m.x += cos(m.a) * sp; m.y += sin(m.a) * sp * .7;   // (hardly moving while it turns)
+  // a leap: more often out in the deep than near the shore
+  if (m.t % 10 === 0 && m.age > 60 && Math.random() < F.leap * 10 * (m.d >= F.deep[0] ? F.deep[1] : m.d < F.shy[0] ? F.shy[1] : 1)) hFishUp(m, K);
+  return true;
+}
+function hFishUp(m, K) {
+  const far = K.far * frand(.8, 1.2), ca = cos(m.a), sa = sin(m.a) * .7, x1 = m.x + ca * far, y1 = m.y + sa * far; if (hTinyDeep(x1, y1) < K.deep || hTinyDeep(x1 + ca * 10, y1 + sa * 10) < K.deep) return;   // (it comes down in water deep enough for it, with room to swim on)
+  hFishFly(m, x1, y1, round(18 + K.up * 1.2), K.up * frand(.85, 1.15), 0); hFishSplash(m.x, m.y, m.sz, .5);
+}
+// (through the air from where it is to (x1, y1), in T ticks, h high at the top of it. b: it has bounced off someone already.
+// What is seen of it is an effect, HFXK.fish: over whoever is in the water, and under the night)
+function hFishFly(m, x1, y1, T, h, b) { const len = BALANCE_CONFIG.tiny.fish.kinds[m.sz].len; m.j = { t: 0, T, x0: m.x, y0: m.y, x1, y1, h, b }; hFx('fish', m.x, m.y, { life: T + ceil(len * T / (hypot(x1 - m.x, y1 - m.y) + 2 * h + 1)), T, x1, y1, h, sz: m.sz, len }); }   // (its life: the leap, and its tail going in after its head)
+function hFishLeap(m, K, u) {
+  const J = m.j, p = min(1, ++J.t / J.T); m.x = lerp(J.x0, J.x1, p); m.y = lerp(J.y0, J.y1, p); if (p < 1) return true;
+  m.j = null;
+  // down on a swimmer: a knock, and off it bounces, the once, into the water beside them
+  if (!J.b && u && !u.dead && u.st !== 'down' && HSWIM.k > .3 && hypot(m.x - u.x, m.y - u.y) < 5 + m.sz * 1.5) {
+    const a = atan2(m.y - u.y, m.x - u.x) + frand(-.6, .6), far = 9 + m.sz * 2, bx = m.x + cos(a) * far, by = m.y + sin(a) * far * .7, wet = hTinyDeep(bx, by) >= K.deep * .6;
+    hFishHit(u, K); m.a = a; hFishFly(m, wet ? bx : m.x, wet ? by : m.y, 14, 5 + m.sz, 1); return true;
+  }
+  hFishSplash(m.x, m.y, m.sz, 1); return true;
+}
+// (what it costs: a little, more from a bigger fish, and never the last of a life)
+function hFishHit(u, K) { sfx('fishbump', 0); const n = min(K.dmg, u.hp - 1); if (n > 0 && hWxHarm(u)) hWound(u, n, null, 'fish'); }
+// a fish through the water's skin: drops thrown up, a ring, and the sound of it if it is not far off, all of them as big
+// as the fish (k: how much of it: going out, less than coming down)
+function hFishSplash(x, y, sz, k) {
+  const u = HU.cmd, n = round((3 + sz * 3) * k);
+  for (let i = 0; i < n; i++) hFx('chip', x + frand(-1.5 - sz, 1.5 + sz), y, { life: 15 + sz * 4 + floor(frand(6)), vx: frand(-.5, .5) * (1 + sz * .4), vy: -frand(.8, 1.4) * (1 + sz * .25), fl: y + 1, col: '#e4f1f8', c2: '#a9d2de', sz: sz > 1 && i % 2 ? 2 : 1 });
+  HTINY.r.push({ x: round(x), y: round(y), t: 0, life: 44 + sz * 16, big: round((4 + sz * 4) * (.6 + .4 * k)), fish: 1 });
+  if (u && hypot(x - u.x, y - u.y) < BALANCE_CONFIG.tiny.fish.near) sfx(k < 1 ? 'plip' : 'splash' + sz, 90);
+}
+// under the water: its shadow, long and narrow, the tail going from side to side; fainter while it finds no way on
+function hFishDraw(c) {
+  const F = BALANCE_CONFIG.tiny.fish; c.fillStyle = '#060e1c';
+  for (const m of HTINY.fi) {
+    if (m.j) continue; const len = F.kinds[m.sz].len, ca = cos(m.a), sa = sin(m.a) * .7; c.globalAlpha = (.44 + m.sz * .06) * min(1, m.age / 50) * (1 - min(1, m.bad / 60)); c.beginPath();
+    for (let i = 0; i < len; i++) { const p = i / (len - 1), wig = sin(m.t * .32 + m.ph - i * .8) * p * 1.1, th = m.sz && p > .12 && p < .62 ? 1 + m.sz : 1; c.rect(round(m.x - ca * i - sa * wig) - (th >> 1), round(m.y - sa * i + ca * wig * .7) - (th >> 1), th, max(1, th - 1)); }
+    c.fill();   // (as one shape: where its parts lie over one another it is no darker)
+  }
+  c.globalAlpha = 1;
+}
+// out of the water: the fish itself, silver, along the arc it flies, head first and its tail after it, each part of it
+// a pixel behind the last along that arc (so it is as long in the air as under the water); what is still under, or
+// under again, is not seen
+HFXK.fish = (c, f, k, t) => {
+  const n = f.len, dx = f.x1 - f.x, dy = f.y1 - f.y; let q = t / f.T, x = f.x + dx * q, y = f.y + dy * q - sin(q * PI) * f.h;
+  for (let i = 0; i < n && q > 0; i++) {
+    if (q < 1) { const th = f.sz && i > 0 && i < n * .62 ? 1 + f.sz : 1, X = round(x) - (th >> 1), Y = round(y) - (th >> 1); c.fillStyle = i === n - 1 ? '#9fb3c6' : '#e9f0f6'; c.fillRect(X, Y, th, th); if (th > 1) { c.fillStyle = '#7f95ab'; c.fillRect(X, Y + th - 1, th, 1); } }
+    for (let d = 0; d < 1 && q > 0;) { q -= .012; const nx = f.x + dx * q, ny = f.y + dy * q - sin(q * PI) * f.h; d += hypot(nx - x, ny - y); x = nx; y = ny; }   // (back along its way by a pixel)
+  }
+};
+Object.assign(SFX, {
+  splash0() { noise(.1, .03, 2600, 1400, 1); noise(.08, .016, 1200, 700, .8, 'lowpass', .03); },   // (a small fish back in the water)
+  splash1() { noise(.16, .045, 1900, 800, .8); noise(.14, .03, 800, 400, .7, 'lowpass', .03); },
+  splash2() { noise(.24, .065, 1400, 500, .7); noise(.22, .05, 600, 220, .7, 'lowpass', .04); noise(.1, .02, 3000, 1800, 1, 'bandpass', .14); },   // (a big one: heard across the lake)
+  fishbump() { noise(.07, .05, 500, 200, .8, 'lowpass'); noise(.05, .03, 1800, 900, 1); }   // (a fish come down on a swimmer's head)
+});
+
+// ---------------- silver on the water ----------------
+// On some nights, by the day's own number, under a clear enough sky, the water is brighter: broad patches of it lie
+// silver, the water under each a little lighter, with a scatter of glints that come and go. Other nights have none of it
+function hTinyShine() {
+  const S = HS, Q = BALANCE_CONFIG.tiny.shine; if (!S || hNightK() < .5 || (HWX.amt > .25 && HWX.k !== 'clear')) return 0;
+  const d = S.day | 0; return hh(d, 7, SEED ^ 21331) < Q.nights ? Q.least + (1 - Q.least) * hh(d, 9, SEED ^ 733) : 0;
+}
+function hShineTick(A, Q, L, T, vw, vh) {
+  A.shK = clamp(A.shK + clamp(hTinyShine() - A.shK, -.008, .008), 0, 1); if (A.shK <= 0) { if (A.sh.length || A.gl.length) { A.sh = []; A.gl = []; } return; }
+  if (A.t % 12 === 0 && A.sh.length < round(Q.patches * A.shK)) hShinePatch(A, Q, round(L + frand(vw)), round(T + frand(vh)));
+  if (A.gl.length < Q.glints && Math.random() < Q.all * A.shK) { const x = round(L + frand(vw)), y = round(T + frand(vh)); if (hTinyDeep(x, y) > 1.5 && hShineOpen(x, y)) A.gl.push({ x, y, t: 0, life: 26 + floor(frand(46)), w: 1 + floor(frand(2)), k: A.shK * .7 }); }   // (and a thin scatter of it on all the water in sight)
+  A.sh = A.sh.filter(p => ++p.t < p.life && p.x > L - 200 && p.x < L + vw + 200 && p.y > T - 200 && p.y < T + vh + 200);
+  for (const p of A.sh) {
+    p.k = clamp(min(p.t, p.life - p.t) / 150, 0, 1) * A.shK;
+    if (A.gl.length < Q.glints && Math.random() < p.k * p.r * p.r * Q.rate) { const a = frand(TAU), d = Math.sqrt(Math.random()) * p.r, x = round(p.x + cos(a) * d), y = round(p.y + sin(a) * d * .62); if (hShineOpen(x, y)) A.gl.push({ x, y, t: 0, life: 26 + floor(frand(46)), w: 1 + floor(frand(3)), k: p.k }); }
+  }
+  A.gl = A.gl.filter(m => ++m.t < m.life);
+}
+// (a glint lies on open water: none on an island or a bank, and none where the trees of the near bank stand over it)
+const hShineOpen = (x, y) => hTinyDeep(x, y) > 1 && hKindAt(x, y + 14) !== HK.wood && hKindAt(x, y + 30) !== HK.wood;
+// a patch of it about (x, y), as wide as the water there has room for: its rim lies on water, and so does all of its picture
+function hShinePatch(A, Q, x, y) {
+  if (hTinyDeep(x, y) < Q.deep || A.sh.some(p => hypot(p.x - x, p.y - y) < p.r + Q.r[0])) return;
+  const fits = r => { for (let i = 0; i < 8; i++) if (hTinyDeep(x + cos(i / 8 * TAU) * r, y + sin(i / 8 * TAU) * r * .62) < 1) return false; return true; };
+  let r = frand(Q.r[0], Q.r[1]); while (r >= Q.r[0] * .6 && !fits(r)) r *= .8; if (r < Q.r[0] * .6) return;
+  const p = { x, y, r: round(r), t: 0, life: frand(Q.life[0], Q.life[1]), k: 0 }; hShinePic(p); A.sh.push(p);
+}
+// its picture, made the once: the glow, with all that is not water cut out of it (an island, a spit of the bank: a pixel
+// is water here exactly where the painter has it so, 10-country.js hDepthAt), and whatever of the country stands in front
+// of that water (the trees and the stones of its near bank). (p.x0, p.y0: where its corner lies)
+function hShinePic(p) {
+  const r = p.r, w = 2 * r, h = 2 * round(r * .62), x0 = p.x - r, y0 = p.y - (h >> 1), [cv, g] = mk(w, h);
+  g.save(); g.translate(r, h / 2); g.scale(1, .62); const gr = g.createRadialGradient(0, 0, r * .1, 0, 0, r);
+  gr.addColorStop(0, 'rgba(196,212,240,.28)'); gr.addColorStop(.6, 'rgba(196,212,240,.15)'); gr.addColorStop(1, 'rgba(196,212,240,0)'); g.fillStyle = gr; g.fillRect(-r, -r / .62, r * 2, r * 2 / .62); g.restore();
+  g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000';
+  for (let j = 0; j < h; j++) {   // (row by row, and only as far as the glow reaches)
+    const q = (j + .5 - h / 2) / (r * .62), hw = q * q < 1 ? ceil(r * Math.sqrt(1 - q * q)) : 0, a = max(0, r - hw), b = min(w, r + hw);
+    for (let i = a, run = -1; i <= b; i++) { const dry = i < b && hDepthAt(x0 + i, y0 + j) <= 0; if (dry) { if (run < 0) run = i; } else if (run >= 0) { g.fillRect(run, j, i - run, 1); run = -1; } }
+  }
+  const list = []; hThingsList(list, [], x0 - 60, x0 + w + 60, y0, y0 + h + 110); for (const e of list) if (e[1] === 0) { const t = e[2], s = hearthSprite(t[2], t[3], t[4]); g.drawImage(s.cv, t[1] - s.ax - x0, t[0] - s.h - y0); }
+  g.globalCompositeOperation = 'source-over'; p.cv = cv; p.x0 = x0; p.y0 = y0;
+}
+// (over the night, so that it is as bright as it is: hTinySky. The water under each patch a little lighter, and its glints)
+function hShineDraw(c) {
+  const A = HTINY;
+  for (const p of A.sh) { if (p.k < .02 || !p.cv) continue; c.globalAlpha = min(1, p.k); c.drawImage(p.cv, p.x0, p.y0); }
+  c.fillStyle = '#eef3ff';
+  for (const m of A.gl) { const e = clamp(min(m.t, m.life - m.t) / 8, 0, 1) * m.k; c.globalAlpha = e * (.6 + .4 * sin(m.t * .55 + m.x)); c.fillRect(m.x - (m.w >> 1), m.y, m.w, 1); if (m.w > 2 && m.t % 12 < 6) { c.globalAlpha = e * .5; c.fillRect(m.x, m.y - 1, 1, 3); } }
+  c.globalAlpha = 1;
+}
+
+// ---------------- the wind on the water ----------------
+// short pale strokes that run before the wind across any water in sight: a few in a light air, and more of them, longer
+// and faster, the harder it blows (65-weather.js hWindAng, hWindAmt)
+function hRippleTick(A, R, L, T, vw, vh) {
+  const w = hWindAmt(), a = hWindAng(), n = round(R[0] + (R[1] - R[0]) * w), v = .05 + w * .55, vx = cos(a) * v, vy = sin(a) * v * .6;
+  for (let i = 0, most = 3 + round(w * 9); i < most && A.wv.length < n; i++) { const x = L + frand(vw), y = T + frand(vh); if (hTinyDeep(x, y) > 1.5) A.wv.push({ x, y, t: 0, life: 50 + floor(frand(70)), w: 2 + floor(frand(2 + w * 4)), k: frand(.7, 1.3) }); }
+  A.wv = A.wv.filter(m => { m.x += vx * m.k; m.y += vy * m.k; return ++m.t < m.life && (m.t % 6 !== 0 || hTinyDeep(m.x, m.y) > .8); });
+}
+function hRippleDraw(c) {
+  const nk = hNightK(); c.fillStyle = '#cfe6f0';
+  for (const m of HTINY.wv) { c.globalAlpha = clamp(min(m.t, m.life - m.t) / 14, 0, 1) * (.34 - nk * .16); c.fillRect(round(m.x) - (m.w >> 1), round(m.y), m.w, 1); }
+  c.globalAlpha = 1;
+}
+
 // ---------------- a tick of it ----------------
 function hTinyTick() {
   const A = HTINY, B = BALANCE_CONFIG.tiny, S = HS, u = HU.cmd; if (!S || !u || !HC.k) return; const R = !!(S.raid && S.raid.seen);
-  if (A.key !== HC.key) Object.assign(A, { key: HC.key, b: [], f: [], r: [], mn: [0, 0], st: [], si: 0, raid: R, day: S.day, cock: 0, crows: 0, steam: 0 });   // (come to a country: a raid already on, or a day already begun, is no news)
+  if (A.key !== HC.key) Object.assign(A, { key: HC.key, b: [], f: [], r: [], fi: [], wv: [], sh: [], gl: [], shK: 0, st: [], si: 0, raid: R, day: S.day, cock: 0, crows: 0, steam: 0 });   // (come to a country: a raid already on, or a day already begun, is no news)
   A.t++; hTinyFeet(u); hTinyDawn(u);
   if (A.steam > 0 && --A.steam % 5 === 0) hFx('steam', hMid() + frand(-5, 5), HPLAN.fire - 12 + frand(-2, 2), { life: 34, ph: frand(TAU) });
   const horn = R && !A.raid; A.raid = R;
-  if (fxPlain()) { if (A.b.length || A.f.length || A.r.length) { A.b = []; A.f = []; A.r = []; } A.mn = [0, 0]; A.st = []; return; }
+  if (fxPlain()) { if (A.b.length || A.f.length || A.r.length || A.fi.length || A.wv.length || A.sh.length || A.gl.length) { A.b = []; A.f = []; A.r = []; A.fi = []; A.wv = []; A.sh = []; A.gl = []; } A.shK = 0; A.st = []; return; }
   const vw = TOWN.vw || 480, vh = TOWN.vh || 270, L = TOWN.vw ? TOWN.vl : u.x - vw / 2, T = TOWN.vw ? TOWN.vt : u.y - vh / 2, fair = hTinyFair(), any = m => m.x > L - 220 && m.x < L + vw + 220 && m.y > T - 220 && m.y < T + vh + 220;
   hTinyWater(A, L, T, vw, vh);
   if (horn && hInTown(u.x - hMid(), u.y)) { const n = B.crows[0] + floor(frand(B.crows[1] - B.crows[0] + 1)), s = S.raid.side < 0 ? -1 : 1; if (S.raid.two) { hTinyCrows(ceil(n / 2), s, L, T, vw, vh); hTinyCrows(floor(n / 2), -s, L, T, vw, vh); } else hTinyCrows(n, s, L, T, vw, vh); }
@@ -57270,22 +57522,19 @@ function hTinyTick() {
     m.t++; m.vx = clamp(m.vx + frand(-.04, .04), -.34, .34); m.vy = clamp(m.vy + frand(-.03, .03), -.22, .22); if (hTinyMeadow(m.x + m.vx * 20, m.y + m.vy * 20)) { m.x += m.vx; m.y += m.vy; } else { m.vx = -m.vx; m.vy = -m.vy; }
     if (!fair) m.life = min(m.life, m.t + 40); return m.t < m.life && any(m);
   });
-  // rings on still water, many and small under rain; and the fish that makes one
-  const wet = HWX.rain > .15; if (A.t % (wet ? 3 : 24) === 0 && A.r.length < (wet ? B.rain : B.rings)) for (let i = 0; i < 2; i++) { const x = round(L + frand(vw)), y = round(T + frand(vh)); if (hTinyStill(x, y)) { A.r.push({ x, y, t: 0, life: wet ? 26 : 84, big: wet ? 3 : 7, fish: !wet && Math.random() < B.fish ? 1 : 0 }); break; } }
-  A.r = A.r.filter(m => { if (++m.t === 18 && m.fish && hypot(m.x - u.x, m.y - u.y) < 280) sfx('plip', 200); return m.t < m.life; });
+  // rings on still water, many and small under rain; the fish; the silver; the wind's strokes
+  const wet = HWX.rain > .15; if (A.t % (wet ? 3 : 24) === 0 && A.r.length < (wet ? B.rain : B.rings)) for (let i = 0; i < 2; i++) { const x = round(L + frand(vw)), y = round(T + frand(vh)); if (hTinyStill(x, y)) { A.r.push({ x, y, t: 0, life: wet ? 26 : 84, big: wet ? 3 : 7 }); break; } }
+  A.r = A.r.filter(m => ++m.t < m.life);
+  hFishTick(A, B.fish, u, L, T, vw, vh); hShineTick(A, B.shine, L, T, vw, vh); hRippleTick(A, B.ripples, L, T, vw, vh);
 }
 const hTinyMeadow = (x, y) => hInCountry(x, y, 20) && hKindAt(x, y) === HK.grass && hColdAt(x, y) <= .1;   // (open ground, with no snow on it)
 
 // ---------------- its picture ----------------
-// the rings, the birds that are down and the butterflies: on the ground, behind whatever stands nearer than they do
+// the wind's strokes, the fish, the rings, the birds that are down and the butterflies: on the ground and the water, behind whatever stands nearer than they do
 function hTinyGround(c) {
-  const A = HTINY; if (A.st.length || A.mn[0] > 0 || A.mn[1] > 0) hTinyWaterDraw(c);
+  const A = HTINY; if (A.st.length) hTinyWaterDraw(c); if (A.wv.length) hRippleDraw(c); if (A.fi.length) hFishDraw(c);
   if (!A.b.length && !A.f.length && !A.r.length) return;
-  for (const m of A.r) {
-    const x = m.x, y = m.y, t0 = m.fish ? 18 : 0;
-    if (m.t < t0) { const p = m.t / t0, X = round(x + (p - .5) * 7), Y = round(y - sin(p * PI) * 6), up = p < .5; c.globalAlpha = 1; c.fillStyle = '#e4edf5'; c.fillRect(X, Y, 2, 1); c.fillRect(X + (up ? 1 : -1), Y + (up ? -1 : 1), 2, 1); c.fillStyle = '#7f95ab'; c.fillRect(X - 1, Y + (up ? 1 : -1), 1, 1); continue; }   // (the fish: a flick of silver)
-    const p = (m.t - t0) / (m.life - t0), r = 1 + floor(p * m.big), s = hTinyRing(r); c.globalAlpha = (1 - p) * .6; c.drawImage(s, x - r, y - (s.height >> 1));
-  }
+  for (const m of A.r) { const p = m.t / m.life, r = 1 + floor(p * m.big), s = hTinyRing(r); c.globalAlpha = (1 - p) * .6; c.drawImage(s, m.x - r, m.y - (s.height >> 1)); }
   for (const b of A.b) {
     if (b.st !== 'sit') continue; const x = round(b.x), y = round(b.y); c.globalAlpha = .24; c.fillStyle = '#0e0b14'; c.fillRect(x - 2, y, 5, 1); c.globalAlpha = 1; hTinyDraw(c, b, !b.hopT && (b.t + b.ph) % 60 < 9 ? 1 : 0);
   }
@@ -57298,6 +57547,7 @@ function hTinyGround(c) {
 function hTinyDraw(c, b, f) { const s = hTinySpr(b.who, f), x = round(b.x), y = round(b.y - b.z); if (b.face < 0) { c.save(); c.translate(x, 0); c.scale(-1, 1); c.drawImage(s, -3, y - s.height + 1); c.restore(); } else c.drawImage(s, x - 2, y - s.height + 1); }
 // the birds on the wing, and the crows (seen from above, as the flocks that cross the sky are: 67-nature.js hBirdSpr)
 function hTinySky(c) {
+  if (HTINY.sh.length || HTINY.gl.length) hShineDraw(c);   // (the silver on the water)
   for (const b of HTINY.b) {
     if (b.st === 'sit' || b.t <= 0) continue; const x = round(b.x), y = round(b.y);
     c.globalAlpha = b.a * .18; c.fillStyle = '#0e0b14'; c.fillRect(x - 2, y, 5, 1); if (b.st === 'over') c.fillRect(x - 4, y - 1, 9, 1); c.globalAlpha = b.a;
@@ -57327,7 +57577,7 @@ function hTinyFeet(u) {
   if (u.dead || u.hid || u.st === 'roll' || u.st === 'down' || HSWIM.in) return; sfx(hTinyFoot(u.x, u.y), 70);
 }
 function hTinyFoot(x, y) {
-  const o = hTileOf(x, y), k = HC.k[o], dx = abs(x - hMid());
+  const o = hTileOf(x, y), k = HC.k[o], dx = abs(x - hMid()); if (hDepthAt(x, y) > 0) return 'footwade';   // (wading: 66-lands.js)
   if (k === HK.bridge) return hBridgePosts().tb.some(b => x > b[0] && x < b[2] && y > b[1] && y < b[3]) ? 'footwood' : 'footstone';
   if (k === HK.marsh) return 'footmud'; if (hColdAt(x, y) > .5) return 'footsnow'; if (k === HK.rock || hPaved(o) || hTinyCobbled(dx, x, y)) return 'footstone';
   if (k === HK.road || hWearLv(o) > 1 || (HC.tk && HC.tk[o] === 2) || (hInTown(dx, y) && y > HPLAN.r0 && y < HPLAN.r1)) return 'footearth';
@@ -57893,11 +58143,11 @@ function hCoFields(u, f) {
     if (v === null) delete u[k]; else if (k === '_wk') { try { const w = JSON.parse(v); if (w && typeof w === 'object') u.wk = w; } catch (e) { } } else if (typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean') u[k] = v; }
 }
 // where it is and what it is at: [id, x, y, life, what it is doing, how long of it is left, the way it faces, marks]
-function hCoHot(u) { return [u.id, r1(u.x), r1(u.y), r1(u.hp), u.dead ? 7 : max(0, HCO_ST.indexOf(u.st)), u.stT | 0, r2(u.ang), (u.guard ? 1 : 0) | (u.brace ? 2 : 0) | (u.flee > 0 ? 4 : 0) | (u.calm ? 8 : 0) | (u.inv > 0 ? 16 : 0) | (u.hid ? 32 : 0) | (u.fly ? 64 : 0)]; }
+function hCoHot(u) { return [u.id, r1(u.x), r1(u.y), r1(u.hp), u.dead ? 7 : max(0, HCO_ST.indexOf(u.st)), u.stT | 0, r2(u.ang), (u.guard ? 1 : 0) | (u.brace ? 2 : 0) | (u.flee > 0 ? 4 : 0) | (u.calm ? 8 : 0) | (u.inv > 0 ? 16 : 0) | (u.hid ? 32 : 0) | (u.fly ? 64 : 0) | ((u === HU.cmd ? HSWIM.tread : u.trd) ? 128 : 0)]; }   // (128: treading water, 66-lands.js)
 function hCoHotIn(u, h) {
   u.nx = num(h[1], u.x); u.ny = num(h[2], u.y); u.ang = num(h[6], u.ang); const b = h[7] | 0;
   if (!(HU.t - (u.hitT | 0) < 24) && !u.partner) { u.hp = num(h[3], u.hp); u.hpSeen = u.hp; }   // (a blow of this game's own just landed on it: the host has not counted it yet)
-  u.guard = b & 1; u.brace = b & 2 ? 1 : 0; u.flee = b & 4 ? 1 : 0; u.calm = b & 8 ? 1 : 0; if (b & 16) u.inv = max(u.inv | 0, 6); u.hid = b & 32 ? 1 : 0; u.fly = b & 64 ? 1 : 0;
+  u.guard = b & 1; u.brace = b & 2 ? 1 : 0; u.flee = b & 4 ? 1 : 0; u.calm = b & 8 ? 1 : 0; if (b & 16) u.inv = max(u.inv | 0, 6); u.hid = b & 32 ? 1 : 0; u.fly = b & 64 ? 1 : 0; u.trd = b & 128 ? 1 : 0;
   hCoSetSt(u, h[4] | 0, h[5] | 0);
 }
 // what it is at has changed, by word from the other game: a blow begun is wound up, one landed leaves its arc in the air
@@ -58628,7 +58878,7 @@ function hCoMsg(P, m, H) {
     switch (t) {
       case 'Hme': {
         const cu = P.cu, h = m.h; if (!Array.isArray(h)) return true; cu.maxhp = clamp(num(m.mx, 100), 1, 5000); cu.hpNet = clamp(num(h[3], 0), 0, cu.maxhp); cu.hp = cu.hpNet; if (hCoOwn(HKIT, m.k)) cu.kit = m.k; cu.fast = clamp(num(m.f, 1), .3, 3); P.hand = typeof m.a === 'string' ? m.a.slice(0, 16) : '';
-        cu.nx = num(h[1], cu.x); cu.ny = num(h[2], cu.y); cu.ang = num(h[6], cu.ang); const b = h[7] | 0; cu.guard = b & 1; cu.hid = b & 32 ? 1 : 0; if (b & 16) cu.inv = max(cu.inv | 0, 6); hCoSetSt(cu, clamp(h[4] | 0, 0, 6), h[5] | 0);
+        cu.nx = num(h[1], cu.x); cu.ny = num(h[2], cu.y); cu.ang = num(h[6], cu.ang); const b = h[7] | 0; cu.guard = b & 1; cu.hid = b & 32 ? 1 : 0; cu.trd = b & 128 ? 1 : 0; if (b & 16) cu.inv = max(cu.inv | 0, 6); hCoSetSt(cu, clamp(h[4] | 0, 0, 6), h[5] | 0);
         if (m.l) { const L = hCoLookIn(m.l); if (L) cu.look = L; } P.raising = typeof m.r === 'string' ? m.r.slice(0, 24) : ''; if (m.n) cu.name = cu.onlineName = P.name = hCoFreeName(P, m.n); return true;
       }
       case 'Hraw': hCoRawIn(P, m); return true;

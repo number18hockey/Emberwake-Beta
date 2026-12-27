@@ -13,7 +13,7 @@ You are the warden: the one figure that is yours to walk. The screen follows you
 | **W A S D** | walk. **Shift** runs |
 | **Left mouse** | strike |
 | **Right mouse** | guard |
-| **Space** | roll: the way you are going, or toward the pointer when you stand still |
+| **Space** | roll: the way you are going, or toward the pointer when you stand still. In deep water, hold it to tread water |
 | **E** | use what you stand by (hold it for most things) |
 | **H** | a salve |
 | **G** | throw a fire pot |
@@ -835,11 +835,15 @@ Every few minutes the sky changes, slowly, by the land you are in: clear, rain, 
 
 Where the country is bare rock, mountains stand, and you cannot see past them. The far north is cold: snow on the ground, pines, frozen pools, snow instead of rain, and polar bears.
 
-Lakes lie about the country (in a world begun now). You can wade in. In deep water keep swimming: stay still and you sink, and once you are under, you drown.
+Lakes lie about the country (in a world begun now), and rivers cross it. Water is as deep as it looks: pale along its bank, darker with every step in. At the edge you stand in it. Each step further in takes you a little lower and a little slower, down to the neck, and from there you swim.
+
+Swimming takes a little breath, less than running, and none comes back while you are in the water. Hold **Space** (on a phone, **ROLL**) to tread water where you are: you bob there, and it takes a little more. Float still without it and you sink, and once you are under, you drown. With no breath left you cannot tread water and you swim slowly, so make for the bank in time.
+
+Nobody else swims. Where water comes over ground they can walk, your people and the beasts stand in it, to the waist.
 
 ### Grass, birds and berries
 
-Tall grass, flowers, ferns and reeds rustle and lie flat as you walk through them, and stand up again a few minutes later. Now and then a flock of birds goes over. Small birds come down by day where it is quiet, in every land, a robin or a sparrow in the vale and other kinds further out, and go up as you walk at them. Butterflies wander over the grass wherever there is no snow. Still water has its rings and now and then a fish, and on a clear night the moon. A berry bush shows what is left on it, and stands bare once picked. Ore wants a pickaxe: iron tools from the forge. Deer, hares and foxes are quick, but they can be caught, and fall to a few blows.
+Tall grass, flowers, ferns and reeds rustle and lie flat as you walk through them, and stand up again a few minutes later. Now and then a flock of birds goes over. Small birds come down by day where it is quiet, in every land, a robin or a sparrow in the vale and other kinds further out, and go up as you walk at them. Butterflies wander over the grass wherever there is no snow. Still water has its rings. Fish are shadows under it, the big ones only out in the deep. Now and then one leaps, most often far out, with a splash as big as the fish. One that comes down on a swimmer's head costs a little life and bounces off: it is never aimed at you, and it never takes the last of a life. The wind draws short strokes across the water, a few in a light air and many in a gale. There is no moon in the water; on some nights it lies silver in patches instead, and is brighter for it. A berry bush shows what is left on it, and stands bare once picked. Ore wants a pickaxe: iron tools from the forge. Deer, hares and foxes are quick, but they can be caught, and fall to a few blows.
 
 ### What walks out there
 
