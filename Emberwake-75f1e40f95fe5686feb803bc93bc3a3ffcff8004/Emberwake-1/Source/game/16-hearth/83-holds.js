@@ -66,7 +66,7 @@ function hSavedLine() {
 }
 
 // ---------------- THIS WORLD, at the start ----------------
-// (the pause menu's THIS WORLD and the hearth's card say what this world is like. A new world is told too, once, on a
+// (the pause menu's THIS WORLD says what this world is like. A new world is told too, once, on a
 // card: when the fire is lit and its first words said, 90-flow.js hFlowTick says the names in a line and asks for the
 // card, HS.trCard.) The town's own words where it has them (HTRAIT_HERE: 90-flow.js), else the world's. It is the least
 // of all that is said: it comes only into a quiet moment (no banner, card, question, word of something done or line of

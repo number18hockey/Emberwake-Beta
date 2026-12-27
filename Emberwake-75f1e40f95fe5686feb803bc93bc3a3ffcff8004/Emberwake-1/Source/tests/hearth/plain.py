@@ -12,7 +12,7 @@
 # - a number on the top bar that has turned red says why when it is pointed at: a store that runs out or is full, every bed
 #   taken, the fire burning low; one that has not is its name and how much there is room for; and a price in amber, which
 #   would leave the fire short;
-# - the land's three names on the hearth's card: the pointer on one says what that one does here;
+# - the hearth's card says nothing of the land's three names (9.2: the menu's THIS WORLD keeps them, lands.py);
 # - the pointer on an upgrade: a line says what it does, in place of its name, which the card has already (its name goes before
 #   it where the card had no room for the whole of that);
 # - E at something that cannot be done says why, faintly, over the thing itself (the cold hearth without its wood, ore
@@ -111,14 +111,11 @@ t.check('and one that is not red is only its name, and how much there is room fo
 t.shot('hearth_plain_red.png')
 t.js("HS.stock.wood = 0; HS.fuel = .2; HS.low = true; 0"); t.step(4); p = t.js("(() => { const r = cv.getBoundingClientRect(), k = r.width / cv.width * VS.ui; return [r.left + 12 * k, r.top + 10 * k]; })()"); t.pg.mouse.move(p[0], p[1]); s = ' '.join(t.js(TIP))
 t.check('so does the fire, when it burns low', t.js("!!HS.low") and 'burning low' in s, [t.js("HS.low"), s])
-# (the land's names, each in turn)
+# (9.2: the land's names are no longer on the hearth's card)
 t.js("WT = {}; WT_KEYS = ['crags', 'feral', 'twomoons']; WT_ON = true; for (const k of WT_KEYS) WT[k] = 1; TOWN.sel = '0p'; 0"); t.step(4)
-at = t.js('''(() => { render(1); render(1); const out = {}, d = drawText, r = cv.getBoundingClientRect(), k = r.width / cv.width * VS.ui; drawText = function (c, q, x, y) { q = String(q); for (const w of WT_KEYS) { const n = TRAITS[w].n.toLowerCase(), i = q.indexOf(n); if (i >= 0) out[w] = [r.left + (x + textW(q.slice(0, i)) + textW(n) / 2) * k, r.top + (y + 4) * k]; } return d.apply(this, arguments); };
-  try { render(1); } finally { drawText = d; } return out; })()'''); s = {}
-for k, p in at.items():
-    t.pg.mouse.move(p[0], p[1]); s[k] = ' '.join(t.js(TIP))
-want = t.js("Object.fromEntries(WT_KEYS.map(k => [k, HTRAIT_HERE[k]]))")
-t.check("the hearth's card: the pointer on one of the land's three names says what that one does here", len(s) == 3 and all(want[k] in s[k] and not any(want[q] in s[k] for q in want if q != k) for k in s), [s, want])
+at = t.js('''(() => { render(1); render(1); const out = [], seen = [], d = drawText; drawText = function (c, q) { q = String(q); seen.push(q); if (q === 'LAND' || WT_KEYS.some(w => q.toLowerCase().includes(TRAITS[w].n.toLowerCase()))) out.push(q); return d.apply(this, arguments); };
+  try { render(1); } finally { drawText = d; } return [out, seen.includes('LIGHT') || seen.some(q => q.startsWith('It burns low'))]; })()''')
+t.check("the hearth's card says nothing of the land's three names (the menu's THIS WORLD keeps them)", t.js("TOWN.sel") == '0p' and at[0] == [] and at[1], at)
 t.shot('hearth_plain_land.png'); t.js("TOWN.sel = null")
 t.js("((k) => { const [a, f, n] = JSON.parse(k); Object.assign(HS.stock, a); HS.fuel = 1; HS.low = false; HS.folk.length = n; })(%s); 0" % json.dumps(keep)); t.pg.mouse.move(640, 700); t.step(4)
 

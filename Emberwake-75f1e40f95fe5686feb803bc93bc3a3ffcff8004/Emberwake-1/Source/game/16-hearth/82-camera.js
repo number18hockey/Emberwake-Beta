@@ -97,7 +97,13 @@ function hPlanPinch(k, d0) {
 }
 // a frame of the wheel's wait (14-view.js, before the frame's zoom is read)
 function hCamZoom() {
-  const Tn = TOWN, W = Tn.zoomW, K = hCamK(); if (!W) return;
+  const Tn = TOWN, W = Tn.zoomW, K = hCamK(), want = hFovK();
+  // (9.2) the FIELD OF VIEW in effect, TOWN.fovK, follows the setting in the same way: nearer at once, further once the
+  // ground the wider view takes in is painted (a bar drawn along asks for a wider view many times a second; and a view
+  // that wide takes in a hundred squares, so it waits three times as long as a step of the wheel may)
+  if (!Tn.fovK || want >= Tn.fovK || Tn.snap) { Tn.fovK = want; Tn.fovN = 0; }
+  else { const was = Tn.fovK; Tn.fovK = want; const [vw, vh] = hCamView(hPlanZoom()); Tn.fovK = was; if (hCamWarm(Tn.camX, Tn.camY, vw + K.pad, vh + K.pad, K.warm) || (Tn.fovN = (Tn.fovN | 0) + 1) > K.wait * 3) { Tn.fovK = want; Tn.fovN = 0; } }
+  if (!W) return;
   const was = Tn.zoomD; Tn.zoomD = W.d; const [vw, vh] = hCamView(hPlanZoom()); Tn.zoomD = was;
   if (hCamWarm(Tn.camX, Tn.camY, vw + K.pad, vh + K.pad, K.warm) || ++W.n > K.wait) { Tn.zoomD = W.d; Tn.zoomW = null; }
 }

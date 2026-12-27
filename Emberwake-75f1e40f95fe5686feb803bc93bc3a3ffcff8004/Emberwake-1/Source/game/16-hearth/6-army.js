@@ -468,7 +468,13 @@ const hSquadRows = i => i < 3 ? HS.army.filter(a => a.sq === i) : (HS.beasts || 
 function hStripW() { return HUD_COLW; }
 // (orders go to every squad until some are chosen: only then is a chosen one marked, in gold)
 function hSelSome() { for (let i = 0; i < 4; i++) if (hSquadRows(i).length && !(HARMY.sel >> i & 1)) return true; return false; }
-function hStripRows() { let n = 0; for (let i = 0; i < 4; i++) if (hSquadRows(i).length) n++; return n; }
+function hStripRows() { let n = 0; for (let i = 0; i < 4; i++) if (hSquadRows(i).length) n++; return n && hFoldOn('sq') ? 1 : n; }
+// (9.2) what is kept track of at the side of the screen can be folded away: the squads to one row of their banners, the
+// task (35-ledger.js) to its name. k: which ('sq', 'quest'). Kept in SETTINGS, so it holds from one visit to the next
+const hFoldOn = k => !!(SETTINGS.hFold && SETTINGS.hFold[k]);
+function hFoldFlip(k) { const F = SETTINGS.hFold = SETTINGS.hFold || {}; F[k] = F[k] ? 0 : 1; saveSettings(); sfx('ui'); }
+// the fold's own mark, nine pixels square: a small arrowhead, down where a press would open it, up where it would fold it
+function hFoldMark(c, x, y, k, tag) { const on = hFoldOn(k), hv = inR(x, y, 9, 9); c.fillStyle = hv ? HUI.gold : 'rgba(233,220,192,.6)'; for (let i = 0; i < 3; i++) c.fillRect(x + 2 + i, y + (on ? 3 + i : 5 - i), 5 - i * 2, 1); hit(x, y, 9, 9, () => hFoldFlip(k), false, tag); }
 // what the strip says of a squad, and in what colour: its fallen first, in red, with the time they have (4.13); with
 // nobody of it on their feet, why (WOUNDED 1:40, TRAINING, AWAY: 4.4); else its order. [word, colour, a shorter word]
 function hStripWord(i) {
@@ -485,6 +491,10 @@ function hStripText(c, W, xr, y, room) {
 }
 function hArmyStrip(c, x, y) {
   const S = HS, A = HARMY; if (!S || !A.q.length) return 0; let yy = y + 1; const w = hStripW(), rows = hStripRows(), some = hSelSome();
+  // (9.2: folded away, one row: a banner for each squad that has anyone, and the mark that opens it again)
+  if (rows && hFoldOn('sq')) { hPlate(c, x, y, w, 13, 'hud'); let bx = x;
+    for (let i = 0; i < 4; i++) { if (!hSquadRows(i).length) continue; const sq = HSQ[i]; c.fillStyle = sq.dk || sq.col; c.fillRect(bx, yy, 14, 12); c.fillStyle = sq.col; c.fillRect(bx, yy, 2, 12); c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(bx + 2, yy, 12, 1); textC(c, sq.n, bx + 8, yy + 2, '#fff', 1, textS); bx += 16; }
+    hit(x, y, w, 13, () => hFoldFlip('sq'), false, 'btn:squads open'); hFoldMark(c, x + w - 11, y + 2, 'sq', 'btn:squads fold'); return 13; }
   // (one plate, a row to each squad under its top line, a thin rule between rows)
   if (rows) hPlate(c, x, y, w, 13 * rows, 'hud');
   for (let i = 0; i < 4; i++) {
@@ -503,6 +513,7 @@ function hArmyStrip(c, x, y) {
       TOWN.tip = [['SQUAD ' + sq.n + ': ' + (q.n ? ow[1] : W[0].toLowerCase()), sq.col, HUI_IC.sword], [all.length + (i === 3 ? ' beasts' : ' under arms') + (q.n < all.length ? ', ' + q.n + ' fit' : ''), HUI.paper], ...hurt.slice(0, 4).map(a => [a.n + ': ' + hWoundLabel(a).toLowerCase(), '#ff9a8a']), ...(q.n ? [['heart: ' + round(q.mor) + ' of 100', q.mor < 35 ? HUI.bad : HUI.dim]] : []), ...(i < 3 ? [['drill ' + HDRILL_RN[hDrillOf(i)] + ', ' + HDRILL[hDrillOf(i)].n.toLowerCase() + ': ' + HDRILL[hDrillOf(i)].s, '#8ff5e6']] : []), ...(hCoGuest() ? [['their orders come from ' + hCoName('h'), HUI.mute]] : [[mobileDevice ? 'touch: its orders' : 'click (or ' + (i + 1) + '): orders are for this squad alone', HUI.mute], ...(mobileDevice ? [] : [['shift or ctrl and click: add it to the squads chosen', HUI.mute]])])]; }
     yy += 13;
   }
+  if (rows) hFoldMark(c, x + w - 11, y + 2, 'sq', 'btn:squads fold');   // (9.2: at the right of its first row, drawn after the rows so that the press is its own)
   return yy - 1 - y;
 }
 // what the FORMATION slice does: the next formation, said as an order (4.6)

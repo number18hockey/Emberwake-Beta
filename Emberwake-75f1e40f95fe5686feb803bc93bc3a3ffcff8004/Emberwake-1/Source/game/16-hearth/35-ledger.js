@@ -186,9 +186,9 @@ function hLedBuild(c, x, y, w, h) {
   if (say) { drawText(c, say, x, by, S.fire ? HUI.bad : HUI.want); by += 12; }
   // what is going up now, in the order the builders take it
   if (q.length) {
-    const sn = hSitesN(), lb = 'REORDER', lw = textW(lb) + 12;   // (the first so many go up at once; TOWN > GOING UP orders them: 91-builders.js)
+    const sn = hSitesN(), lb = 'ALL', lw = textW(lb) + 12;   // (the first so many go up at once; TOWN > GOING UP lists them all, in the order they were laid out: 91-builders.js. 9.2: it was REORDER, while that page could move one along the line)
     hPlate(c, x, by, w, qh - 4, 'inset'); c.drawImage(HUI_IC.hammer, x + 4, by + 5); let qx = x + 16; drawText(c, 'GOING UP', qx, by + 5, HUI.dim); qx += textW('GOING UP') + 8;
-    hBtn(c, x + w - lw - 3, by + 2, lw, 14, lb, () => hLedger('town', 'queue'), { tag: 'btn:reorder', tip: [['GOING UP', HUI.gold, HUI_IC.hammer], ['the first ' + sn + ' go up at once. TOWN > GOING UP puts them in the order you want', HUI.dim]] });
+    hBtn(c, x + w - lw - 3, by + 2, lw, 14, lb, () => hLedger('town', 'queue'), { tag: 'btn:going up', tip: [['GOING UP', HUI.gold, HUI_IC.hammer], ['the first ' + sn + ' go up at once, the rest in the order they were laid out', HUI.dim]] });
     for (const key of q.slice(0, 4)) { const L = S.lots[key], nm = HB[L.k].lv[L.lv].n, bw = 34, tw2 = min(textW(nm), 120), on = q.indexOf(key) < sn; if (qx + tw2 + bw + 12 > x + w - lw - 6) break; drawText(c, fitText(nm, 120), qx, by + 5, on ? HUI.gold : HUI.text); hBar(c, qx + tw2 + 4, by + 7, bw, 3, L.b, HUI.gold, { shine: on }); qx += tw2 + bw + 14; }
   }
 }
@@ -662,17 +662,17 @@ function hCmdBtn(c, x, y, box) {
 // (a sentence that goes on from 'also: ' begins small, but for a name and what stands in capitals)
 const hUncap = s => s.startsWith(HTOWN_N) || /^[A-Z]{2}/.test(s) ? s : s[0].toLowerCase() + s.slice(1);
 function hQuestTrack(c, x, y, w, box, dry) {
-  const g = hGoal(); if (!g) return 0; const brown = '#6e4e30', kl = !mobileDevice ? (w >= 150 ? hKeyLetter('quests') + ' quests' : hKeyLetter('quests')) : '', kw = kl ? textW(kl) + 8 : 0;
+  const g = hGoal(); if (!g) return 0; const fold = hFoldOn('quest'), brown = '#6e4e30', kl = !mobileDevice && !fold ? (w >= 150 ? hKeyLetter('quests') + ' quests' : hKeyLetter('quests')) : '', kw = kl ? textW(kl) + 8 : 0;   // (9.2: folded away, hFoldOn, 6-army.js, it is its name on one line and no more)
   // (2.4, 6.3: a goal's name and its hint are never cut: as many lines as they take. Then the bar with one counter a thing it
   // asks for, and, once the first minutes are past, the next thing worth doing: whole, where it fits in alsoMost lines, or not at all)
-  const tl = wrapText(g.t, w - 24 - kw), hint = hGoalHint(g) ? wrapText(hSentence(hGoalHint(g)), w - 24) : [], A = !hMsgEarly() ? hAdvice().filter(a => a.id !== 'goal') : [], rl = hRiftCardLine(), al = rl ? wrapText(rl, w - 24) : A.length ? wrapText('also: ' + hUncap(A[0].t), w - 24) : [], also = al.length <= BALANCE_CONFIG.readable.alsoMost + (rl ? 1 : 0) ? al : [];   // (9.1: an open rift's line comes first: 84-rifts.js)
-  const h = 5 + tl.length * 10 + hint.length * 9 + hGoalBarsH(g, w - 26) + also.length * 9 + 3; if (dry) return h;   // (dry: how high it would stand, and nothing drawn. 8-panels.js)
+  const tl = fold ? [fitText(g.t, w - 34)] : wrapText(g.t, w - 24 - kw), hint = !fold && hGoalHint(g) ? wrapText(hSentence(hGoalHint(g)), w - 24) : [], A = !hMsgEarly() ? hAdvice().filter(a => a.id !== 'goal') : [], rl = hRiftCardLine(), al = rl ? wrapText(rl, w - 24) : A.length ? wrapText('also: ' + hUncap(A[0].t), w - 24) : [], also = !fold && al.length <= BALANCE_CONFIG.readable.alsoMost + (rl ? 1 : 0) ? al : [];   // (9.1: an open rift's line comes first: 84-rifts.js)
+  const h = 5 + tl.length * 10 + hint.length * 9 + (fold ? 0 : hGoalBarsH(g, w - 26)) + also.length * 9 + 3; if (dry) return h;   // (dry: how high it would stand, and nothing drawn. 8-panels.js)
   box(x, y, w, h); hPlate(c, x, y, w, h, 'parch'); hSeal(c, x + 9, y + 10, 6, HUI_IC.star); let ly = y + 5; tl.forEach(l => { drawText(c, l, x + 19, ly, HUI.inkP); ly += 10; });
   if (kl) { const kx = x + w - kw + 2; c.fillStyle = 'rgba(74,48,26,.2)'; c.fillRect(kx - 2, y + 4, kw - 4, 9); drawText(c, kl, kx, y + 5, brown); }
   hint.forEach(l => { drawText(c, l, x + 19, ly, g.lock || g.noroom ? '#8f2f36' : brown); ly += 9; });
-  ly = hGoalBarsDraw(c, x + 19, ly, w - 26, g, brown, HUI.pa[2]);   // (5.18: a bar to each thing it counts, its own counter beside it, never going back: 93-goals.js)
+  if (!fold) ly = hGoalBarsDraw(c, x + 19, ly, w - 26, g, brown, HUI.pa[2]);   // (5.18: a bar to each thing it counts, its own counter beside it, never going back: 93-goals.js)
   also.forEach(l => { drawText(c, l, x + 19, ly, rl ? '#5c2f86' : '#8a6a46'); ly += 9; });
-  hit(x, y, w, h, () => hLedger('quests', 'now'), false, 'btn:quest');
+  hit(x, y, w, h, () => hLedger('quests', 'now'), false, 'btn:quest'); hFoldMark(c, x + w - 10, fold ? y + 5 : y + h - 10, 'quest', 'btn:quest fold');
   if (inR(x, y, w, h)) TOWN.tip = [[g.t, HUI.gold, HUI_IC.star], ...wrapText(hStop(hSentence(g.s)), 200).map(l => [l, HUI.paper]), ...(g.note ? wrapText(g.note, 200).map(l => [l, HUI.bad]) : []), ...(g.wait ? [['waiting: ' + g.wait.toLowerCase(), HUI.dim]] : []), [(mobileDevice ? 'touch' : 'click, or ' + hKeyLetter('quests')) + ': quests', HUI.mute]];
   return h;
 }

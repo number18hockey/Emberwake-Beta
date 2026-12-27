@@ -296,33 +296,29 @@ function hGateTipLines(sg) {
 
 // ---------------- TOWN > GOING UP ----------------
 // everything laid out and not yet standing, in the order it goes up: the first few at once (the lodge says how many), the
-// rest waiting their turn. SOONER and LATER move one along the line (35-ledger.js hLedTown)
+// rest waiting their turn, in the order they were laid out (35-ledger.js hLedTown. 9.2: nothing moves one along the line)
 function hTownQueue(c, x, y, w, h) {
   const S = HS, q = hQueue(), N = hSitesN(), lv = hLodgeLv(), B = BALANCE_CONFIG.work.builders;
   const hs = q.length ? q.length + ' going up, the first ' + min(N, q.length) + ' at once' : 'nothing going up'; drawText(c, hs, x + 2, y, HUI.dim);
   { const s = lv ? HB.lodge.lv[lv - 1].n.toLowerCase() + ': ' + N + ' at once, ' + hWorkKeep() + ' builders kept' : "a carpenter's hut would raise " + B.sites[1] + ' at once', room = w - textW(hs) - 16; if (room > 40) drawText(c, fitText(s, room), x + w - 2 - min(textW(s), room), y, lv ? HUI.gold : HUI.mute); }
   const iy = y + 12, ih = h - 12; hPlate(c, x, iy, w, ih, 'inset');
   if (!q.length) { wrapText('Nothing is going up. Lay a building out from BUILD' + hKeyAfter('build') + ': it joins the end of this line, and the first ' + N + ' of it go up at once.', w - 24).forEach((l, i) => drawText(c, l, x + 8, iy + 8 + i * 10, HUI.dim)); return; }
-  const rh = 25, rows = max(1, floor((ih - 16) / rh)), top = clamp(UI.scroll | 0, 0, max(0, q.length - rows)), bw = 44; UI.scroll = top;
+  const rh = 25, rows = max(1, floor((ih - 16) / rh)), top = clamp(UI.scroll | 0, 0, max(0, q.length - rows)); UI.scroll = top;
   q.slice(top, top + rows).forEach((key, j) => {
-    const i = top + j, L = S.lots[key], Nx = hNext(L), yy = iy + 4 + j * rh, act = i < N, [ws, wc] = hSiteWord(key), nx = x + 42, room = w - 42 - bw * 2 - 18;
+    const i = top + j, L = S.lots[key], Nx = hNext(L), yy = iy + 4 + j * rh, act = i < N, [ws, wc] = hSiteWord(key), nx = x + 42, room = w - 42 - 12;
     if (act) { c.fillStyle = 'rgba(255,211,90,.06)'; c.fillRect(x + 1, yy - 2, w - 2, rh - 1); c.fillStyle = HUI.gold; c.fillRect(x + 1, yy - 2, 1, rh - 1); }
     else if (j & 1) { c.fillStyle = 'rgba(255,236,200,.035)'; c.fillRect(x + 1, yy - 2, w - 2, rh - 1); }
     drawText(c, String(i + 1), x + 5, yy + 7, act ? HUI.gold : HUI.mute); hThumb(c, hearthSprite(L.k, L.lv + 1, L.seed), x + 14, yy - 1, 24, rh - 4);
     const pc = round(L.b * 100) + '%', pw = textW(pc); textS(c, fitText(Nx.n, room - pw - 44), nx, yy + 1, act ? HUI.gold : HUI.text);
     hBar(c, nx + room - pw - 40, yy + 3, 34, 3, L.b, act ? HUI.gold : '#8a86a0'); drawText(c, pc, nx + room - pw, yy + 1, HUI.dim);
     drawText(c, fitText(ws, room), nx, yy + 11, wc);
-    hBtn(c, x + w - bw * 2 - 8, yy + 2, bw, 15, 'SOONER', () => hQueueMove(key, -1), { off: i === 0, tag: 'btn:sooner ' + (i + 1), tip: [['SOONER', HUI.gold, HUI_IC.up], ['one place nearer the head of the line: the first ' + N + ' go up at once', HUI.dim]] });
-    hBtn(c, x + w - bw - 4, yy + 2, bw, 15, 'LATER', () => hQueueMove(key, 1), { off: i === q.length - 1, tag: 'btn:later ' + (i + 1), tip: [['LATER', HUI.gold], ['one place further back: what is begun keeps what it has', HUI.dim]] });
-    if (inR(x + 1, yy - 2, w - bw * 2 - 12, rh - 1)) TOWN.tip = hSiteTip(key);
+    if (inR(x + 1, yy - 2, w - 2, rh - 1)) TOWN.tip = hSiteTip(key);
   });
   drawText(c, q.length > rows ? (top + 1) + ' to ' + min(q.length, top + rows) + ' of ' + q.length + '  (' + pwheel() + ')' : 'the first ' + N + ' go up at once; the rest wait their turn. after dark, only where a lamp lights them', x + 4, iy + ih - 11, HUI.mute);
 }
-// on a building's card while it goes up: SOONER, and the whole line (8-panels.js hCardLot)
+// on a building's card while it goes up: the whole line (8-panels.js hCardLot)
 function hQueueBtns(c, x, y, room, key) {
-  const q = hQueue(), i = q.indexOf(key), a = textW('SOONER') + 14, b = textW('GOING UP') + 26; if (room < a + b + 4 || q.length < 2) { if (room >= b) hBtn(c, x, y, b, 15, 'GOING UP', () => hLedger('town', 'queue'), { icon: HUI_IC.hammer, tag: 'btn:queue' }); return; }
-  hBtn(c, x, y, a, 15, 'SOONER', () => hQueueMove(key, -1), { off: i <= 0, tag: 'btn:queue sooner', tip: [['SOONER', HUI.gold, HUI_IC.up], ['one place nearer the head of the line: the first ' + hSitesN() + ' go up at once', HUI.dim]] });
-  hBtn(c, x + a + 4, y, b, 15, 'GOING UP', () => hLedger('town', 'queue'), { icon: HUI_IC.hammer, tag: 'btn:queue', tip: [['GOING UP', HUI.gold, HUI_IC.hammer], ['the whole line, in the order it goes up (TOWN)', HUI.dim]] });
+  const b = textW('GOING UP') + 26; if (room >= b) hBtn(c, x, y, b, 15, 'GOING UP', () => hLedger('town', 'queue'), { icon: HUI_IC.hammer, tag: 'btn:queue', tip: [['GOING UP', HUI.gold, HUI_IC.hammer], ['the whole line, in the order it goes up (TOWN)', HUI.dim]] });
 }
 
 // ---------------- the lodge's pictures ----------------

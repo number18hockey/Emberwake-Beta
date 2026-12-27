@@ -2,6 +2,20 @@
 
 Newest first.
 
+## A plainer screen, and settings that do more
+
+Less is written on the screen, and the settings by the map do more.
+
+- **Less written.** The day's number and the hour are gone from the top bar: the sun or the moon stands there alone. A building has no name written by it when you point at it: its frame lights, and a click opens its card. The hearth's card no longer lists the land's traits. The line under your health no longer blinks *no salves left*. The manual no longer says that you sink in deep water or that lightning strikes.
+- **The old things say nothing.** The cold hearthstone, the ruins and the milestones had a line each about whoever kept this road before. Those are gone. A signpost and a grave marker are still read.
+- **SOONER and LATER are gone.** Buildings go up in the order you laid them out.
+- **Sound is a bar.** How loud, from nothing to full. It starts at 75%.
+- **Field of view is a bar.** Any number from 70 to 130, and it really changes the view now, wherever the mouse wheel stands. With the wheel all the way out, 110 used to show what 90 did.
+- **MY HEALTH BAR.** A new setting puts away the small bar over your own head.
+- **The roll goes where you point.** Standing still, **SPACE** rolled away from the pointer. Now it rolls toward it. On the move it still goes the way you are going.
+- **Fold it away.** The squads at the bottom left fold to one row, and the task at the top left to its name: press the small arrowhead.
+- **Names stay in the trees.** Another player hidden by leaves stays hidden: their name and their bar are no longer written over the trees. Come close, or meet in the open, and you see them.
+
 ## The dark-screen glitch, a quicker frame, and rain that patters
 
 Sometimes parts of the land went black and everything standing on it vanished, until the page was loaded again. That is fixed, and so is what set it off.
@@ -327,8 +341,6 @@ Before, a friend's game kept a country of its own beside the town you share, and
 - **Nothing pops up.** The screen stays plain: no banner, no card, no line of news, and nothing to press. The words say what is there to be read, never what to do. A fight, a raid, a building in hand or an open book keeps them down.
 - **Milestones.** Small grey posts stand along the old road, counted out from the hearth both ways. Stop at one to read it. Old towns have them too.
 - **People answer you.** Press **E** by one of your people and their words come up over their head. Before, with **QUEST POPUPS** off, they said nothing you could see. Now and then someone at rest says something about the road as it was.
-
-![A milestone on the verge of the old road, and what is cut in it](pictures/hearth_worn.jpg)
 
 ## Kept plain, and a wilder country
 

@@ -492,7 +492,7 @@ function hChunk(cx, cy, now) {
   const C = HC, key = cy * 64 + cx; let ch = C.chunks.get(key);
   if (!ch) {
     ch = hChunkNew(cx, cy); C.chunks.set(key, ch);
-    if (C.chunks.size > (mobileDevice ? BALANCE_CONFIG.perf.ground.phone : BALANCE_CONFIG.perf.ground.keep)) { let old = null, ok = 0; for (const [k2, v] of C.chunks) if (v !== ch && (!old || v.use < old.use)) { old = v; ok = k2; } C.chunks.delete(ok); }
+    if (C.chunks.size > max(C.need | 0, mobileDevice ? BALANCE_CONFIG.perf.ground.phone : BALANCE_CONFIG.perf.ground.keep)) { let old = null, ok = 0; for (const [k2, v] of C.chunks) if (v !== ch && (!old || v.use < old.use)) { old = v; ok = k2; } C.chunks.delete(ok); }
   }
   ch.use = C.use;
   if (ch.stale) { const nx = ch.next || (ch.next = hChunkNew(cx, cy)); if (!hChunkPaint(nx, now)) return ch; nx.use = C.use; C.chunks.set(key, nx); return nx; }
@@ -620,7 +620,12 @@ function hShadeW(k, v) { if (k === 'bpost') return v === 1 ? 4 : 2; if (k === 'w
 function hGroundDraw(c, left, top, vw, vh) {
   const C = HC, GK = BALANCE_CONFIG.perf.ground; C.use++; C.painted = 0; C.rows = 0;
   const i0 = max(0, floor((left - C.x0) / 256)), i1 = min((C.W >> 8) - 1, floor((left + vw - C.x0) / 256)), j0 = max(0, floor((top - C.y0) / 256)), j1 = min((C.H >> 8) - 1, floor((top + vh - C.y0) / 256));
-  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const ch = hChunk(i, j, 1); if (ch) c.drawImage(ch.cv, C.x0 + i * 256, C.y0 + j * 256); else { c.fillStyle = '#2c552d'; c.fillRect(C.x0 + i * 256, C.y0 + j * 256, 256, 256); C.flat = (C.flat || 0) + 1; } }   // (C.flat: the bare squares ever drawn, which the camera's test counts)
+  C.need = (i1 - i0 + 3) * (j1 - j0 + 3);   // (9.2: never fewer kept than a view and the ring about it take: a wide FIELD OF VIEW takes more than the balance sheet's number)
+  // (9.2, sx, sy: at a zoom that is neither whole nor a half, a FIELD OF VIEW other than 90, the squares are moved, all
+  // by the same part of a pixel, so that each begins on a whole pixel of the screen: a square is a whole number of them
+  // across there, cam.zoom.grain, and two that met part of the way through a pixel showed a thin line between them)
+  const Z = TOWN.z || 1, off = (Z * 2) % 1 !== 0, sx = off ? round((C.x0 - left) * Z) / Z - (C.x0 - left) : 0, sy = off ? round((C.y0 - top) * Z) / Z - (C.y0 - top) : 0;
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const ch = hChunk(i, j, 1), X = C.x0 + i * 256 + sx, Y = C.y0 + j * 256 + sy; if (ch) c.drawImage(ch.cv, X, Y); else { c.fillStyle = '#2c552d'; c.fillRect(X, Y, 256, 256); C.flat = (C.flat || 0) + 1; } }   // (C.flat: the bare squares ever drawn, which the camera's test counts)
   // (and, a few rows a frame, the ring of squares just out of sight. 9.1: a slice of rows at a time, and no more once the
   // painting has had its share of the frame: 72 rows every frame was a fifth of a frame and more on a slow machine, and
   // the walk stuttered each time a new row of squares came near. The tests, which step the game themselves, paint by

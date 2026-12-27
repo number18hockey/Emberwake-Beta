@@ -1,8 +1,9 @@
 # The builders and the night's work (game/16-hearth/91-builders.js; its hooks in 52-works.js, 5-folk.js, 42-townlife.js,
 # 47-freeform.js, 15-warden.js, 35-ledger.js, 8-panels.js, 6-army.js, 81-muster.js; its numbers in
 # BALANCE_CONFIG.work.builders and .work.night). Checked here: the first two of the queue go up at once, the third waits
-# its turn and keeps its trees; trees are felled only for a building being worked; TOWN > GOING UP reorders the queue
-# with SOONER and LATER, by real clicks, and the builders turn to what is now first; the warden's hands count at any
+# its turn and keeps its trees; trees are felled only for a building being worked; TOWN > GOING UP shows the queue in
+# its order with nothing to move a building along it (9.2: SOONER and LATER are gone; the line is still moved here, by
+# hand), and the builders turn to what is now first; the warden's hands count at any
 # building of the queue they stand by, inside the ring, and a little outside it the prompt says to come closer; a
 # builders' lodge raises three at once and keeps more hands for them. After dark: a building a lantern lights goes on at
 # half pace with the town's hands at it, one with no lamp near it waits for daylight and says so; the forge's smiths
@@ -64,24 +65,24 @@ t.check('by day both rise at once with the town\'s hands at each, and the third 
 both = t.js("(ks => { let n = 0; for (let i = 0; i < 300; i++) { tick(); if (ks.slice(0, 2).every(k => (HWORK.at[k] | 0) > 0)) n++; } return n; })(%s)" % K)
 t.check('the town\'s hands are counted at both buildings in the same tick', both > 0, both)
 
-# ---------------- TOWN > GOING UP: the queue reordered by clicks ----------------
+# ---------------- TOWN > GOING UP: the queue in its order ----------------
 t.key('t'); t.step(2)
 press('sec queue'); t.step(2); t.look()
 r = t.js("[HLED.tab, HLED.sec.town, UI.open]")
 t.check('T opens the town, and GOING UP is one of its pages', r[0] == 'town' and r[1] == 'queue', r)
 t.shot('hearth_builders_queue.png')
-had = [q[0] for q in t.tags() if q[0].startswith('btn:sooner') or q[0].startswith('btn:later')]
-t.check('each building in the line has SOONER and LATER (the first no SOONER, the last no LATER)', 'btn:sooner 2' in had and 'btn:sooner 3' in had and 'btn:later 1' in had and 'btn:later 2' in had and 'btn:sooner 1' not in had and 'btn:later 3' not in had, had)
+had = [q[0] for q in t.tags() if 'sooner' in q[0] or 'later' in q[0]]
+t.check('nothing in the line moves a building along it: no SOONER, no LATER', had == [] and t.js("hQueue()") == ks, [had, t.js("hQueue()")])
 t.js("TOWN.feed.length = 0; 0")
-press('sooner 3'); t.step(2)
+t.js("hQueueMove(%s, -1); 0" % json.dumps(ks[2])); t.step(2)   # (DEBUG: moved by hand, as the game still can: there is no button for it)
 r = t.js("(ks => [hQueue(), hSites(), TOWN.feed.map(f => f.text), (e => e && e[1])(hFellNow())])(%s)" % K)
-t.check('SOONER on the third: it goes before the second, the builders turn to it, and its trees are felled now', r[0] == [ks[0], ks[2], ks[1]] and r[1] == [ks[0], ks[2]] and any('builders turn to' in s for s in r[2]) and r[3] == ks[2], r)
-press('later 1'); t.step(2)
+t.check('the third put before the second (DEBUG: by hand): the builders turn to it, and its trees are felled now', r[0] == [ks[0], ks[2], ks[1]] and r[1] == [ks[0], ks[2]] and any('builders turn to' in s for s in r[2]) and r[3] == ks[2], r)
+t.js("hQueueMove(%s, 1); 0" % json.dumps(ks[0])); t.step(2)
 r = t.js("hQueue()")
-t.check('LATER on the first: it goes back one place', r == [ks[2], ks[0], ks[1]], r)
-press('sooner 2'); t.step(2)
+t.check('the first put back one place (DEBUG: by hand)', r == [ks[2], ks[0], ks[1]], r)
+t.js("hQueueMove(%s, -1); 0" % json.dumps(ks[0])); t.step(2)
 r = t.js("hQueue()")
-t.check('and SOONER brings it back to the head', r == [ks[0], ks[2], ks[1]], r)
+t.check('and brought back to the head', r == [ks[0], ks[2], ks[1]], r)
 t.key('Escape'); t.step(2)
 t.js("(ks => { HS.fell = []; hFellWaitSet(); return 1; })(%s)" % K)
 
@@ -195,13 +196,8 @@ t.step(60)
 p = t.js("(" + AT + ")((r => [r[0] + r[2] / 2, r[1] + r[3] / 2])(hLotRect(hQueue()[1])))")
 t.pg.mouse.move(p[0], p[1]); t.js("render(1); render(1)"); t.click(p[0], p[1]); t.step(2)
 t.check('a click on a building going up opens its card', t.js("TOWN.sel") == t.js("hQueue()[1]"), [t.js("TOWN.sel"), t.js("TOWN.hoverKey")])
-r = [q[0] for q in t.tags() if q[0] in ('btn:queue', 'btn:queue sooner')]
-t.check('a building going up has SOONER and the whole line on its card', 'btn:queue' in r and 'btn:queue sooner' in r, r)
-# (read against the line as it stands at the press: one of it may have been finished since it was kept)
-qb = t.js("[hQueue(), TOWN.sel]")
-press('queue sooner'); t.step(2)
-qa = t.js("hQueue()")
-t.check('SOONER on its card moves it up the line', qb[1] in qb[0] and qb[1] in qa and qa.index(qb[1]) == max(0, qb[0].index(qb[1]) - 1), [q0, qb, qa])
+r = [q[0] for q in t.tags() if q[0].startswith('btn:queue')]
+t.check('a building going up has the whole line on its card, and nothing to move it along', r == ['btn:queue'], r)
 press('queue'); t.step(2)
 t.check('the whole line opens TOWN > GOING UP', t.js("[HLED.tab, HLED.sec.town]") == ['town', 'queue'])
 t.key('Escape'); t.step(2)

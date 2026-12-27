@@ -44,7 +44,7 @@ t.js("""(() => { const u = HU.cmd; hOutlaws(u.x + 70, u.y + 30, 2, 1, HSITE.amb)
   mouse.x = (f.x - TOWN.vl) * TOWN.z; mouse.y = (f.y - 10 - TOWN.vt) * TOWN.z; })()""")
 w = t.js(WORDS)
 bad = [s for s in w if any(k in s.lower() for k in ('outlaw', 'for you', 'fair', 'hold ', 'press', 'click', 'find wood', 'learned'))]
-t.check('nothing over the world says what to do, or names a foe and the odds', any('DAY' in s for s in w) and not bad, [bad, w[:12]])
+t.check('nothing over the world says what to do, or names a foe and the odds', any(s.strip().isdigit() for s in w) and not bad, [bad, w[:12]])   # (a number of the stores: the words of the picture are caught)
 t.shot('hearth_calm_outlaws.png')
 t.js("for (const q of HU.list) if (q.team === 9 && !q.dead) hWound(q, q.hp + 999, null, 'storm')"); t.step(30)
 # (nor beside a building going up, just outside the ring where your hands count: the ring is there, and no words)
@@ -67,17 +67,24 @@ t.check('the map can be put away, and brought back', off == [False, False] and t
 # ---- the settings
 press('ui settings')
 tg = [q[0] for q in t.tags()]
-rows = ['point of view', 'field of view', 'quest popups', 'map', 'sound', 'frame cap', 'weather blur']
+rows = ['point of view', 'field of view', 'quest popups', 'map', 'sound', 'my health bar', 'frame cap', 'weather blur']
 t.check('the cog opens the settings, a row for each', t.js("UI.open") == 'hset' and all(('btn:set ' + r) in tg for r in rows), tg)
 t.shot('hearth_calm_settings.png')
+
+
+def bar(name, k):
+    """A click on the bar of that setting, that share of the way along it (9.2: the field of view and the sound are bars)."""
+    t.look()
+    p = t.js("(([n, k]) => { const h = HITS.filter(q => q.tag === 'btn:set ' + n).pop(), r = cv.getBoundingClientRect(), s = r.width / cv.width * VS.ui; return [r.left + (h.x + 2 + k * (h.w - 4)) * s, r.top + (h.y + h.h / 2) * s]; })(%s)" % json.dumps([name, k]))
+    t.click(p[0], p[1]); t.look()
+
+
 z0 = t.js("for (let i = 0; i < 20; i++) render(1); TOWN.z")
-press('set field of view')
-z1 = t.js("for (let i = 0; i < 20; i++) render(1); [SETTINGS.hFov, TOWN.z]")
-t.check('a wider field of view shows more of the world', z1[0] == 110 and z1[1] < z0, [z0, z1])
-for i in range(4):
-    if t.js("SETTINGS.hFov") == 90: break
-    press('set field of view')
-t.check('and it comes round again to where it was', t.js("SETTINGS.hFov") == 90 and t.js("for (let i = 0; i < 20; i++) render(1); TOWN.z") == z0, t.js("[SETTINGS.hFov, TOWN.z]"))
+bar('field of view', 40 / 60)
+z1 = t.js("for (let i = 0; i < 60; i++) render(1); [SETTINGS.hFov, TOWN.z]")
+t.check('the field of view is a bar: a press two thirds of the way along it is 110, and shows more of the world', z1[0] == 110 and z1[1] < z0, [z0, z1])
+bar('field of view', 20 / 60)
+t.check('and back at 90 the view is as it was', t.js("SETTINGS.hFov") == 90 and t.js("for (let i = 0; i < 20; i++) render(1); TOWN.z") == z0, t.js("[SETTINGS.hFov, TOWN.z]"))
 press('set point of view')
 pv = [t.js("SETTINGS.hPov")]
 press('set point of view'); pv.append(t.js("SETTINGS.hPov")); press('set point of view'); pv.append(t.js("SETTINGS.hPov"))

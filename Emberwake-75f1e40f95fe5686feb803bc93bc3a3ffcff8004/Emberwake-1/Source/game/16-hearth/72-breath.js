@@ -63,10 +63,6 @@ function hMendNow() {
   else if (!r) return { r: 0, why: 'struck: mending in ' + ceil((241 - since) / 60) + 's', col: '#b9bdd0' };
   return { r, why, col: '#7ddc6f' };
 }
-// the line under the health bar: how you mend, or that you are out of salves just as a fight starts
-function hMendLine() {
-  const g = HS.gear; if (HWD.noSalveT !== undefined && HU.t - HWD.noSalveT < BALANCE_CONFIG.combat.breath.flash) return { s: 'no salves left', col: '#ff6b6b', blink: 1 };
-  const M = hMendNow(); if (!M) return null; return { s: M.why + (M.r > 0 ? ' +' + (M.r >= 10 ? round(M.r) : r1(M.r)) + '/s' : ''), col: M.col };
-}
-// a fight has just started, and there is no salve left to take into it (the warden's tick asks, as the danger begins)
-function hFightStarts() { const g = HS.gear; if (HS.fire && !g.salve) { HWD.noSalveT = HU.t; sfx('deny'); } }
+// the line under the health bar: how you mend. (9.2: and no more. It blinked 'no salves left' as a fight began with
+// none, and went on saying so in a world joined later, with five in the pack)
+function hMendLine() { const M = hMendNow(); if (!M) return null; return { s: M.why + (M.r > 0 ? ' +' + (M.r >= 10 ? round(M.r) : r1(M.r)) + '/s' : ''), col: M.col }; }

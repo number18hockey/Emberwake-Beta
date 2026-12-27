@@ -29,7 +29,7 @@ function hSightFocus() {
   if (me) F.push(u.x, u.y - 8);
   const near = q => me && !q.lurk && hFoeSide(q) && abs(q.x - u.x) < C.foe && abs(q.y - u.y) < C.foe && hypot(q.x - u.x, q.y - u.y) < C.foe;
   for (const q of HU.list) if (q.onScreen && q !== u && !q.dead && !q.hid && (q.st === 'wind' || t - (q.hurtT === undefined ? -1e9 : q.hurtT) < C.fight || t - (q.hitT === undefined ? -1e9 : q.hitT) < C.fight || near(q))) F.push(q.x, q.y - 8);
-  const h = TOWN.hoverUnit; if (h && !h.dead) F.push(h.x, h.y - 8);
+  const h = TOWN.hoverUnit; if (h && !h.dead && !h.onlineName) F.push(h.x, h.y - 8);   // (9.2: nor do the leaves open about another player the pointer is on)
   // (8.8) and every building in sight, whose picture the leaves in front of it are cut away from: [left, right, foot]
   // each, pad pixels wider each way (view.lots). Leaves never hide a building, chosen, under the pointer or not
   const Lt = HSIGHT.lots, P = BALANCE_CONFIG.view.lots.pad, vl = TOWN.vl, vt = TOWN.vt; Lt.length = 0;
@@ -78,6 +78,7 @@ function hSightThrough(c, list, al) {
   const gh = BALANCE_CONFIG.view.through;
   for (const e of list) {
     if (e[1] !== 1) continue; const q = e[2]; if (q.dead) continue; const x = lerp(q.px, q.x, al), y = lerp(q.py, q.y, al), cov = hSightCover(x, y);
+    if (q.onlineName && cov > .5) continue;   // (9.2: another player under leaves that have not opened is hidden by them, as anyone is in a wood: only where the leaves are cut away, about you or about a fight, are they seen. Their name with them: 14-view.js)
     hUnitDraw(c, q, x, y, cov > 0 && cov <= .5 ? 1 : gh);
   }
 }

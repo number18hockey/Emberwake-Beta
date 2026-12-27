@@ -677,7 +677,12 @@ const BALANCE_CONFIG = {
     // upright is narrow, and by its height alone it showed 180 across. fine: the step of the zoom on a phone, whose picture
     // is drawn for a bigger window and shown smaller (so no pixel of it is a whole one either way); a computer keeps whole steps
     // pinch: how far two fingers must spread or close, as a share of where they began, for the next step of the zoom
-    zoom: { px: 350, min: 1, up: 2, across: 440, fine: .5, pinch: .18 },
+    // (9.2) FIELD OF VIEW is any number of degrees, and stands the view nearer or further out as an eye's would
+    // (16-hearth/63-calm.js hFovK), wherever the wheel is. least: the furthest out it may stand, in pixels of the
+    // screen to one of the world; far: but never so far that more of the world than this is seen across and down (its
+    // ground is painted and kept: 10-country.js); grain: the zoom is a whole number of these to one, so that the
+    // squares of ground meet on whole pixels of the screen
+    zoom: { px: 350, min: 1, up: 2, across: 440, fine: .5, pinch: .18, least: .45, far: [2816, 1664], grain: 16 },
     // ease: the share of the way to where it wants to be that the view closes each tick of the game (it was each frame
     // drawn: twice as fast at 120 Hz as at 60, half as fast on a phone at 30). still: the share while the warden stands
     // (slower than stillV px a tick); settle: within this many pixels of the screen it is there, and stops dead
@@ -703,7 +708,7 @@ const BALANCE_CONFIG = {
     esc: 600,   // an Escape within this many ms of the real clock after a panel, a question or a card was shut (by Escape, or by a press) opens no pause menu: a stray second press
     world: 600,   // ticks THIS WORLD's card stands at the start of a new world (10 s at 1x); it gives way at once to a banner, a card or a toast
     worldMin: 240,   // put away before it had stood this many ticks (4 s), it comes again at the next quiet moment
-    worldAgain: 3,   // ...but no more often than this: then the pause menu's THIS WORLD and the hearth's card keep it
+    worldAgain: 3,   // ...but no more often than this: then the pause menu's THIS WORLD keeps it
     worldBy: 2400,   // ticks after the line that names the traits (40 s at 1x) within which the card must come, or it does not: it is for the start, never in between later things
     press: 250,   // ms: a panel, a question or a card gone within this long of a press of a key, a button or a finger was shut by it (a click on its x), as by Escape
     deny: 40   // ticks: a number across the top pressed with foes near says 'not now' over the warden, and not again until that word is this old
@@ -1401,7 +1406,8 @@ const BALANCE_CONFIG = {
   // ---- the settings (7.4; 10-interface/8-settings.js) ----
   settings: {
     master: .45,   // how loud the game is at VOLUME 100% (it was .45, written into audioInit)
-    volStep: .1,   // the step of the VOLUME slider
+    volStep: .05,   // the step of the VOLUME slider
+    vol: .75,   // (9.2) how loud a game is that has never been told: three quarters of the way up the bar, not at its loudest
     // TEXT AND UI SIZE: the picture is drawn as for a window this many times the real one, and shown at the real size
     // (so SMALL fits more on the screen, LARGE makes every word and button bigger). A phone already draws for a bigger
     // window than it has: there the setting scales what it aims for

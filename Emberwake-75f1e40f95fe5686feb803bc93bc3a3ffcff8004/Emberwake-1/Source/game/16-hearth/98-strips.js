@@ -65,6 +65,7 @@ function hStripPlan(list, i, j, S) {
   // (whole even pixels of the world: at a phone's zoom of one and a half they are whole pixels of the screen too, so the
   // clip's edge is a clean one)
   a = floor(a / 2) * 2 - 2; b = ceil(b / 2) * 2 + 2;
+  { const Z = TOWN.z || 1; if ((Z * 2) % 1) { a = floor(a * Z) / Z; b = ceil(b * Z) / Z; } }   // (9.2: at any other zoom, a FIELD OF VIEW that is not 90, out to the next whole pixel of the screen either way)
   if (b - a > (T.vx1 - T.vx0) * K.most) { T.one++; return; }
   for (let k = i; k < j; k++) { const e = list[k]; if (e[1] !== 0 || !e[3]) continue; const t = e[2], s = hearthSprite(t[2], t[3], t[4]), X = t[1] - s.ax; if (X >= b || X + s.cv.width <= a) e[1] = 5; }
   T.plans.push({ i, j, S, a, b }); T.part++;

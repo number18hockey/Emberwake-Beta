@@ -111,7 +111,7 @@ function hTopBar(c, uw, box) {
   if (hRealmOn()) items.push({ ag: 1, g: 3, w: HUI_IC.coin.width + 8 + textW(String(S.realm.ag)) });   // (silver: the realm's coin, once there is a realm)
   let cw = 0; for (const it of items) cw += it.w + 3 + (it.end ? 8 : 0);
   const clw = mob && UI.open ? max(45, uw - touchCloseLeft(0, 14)) : 0;   // (a phone's CLOSE, over the right end of it)
-  const fw = 48 + max(textW(nm), 66), dayS = 'DAY ' + hTownDay(), hourS = hHourWord(), rw = 14 + 10 + textW(dayS) + 4 + textW(hourS) + clw, one = fw + cw + rw + 10 <= uw;   // (no speed buttons: the day runs at its own pace. 63-calm.js)
+  const fw = 48 + max(textW(nm), 66), dayS = '', hourS = '', rw = 14 + 10 + textW(dayS) + 4 + textW(hourS) + clw, one = fw + cw + rw + 10 <= uw;   // (no speed buttons: the day runs at its own pace. 63-calm.js. 9.2: nor the day's number and the hour's word: the sun or the moon stands there alone, and the light says the rest)
   // (the fire's own words start at fx, after its medallion and the town's seal. In the crest its bar and marks stand after its
   // name, to fe; the crest is taken where that and the day, without the hour's word if it must be, fit in one line)
   const fx = 46, fbx = fx + textW(nm) + 6, fe = fbx + (S.fire ? 39 : 0) + 29, crest = !one && fe + rw - 4 - textW(hourS) + 10 <= uw; let lim = one ? fw + cw : crest ? fe : fw;
@@ -305,7 +305,7 @@ function hVitals(c, x, y, box) {
   const slot = (sx, n, col, top, lab, lines) => { c.fillStyle = HUI.ink; c.fillRect(sx - 1, y + 3, 9, 11); c.fillStyle = '#14101a'; c.fillRect(sx, y + 4, 7, 9); c.fillStyle = n ? col : HUI.ir[4]; c.fillRect(sx + 1, y + 7, 5, 5); c.fillStyle = n ? top : HUI.ir[5]; c.fillRect(sx + 2, y + 5, 3, 2); drawText(c, String(n), sx + 10, y + 5, n ? HUI.text : HUI.mute); if (inR(sx - 2, y + 2, 18, 13)) TOWN.tip = [[lab, col], ...lines]; };
   slot(x + w - 40, g.salve, '#7ddc6f', '#e9dcc0', 'SALVE', [[hKey('salve') + ': ' + hSatMend() + ', at once', HUI.paper], ['made at the hearth, from food and a little wood', HUI.mute]]);
   slot(x + w - 20, g.pots, '#ff8a3d', '#ffd35a', 'FIRE POT', [[hKey('pot') + ': thrown where you look. it burns whoever stands there, and a stronghold\'s tents', HUI.paper], [hPotWhere(), HUI.mute]]);   // (4.7: the forge that makes them, by name)
-  // how you mend, and why (or that a fight has started with no salve left), and the stone to hand (3.2, 3.3: 72-breath.js)
+  // how you mend, and why, and the stone to hand (3.2, 3.3: 72-breath.js)
   { const L = hMendLine(); if (L && !(L.blink && (G.time >> 3) & 1)) drawText(c, fitText(L.s, w - 30), x + 6, y + 20, L.col);
     if (L && inR(x, y + 18, w - 26, 10)) TOWN.tip = [['MENDING', HUI.gold, HUI_IC.heart], ['by the fire at home, quickly; out of a fight, slowly, all the way to full', HUI.paper], ['a lit waystone, or a wayfire, mends you as you rest by it', HUI.paper], ['not in a fight, nor for a while after a blow', HUI.mute]];
     const cd = hStoneCd(), Sc = BALANCE_CONFIG.combat.stone, sx = x + w - 21, sw = mob ? 9 : 16; c.fillStyle = HUI.ink; c.fillRect(sx - 1, y + 18, sw + 2, 10); c.fillStyle = '#14101a'; c.fillRect(sx, y + 19, sw, 8);
@@ -695,12 +695,11 @@ function drawTownHud(c) {
   } else TOWN.sayR = TOWN.sayG = TOWN.sayK = null;
   if (quests && G.banner && G.banner.t >= 0 && hMsgStage() === 'banner') { told(() => hBigWords(c, uw, uh)); const [bx, by, room, , lw] = hBannerAt(uw, uh), Z = hBannerSize(G.banner, room, lw), x0 = round(bx - Z.w / 2); for (const p of Z.parts || [[0, 0, Z.w, Z.h]]) hGroundTake(x0 + p[0] - 1, by - Z.up + p[1] - 1, p[2] + 2, p[3] + 2); }   // (4.8: one thing at a time: 68-messages.js. The ground they take: the lesser things under them give way, hGivesWay. A hair wider than the scroll and its lines are drawn, as hGivesWay takes ground to be: it was their own size, and a friend's plate or the code two dots under a corner of them did not step back)
   if (HARMY.wheel) hWheelDraw(c);   // (4.6: the wheel of orders over everything but the tip, while Q is held)
-  // under the mouse: a lot not yet chosen, or where a building in hand would go (its name, and no more: 20-ui.js hTipDraw)
+  // under the mouse: where a building in hand would go (20-ui.js hTipDraw). (9.2: a building, a gate or a plot the pointer
+  // rests on has no name written by it: its frame lights, and a press opens its card)
   if (!TOWN.tip && !over && !HARMY.wheel && !(TOWN.ask && TOWN.place)) {
     const hk = TOWN.hoverKey;
     if (TOWN.place && (hk || TOWN.place.k !== 'gate')) { TOWN.tip = hPlaceTip(hk); TOWN.tipFix = TOWN.placeAt; }
-    else if (hk === 'gw' || hk === 'ge') { if (hk !== TOWN.sel) { const g = hGateOf(hk === 'gw' ? -1 : 1); TOWN.tip = [[g.lv ? HGATE[g.lv].n : 'THE ' + (hk === 'gw' ? 'WEST' : 'EAST') + ' ROAD', HUI.gold]]; } }
-    else if (hk && hk !== TOWN.sel) { const L = S.lots[hk], i = hKeyI(hk); TOWN.tip = hk === '0p' ? [[HFIRE[S.fire].n, HUI.ember, HUI_IC.fire]] : abs(i) > hReach() ? null : L ? hLotTip(hk, L) : [[hKeyRow(hk) === 's' ? 'OPEN GROUND' : S.ruins[hk] ? 'OLD WALLS' : 'EMPTY PLOT', '#fff1a8', HUI_IC.hammer]]; }
   }
   TOWN.overUi = over; if (TOWN.tip && !HARMY.wheel && (!mob || mouse.held)) hTipDraw(c, TOWN.tip);   // (on a touch screen: only while a finger is down)
 }
@@ -917,9 +916,6 @@ function hCardFire(c, x, y, w, h) {
     if (N.hall) need(hHallLv() >= N.hall, HB.council.lv[N.hall - 1].n.toLowerCase()); if (N.tech) need(hTech(N.tech), hTechOf(N.tech).n.toLowerCase()); ly += 11; }
   // (where the price of the next fire will not fit beside its button it goes over it, and the row above moves up)
   const fits = !N || textW(!S.fire ? 'LIGHT' : 'RAISE') + 32 + hCostW(N.c) <= x + w - 10 - tx, ky = by - (fits ? 18 : 30);
-  // (5.17: the world's own traits, by name, and what any of them does here, where there is room: over them, the lot. 90-flow.js)
-  { const T = hTraitLines(), lw = x + w - 10 - tx; const N = T ? hTraitRows(lw - 32) : []; if (S.fire && T && ly + 9 * N.length <= ky - 1) { drawText(c, 'LAND', tx, ly, HUI.mute); let on = null; N.forEach((l, i) => { drawText(c, l.s, tx + 32, ly + i * 9, '#8ff5e6'); for (const [k, dx, kw] of l.at) if (inR(tx + 32 + dx, ly + i * 9 - 1, kw, 9)) on = k; }); if (inR(tx, ly - 1, lw, 9 * N.length + 1)) TOWN.tip = hTraitTip(on); ly += 9 * N.length + 1;   // (a name pointed at: what that one does here)
-    if (T.here.length && !textHushed(T.here[0].toLowerCase(), HUI.dim)) { const L = wrapText(T.here[0].toLowerCase(), lw); if (ly + 9 * L.length <= ky - 12) { L.forEach(l => { drawText(c, l, tx, ly, HUI.dim); ly += 9; }); ly += 1; } } } }   // (6.3: whole where there is room, else not at all: LAND's tip has it)
   if (S.fire >= 2) {   // a companion, out of the fire itself
     // (the button opens their page, where they are woken and where what they can become is learned: 46-kin-page.js)
     const lab = 'EMBERKIN', bw = textW(lab) + 26; hBtn(c, tx, ky, bw, 14, lab, () => hLedger('forge', 'kin'), { icon: HUI_IC.fire, tip: [['THE FIRE\'S KIN', '#ffb04a', HUI_IC.fire], ['a little of your fire on two legs: it goes where you go and fights what you fight', HUI.dim], ['wake them here, and see what the fire can teach them from the beasts', HUI.dim]] });

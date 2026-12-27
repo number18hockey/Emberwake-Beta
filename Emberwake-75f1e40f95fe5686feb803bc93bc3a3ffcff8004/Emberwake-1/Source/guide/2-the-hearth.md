@@ -13,7 +13,7 @@ You are the warden: the one figure that is yours to walk. The screen follows you
 | **W A S D** | walk. **Shift** runs |
 | **Left mouse** | strike |
 | **Right mouse** | guard |
-| **Space** | roll |
+| **Space** | roll: the way you are going, or toward the pointer when you stand still |
 | **E** | use what you stand by (hold it for most things) |
 | **H** | a salve |
 | **G** | throw a fire pot |
@@ -32,17 +32,17 @@ The same list, a word for each key, is behind **CONTROLS** on the home page (on 
 
 ## The screen
 
-Nothing is written over the world: no tips over things, no keys to press, no news, no banners, no marks round foes. What the game needs to say is in the **MANUAL**. (Only three things break the quiet, and all of them wait for you: someone you speak to answers; some old things have a few words left on them (see *What the old things still say*); and when you try something that cannot be done, a few faint words over it say why, for two seconds or so. **E** only tapped at something that has to be held says that: *hold E*.)
+Nothing is written over the world: no tips over things, no keys to press, no news, no banners, no marks round foes, no names by buildings. What the game needs to say is in the **MANUAL**. (Only three things break the quiet, and all of them wait for you: someone you speak to answers; a signpost or a grave marker you stop at is read (see *What is still written*); and when you try something that cannot be done, a few faint words over it say why, for two seconds or so. **E** only tapped at something that has to be held says that: *hold E*.)
 
 **How to read this guide.** Some of what it tells of is put on the screen only with **QUEST POPUPS** on (the last point below): banners, cards that come up by themselves, the news, the task at the top left, and the riders who come with an offer or a challenge. The game starts with them off, and is meant to be played that way. The things themselves happen all the same, and what the town has to say of them is in the **CHRONICLE** (**J**), whenever you care to look.
 
-- **Along the top**: the fire, everything in the store, your people, your renown (and silver, once there is a realm), and the day, with the sun or the moon by it. The moon there turns red the evening before a **blood moon**, and stays red until it has set (see *The long game*). Click a store for the ledger.
+- **Along the top**: the fire, everything in the store, your people, your renown (and silver, once there is a realm), and the sun or the moon. (The day's number is in the menu, **Esc**, and in the **CHRONICLE**.) The moon there turns red the evening before a **blood moon**, and stays red until it has set (see *The long game*). Click a store for the ledger.
 - **At the top right**: the country round you (click it, or **M**, for the map). Under it, three small buttons: the bar puts the map away (the map's picture brings it back), the cog opens **SETTINGS**, and the scroll opens the **MANUAL**.
-- **At the bottom left**: your wounds, your breath, your salves and fire pots and your pack, with a row for each squad above them.
+- **At the bottom left**: your wounds, your breath, your salves and fire pots and your pack, with a row for each squad above them. The small arrowhead on the squads' first row folds them to one row of banners, and a press on that row opens them again. With **QUEST POPUPS** on, the task at the top left folds to its name the same way.
 - **Cards.** Click a building, the hearth or a gate and its card opens: its level, what the next level costs and does.
 - **A small window.** Drag the window thin or low, or play on a small phone, and things make room for one another: each looks for a clear place, and where the screen has none, one waits for the other. The big words wait for an open card. In a low window your wounds and the squads wait for a card that needs their place, until you close it; a blow that lands meanwhile shuts it for you. And on the smallest screens the lesser things step back for a moment: the task at hand, a phone's dock, the code a friend joins with and a friend's plate wait while the big words, a MORNING card or a question stand where they were, and come back by themselves. A long question in a low window is laid wider, so that it is whole on the screen; where it still has no clear place, what it stands on waits for your answer (your wounds, the squads, a raid's count: the day is held while a question stands, and the count with it), and the fire's words, if they were being said, are said again from their start once you have answered. On a small phone held sideways the squads and a raid's count wait a few seconds under the big words, and under a stronghold's horn the siege's plate there goes without its hint, and without its name, where the thumbs' buttons leave it no room. In a low window the task at hand steps back while a captain's bar and a siege stand over it; and where a raid's count or a boss's bar has pushed the column down, it steps back for word of a thing done, or for the fire's words, which would otherwise lie on the squads (on a small phone: under USE), and comes back when they have gone. Word of a thing done that has no room even so waits until the count and the bar are gone. Where a screen has room for only one of them, the fire's words wait for the big words or a MORNING card as they do for a question, and are said from their start after. A boss whose name is longer than its plate has it on two lines. And in a town that keeps every kind of store, a phone held sideways shows your people, renown and silver on the fire's own line, so that the top bar stays two lines. The road's board says each line of its card whole, in smaller letters where the card is narrow, and leaves out the ones it has no height for. The war table's WORD ON THE ROAD shows a line of news whole or not at all. On its map a land's long name stands on two lines, broken where its halves join (*Bracken-* over *mere*), sooner than be drawn too small to read. The full pages fit themselves to a thin or low window too: the book's tabs share the width by the length of their names, KEYS goes into two columns on a low page, the armoury stands beside the squads there (and where that page is low, the line under it that says what its next arms wait on is said without its price: a press on it, or the pointer on either button, shows the price), and a card on a tree says a thing shorter, or leaves it to its tip, sooner than cut it short. The menu's heading is always whole: the day beside it gives way to it, the weather first and then the season.
 - **Greyed buttons.** Whatever cannot be done yet is greyed, its name still on it. Point at it and the one line of its tip says why not. A tip is never more than that: the name of the thing, or, where you can read its name already, the one thing worth saying of it.
-- **Nothing hides a building.** The tree tops in front of a building fade back, whether you point at it or not, and its card opens from anywhere on it, from the edge of the trees too. While a foe is near, a click on the land is a blow, not a card.
+- **Nothing hides a building.** The tree tops in front of a building fade back, whether you point at it or not, and its card opens from anywhere on it, from the edge of the trees too. Point at one and its frame lights: its name is on its card, and is not written over the world. While a foe is near, a click on the land is a blow, not a card.
 - **Prices.** Point at anything with a price, in a card or the ledger, and each store it would take from is ringed along the top bar with how much it would take: green where there is enough, red where there is not.
 - **Whole numbers.** The store keeps fractions as the yards bring things in, but you are shown whole numbers, and the number on the top bar is what you can spend: 30 wood shown pays a price of 30. What you carry is in whole things; the store takes only whole things from your pack.
 - **Stone and iron.** Stone is a sandy block with a crack through it; iron is a blue bar.
@@ -50,15 +50,16 @@ Nothing is written over the world: no tips over things, no keys to press, no new
 
 ### Settings
 
-The cog by the map, or **VIEW AND POPUPS** in the menu's own **SETTINGS** (**Esc**). Each setting is remembered on this computer. Sound, text size, difficulty and the rest are in the menu (see *Settings* at the end of this chapter).
+The cog by the map, or **VIEW AND POPUPS** in the menu's own **SETTINGS** (**Esc**). Each setting is remembered on this computer. Text size, difficulty and the rest are in the menu (see *Settings* at the end of this chapter).
 
 | Setting | What it does |
 | --- | --- |
 | **POINT OF VIEW** | **CENTRED** (the default) keeps you in the middle of the screen. **AHEAD** looks a little ahead of the way you walk. **FREE** leans toward the mouse as well |
-| **FIELD OF VIEW** | **90** (the default). **110** and **130** show more of the world, **70** less (**130** only on a big screen) |
+| **FIELD OF VIEW** | a bar, from **70** to **130**: press along it, or hold and draw along it. **90** is the default. A bigger number shows more of the world, a smaller one less, wherever the mouse wheel stands |
 | **QUEST POPUPS** | **OFF** (the default) or **ON** |
 | **MAP** | the map at the top right, **ON** or **OFF** |
-| **SOUND** | **ON** or **OFF** |
+| **SOUND** | a bar: how loud, from nothing (**OFF**) to **100%**. It starts at **75%** |
+| **MY HEALTH BAR** | the small bar over your own head when you are hurt: **ON** (the default) or **OFF**. Your wounds are on the card at the bottom left either way |
 | **FRAME CAP** | **60** (the default), **30**, or **NONE**. Fewer frames is lighter on a slow computer |
 | **WEATHER BLUR** | how rain and fog soften the screen, **ON** or **OFF** |
 
@@ -123,7 +124,7 @@ With **QUEST POPUPS** on (in **SETTINGS**), the task at the top left says which 
 
 **The first night.** A howl, and two wolves come in by the road to the edge of the firelight and go up and down there, watching the fire. Whoever is still out runs for home. **They never come into the light.** Keep within it and they let you be until dawn. Step out to them and they come for you; step back in and they turn away. Strike one, and both run. The light of a bigger fire reaches further, and that of a fire burning low hardly past its stones. With a gate across the road they stay outside it.
 
-What this world is like, each of its traits and what it means here, stands in the menu under **THIS WORLD**, and in a line on the hearth's card under **LAND**. (With **QUEST POPUPS** on, a card tells it too, once the fire is lit.)
+What this world is like, each of its traits and what it means here, stands in the menu under **THIS WORLD**. (With **QUEST POPUPS** on, a card tells it too, once the fire is lit.)
 
 While the town is young, the task says what would help most next, and it is worth following. It is always to be read in **QUESTS** (**J**), under **NOW**, with what it wants and where to find it, and with **QUEST POPUPS** on it stands at the top left as well. Its steps have names of their own, and it never goes back: once a step is behind you, it is not asked again, even if what it built comes down. After the campfire come the sanctuary's: **REKINDLE THE BORDER BRAZIER**, **BUILD A STONECUTTERS' YARD**, **SCOUT THE BANDIT PALISADE** and **COME HOME**. Then, while there is no drill yard yet, the first things that are not wood: **SEARCH THE WRECK** (a wrecked cart lies within a short walk of every hearth, with the first iron in it; where the light has already grown over it, its iron is in the store and this is passed by), **MEET** one of the town's own, **BOIL A SALVE** at the hearth (food and a little wood), and **KNEEL AT THE RUNIC SHRINE**. After those: a drill yard and a first soldier, a great fire, a look at the country, a bloomery and a copper sword, the wolf den near home, a kennel, a prospect pit, the war table, a saw pit, a moot hall and the council's first work, and on up to steel and a high beacon. After that it points at the next step of the town, and then the next deed.
 
@@ -228,7 +229,7 @@ A plan is for the building, not its levels: once you can build a saw pit you can
 - **At any hour** you can lend a hand by standing beside it. Your pair of hands counts for half again as much as one of theirs.
 - **With all hands at it**, a level takes from four seconds (a tent) to forty or so (the great halls and the high levels). One pair of hands alone takes about three times as long, and you alone about twice as long.
 - **At night,** the town builds on at half pace where a lamp lights the ground: by the hearth, by a lit street lamp, or by a lantern, border brazier or wayfire you put up. A blueprint with no lamp near it waits for you or the dawn, and its card says so (*waits for daylight*). If one has waited long for want of hands, the chronicle says that too.
-- **Two at once.** The first two buildings of the queue go up together, each with its share of the town's idle hands; the rest wait their turn, and keep their trees until then. **TOWN > GOING UP** lists them all in the order they go up: **SOONER** and **LATER** move one along the line (a building's card has **SOONER** too, and BUILD's GOING UP strip a **REORDER**).
+- **Two at once.** The first two buildings of the queue go up together, each with its share of the town's idle hands; the rest wait their turn, and keep their trees until then. **TOWN > GOING UP** lists them all in the order they go up, which is the order you laid them out in (a building's card and BUILD's GOING UP strip both open that list).
 - **Your hands at any of them**, waiting or not: walk up to one and a dashed ring shows where you must stand, gold once you are in it; just outside it, with **QUEST POPUPS** on, a line says *come closer to help*. Hold **E** in the ring to work faster.
 
 ![Night: a blueprint by the street lamps goes up by their light, and one in the dark waits for the day](pictures/hearth_builders_night.jpg)
@@ -308,7 +309,7 @@ A workshop takes what it works straight from the store as it goes, as long as it
 - **Bundles you can see.** A woodcutter fells a tree, comes back to the camp and carries a bundle of five or six logs to the store; from a camp of two, one comes in about every quarter of a minute. Two hands share what the yard has made between them.
 - **While you were out.** Away past the town's land for a while (about a twelfth of a day), the chronicle says what the yards brought in when you come home: *While you were out: the woodcutters' camp brought in 31 wood.*
 - **Wood near home.** A couple of logs and a stone always lie within about 400 px of the town's edge. Taken to the last piece, by day more come down or show through on open grass there; they are kept with the town. A log taken near home lies there again in a day and a half (the far woods: three days).
-- **The land's own ways.** Every world has three names: one for its ground, one for what lives on it, one for its sky. They stand on the hearth's card as **LAND**: point at one and a line says what that one does here (*barren: little grows here: fields matter*). The whole list is under *The land's three names*.
+- **The land's own ways.** Every world has three names: one for its ground, one for what lives on it, one for its sky. They stand in the menu under **THIS WORLD**, each with what it does here (*barren: little grows here: fields matter*). The whole list is under *The land's three names*.
 - **Staples at the market.** Once the realm opens, its market always has a lot of 20 wood, 20 food and 20 stone at the realm's price, laid fresh each realm day, whatever else is on offer: **R**, then **MARKET**, then **BUY**. The cart brings it in a little later.
 - **A hound hunts.** A hound at your heel runs down game that comes within about 240 px of you, at a run, and never more than about 360 px from you. Once at its heels it has it by the leg, and what it kills is food: in your pack if you are by, else carried home (*Rook runs down a stag*). Then it comes back to heel.
 
@@ -920,17 +921,17 @@ Lit, a waystone:
 
 Every world has its waystones and the places by its roads, a world from before too.
 
-### What the old things still say
+### What is still written
 
-Somebody kept this road before you. The game does not tell you about them: there is no page for it and no message. But some of the old things still carry a few words. The cold hearthstone, before you light it. The ruins along the old street. The cold brazier past the field, the old watchtower, the fallen forge, the woodsman's block. A waystone not yet lit. A wagon left on the verge.
+Somebody kept this road before you. The game does not tell you about them: there is no page for it and no message, and the old things themselves say nothing. The cold hearthstone, the ruins along the old street, the milestones: they stand as they are.
 
-Stop by one for a moment, with nothing else going on, and a few faint words come up over it. Walk past and there is nothing. They go again after a few seconds, and come back only when you have walked away and returned. A fight, a raid, a building in hand or an open book keeps them down.
+Two things are read, because they were written to be. A **waymark**, where a trail leaves the road, says where its trail leads. A marker in the burial ground says whose it is. Stop by one for a moment, with nothing else going on, and a few faint words come up over it. Walk past and there is nothing. They go again after a few seconds, and come back only when you have walked away and returned. A fight, a raid, a building in hand or an open book keeps them down.
 
-![A milestone on the verge of the old road, and what is cut in it](pictures/hearth_worn.jpg)
+![A waymark where a trail leaves the road, and what its board says](pictures/hearth_worn.jpg)
 
-**Milestones** stand on the verge of the old road, the wide one that runs through the town: small grey posts, counted out from the hearth both ways. Stop at one to read its number. Some have something scratched under it. A milestone is only a stone. Nothing is gained by reading it, and one you build over makes way for the building.
+**Milestones** stand on the verge of the old road, the wide one that runs through the town: small grey posts, counted out from the hearth both ways. A milestone is only a stone, and one you build over makes way for the building.
 
-The people who come to your fire remember a little of it too. Stand by one of them and press **E**: what they say comes up over their head. By the fire at night, at supper, or before they have a trade, now and then it is about the road as it was.
+The people who come to your fire remember a little of the road as it was. Stand by one of them and press **E**: what they say comes up over their head. By the fire at night, at supper, or before they have a trade, now and then it is about the road as it was.
 
 None of it is needed to play, and none of it is kept. It is there for whoever stops to look.
 
@@ -1426,7 +1427,7 @@ The whole of it works under a finger, held either way up.
 ![The settings: the eight switches the town reads, and the way to the cog's board](pictures/hearth_settings.jpg)
 
 - **SOUND**: every sound of the game, on or off.
-- **VOLUME**: how loud, from 0 to 100%. Press along the bar, or hold and draw along it.
+- **VOLUME**: how loud, from 0 to 100%. It starts at 75%. Press along the bar, or hold and draw along it. (The cog's board has the same bar, as **SOUND**.)
 - **DIFFICULTY**: how hard the country is (see *How hard*). In a town it is that town's, and a change holds from then on; on the title it is the next town's.
 - **TOWN MARKS**: the small signs over your people that say what each is about (see *At a glance*). **OFF**, as the game starts: none. **NEAR**: those by you, and everyone's while you look over the whole field. **ALL**: everyone's.
 - **TEXT AND UI SIZE**: how big every word and button is drawn. **LARGE**: bigger, and less fits on the screen. **SMALL**: smaller, and more fits.

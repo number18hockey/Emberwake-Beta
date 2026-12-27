@@ -8,7 +8,7 @@ function setMuted(on) { muted = !!on; SETTINGS.mute = muted; saveSettings(); }
 const moveNamesOn = () => SETTINGS.moveNames !== false;
 const calmOn = () => !!SETTINGS.calm;
 // (7.4) VOLUME: a share of the game's own loudness, kept between visits (the master gain: 01-core/1-core.js)
-const volNow = () => clamp(SETTINGS.vol === undefined ? 1 : +SETTINGS.vol || 0, 0, 1);
+const volNow = () => clamp(SETTINGS.vol === undefined ? BALANCE_CONFIG.settings.vol : +SETTINGS.vol || 0, 0, 1);   // (9.2: never told, it is not at its loudest)
 function setVolume(v) { const st = BALANCE_CONFIG.settings.volStep; SETTINGS.vol = clamp(round(v / st) * st, 0, 1); SETTINGS.vol = round(SETTINGS.vol * 100) / 100; saveSettings(); if (master) master.gain.value = BALANCE_CONFIG.settings.master * volNow(); }
 // (7.4) TEXT AND UI SIZE: small, normal or large (resize, in 14-main/1-main.js, draws the picture for a bigger or a smaller window)
 const uiSizeOf = () => BALANCE_CONFIG.settings.ui[SETTINGS.uiSize] ? SETTINGS.uiSize : 'normal';

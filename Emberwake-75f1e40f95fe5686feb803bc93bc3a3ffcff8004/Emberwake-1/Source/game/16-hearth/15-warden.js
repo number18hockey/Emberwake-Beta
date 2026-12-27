@@ -115,12 +115,14 @@ function hCmdBrain(u) {
   if (HSWIM.in) { u.guard = 0; HWD.hold = 0; HWD.rbuf = HWD.abuf = -99; return; }   // (swimming: nothing in hand, nothing but keeping afloat. 66-lands.js)
   if (!free || wheel) { HWD.hold = 0; return; }
   if (!canFight) { HWD.hold = 0; HWD.rbuf = HWD.abuf = -99; return; }
-  // the roll: the way you are going, or away from where you look (asked for in the middle of a blow, it waits for
+  // the roll: the way you are going; standing, (9.2) toward where you look. It went the other way, a step back from the
+  // pointer that nobody had asked for. Where nothing has been looked at yet (a phone, before the first step), the way
+  // you face. (Asked for in the middle of a blow, it waits for
   // the blow to land, however long the wind-up, and comes the moment it does)
   if (u.st === 'wind' && HU.t - HWD.rbuf <= 12) HWD.rbuf = HU.t;
   const rollNow = pressed.Space || HU.t - HWD.rbuf <= 12;
   if (rollNow && u.stam < 20 && pressed.Space) hFeelNoBreath();
-  if (rollNow && u.stam >= 20 && (u.st === 'idle' || u.st === 'rec')) { HWD.rbuf = -99; const a = mv ? atan2(ky, kx) : u.aim + PI; u.st = 'roll'; u.stT = 16; u.inv = 15; u.dash = [cos(a) * 3.1, sin(a) * 3.1, 15]; u.stam -= 20; HWD.spent = HU.t; u.guard = 0; HWD.act = null; sfx('dodge', 0); hFx('dust', u.x, u.y - 2, { life: 14 }); return; }
+  if (rollNow && u.stam >= 20 && (u.st === 'idle' || u.st === 'rec')) { HWD.rbuf = -99; const a = mv ? atan2(ky, kx) : isFinite(u.aim) ? u.aim : u.face < 0 ? PI : 0; u.st = 'roll'; u.stT = 16; u.inv = 15; u.dash = [cos(a) * 3.1, sin(a) * 3.1, 15]; u.stam -= 20; HWD.spent = HU.t; u.guard = 0; HWD.act = null; sfx('dodge', 0); hFx('dust', u.x, u.y - 2, { life: 14 }); return; }
   // blows: one for each press; held, they keep coming
   if (mouse.l) HWD.hold++; else HWD.hold = 0;
   if ((mouse.lp || HU.t - HWD.abuf <= 18 || HWD.hold > 14) && u.st === 'idle' && u.cd <= 0 && !u.guard && !TOWN.hoverKey) {
@@ -145,13 +147,12 @@ function hDangerNear(u) {
   });
   return hit;
 }
-// (6.10) H with nothing to do: said over you, a while apart (hud.salve). With none left the line by the health bar blinks
-// 'no salves left' too (72-breath.js hMendLine), and the feed says where one is made
+// (6.10) H with nothing to do: said over you, a while apart (hud.salve). With none left the feed says where one is made
 function hSalveCue(u, g) {
   hWhyHeard(g.salve ? 'Not hurt: the salve is kept.' : 'No salve left. The hearth boils one.');   // (each time it is tried: 97-worn.js)
   if (!u || u.st === 'down' || HU.t - (HWD.salveT === undefined ? -1e9 : HWD.salveT) < BALANCE_CONFIG.hud.salve) return; HWD.salveT = HU.t;
   if (g.salve) { hPopAt(u.x, u.y - 34, 'NOT HURT', '#e9dcc0'); return; }
-  HWD.noSalveT = HU.t; hPopAt(u.x, u.y - 34, 'NO SALVE LEFT', '#ff9a8a'); hSay('No salve left. The hearth boils one: ' + hSalveFood() + ' food and ' + HGEAR_SALVE.c[0] + ' wood.', '#ff9a8a');
+  hPopAt(u.x, u.y - 34, 'NO SALVE LEFT', '#ff9a8a'); hSay('No salve left. The hearth boils one: ' + hSalveFood() + ' food and ' + HGEAR_SALVE.c[0] + ' wood.', '#ff9a8a');
 }
 function hUseSalve() { const u = HU.cmd, g = HS.gear; if (!g.salve || u.hp >= u.maxhp || u.st === 'down') { sfx('deny'); hSalveCue(u, g); return; } g.salve--; const n = round(u.maxhp * hSalveMend()); u.hp = min(u.maxhp, u.hp + n); sfx('heal', 0); hPopAt(u.x, u.y - 28, '+' + n, '#7ddc6f'); hFx('ring', u.x, u.y - 4, { life: 20, r: 16, col: '#7ddc6f' }); G.dirty = true; }
 function hThrowPot() {
@@ -237,7 +238,7 @@ function hWardenTick() {
   hCmdGear();
   { const Bb = BALANCE_CONFIG.combat.breath; if (u.guard) HWD.spent = HU.t; if (HU.t - HWD.spent > Bb.wait && u.stam < 100) u.stam = min(100, u.stam + (HWD.danger ? Bb.back : Bb.calm) * hWearyK('breath')); }   // (weary: the breath comes back slower. Out of a fight it comes back quickly: 3.2)
   const home = hAtHome(u.x) && abs(u.y - 184) < 120;
-  { const Wm = BALANCE_CONFIG.night.warm; if (HU.t % Wm.every === 0) { const was = HWD.danger, Dg = BALANCE_CONFIG.hud.danger; HWD.danger = hFoeNear(u, Dg.r, (o, d) => o.flee > 0 && d > Dg.near ? 1e9 : d) ? 1 : 0; HWD.hot = HWD.danger && hDangerNear(u) ? 1 : 0; if (HWD.danger && !was) hFightStarts(); if (!HWD.danger && u.hp < u.maxhp && HU.t - (u.hurtT | 0) > 240) u.hp = min(u.maxhp, u.hp + (home && S.fire ? Wm.hp : u.hp < u.maxhp * .5 ? Wm.away : Wm.whole)); } }   // (3.3: away from the fire, on to full; and a fight begun with no salve is said: 72-breath.js)
+  { const Wm = BALANCE_CONFIG.night.warm; if (HU.t % Wm.every === 0) { const was = HWD.danger, Dg = BALANCE_CONFIG.hud.danger; HWD.danger = hFoeNear(u, Dg.r, (o, d) => o.flee > 0 && d > Dg.near ? 1e9 : d) ? 1 : 0; HWD.hot = HWD.danger && hDangerNear(u) ? 1 : 0; if (!HWD.danger && u.hp < u.maxhp && HU.t - (u.hurtT | 0) > 240) u.hp = min(u.maxhp, u.hp + (home && S.fire ? Wm.hp : u.hp < u.maxhp * .5 ? Wm.away : Wm.whole)); } }   // (3.3: away from the fire, on to full)
   if (HU.t % 6 === 0) hNearScan();
   hWornTick();   // (the words of the old things: 97-worn.js)
   // E (or F): at once, or held until the work is done; held on, it goes on to the next load

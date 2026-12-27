@@ -13,7 +13,15 @@ const HPLAN = { n: 168, s: 244, r0: 172, r1: 197, top: -40, bot: 360, half: 800,
 const hRgb = s => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
 // one pixel of the world is Z pixels of the screen: about cam.zoom.px pixels of country from top to bottom; the wheel
 // out to one on foot (6.9: it stopped at 2), and a step further out in the command view (the wheel: 82-camera.js)
-function hPlanZoom() { const Z = BALANCE_CONFIG.cam.zoom, base = hPlanBase(), z = clamp(base + TOWN.zoomD + hFovD() * hZoomStep(), Z.min, base + Z.up); return TOWN.cmdv ? max(1, z - 1) : z; }   // (hFovD: the FIELD OF VIEW setting, a step nearer or further out. 63-calm.js)
+// (9.2: the FIELD OF VIEW stands it nearer or further by its own share on top of the wheel (TOWN.fovK: the share in
+// effect, which follows the setting, 63-calm.js hFovK, as the wheel's step does: 82-camera.js hCamZoom): out to
+// cam.zoom.least, though never so far that the screen shows more of the world than cam.zoom.far, and kept to a grain so
+// that the squares of the ground are a whole number of pixels across. At 90 it is the wheel's own whole step, as it always was)
+function hPlanZoom() {
+  const Z = BALANCE_CONFIG.cam.zoom, base = hPlanBase(), k = TOWN.fovK || hFovK(), w = clamp(base + TOWN.zoomD, Z.min, base + Z.up); if (k === 1) return TOWN.cmdv ? max(1, w - 1) : w;
+  const g = Z.grain, lo = min(Z.min, ceil(max(Z.least, VS.W / Z.far[0], VS.H / Z.far[1]) * g - 1e-6) / g), z = max(lo, round(w * k * g) / g);
+  return TOWN.cmdv ? max(min(1, z), z - 1) : z;
+}
 // how far from the road the forest stands, north and south, at x: pushed back where the fire's light holds the ground
 // (room to breathe: once the country is laid out the wood stands further back still, BALANCE_CONFIG.space.edge. While
 // it is being laid out, HC.lay, the old lines hold, so that no place of the country moves)
@@ -50,11 +58,13 @@ const HLIGHT_FALL = [[0, 'rgba(0,0,0,.97)'], [.32, 'rgba(0,0,0,.86)'], [.55, 'rg
 // darkness over the plan, with a hole for every light. Each light is [x, y, how far it reaches, how much of what it lights is
 // turned to the colour of fire (33-firelight.js; none of it, if not said)]
 function hPlanNight(left, top, vw, vh, lights, nk) {
-  const w = ceil(vw) + 1, h = ceil(vh) + 1; if (!TOWN.ncv || TOWN.ncv.width !== w || TOWN.ncv.height !== h) [TOWN.ncv, TOWN.nx] = mk(w, h, LIVE);   // (9.1: drawn afresh each frame: in graphics memory, 01-core/1-core.js mk)
+  // (9.2, s: a view further out than one pixel of the screen to one of the world, a wide FIELD OF VIEW, has its dark made
+  // as big as the screen and no bigger: at a pixel to each of the world it was four times the screen, filled every frame)
+  const s = min(1, TOWN.z || 1), w = ceil(vw * s) + 1, h = ceil(vh * s) + 1; if (!TOWN.ncv || TOWN.ncv.width !== w || TOWN.ncv.height !== h) [TOWN.ncv, TOWN.nx] = mk(w, h, LIVE);   // (9.1: drawn afresh each frame: in graphics memory, 01-core/1-core.js mk)
   const g = TOWN.nx; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(9,11,32,' + nk.toFixed(3) + ')'; g.fillRect(0, 0, w, h);
   g.globalCompositeOperation = 'destination-out';
   // (7.7: a great town by night, an army with torches: no more than perf.lights of them are cut out, the nearest the middle first)
   const most = BALANCE_CONFIG.perf.lights; if (lights.length > most) { const mx = left + vw / 2, my = top + vh / 2; lights.sort((p, q) => (abs(p[0] - mx) + abs(p[1] - my) - p[2]) - (abs(q[0] - mx) + abs(q[1] - my) - q[2])); lights.length = most; }
-  for (const [x, y, r] of lights) { const X = x - left, Y = y - top; if (X < -r || Y < -r || X > w + r || Y > h + r) continue; const gr = g.createRadialGradient(X, Y, r * .12, X, Y, r); for (const [d, a] of HLIGHT_FALL) gr.addColorStop(d, a); g.fillStyle = gr; g.fillRect(X - r, Y - r, r * 2, r * 2); }
-  g.globalCompositeOperation = 'source-over'; ctx.drawImage(TOWN.ncv, left, top);
+  for (const [x, y, r0] of lights) { const X = (x - left) * s, Y = (y - top) * s, r = r0 * s; if (X < -r || Y < -r || X > w + r || Y > h + r) continue; const gr = g.createRadialGradient(X, Y, r * .12, X, Y, r); for (const [d, a] of HLIGHT_FALL) gr.addColorStop(d, a); g.fillStyle = gr; g.fillRect(X - r, Y - r, r * 2, r * 2); }
+  g.globalCompositeOperation = 'source-over'; if (s < 1) ctx.drawImage(TOWN.ncv, left, top, w / s, h / s); else ctx.drawImage(TOWN.ncv, left, top);
 }

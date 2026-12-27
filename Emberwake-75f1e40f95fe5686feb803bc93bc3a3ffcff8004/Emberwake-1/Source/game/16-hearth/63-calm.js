@@ -4,8 +4,9 @@
 //  words rising off things, no marks round foes. The quiet, explaining lines of every panel go unsaid (TEXT_HUSH,
 //  01-core/1-core.js). What has to be said is in the MANUAL, behind the scroll by the map; the keys are on the home
 //  page, under CONTROLS.
-//    UI SETTINGS   the cog by the map: point of view, field of view, quest popups, the map, sound, the frame cap and
-//                  the weather's blur. Kept in SETTINGS (06-combat/1-combat.js), so they hold from one visit to the next
+//    UI SETTINGS   the cog by the map: point of view, field of view (a bar: any number of degrees), quest popups, the
+//                  map, sound (a bar), the bar over your own head, the frame cap and the weather's blur. Kept in SETTINGS
+//                  (06-combat/1-combat.js), so they hold from one visit to the next
 //    hCalmCorner   the map's own button (put it away, bring it back), the cog and the scroll, at the top right. The
 //                  scroll has a soft light about it until it has been read once (hManNew)
 //    HARDCORE      a new world is hardcore unless UNLIMITED lives are chosen as it is made, and that is never changed after
@@ -16,7 +17,7 @@
 //                  WORLD with no town yet; CONTROLS and the manual are there too (10-interface/1-menus-and-hud.js
 //                  drawTitle asks hCalmTitle)
 // ============================================================
-const HCALM = { ask: '', ctl: 0, man: 0, dead: null, ic: null };
+const HCALM = { ask: '', ctl: 0, man: 0, dead: null, ic: null, drag: 0 };
 const HCALM_HUSH = new Set([HUI.dim, HUI.mute]);
 
 // ---------------- the settings ----------------
@@ -24,25 +25,32 @@ function hQuestOn() { return !!SETTINGS.hQuest; }
 function hMapOn() { return SETTINGS.hMap !== false; }
 const HPOV = ['centre', 'ahead', 'free'], HPOV_N = { centre: 'CENTRED', ahead: 'AHEAD', free: 'FREE' };
 function hPovOf() { return HPOV.includes(SETTINGS.hPov) ? SETTINGS.hPov : 'centre'; }
-// the field of view, in nominal degrees, and how many steps nearer or further out than the plain view each is (a step:
-// one screen pixel more or fewer for each pixel of the world, so the pixels stay square: 3-overhead.js hPlanZoom).
-// A small screen has fewer steps out to take
-const HFOV = [70, 90, 110, 130], HFOV_D = [1, 0, -1, -2];
-function hFovI() { const i = HFOV.indexOf(SETTINGS.hFov | 0); return i < 0 ? 1 : i; }
-function hFovD() { return HFOV_D[hFovI()]; }
-function hFovNext() { const base = hPlanBase(), lo = BALANCE_CONFIG.cam.zoom.min; let i = hFovI(); do i = (i + 1) % HFOV.length; while (base + HFOV_D[i] * hZoomStep() < lo && HFOV_D[i] < 0); return HFOV[i]; }   // (hPlanBase, hZoomStep: 82-camera.js)
+// (9.2) the field of view, in degrees: any whole number of them from HFOV[0] to HFOV[1], 90 the plain view. What is seen
+// across goes as the tangent of half of it, as it does for an eye, so every degree shows a little more of the world or a
+// little less, on any screen and wherever the wheel stands (3-overhead.js hPlanZoom). (It went in four steps of the
+// wheel: with the wheel already out, 110 showed what 90 did)
+const HFOV = [70, 130];
+function hFovOf() { const v = +SETTINGS.hFov; return v >= HFOV[0] && v <= HFOV[1] ? round(v) : 90; }
+function hFovK() { const f = hFovOf(); return f === 90 ? 1 : 1 / Math.tan(f * PI / 360); }   // (how many times nearer than the plain view it stands: 1 at 90)
+function hFovSet(k) { SETTINGS.hFov = round(lerp(HFOV[0], HFOV[1], clamp(k, 0, 1))); }   // (k: how far along its bar. The view follows as its ground is painted: 82-camera.js hCamZoom)
+// (9.2) the sound, as a bar: how loud, from nothing to full (10-interface/8-settings.js keeps it). Drawn up from nothing, it is on again
+function hVolSet(k) { const was = volNow(); setVolume(k); if (muted && volNow() > 0) setMuted(false); if (volNow() !== was) sfx('ui'); }
+// (9.2) the bar over your own head, once you are hurt: yours to put away (14-view.js hOverDraw). Your wounds are on the card at the foot of the screen either way
+function hOwnBarOn() { return SETTINGS.hOwnBar !== false; }
 // frames drawn a second, at most (0: as many as the screen shows). 14-main/1-main.js frameStep asks
 const HFPS = [60, 30, 0];
 function hFpsCap() { return HFPS.includes(SETTINGS.hFps) ? SETTINGS.hFps : 60; }
 function hBlurOn() { return SETTINGS.hBlur !== false; }
+// each row: [its name, what it stands at, what a press does, and for a bar { k: how far along it stands, set(k) }]
 function hCalmRows() {
-  const next = (L, v) => L[(L.indexOf(v) + 1) % L.length];
+  const next = (L, v) => L[(L.indexOf(v) + 1) % L.length], vol = muted ? 0 : volNow(), fov = hFovOf();
   return [
     ['POINT OF VIEW', HPOV_N[hPovOf()], () => { SETTINGS.hPov = next(HPOV, hPovOf()); TOWN.snap = 1; }],
-    ['FIELD OF VIEW', String(HFOV[hFovI()]), () => { SETTINGS.hFov = hFovNext(); TOWN.snap = 1; }],
+    ['FIELD OF VIEW', String(fov), () => { SETTINGS.hFov = fov + 10 > HFOV[1] ? HFOV[0] : fov + 10; }, { k: (fov - HFOV[0]) / (HFOV[1] - HFOV[0]), set: hFovSet }],
     ['QUEST POPUPS', hQuestOn() ? 'ON' : 'OFF', () => { SETTINGS.hQuest = !hQuestOn(); }],
     ['MAP', hMapOn() ? 'ON' : 'OFF', () => { SETTINGS.hMap = !hMapOn(); }],
-    ['SOUND', muted ? 'OFF' : 'ON', () => { setMuted(!muted); }],
+    ['SOUND', vol ? round(vol * 100) + '%' : 'OFF', () => hVolSet(vol >= 1 ? 0 : vol + .25), { k: vol, set: hVolSet }],
+    ['MY HEALTH BAR', hOwnBarOn() ? 'ON' : 'OFF', () => { SETTINGS.hOwnBar = !hOwnBarOn(); }],
     ['FRAME CAP', hFpsCap() ? String(hFpsCap()) : 'NONE', () => { SETTINGS.hFps = next(HFPS, hFpsCap()); }],
     ['WEATHER BLUR', hBlurOn() ? 'ON' : 'OFF', () => { SETTINGS.hBlur = !hBlurOn(); }]
   ];
@@ -60,8 +68,6 @@ function hManual() {
     mobileDevice ? 'Fight with the buttons. Block and roll to stay alive.' : 'Click to fight. Hold right click to block. SPACE rolls.',
     (mobileDevice ? 'HEAL' : 'H') + ' uses a salve when you are hurt.',
     'Some things need better tools. The forge makes them.',
-    'In deep water keep swimming, or you sink.',
-    'Lightning strikes in storms. Run from a tornado.',
     'A hardcore world has one life. Fall, and it is gone.'
   ];
 }
@@ -114,8 +120,21 @@ function hCalmFrame(c, w, h, title, close) {
   return [x, y];
 }
 function hCalmSettings(c, uw, uh) {
-  const L = hCalmRows(), w = min(uw - 16, 260), rh = 19, h = 24 + L.length * rh + 6, [x, y] = hCalmFrame(c, w, h, 'SETTINGS', true), bw = 74;
-  L.forEach((q, i) => { const ry = y + 22 + i * rh; drawText(c, q[0], x + 12, ry + 4, HUI.paper); hBtn(c, x + w - 12 - bw, ry, bw, 15, q[1], () => { q[2](); saveSettings(); sfx('ui'); }, { tag: 'btn:set ' + q[0].toLowerCase() }); });
+  const L = hCalmRows(), w = min(uw - 16, 260), rh = 19, h = 24 + L.length * rh + 6, [x, y] = hCalmFrame(c, w, h, 'SETTINGS', true), bw = 74, lw = min(110, w - 24 - 84);
+  if (HCALM.drag && !mouse.l && !mouse.held) { HCALM.drag = 0; saveSettings(); }   // (a bar let go: kept)
+  L.forEach((q, i) => { const ry = y + 22 + i * rh, tag = 'btn:set ' + q[0].toLowerCase(); drawText(c, q[0], x + 12, ry + 4, HUI.paper);
+    if (q[3]) hCalmBar(c, x + w - 12 - lw, ry, lw, 15, q, tag); else hBtn(c, x + w - 12 - bw, ry, bw, 15, q[1], () => { q[2](); saveSettings(); sfx('ui'); }, { tag }); });
+}
+// (9.2) a setting that is a bar: filled from the left as far as it stands, what it stands at written on it. A press along it
+// sets it there; held and drawn along, it follows the pointer (or the finger)
+function hCalmBar(c, x, y, w, h, q, tag) {
+  const B = q[3], hv = inR(x, y, w, h), at = () => clamp((mouse.ux - x - 2) / max(1, w - 4), 0, 1);
+  if (hv && (mouse.l || mouse.held)) { B.set(at()); HCALM.drag = 1; }
+  c.fillStyle = HUI.ink; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.fillStyle = hv ? HUI.gold : HUI.br[3]; c.fillRect(x, y, w, h); c.fillStyle = '#15111b'; c.fillRect(x + 1, y + 1, w - 2, h - 2);
+  const fw = round((w - 4) * clamp(B.k, 0, 1)); c.fillStyle = hv ? '#8a5a1e' : '#6b4a22'; c.fillRect(x + 2, y + 2, fw, h - 4); c.fillStyle = 'rgba(255,240,214,.16)'; c.fillRect(x + 2, y + 2, fw, 1);
+  c.fillStyle = hv ? '#fff1a8' : HUI.gold; c.fillRect(x + 1 + fw, y + 1, 2, h - 2);   // (the knob)
+  textC(c, q[1], x + w / 2, y + round((h - 8) / 2), hv ? HUI.gold : HUI.text, 1, drawText);
+  hit(x, y, w, h, () => { if (inR(x, y, w, h)) B.set(at()); else q[2](); saveSettings(); }, false, tag);
 }
 function hCalmManual(c, uw, uh) {
   const w = min(uw - 16, 300), lines = []; for (const t of hManual()) { const ls = wrapText(t, w - 34); ls.forEach((l, j) => lines.push([l, j === 0])); }

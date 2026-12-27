@@ -3,7 +3,7 @@
 # the bar. Breath comes back quickly out of a fight, and slower in one. A stone is always to hand (5, or STONE on a phone):
 # it reaches a bowman out of club reach, and puts him off his shot. A raider who only stands off gives it up and runs,
 # flagged, while one with a fighter beside him stays. Health mends all the way to full out of a fight, and the line under
-# the bars says how fast and why; salves are counted by the bars, and 'no salves left' flashes as a fight starts with none.
+# the bars says how fast and why; salves are counted by the bars, and nothing is written when a fight starts with none.
 import os, sys, json
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(HERE, 'helpers'))
@@ -149,11 +149,12 @@ t.check("in a fight: 'in a fight: no mending'", any(s.startswith('in a fight') f
 r = t.js("(() => { __f.gone = true; for (let i = 0; i < 20; i++) tick(); return HWD.danger; })()")
 L = t.js(LINE)
 t.check("just after a blow: 'struck: mending in Ns'", any(s.startswith('struck: mending in') for s in L), [r, L])
-# (no salve left, and a fight starts: the line flashes 'no salves left', red)
-r = t.js("(() => { HS.gear.salve = 0; HWD.noSalveT = undefined; for (let i = 0; i < 30; i++) tick(); const c = HU.cmd; window.__f = null; return 1; })()")
+# (9.2: no salve left, and a fight starts: nothing is written of it. The line under the bars blinked 'no salves left',
+# and went on blinking it in a world joined later, with salves in the pack)
+r = t.js("(() => { HS.gear.salve = 0; for (let i = 0; i < 30; i++) tick(); window.__f = null; return 1; })()")
 t.js("(%s)(%s)" % (FOE, json.dumps(['brute', sp[0] + 80, sp[1]])))
-seen = t.js("(() => { let s = 0, off = 0; for (let i = 0; i < 64; i++) { tick(); __dr.length = 0; render(1); const uh = VS.uh; if (__dr.some(d => d[0] === 'no salves left' && d[2] > uh - 40)) s++; else off++; } return [s, off, HWD.noSalveT !== undefined]; })()")
-t.check("a fight starts with no salve left: 'no salves left' flashes under the bars", seen[0] > 5 and seen[1] > 5 and seen[2], seen)
+seen = t.js("(() => { let s = 0, d = 0; for (let i = 0; i < 64; i++) { tick(); if (HWD.danger) d++; __dr.length = 0; render(1); if (__dr.some(q => /no salves? left/i.test(String(q[0])))) s++; } return [s, d, HWD.noSalveT === undefined, hMendLine() ? hMendLine().s : '']; })()")
+t.check("a fight starts with no salve left: nothing is written of it under the bars", seen[0] == 0 and seen[1] > 5 and seen[2] and 'salve' not in seen[3], seen)
 point_ui(5 + 124, t.js("VS.uh") - 48 + 8)
 r = t.js("(() => { TOWN.tip = null; render(1); return TOWN.tip ? TOWN.tip.map(l => l[0]) : null; })()")
 t.check('and the salves are counted by the health bar (SALVE, beside it)', bool(r) and r[0] == 'SALVE', r)

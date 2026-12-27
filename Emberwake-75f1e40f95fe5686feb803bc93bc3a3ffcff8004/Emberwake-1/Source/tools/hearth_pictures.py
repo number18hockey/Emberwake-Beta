@@ -455,20 +455,21 @@ def strongholds(t):
 WORN = {'hearth_worn.jpg'}
 
 
-# what an old thing still says (16-hearth/97-worn.js): a new town in a page of its own, the fire lit, the warden stopped at
-# a milestone of the old road: one with something scratched under its number, if one stands near enough
+# what is still written in the country (16-hearth/97-worn.js): a new town in a page of its own, the fire lit, the warden
+# stopped at a waymark, where a trail leaves the road: the one nearest the hearth that nothing is built over. (9.2: it was
+# a milestone and its words; the old things say nothing now)
 def worn(t):
     if ONLY and not (ONLY & WORN):
         return
     pg0 = t.pg; t.pg = t.other(); t.pg.set_viewport_size({'width': 1120, 'height': 630}); t.pg.mouse.move(1118, 628)
     t.js("G.manual = true"); t.js("window.dispatchEvent(new Event('resize'))"); t.step(30)
-    at = t.js("""(() => { HS.fire = 1; HS.fuel = 1; HS.nextRaid = 1e12; HS.come = 1e12; HBESTS.t = 1e12; HSITE.ambT = 1e15; const B = BALANCE_CONFIG.worn, mid = hMid();
-      const M = hWornMiles().filter(m => Math.abs(m.x - mid) < 2200), m = M.find(q => hWornHash(q.id) % B.scratch === 0) || M[0]; if (!m) return 0;
-      const c = HU.cmd; c.x = c.px = m.x + 22; c.y = c.py = m.y - 8; c.ang = Math.PI; c.path = null; TOWN.camX = c.x; TOWN.camY = c.y; TOWN.snap = 1;
-      for (const u of HU.list) if (u.team !== 0) u.gone = true; G.clock = .32; return m.n; })()""")
-    t.step(20); t.js(CLEAR); up = t.until("HWORN.cur && HWORN.a >= 1", 1500, 6); t.js(CLEAR)
+    at = t.js("""(() => { HS.fire = 1; HS.fuel = 1; HS.nextRaid = 1e12; HS.come = 1e12; HBESTS.t = 1e12; HSITE.ambT = 1e15; const mid = hMid(); let b = null;
+      for (const q of HC.wmarks) if (!hUnderLot(q[1], q[0]) && (!b || Math.abs(q[1] - mid) < Math.abs(b[1] - mid))) b = q; if (!b) return 0;
+      const c = HU.cmd; c.x = c.px = b[1] + 14; c.y = c.py = b[0] + 4; c.ang = Math.PI; c.path = null; TOWN.camX = c.x; TOWN.camY = c.y; TOWN.snap = 1;
+      for (const u of HU.list) if (u.team !== 0) u.gone = true; G.clock = .32; return 1; })()""")
+    t.step(20); t.js(CLEAR); up = t.until("HWORN.cur && HWORN.cur.id.startsWith('wmark') && HWORN.a >= 1", 1500, 6); t.js(CLEAR)
     if not at or not up:
-        raise SystemExit('hearth_worn.jpg: no milestone near the hearth, or its words never came up: %s' % [at, up])
+        raise SystemExit('hearth_worn.jpg: no waymark near the hearth, or its words never came up: %s' % [at, up])
     save(t, 'hearth_worn.jpg'); t.pg.context.close(); t.pg = pg0
 
 
