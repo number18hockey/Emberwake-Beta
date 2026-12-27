@@ -476,6 +476,7 @@ const BALANCE_CONFIG = {
     callLife: 360,      // ticks a friend's call stays marked on the ground (6 seconds)
     callGap: 120,       // ticks before the same warden can call again (2 seconds)
     give: [1, 5],       // the two counts the GIVE card offers beside ALL
+    giveR: 48,          // GIVE reaches only someone this near you: a circle one longhouse wide (four cells of 24) about you
     askWait: 240        // ticks a friend's game waits for the host's word on something done out in the country before it offers it again (4 seconds)
   },
   // ---- the village's own life: trades and posts, homes, supper, beasts, who comes up the road, decorations ----
@@ -1427,7 +1428,14 @@ const BALANCE_CONFIG = {
     // JOIN A FRIEND: a host says so every 2 seconds. No word of one for this many ms on any board that answers, and nobody
     // is there (it was 16 seconds, whatever answered); a board that has not answered in `slow` ms is not waited for
     quiet: 5000,
-    slow: 9000
+    slow: 9000,
+    // a town its members each keep (16-hearth/99-members.js). Played, it is opened under its code by itself: boards that
+    // never answer are tried again after `reopen` ms, then twice as long each time, up to `retry`. Two copies of the town
+    // open at once: the one less far on by more than `ahead` of a day gives way (12 seconds: nearer than that they count
+    // as equally far on). A way into the other copy that came to nothing: no giving way again for `stay` ms (ten minutes)
+    reopen: 20000,
+    ahead: .02,
+    stay: 600000
   },
   // ---- under a finger (7.2; 10-interface/1-menus-and-hud.js hit, 14-main/3-touch.js) ----
   touch: {

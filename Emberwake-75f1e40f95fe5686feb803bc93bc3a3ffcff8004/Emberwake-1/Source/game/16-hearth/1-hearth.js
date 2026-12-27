@@ -463,8 +463,8 @@ function hearthStep() {
 // looking down on the field to command (TAB), and back to your own two feet
 // (somebody to command: a squad, or the pack. hCmdNone: nobody, and it is said: TAB or Q in a young town, or with every
 // soldier away. The view went up all the same, the keys moved it and not the warden, and nothing says which view it is)
-const hCmdAny = () => !hCoGuest() && HARMY.q.some(q => q && q.n);   // (in a friend's town the squads are the host's)
-function hCmdNone() { if (hCmdAny()) return false; sfx('deny'); if (HS.army.length && hCoGuest()) { hCoWord('The squads take their orders from ' + hCoName('h') + '.', '#ff9a8a'); return true; } hSay(HS.army.length ? 'Nobody here to command: your soldiers are away, or abed.' : 'Nobody to command yet. The drill yard trains soldiers.', '#ff9a8a'); return true; }
+const hCmdAny = () => HARMY.q.some((q, i) => q && q.n && hSqCan(i));   // (a squad of yours, or one anyone may order: 99-members.js)
+function hCmdNone() { if (hCmdAny()) return false; sfx('deny'); const i = HARMY.q.findIndex(q => q && q.n); if (i >= 0) { hCoWord('The squads take their orders from ' + hSqLeadN(i) + '.', '#ff9a8a'); return true; } hSay(HS.army.length ? 'Nobody here to command: your soldiers are away, or abed.' : 'Nobody to command yet. The drill yard trains soldiers.', '#ff9a8a'); return true; }
 function hCmdView(on) {
   if (!onlineCanBuild()) return;
   if (on && hCmdNone()) return;

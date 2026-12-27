@@ -141,7 +141,7 @@ function worldSwatch(m) {
 const worldWayK = m => typeof HMODE_K !== 'undefined' && HMODE_K.includes(m.way) ? m.way : 'classic';
 function worldTownParts(m) {
   const t = (m.tier | 0) > 0 && typeof HTIER !== 'undefined' && HTIER[m.tier | 0] ? HTIER[m.tier | 0].n.toLowerCase() : '', f = (m.fire | 0) > 0 && typeof HFIRE !== 'undefined' && HFIRE[m.fire | 0] ? HFIRE[m.fire | 0].n.toLowerCase() : '';
-  return ['day ' + max(1, m.day | 0), t, f ? 'fire: ' + f : ''].filter(Boolean);
+  return ['day ' + max(1, m.day | 0), m.sh ? 'shared' : '', t, f ? 'fire: ' + f : ''].filter(Boolean);   // (shared: a town its members keep, 16-hearth/99-members.js)
 }
 const worldTownAgo = m => m.savedAt ? 'last played ' + agoWords(m.savedAt) : '';
 function worldTownProg(m) { return worldTownParts(m).join(', ') + (m.savedAt ? ' - ' + worldTownAgo(m) : ''); }
@@ -171,7 +171,7 @@ function worldRow(c, i, x, y, w, h) {
   const cw = KIT.T ? 48 : 40, pw = KIT.T ? 52 : 40, xw = narrow ? (KIT.T ? 30 : 18) : textW('DELETE') + 12, g = S.gap, tx = x + 36;
   const copy = () => { worldCopy(m); sfx('ui'); }, play = () => worldsPlay(m), del = () => { UI.confirm = m.id; WORLDS.sel = i; sfx('ui'); };
   if (narrow) {
-    const [kind, kc] = worldKind(m), sub = m.hearth ? kind + ', day ' + max(1, m.day | 0) : worldProg(m);
+    const [kind, kc] = worldKind(m), sub = m.hearth ? kind + ', day ' + max(1, m.day | 0) + (m.sh ? ', shared' : '') : worldProg(m);
     drawText(c, fitText(name, x + w - 6 - tx), tx, y + 4, '#fff'); drawText(c, fitText(sub, x + w - 6 - tx), tx, y + 14, m.hearth ? kc : '#8b8fa3');
     const by = y + h - S.bh - 4, bx = x + 6, rw = w - 12 - xw - g * 2, aw = floor(rw * .42);
     kbutton(c, bx, by, aw, 'COPY', copy, { hint: 'Copy this world as text, to move it to another computer.' });

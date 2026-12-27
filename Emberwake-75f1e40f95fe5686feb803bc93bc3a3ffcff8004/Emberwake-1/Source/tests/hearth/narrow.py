@@ -61,7 +61,7 @@ FELL = "hSay('The fall has left you weary: until dawn your breath comes back slo
 COUNT = "(() => { hRaidStart(); if (HS.raid) HS.raid.seen = 1; return !!HS.raid; })()"
 MORNING = "hTell('MORNING', '#ffd35a', [['Overnight: +45 wood (hamlet +40, five souls +20, the fire -15)', '#e9dcc0'], ['+12 stone (the quarry +12)', '#e9dcc0'], ['-30 food (meals -42, the farm +12)', '#e9dcc0']], 0, { ic: HUI_IC.sun }); if (TOWN.report) TOWN.report.t = 30; 0"
 # (friends in the town, without a wire: the host's code up, and each friend let in as their first word would let them in)
-HOST = """n => { if (COOP.role !== 'host') { COOP.role = 'host'; COOP.me = 'h'; COOP.hostName = coopName(); SIG.role = 'host'; SIG.code = 'QK7M2P'; SIG.mode = 'world'; COOP.gcode = 'QK7M2P'; SIG.everOk = 1; }
+HOST = """n => { if (COOP.role !== 'host') { COOP.role = 'host'; COOP.me = 'h'; COOP.hostName = coopName(); SIG.role = 'host'; SIG.code = 'QK7M2PWX9B'; SIG.mode = 'world'; COOP.gcode = 'QK7M2PWX9B'; SIG.everOk = 1; }
   (window.__names || [['g1', 'GUESTB'], ['g2', 'WILLOWMERE']]).slice(0, n).forEach(([id, name]) => { if (COOP.peers.has(id)) return; COOP.peers.set(id, { id, pc: { close() {} }, open: true, ok: false, name, snaps: [], heard: 0, connT: 0, dc: { readyState: 'open', send(s) { }, close() {} } }); onRaw(COOP.peers.get(id), JSON.stringify({ t: 'hello', v: NETV, n: name, sk: 0, ht: 0, tr: 0 })); });
   for (let i = 0; i < 30; i++) tick(); return hCoWardens().length; }"""
 # the longest question there is: a rider ahead of a band, whose price the store cannot meet (63-director.js hRiderTribute,
@@ -184,8 +184,9 @@ def known():
     # the ordinary window, where nothing was ever in the way: things stand where they always stood
     t.js(CLEAR); t.js("G.banner = { keep: 1, text: 'GREAT FIRE', sub: 'the town is a step greater. its light claims the land about it', t: 60 }; 0"); t.step(1); t.look(); o = t.js("__tidyOver()") + t.js("__tidy()"); at = t.js("[hBannerAt(VS.uw, VS.uh)[1], Math.round(VS.uh * .24)]")
     t.check('1280x720: a short scroll with a line under it stands where it always stood, a quarter of the way down, and on nothing', at[0] == at[1] and not o, [at] + o[:3])
-    t.js(CLEAR); n = t.pg.evaluate(HOST, 2); t.look(); t.step(2); t.look(); g = t.js("[TOWN.codeAt ? TOWN.codeAt[1] : null, HCO.spots ? HCO.spots.map(q => q && q[1]) : null]")
-    t.check('1280x720, hosting: the first friend stands 21 under the top of the code, as always, and the next 35 under that', n == 2 and g[0] is not None and bool(g[1]) and len(g[1]) == 2 and None not in g[1] and g[1][0] - g[0] == 21 and g[1][1] - g[1][0] == 35, [n, g])
+    t.js(CLEAR); n = t.pg.evaluate(HOST, 2); t.look(); t.step(2); t.look(); g = t.js("[TOWN.codeAt ? TOWN.codeAt[1] : null, HCO.spots ? HCO.spots.map(q => q && q[1]) : null, HCO.memAt ? HCO.memAt[1] : null]")
+    t.check('1280x720, hosting: the MEMBERS line stands 21 under the top of the code, where the first friend always stood, the first friend 15 under that line, and the next 35 under them',
+            n == 2 and g[0] is not None and bool(g[1]) and len(g[1]) == 2 and None not in g[1] and g[2] is not None and g[2] - g[0] == 21 and g[1][0] - g[2] == 15 and g[1][1] - g[1][0] == 35, [n, g])
     done(t)
     # 2: the big words and an open card, on a phone held sideways: they wait for the card, and come when it is closed
     t = town((844, 390), True)

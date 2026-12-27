@@ -59,7 +59,7 @@ function hSquadLook(q) {
 }
 // the anchor: where the squad is, as a body
 function hSquadMove(q) {
-  const c = HU.cmd;
+  const c = hSqFollows(q);   // (whoever it was told to follow: 99-members.js)
   if (q.ord === 'follow' && c) {
     const f = q.foe && q.fd < 200 && hDist(q.foe, c) < 230 ? q.foe : null, back = q.back || 28, fore = q.fore || 24; let tx, ty;
     if (f) { const a = atan2(f.y - c.y, f.x - c.x); q.dir = hTurn(q.dir, a, .12); tx = c.x + cos(q.dir) * fore; ty = c.y + sin(q.dir) * fore; }

@@ -78,10 +78,10 @@ try:
         check('a new world asks first: hardcore, or unlimited lives',
               click_title_button(host, 'unlimited'))
         host.wait_for_function("G.state === 'play' && WORLD.hearth === 1 && !!HU.cmd", timeout=60000)
-        host.wait_for_function("SIG.code && SIG.code.length === 6", timeout=15000)
+        host.wait_for_function("SIG.code && SIG.code.length === 10", timeout=15000)
         code = host.evaluate("SIG.code")
-        check('host flow has a six-character join code',
-              len(code) == 6)
+        check('host flow has a ten-character join code',
+              len(code) == 10)
         check('host flow has no shared-world login',
               host.evaluate("!document.getElementById('accountOverlay')?.classList.contains('open')"))
 

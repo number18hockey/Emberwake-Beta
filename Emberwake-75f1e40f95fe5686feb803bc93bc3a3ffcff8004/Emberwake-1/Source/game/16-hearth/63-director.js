@@ -171,8 +171,8 @@ function hTermsAsk(r) {
   lines.push(hRivalLine(r));
   if (UI.open === 'wartable' || UI.open === 'realm') closeUI();   // (the card is drawn over the town, and the game waits while it stands. 4.10: R > HEARTHS asks it too)
   hAsk('TERMS WITH ' + r.hold.toUpperCase(), col, lines, [
-    ['SUE FOR PEACE: ' + hTermsWord(full), () => { hTermsPay(full); hTruce(r, T.days); r.termsT = 0; hSay('Your rider rides for ' + r.hold + ' with ' + hTermsWord(full) + '. Peace with ' + r.n + ', for ' + T.days + ' days.', '#7ddc6f'); hNews('Hearthhold bought peace with ' + r.n + ' of ' + r.hold + '.', '#7ddc6f'); }, !hTermsCan(full), 'not enough in the store'],
-    ['ASK FOR TERMS: ' + hTermsWord(half), () => { const left = max(600, round((1 - (S.dayP || 0)) * HDAY) - 300); r.termsT = HU.t + min(round(T.answer * HDAY), left); r.termsP = half; hSay('Your rider goes to ' + r.hold + ' to ask for terms: ' + hTermsWord(half) + ' for ' + T.days + ' days of peace. An answer comes within the day.', '#ffd35a'); }, onRoad || !hTermsCan(half), onRoad ? 'a rider is already on the road' : 'not enough in the store, even for half'],
+    ['SUE FOR PEACE: ' + hTermsWord(full), () => hTermsSue(S.rivals.indexOf(r)), !hTermsCan(full), 'not enough in the store'],
+    ['ASK FOR TERMS: ' + hTermsWord(half), () => hTermsSend(S.rivals.indexOf(r)), onRoad || !hTermsCan(half), onRoad ? 'a rider is already on the road' : 'not enough in the store, even for half'],
     ['NOT NOW', () => {}]], 1);
 }
 // the answer to ASK FOR TERMS, by a rider (hEnvoy 'terms')

@@ -43,7 +43,7 @@ class Wire:
         p = self.b.new_context(**o).new_page()
         p.on('pageerror', lambda e: self.errs.append(who + ' PAGEERROR ' + str(e)))
         # (the game catches what a message throws and warns 'coop': here that is a failure like any other)
-        p.on('console', lambda m: self.errs.append(who + ' CONSOLE ' + m.type + ' ' + m.text) if 'favicon' not in m.text and (m.type == 'error' or (m.type == 'warning' and m.text.startswith(('coop', 'relay')))) else None)
+        p.on('console', lambda m: self.errs.append(who + ' CONSOLE ' + m.type + ' ' + m.text) if 'favicon' not in m.text and (m.type == 'error' or (m.type == 'warning' and m.text.startswith(('coop', 'relay', 'members')))) else None)
         if self.quests:
             p.add_init_script(QUESTS_EARLY)
         p.goto(HEARTH_URL)
@@ -125,6 +125,13 @@ class Wire:
             self.run(by, by)
             most -= by
         return page.evaluate("() => !!(%s)" % cond)
+
+    def beside(self, n=40):
+        """Every warden in one place, and time enough for each page to have heard of it: GIVE reaches only someone who
+        stands beside you (BALANCE_CONFIG.coop.giveR)."""
+        for p in [self.host] + [g for _, g in self.guests]:
+            p.evaluate("(() => { const u = HU.cmd; u.x = u.px = hMid() + 30; u.y = u.py = HPLAN.fire + 34; return 1; })()")
+        self.run(n)
 
     def cut(self, gid):
         """The line dies: what was on it either way is gone, and each page finds that out."""

@@ -39,7 +39,7 @@ function hCoPutAsk(put, f, x, y, R, o, bias) {
   const own = o.act, at = { x, y, h: o.h }; put(x, y, R, Object.assign({}, o, { act: () => hCoAsk(f, r, own, at) }), bias);
 }
 function hCoAsk(f, r, own, at) {
-  if (HCO.asked) return r === HCO_ON; if (COOP.permission !== 'partner') { sfx('deny'); hCoWord('Only a partner can change the town. Ask the host to make you one.', '#ff9a8a'); return false; }
+  if (HCO.asked) return r === HCO_ON; if (COOP.permission !== 'partner') { sfx('deny'); hCoWord('Only a partner can change the town.', '#ff9a8a'); return false; }
   hCoLedgerOut(); const u = HU.cmd, q = ++HCO.seq, pk = {}; for (const k of HRES) if (HS.pack[k] > 0) pk[k] = HS.pack[k] | 0;
   HCO.asked = { q, r, own, at, t: TOWN.t, got: 0 }; sendTo(hCoHP(), { t: 'Hdo', q, f, r, x: r1(u.x), y: r1(u.y), pk, gr: HCO_KIT.map(k => HS.gear[k] | 0), cap: hPackCap() }); return r === HCO_ON;
 }

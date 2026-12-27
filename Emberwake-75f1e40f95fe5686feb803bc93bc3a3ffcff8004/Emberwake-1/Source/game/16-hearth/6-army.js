@@ -76,7 +76,7 @@ SFX.drum = () => { for (const d of [0, .18]) { noise(.22, .5, 170, 55, 2.2, 'low
 const hItem = id => IT[id] && IT[id].held ? IT[id] : null;
 
 // ---------------- kept with the town ----------------
-const hSqBlank = () => ({ o: 'post', x: 0, y: 0, dir: 0, form: 'line', dl: 1, dt: 0, dp: 0 });
+const hSqBlank = () => ({ o: 'post', x: 0, y: 0, dir: 0, form: 'line', dl: 1, dt: 0, dp: 0, ld: '', fw: '' });   // (ld: the member who leads it; fw: the member it follows on FOLLOW. 99-members.js)
 function hArmyBlank() { return { army: [], fallen: [], sq: [0, 1, 2, 3].map(hSqBlank), aid: 0, kin: [], kinT: {}, kinSaw: hKinSawBlank(), arms: { w: 0, a: 0 } }; }   // (kinT: what the fire has learned for its kin; kinSaw: what it has seen of each beast. 19-emberkin.js)
 function hArmyLoad(S, d) {
   Object.assign(HARMY, { q: [], sel: 15, wheel: null, rally: 0, t: 0, tab: 0, to: -1, wRaid: null });
@@ -90,10 +90,10 @@ function hArmyLoad(S, d) {
   if (Array.isArray(d.kinSaw)) HKIN_LINES.forEach((L, i) => { S.kinSaw[L.k] = clamp(d.kinSaw[i] | 0, 0, 3); });
   HKIN.hush = 1; HKIN.roarT = 0;
   // (a town kept from before there were drills: its squads already knew what a drilled squad knows; and its soldiers carry what its forge gave them)
-  if (Array.isArray(d.sq)) d.sq.slice(0, 4).forEach((q, i) => { if (!q) return; const o = q.o === 'follow' ? 'follow' : q.o === 'post' || !isFinite(q.y) ? 'post' : 'hold', dl = clamp(q.dl === undefined ? 2 : q.dl | 0, 1, 4), dt = (q.dt | 0) > dl && (q.dt | 0) <= 4 ? q.dt | 0 : 0; S.sq[i] = { o, x: num(q.x, 0), y: num(q.y, 0), dir: num(q.dir, 0), form: HFORM.includes(q.form) && q.form !== 'column' ? q.form : 'line', dl, dt, dp: dt ? clamp(num(q.dp, 0), 0, 1) : 0 }; });
+  if (Array.isArray(d.sq)) d.sq.slice(0, 4).forEach((q, i) => { if (!q) return; const o = q.o === 'follow' ? 'follow' : q.o === 'post' || !isFinite(q.y) ? 'post' : 'hold', dl = clamp(q.dl === undefined ? 2 : q.dl | 0, 1, 4), dt = (q.dt | 0) > dl && (q.dt | 0) <= 4 ? q.dt | 0 : 0; const fw = hMemKeyOk(q.fw), away = !WORLD.guest && !!fw && fw !== hMemMe(); S.sq[i] = { o: away && o === 'follow' ? 'post' : o, x: num(q.x, 0), y: num(q.y, 0), dir: num(q.dir, 0), form: HFORM.includes(q.form) && q.form !== 'column' ? q.form : 'line', dl, dt, dp: dt ? clamp(num(q.dp, 0), 0, 1) : 0, ld: hMemKeyOk(q.ld), fw: away ? '' : fw }; });   // (away: it followed a member who is not here as the town is opened, and goes to its post)
   S.arms = d.arms && typeof d.arms === 'object' ? { w: clamp(d.arms.w | 0, 0, HARMS_W.length - 1), a: clamp(d.arms.a | 0, 0, HARMS_A.length - 1) } : Array.isArray(d.army) ? { w: -1, a: -1 } : { w: 0, a: 0 };
 }
-function hArmySave() { const S = HS; return { stood: S.army.map(a => a.u && hAlive(a.u) ? [round(a.u.x), round(a.u.y), a.u.wait ? 1 : 0] : 0), army: S.army.map(a => [a.n, a.sk, a.c, r1(a.xp), a.dn ? .1 : r2(a.u && hAlive(a.u) ? a.u.hp / a.u.maxhp : a.hp), a.sq, a.tr | 0, a.k | 0, a.dn ? hWoundT(true) : a.w | 0, a.day | 0, a.raids | 0]), fallen: S.fallen, sq: S.sq.map(q => ({ o: q.o, x: round(q.x), y: round(q.y), dir: r2(q.dir), form: q.form, dl: q.dl || 1, dt: q.dt | 0, dp: round((q.dp || 0) * 1000) / 1000 })), arms: S.arms, kin: S.kin.filter(k => !k.out).map(k => [k.n, r2(k.u && hAlive(k.u) ? k.u.hp / k.u.maxhp : k.hp), k.d | 0, k.kl | 0, k.zz | 0]), kinT: Object.keys(S.kinT), kinSaw: HKIN_LINES.map(L => S.kinSaw[L.k] | 0), armyTo: HARMY.to }; }
+function hArmySave() { const S = HS; return { stood: S.army.map(a => a.u && hAlive(a.u) ? [round(a.u.x), round(a.u.y), a.u.wait ? 1 : 0] : 0), army: S.army.map(a => [a.n, a.sk, a.c, r1(a.xp), a.dn ? .1 : r2(a.u && hAlive(a.u) ? a.u.hp / a.u.maxhp : a.hp), a.sq, a.tr | 0, a.k | 0, a.dn ? hWoundT(true) : a.w | 0, a.day | 0, a.raids | 0]), fallen: S.fallen, sq: S.sq.map(q => Object.assign({ o: q.o, x: round(q.x), y: round(q.y), dir: r2(q.dir), form: q.form, dl: q.dl || 1, dt: q.dt | 0, dp: round((q.dp || 0) * 1000) / 1000 }, q.ld ? { ld: q.ld } : null, q.fw ? { fw: q.fw } : null)), arms: S.arms, kin: S.kin.filter(k => !k.out).map(k => [k.n, r2(k.u && hAlive(k.u) ? k.u.hp / k.u.maxhp : k.hp), k.d | 0, k.kl | 0, k.zz | 0]), kinT: Object.keys(S.kinT), kinSaw: HKIN_LINES.map(L => S.kinSaw[L.k] | 0), armyTo: HARMY.to }; }
 
 // ---------------- who they are ----------------
 const hRankOf = a => { let r = 0; for (let i = 1; i < 4; i++) if (a.xp >= HRANK_XP[i]) r = i; return r; };
@@ -125,16 +125,16 @@ function hDraftOne() {
   hSay(pick.n + ' leaves the ' + was + ' and waits at the yard. TRAIN them now, or they go back to work tomorrow.', '#8ff5e6'); return true;
 }
 function hTrain(cls) {
-  if (hTrainWhy(cls)) { sfx('deny'); return false; } const C = HCLS[cls], F = HS.folk, p = hTrainPick(), f = p.f, sq = hJoinSq(), wk = hTrainFar(f);   // (4.5: the chosen squad, or the first with room: 81-muster.js. 8.2: one idle, else a hand from the yard chosen; and from where they stood, they walk to the yard)
+  if (hTrainWhy(cls)) { sfx('deny'); return false; } const C = HCLS[cls], F = HS.folk, p = hTrainPick(), f = p.f, sq = hMemJoin(), wk = hTrainFar(f);   // (4.5: the chosen squad, or the first with room: 81-muster.js. 8.2: one idle, else a hand from the yard chosen; and from where they stood, they walk to the yard)
   F.splice(F.indexOf(f), 1); hPay(C.c, 'training a ' + C.n.toLowerCase());
   HS.army.push({ id: HS.aid = (HS.aid | 0) + 1, n: f.n, sk: f.sk, c: cls, xp: hTech('veteran') ? HRANK_XP[1] : 0, hp: 1, sq, tr: round(C.t * 60 * (hCreed('drill') ? .5 : 1)), k: 0, w: 0, u: null, aw: 0, day: hTownDay(), raids: 0, wk });   // (day: when they took up arms; raids: raids stood. 67-fallen.js tells them at the end. wk: where they set out for the yard from, not kept in a save)
   hSay(f.n + (p.from ? ' leaves the ' + p.from + ' and takes up the ' : ' takes up the ') + C.w + ', for Squad ' + HSQ[sq].n + '. ' + (wk ? 'Off to the yard to train.' : 'Training at the yard.') + (p.last ? ' Nobody brings in ' + p.last + ' now.' : ''), p.last ? '#ff9a8a' : '#8ff5e6'); hAssign(); hDirty(); sfx('craft', 0); return true;   // (8.2: the feed names who, and from where)
 }
 // a soldier is let go: back to the town, with no trade
 // a soldier moved to another squad (their body goes over to it in hArmyTick)
-function hArmyTo(a, s) { if (!a || a.aw || !HSQ[s] || s > 2) { sfx('deny'); return false; } if (a.sq === s) return false; a.sq = s; sfx('ui'); hDirty(); return true; }
+function hArmyTo(a, s) { if (!a || a.aw || !HSQ[s] || s > 2) { sfx('deny'); return false; } if (a.sq === s) return false; if (!hSqOk(a.sq) || !hSqOk(s)) return false; const lone = !hSqCount(s); a.sq = s; if (lone) HS.sq[s].ld = hMemNow(); sfx('ui'); hDirty(); return true; }   // (between squads whoever asks may order; an empty one is theirs from then on: 99-members.js)
 function hDismiss(a) {
-  const S = HS, i = S.army.indexOf(a); if (i < 0) return; if (a.dn || a.aw) { sfx('deny'); return; } S.army.splice(i, 1); const u = a.u; if (u) u.gone = true;
+  const S = HS, i = S.army.indexOf(a); if (i < 0) return; if (a.dn || a.aw) { sfx('deny'); return; } if (!hSqOk(a.sq)) return; S.army.splice(i, 1); const u = a.u; if (u) u.gone = true;
   const f = hFolkNew(a.n, a.sk, null); if (u && hAtHome(u.x) && abs(u.y - 184) < 60) { f.x = f.px = u.x; f.y = f.py = clamp(u.y, HPLAN.r0, HPLAN.r1); } S.folk.push(f); hSay(a.n + ' has laid down arms.'); hAssign(); hDirty(); sfx('ui');
 }
 // what a soldier is: their arm, their rank, their squad's drill, and what the armoury gives them (the light arms wear less of it)
@@ -347,8 +347,8 @@ function hArmyRecall() {
 
 // ---------------- orders ----------------
 const hSelList = () => { const out = []; for (let i = 0; i < 4; i++) if (HARMY.sel >> i & 1 && HARMY.q[i] && HARMY.q[i].n) out.push(i); return out; };
-function hOrder(o, x, y, foe) {
-  const S = HS, A = HARMY, c = HU.cmd, L = hSelList(); if (!L.length) { sfx('deny'); return false; } let first = null, done = 0;
+function hOrder(o, x, y, foe, bits) {
+  const S = HS, A = HARMY, c = HU.cmd, L = hSqMay(bits === undefined ? hSelList() : [0, 1, 2, 3].filter(i => bits >> i & 1 && A.q[i] && A.q[i].n)); if (!L.length) { sfx('deny'); return false; } let first = null, done = 0;   // (bits: the squads a friend had chosen in their own game. Only those whoever orders may order take it: 99-members.js)
   L.forEach((i, k) => {
     const q = A.q[i], Q = S.sq[i], off = (k - (L.length - 1) / 2) * 58, lead = q.units.find(hAlive); first = first || lead;
     if (o === 'focus') { q.tgt = foe; done++; return; }
@@ -356,7 +356,7 @@ function hOrder(o, x, y, foe) {
     if (o === 'flank') { const fx = q.fn ? q.fx : foe ? foe.x : NaN, fy = q.fn ? q.fy : foe ? foe.y : NaN; if (!isFinite(fx)) return; if (!q.fn) { q.fx = fx; q.fy = fy; q.fn = 1; } const a = atan2(fy - q.cy, fx - q.cx), side = (-sin(a) * (x - fx) + cos(a) * (y - fy)) >= 0 ? 1 : -1; if (!hFlank(q, side)) return; Q.o = 'hold'; q.sally = 0; done++; return; }
     q.tgt = null; q.tgtWas = 0; q.sally = 0; q.way = null; q.quietT = 0; q.farT = 0; q.routEnd = 0; q.fought = 0; for (const u of q.units) { u.dart = 0; u.wait = 0; if (o === 'charge') { u.rest = 0; q.key = ''; } }
     if (q.form === 'column') { q.form = Q.form; q.key = ''; }
-    if (o === 'follow') { q.ord = 'follow'; q.goal = null; q.path = null; Q.o = 'follow'; }
+    if (o === 'follow') { q.ord = 'follow'; q.goal = null; q.path = null; Q.o = 'follow'; Q.fw = hCoOn() ? hMemNow() : ''; }
     else if (o === 'post') { Q.o = 'post'; const P = hPostFor(i); hSquadGo(q, P[0], P[1], P[2]); }
     else if (o === 'hold') { const dir = q.fn && q.fd < 320 ? atan2(q.fy - y, q.fx - x) : hypot(x - q.cx, y - q.cy) > 30 ? atan2(y - q.cy, x - q.cx) : c ? c.ang : q.dir; hSquadGo(q, x - sin(dir) * off, y + cos(dir) * off, dir); Q.o = 'hold'; }
     else if (o === 'charge') { q.ord = 'charge'; q.goal = foe ? null : [x - sin(q.dir) * off * .5, y + cos(q.dir) * off * .5]; q.path = null; q.idleT = 0; if (foe) { q.tgt = foe; q.tgtWas = 1; } Q.o = 'hold'; }
@@ -378,7 +378,7 @@ function hRally() {
 const HWHEEL = [['FOLLOW ME', 'follow'], ['CHARGE', 'charge'], ['HOLD THERE', 'hold'], ['FLANK', 'flank'], ['FALL BACK', 'back'], ['STRIKE THAT ONE', 'focus'], ['RALLY', 'rally'], ['FORMATION', 'form']];
 function hFoeAt(x, y, R) { let best = null, bd = R; const c = HU.cmd; hNear(x, y, R + 8, o => { if (!hAlive(o) || o.team === 0 || o.calm && !o.prey) return; const d = hypot(o.x - x, o.y - 8 - y); if (d < bd && c && (o.prey || hHostile(c, o, 0))) { bd = d; best = o; } }); return best; }
 function hWheelOpen(tap) {
-  const A = HARMY, c = HU.cmd; if (hCoGuest()) { if (HS.army.length) hCmdNone(); return false; } if (A.wheel || !c || !A.q.some(q => q.n)) return false;
+  const A = HARMY, c = HU.cmd; if (A.wheel || !c || !hCmdAny()) return false;
   // (7.2: under the thumb on the phone's ORDERS button: drawn as near it as the screen lets it be, read from where the
   // thumb came down; the order is for what lies ahead of the warden and the nearest foe, as a touched order is)
   if (tap === 'thumb') { const ux = mouse.x / VS.ui, uy = mouse.y / VS.ui; A.wheel = { t: 0, thumb: 1, ux: clamp(ux, min(118, VS.uw / 2), max(VS.uw - 118, VS.uw / 2)), uy: clamp(uy, 76, max(76, VS.uh - 76)), ox: ux, oy: uy, wx: c.x + cos(c.ang) * 90, wy: c.y + sin(c.ang) * 90, foe: hFoeNear(c, 220), pick: -1 }; sfx('ui'); return true; }
@@ -404,7 +404,7 @@ function hWheelDo(W, k) {
 }
 function hArmyKey(k) {
   const A = HARMY; if (!HS || !A.q.length) return false;
-  if (k.startsWith('Digit') && k !== 'Digit5' && !UI.open) { const n = +k[5]; if (hCoGuest()) { if (n >= 1 && n <= 4 && A.q[n - 1].n) hCmdNone(); } else if (n >= 1 && n <= 4 && A.q[n - 1].n) { if (hShiftOn()) hSelAdd(n - 1); else { A.sel = A.sel === 1 << (n - 1) ? 15 : 1 << (n - 1); sfx('ui'); } } else if (n === 0) { A.sel = 15; sfx('ui'); } pressed[k] = false; return true; }
+  if (k.startsWith('Digit') && k !== 'Digit5' && !UI.open) { const n = +k[5]; if (n >= 1 && n <= 4 && A.q[n - 1].n) { if (hShiftOn()) hSelAdd(n - 1); else { A.sel = A.sel === 1 << (n - 1) ? 15 : 1 << (n - 1); sfx('ui'); } } else if (n === 0) { A.sel = 15; sfx('ui'); } pressed[k] = false; return true; }
   if (A.wheel && k === 'Escape') { A.wheel = null; pressed[k] = false; return true; }
   if (k === HKEY.orders && !UI.open && !TOWN.cmdv) { if (!hCmdNone()) hWheelOpen(); return true; }
   return false;
@@ -414,7 +414,7 @@ const hWheelOn = () => !!HARMY.wheel;
 function hCmdvClick(btn) {
   const A = HARMY, t = TOWN.hoverUnit, x = TOWN.vl + mouse.x / TOWN.z, y = TOWN.vt + mouse.y / TOWN.z;   // (where the pointer is now, not where it was when the view was last drawn)
   if (btn !== 0) { TOWN.drag = { x: mouse.x, y: mouse.y, cx: TOWN.camX, cy: TOWN.camY }; mouse.r = true; return; }
-  if (t && t.team === 0 && t.sq && t.sq.slot !== undefined && t !== HU.cmd) { if (hShiftOn()) hSelAdd(t.sq.slot); else { A.sel = 1 << t.sq.slot; sfx('ui'); } return; }   // (4.6: SHIFT or CTRL adds it to the chosen, 81-muster.js)
+  { const sl = t && t.team === 0 && t !== HU.cmd ? (t.sq && t.sq.slot !== undefined ? t.sq.slot : t.sqi) : undefined; if (sl >= 0 && sl < 4) { if (hShiftOn()) hSelAdd(sl); else { A.sel = 1 << sl; sfx('ui'); } return; } }   // (4.6: SHIFT or CTRL adds it to the chosen, 81-muster.js)
   const foe = t && t.team !== 0 && hAlive(t) && (!t.calm || t.prey) ? t : hFoeAt(x, y, 14);
   if (foe) { foe.calm = 0; foe.mark = HU.t + 600; hOrder('charge', foe.x, foe.y, foe); return; }
   // (on a computer the press waits to be let go: a drag first draws a box, and the squads in it are chosen; a press that
@@ -508,9 +508,9 @@ function hArmyStrip(c, x, y) {
     if (q.n) { c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(x + 20, yy + 10, 40, 1); c.fillStyle = q.mor < 35 ? '#ff6b6b' : '#ffd35a'; c.fillRect(x + 20, yy + 10, round(40 * clamp(q.mor / 100, 0, 1)), 1); }
     // (under a finger there is no Q to hold: a touch on a squad's row chooses it and opens the orders; from above the bar
     // of orders is already there. SHIFT or CTRL adds it to those chosen: 81-muster.js)
-    hit(x, yy, w, 12, () => { if (hCoGuest()) hCmdNone(); else if (mobileDevice && !TOWN.cmdv && q.n) { A.sel = 1 << i; if (!hWheelOpen(true)) sfx('ui'); } else if (hShiftOn()) hSelAdd(i); else { A.sel = A.sel === 1 << i ? 15 : 1 << i; sfx('ui'); } }, false, 'btn:squad ' + sq.n);
+    hit(x, yy, w, 12, () => { if (mobileDevice && !TOWN.cmdv && q.n) { A.sel = 1 << i; if (!hWheelOpen(true)) sfx('ui'); } else if (hShiftOn()) hSelAdd(i); else { A.sel = A.sel === 1 << i ? 15 : 1 << i; sfx('ui'); } }, false, 'btn:squad ' + sq.n);
     if (inR(x, yy, w, 12)) { const ow = q.n ? hOrderWord(i) : null, hurt = all.filter(a => a.dn || a.w > 0);
-      TOWN.tip = [['SQUAD ' + sq.n + ': ' + (q.n ? ow[1] : W[0].toLowerCase()), sq.col, HUI_IC.sword], [all.length + (i === 3 ? ' beasts' : ' under arms') + (q.n < all.length ? ', ' + q.n + ' fit' : ''), HUI.paper], ...hurt.slice(0, 4).map(a => [a.n + ': ' + hWoundLabel(a).toLowerCase(), '#ff9a8a']), ...(q.n ? [['heart: ' + round(q.mor) + ' of 100', q.mor < 35 ? HUI.bad : HUI.dim]] : []), ...(i < 3 ? [['drill ' + HDRILL_RN[hDrillOf(i)] + ', ' + HDRILL[hDrillOf(i)].n.toLowerCase() + ': ' + HDRILL[hDrillOf(i)].s, '#8ff5e6']] : []), ...(hCoGuest() ? [['their orders come from ' + hCoName('h'), HUI.mute]] : [[mobileDevice ? 'touch: its orders' : 'click (or ' + (i + 1) + '): orders are for this squad alone', HUI.mute], ...(mobileDevice ? [] : [['shift or ctrl and click: add it to the squads chosen', HUI.mute]])])]; }
+      TOWN.tip = [['SQUAD ' + sq.n + ': ' + (q.n ? ow[1] : W[0].toLowerCase()), sq.col, HUI_IC.sword], [all.length + (i === 3 ? ' beasts' : ' under arms') + (q.n < all.length ? ', ' + q.n + ' fit' : ''), HUI.paper], ...hurt.slice(0, 4).map(a => [a.n + ': ' + hWoundLabel(a).toLowerCase(), '#ff9a8a']), ...(q.n ? [['heart: ' + round(q.mor) + ' of 100', q.mor < 35 ? HUI.bad : HUI.dim]] : []), ...(i < 3 ? [['drill ' + HDRILL_RN[hDrillOf(i)] + ', ' + HDRILL[hDrillOf(i)].n.toLowerCase() + ': ' + HDRILL[hDrillOf(i)].s, '#8ff5e6']] : []), ...(!hSqCan(i) ? [['their orders come from ' + hSqLeadN(i), HUI.mute]] : [[mobileDevice ? 'touch: its orders' : 'click (or ' + (i + 1) + '): orders are for this squad alone', HUI.mute], ...(mobileDevice ? [] : [['shift or ctrl and click: add it to the squads chosen', HUI.mute]])])]; }
     yy += 13;
   }
   if (rows) hFoldMark(c, x + w - 11, y + 2, 'sq', 'btn:squads fold');   // (9.2: at the right of its first row, drawn after the rows so that the press is its own)

@@ -58,6 +58,7 @@ if 'gifts' in PARTS:
     w = Wire(setup=STILL)
     h, g = w.host, w.guest
     h.evaluate(CALM)
+    w.beside()   # (GIVE reaches only someone beside you)
     # ---- a gift on its way when the line drops
     g.evaluate("(() => { for (const r of HRES) HS.pack[r] = 0; HS.pack.wood = 9; HS.gear.salve = 2; hCoGive('h', 'wood', 5); hCoGive('h', 'salve', 1); })()")
     w.cut('g1')
@@ -68,6 +69,7 @@ if 'gifts' in PARTS:
     w = Wire(setup=STILL)
     h, g = w.host, w.guest
     h.evaluate(CALM)
+    w.beside()
     key = g.evaluate("(() => { guestSave(); const k = Object.keys(localStorage).filter(k => /hguest\\./.test(k)); return [k, 'ew2.p.' + accountId() + '.hguest.' + WORLD.id]; })()")
     w.check('what you carry in a town of a friend is kept for each account on this computer by itself', key[0] == [key[1]], key)
     # ---- what was banked, and had not reached the host
@@ -87,6 +89,7 @@ if 'gifts' in PARTS:
     w = Wire(setup=STILL, guests=2)
     h, g, g2 = w.host, w.guests[0][1], w.guests[1][1]
     h.evaluate(CALM)
+    w.beside()
     for p in (h, g, g2):
         p.evaluate("for (const r of HRES) HS.pack[r] = 0; 0")
     g.evaluate("(() => { HS.pack.food = 9; hCoGive('g2', 'food', 4); })()")
@@ -321,7 +324,7 @@ if 'menus' in PARTS:
     w = Wire(setup=STILL)
     h, g = w.host, w.guest
     r = g.evaluate("[pauseActs(null).map(q => q.l), settingRows(null).map(q => q.l.split(':')[0]), HS.diff | 0]")
-    w.check("a friend's pause menu: no SAVE (nothing of the town is kept there), and the way out is named for what it is", 'SAVE' not in r[0] and 'LEAVE THEIR TOWN' in r[0] and 'QUIT TO TITLE' not in r[0], r[0])
+    w.check("a friend's pause menu: no SAVE (nothing of the town is kept there), and the way out is named for what it is", 'SAVE' not in r[0] and 'LEAVE THE TOWN' in r[0] and 'QUIT TO TITLE' not in r[0], r[0])
     w.check('... and no DIFFICULTY: the town is as hard as its host has it', 'DIFFICULTY' not in r[1] and 'SOUND' in r[1], r[1])
     r2 = h.evaluate("[pauseActs(null).map(q => q.l), settingRows(null).map(q => q.l.split(':')[0])]")
     w.check('the host keeps SAVE, QUIT TO TITLE and DIFFICULTY', 'SAVE' in r2[0] and 'QUIT TO TITLE' in r2[0] and 'DIFFICULTY' in r2[1], r2)
@@ -331,8 +334,10 @@ if 'menus' in PARTS:
     WORDS = "(() => { const L = [], d0 = drawText; let k = 0; UI.open = 'coop'; const seen = []; const f0 = drawText; drawText = function (c, s, ...a) { seen.push(String(s)); return f0(c, s, ...a); }; try { render(1); render(1); } finally { drawText = f0; } return seen; })()"
     s = ' '.join(g.evaluate(WORDS))
     tags = g.evaluate("HITS.map(q => q.tag || '').filter(Boolean)")
-    w.check("PLAY TOGETHER in a friend's town: whose it is, what you may do there, and one way out", "HOSTA's town" in s and 'You are a partner' in s and 'IN THIS TOWN: GUESTB, HOSTA (host)' in s, s[:300])
-    w.check('... and no GO TO, which belongs to the old game', not any('GO TO' in q for q in tags) and any('LEAVE THEIR TOWN' in q for q in tags), tags)
+    w.check("PLAY TOGETHER in a town you came into: everyone has the same say, who is here (nobody marked as the host), and one way out", 'Everyone here has the same say in this town.' in s and 'IN THIS TOWN: GUESTB, HOSTA' in s and '(host)' not in s and "HOSTA's" not in s and 'You are a' not in s, s[:300])
+    w.check('... and no GO TO, which belongs to the old game', not any('GO TO' in q for q in tags) and any('LEAVE THE TOWN' in q for q in tags), tags)
+    s2 = ' '.join(h.evaluate(WORDS)); tags2 = h.evaluate("HITS.map(q => q.tag || '').filter(Boolean)"); h.evaluate("closeUI(); 0")
+    w.check('... and where the town runs it reads the same: the same names, no (host), no roles to hand out and nobody to remove', 'IN THIS TOWN: HOSTA, GUESTB' in s2 and '(host)' not in s2 and 'NEW JOIN DEFAULT' not in s2 and "THE TOWN'S CODE" in s2 and not any('REMOVE' in q or 'PARTNER' in q for q in tags2), [s2[:300], tags2])
     w.shot(g, 'together5_panel.png')
     g.evaluate("closeUI(); 0")
     h.evaluate("UI.open = 'coop'; render(1); 0")
@@ -399,7 +404,7 @@ RICH = """for (const [n, k] of [['4', 'forge'], ['5', 'sawmill'], ['-4', 'kennel
 # goes on by itself, a soldier's rest or a field's growth. realm.at is only the time of the saving)
 TOWNS = """(() => { const S = hearthSave(), o = {}, go = (p, v) => { if (v && typeof v === 'object') { let n = 0; for (const k in v) { go(p + '.' + k, v[k]); n++; } if (!n) o[p] = '{}'; } else o[p] = v; }; for (const k in S) if (!HCO_OWN.has(k) && !HCO_LIGHT.has(k)) go(k, S[k]); delete o['realm.at']; return o; })()"""
 # (pressing goes on in the page until a press changes something of the town, or the store: that press is given back)
-ACTS = """books => { const SKIP = new Set(['btn:X', 'btn:CLOSE', 'btn:minimap', 'btn:exit', 'btn:LEAVE THEIR TOWN', 'btn:settings', 'btn:manual', 'btn:give', 'btn:call']);
+ACTS = """books => { const SKIP = new Set(['btn:X', 'btn:CLOSE', 'btn:minimap', 'btn:exit', 'btn:LEAVE THE TOWN', 'btn:members fold', 'btn:settings', 'btn:manual', 'btn:give', 'btn:call']);
   const open = (b, n) => { if (UI.open) closeUI(); const [k, a, s, t] = b.split('|'); Object.assign(TOWN, { ask: null, place: null, sel: null, cmdv: false }); G.dialog = null; HJOB.pick = null; HARMY.wheel = null;
     if (k === 'book') { hLedger(a, s || undefined); if (UI.open !== 'town') hLedger(a, s || undefined); HJOB.pick = t || null; }
     else if (k === 'card') { TOWN.sel = a; HCARD.ftab = HCARD.stab = +s | 0; }
@@ -443,7 +448,11 @@ def press_all(books, what):
     n = g.evaluate("window.__acts.n")
     w.check('%d buttons of %s pressed on a friend\'s page: nothing done there to the town is lost again' % (n, what), n > 40 and not lost, lost[:12])
     w.run(60, 10)   # (a deed's reward goes into the store some ticks after it is done: the friend is told of it at the next telling)
-    st = [h.evaluate(STOCK), g.evaluate(STOCK)]
+    for _ in range(4):   # (...and one that lands in this very tick is told a moment later: looked at again then)
+        st = [h.evaluate(STOCK), g.evaluate(STOCK)]
+        if all(abs(st[0][r] - st[1][r]) <= 3 for r in ('wood', 'stone', 'food', 'iron')):
+            break
+        w.run(10)
     w.check('... and both see the same store after it', all(abs(st[0][r] - st[1][r]) <= 3 for r in ('wood', 'stone', 'food', 'iron')), st)
     over(w)
 
@@ -457,14 +466,21 @@ if 'asks' in PARTS:
         p.evaluate(CALM)
     w.run(200, 20)
     w.town()   # (they have all finished their training, and the friend's page knows it)
-    SEND = """k => { const s = HC.sites.filter(q => q.kind === 'camp' && !hRegAt(q.x, q.y).home)[k]; UI.open = 'wartable'; HWT.tab = 'table'; HWT.sel = { site: s.id, reg: s.reg }; HWT.sq = 1; HWT.k = 'raid'; render(1); render(1);
+    SEND = """([k, bits]) => { const s = HC.sites.filter(q => q.kind === 'camp' && !hRegAt(q.x, q.y).home)[k]; UI.open = 'wartable'; HWT.tab = 'table'; HWT.sel = { site: s.id, reg: s.reg }; HWT.sq = bits; HWT.k = 'raid'; render(1); render(1);
       const b = HITS.find(q => q.tag === 'btn:SEND THEM'); if (!b) return null; const k0 = HWT.k; b.fn(); return [s.id, k0]; }"""
     PARTY = "HS.missions.map(M => [M.site, M.k, M.st, M.who.length > 0])"
-    sent = g.evaluate(SEND, 0); w.pump(); w.run(20)
+    # (Squads I and II are led by whoever recruited them, the host: 99-members.js. Squad III was made up of soldiers moved
+    # there (helpers/hearth.py GROWN), has no leader, and takes anyone's orders)
+    lead = [p.evaluate("[0, 1, 2].map(i => [hSqCan(i), HS.sq[i].ld ? hSqLeadN(i) : ''])") for p in (h, g)]
+    why = g.evaluate("(() => { const s = HC.sites.filter(q => q.kind === 'camp' && !hRegAt(q.x, q.y).home)[0]; return hMissionWhy('raid', s, HC.regs[s.reg], 1); })()")
+    g.evaluate(SEND, [0, 1]); w.pump(); w.run(20)
     a = [h.evaluate(PARTY), g.evaluate(PARTY)]
-    w.check("a partner sends a squad out from the war table: it goes out of the host's town, and both have it on the road", bool(sent) and a[0] == a[1] == [[sent[0], sent[1], 'out', True]], [sent, a])
+    w.check("a squad takes its orders from whoever recruited it: a friend cannot send the host's squad out, and the war table says whose it is", lead == [[[True, 'HOSTA'], [True, 'HOSTA'], [True, '']], [[False, 'HOSTA'], [False, 'HOSTA'], [True, '']]] and why == 'Squad I takes its orders from HOSTA' and a == [[], []], [lead, why, a])
+    sent = g.evaluate(SEND, [0, 4]); w.pump(); w.run(20)
+    a = [h.evaluate(PARTY), g.evaluate(PARTY)]
+    w.check("a partner sends a squad nobody leads out from the war table: it goes out of the host's town, and both have it on the road", bool(sent) and a[0] == a[1] == [[sent[0], sent[1], 'out', True]], [sent, a])
     said_h = h.evaluate("TOWN.log.slice(0, 6).map(q => q.text)")
-    w.check("... and the host's chronicle says who went, and where", any('Squad I goes out: ' in q for q in said_h), said_h)
+    w.check("... and the host's chronicle says who went, and where", any('Squad III goes out: ' in q for q in said_h), said_h)
     ok = g.evaluate("(() => { render(1); render(1); const b = HITS.find(q => q.tag === 'btn:RECALL'); if (!b) return 0; b.fn(); return 1; })()"); w.pump(); w.run(20)
     a = [h.evaluate(PARTY), g.evaluate(PARTY)]
     w.check('... and calls them home again', ok and a[0] == a[1] == [[sent[0], sent[1], 'back', True]], a)

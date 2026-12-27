@@ -36,7 +36,7 @@ function focusMobileText(key) {
 mobileTextInput.addEventListener('input', () => {
   const key = mobileTextInput.dataset.formKey; if (!key || UI.focus !== key) return;
   // (the account's name and password follow the same rules as on a keyboard: a password may hold any printable character)
-  const secret = secretKey(key), lim = secret ? 64 : key === 'name' ? 24 : key === 'seed' || key === 'accountName' ? 18 : key === 'gcode' ? 6 : 12;
+  const secret = secretKey(key), lim = secret ? 64 : key === 'name' ? 24 : key === 'seed' || key === 'accountName' ? 18 : key === 'gcode' ? 10 : 12;
   const kept = [...mobileTextInput.value].filter(ch => secret ? !/[\u0000-\u001f]/.test(ch) : /[A-Za-z0-9 _\-'.]/.test(ch)).join('').slice(0, lim);
   const v = key === 'nick' ? kept.toUpperCase() : key === 'code' ? kept.toLowerCase() : kept;
   FORM[key] = v; if (mobileTextInput.value !== v) mobileTextInput.value = v; kitTyped(key);

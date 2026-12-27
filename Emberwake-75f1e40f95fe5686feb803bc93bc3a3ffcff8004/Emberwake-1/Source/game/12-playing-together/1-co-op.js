@@ -22,8 +22,10 @@ const COOP = { role: null, me: '', seq: 1, pid: 0, peers: new Map(), pend: null,
 // once, by the host's game, at the friend's word (16-hearth/99-abroad.js); an older game would do it a second time, in its own.
 // It went up to 14 when what is handed over came to be answered for: it stays the giver's until the other game has it, and
 // each gift goes by a number of its own. An older game would not answer, and every gift to it would come back.
-// It went up to 15 when the Hearth's country was made square: an older game would lay out another land under the same town)
-const NETV = 15, MAXG = 3;
+// It went up to 15 when the Hearth's country was made square: an older game would lay out another land under the same town.
+// It went up to 16 when everyone in a Hearth town came to stand equal in it: a squad's orders, the market and the war table are
+// asked of the town by any of them, each keeps a copy of the town, and a world's code is ten letters; an older game knows none of it)
+const NETV = 16, MAXG = 3;
 const netOn = () => !!COOP.role, netHost = () => COOP.role === 'host', netGuest = () => COOP.role === 'guest';
 // someone is actually here with you (the world should not stop for menus then)
 const netLive = () => netGuest() ? !!COOP.joined : netHost() && [...COOP.peers.values()].some(P => P.ok);
@@ -31,6 +33,13 @@ function netPlayers() { const a = G.p ? [G.p] : []; for (const P of COOP.peers.v
 const ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:global.stun.twilio.com:3478' }] };
 const rtcOK = () => typeof RTCPeerConnection === 'function';
 const coopName = () => cleanName(FORM.nick || G.nick) || 'WAKER';
+// who this player is to the worlds they share, whatever they are called that day: eight letters, made once and kept with
+// the settings. A squad's leader, and whose copy of a shared world this is, go by it (16-hearth/98-members.js)
+const COOP_MID_RE = /^[A-HJ-NP-Z2-9]{8}$/;
+function coopMid() {
+  if (typeof SETTINGS.mid !== 'string' || !COOP_MID_RE.test(SETTINGS.mid)) { const r = crypto.getRandomValues(new Uint8Array(8)); SETTINGS.mid = [...r].map(b => SIG_ABC[b % SIG_ABC.length]).join(''); saveSettings(); }
+  return SETTINGS.mid;
+}
 const coopPermission = p => p === 'spectator' || p === 'partner' ? p : 'visitor';
 const coopCanBuild = () => netHost() || COOP.permission === 'partner';
 const coopCanFight = () => netHost() || COOP.permission === 'visitor' || COOP.permission === 'partner';
@@ -68,7 +77,7 @@ async function iceDone(pc, ms) {
 // a direct line (WebRTC) when the networks allow it; otherwise the relay (3-relay.js)
 function wireDC(P, dc) {
   P.dc = dc;
-  dc.onopen = () => { P.open = true; P.heard = performance.now(); if (netGuest() && !P.ok) sendTo(P, { t: 'hello', v: NETV, n: coopName(), sk: G.skin | 0, ht: G.hat | 0, tr: G.trail | 0 }); };
+  dc.onopen = () => { P.open = true; P.heard = performance.now(); if (netGuest() && !P.ok) sendTo(P, { t: 'hello', v: NETV, n: coopName(), sk: G.skin | 0, ht: G.hat | 0, tr: G.trail | 0, mid: coopMid() }); };
   dc.onclose = () => { if (P.dc === dc) P.dc = null; if (rlyFallback(P)) return; P.open = false; coopLost(P); };
   dc.onmessage = e => { P.heard = performance.now(); try { onRaw(P, e.data); } catch (err) { console.warn('coop', err); } };
 }
@@ -159,9 +168,9 @@ function coopLost(P) {
   if (COOP.br) return brRtcLost(P);
   if (netGuest()) {
     const was = COOP.joined, br = COOP.br, code = COOP.lastCode; guestSave(); coopReset(); if (was && G.state !== 'title') { G.state = 'title'; UI.open = null; G.dialog = null; G.menuNote = ''; COOP.note = ''; }
-    COOP.err = was ? 'The connection to your host ended. Your pack is kept for next time.' : 'Could not reach your friend.'; G.state = was ? 'join' : G.state;
+    COOP.err = was ? (WORLD.hearth ? 'The connection to the town ended. Your pack is kept for next time.' : 'The connection to your host ended. Your pack is kept for next time.') : 'Could not reach your friend.'; G.state = was ? 'join' : G.state;
     // joined with a game code: try to get back in by itself
-    if (was && !br && code) COOP.retry = { code, n: 0, at: performance.now() + 1500 };
+    if (was && !br && code) COOP.retry = { code, n: 0, at: performance.now() + 1500, town: WORLD.hearth ? 1 : 0 };
     return;
   }
   COOP.peers.delete(P.id); dropLocks(P.id); if (P.f) { P.f.gone = true; burst(P.f.x + 3, P.f.y + 10, 20, SPARK, 2, 40, { glow: 1 }); }
@@ -178,7 +187,7 @@ function onMsg(P, m, raw) {
   if ((COOP.br || m.t === 'brw' || m.t === 'wbrw') && brRtcMsg(P, m)) return;
   if (WORLD.hearth && hCoMsg(P, m, H)) return;   // (two wardens in one town: 16-hearth/98-together.js)
   switch (m.t) {
-    case 'hello': if (H && !P.ok && COOP.br) { brRtcWelcome(P, m); return; } if (!H || P.ok) return; P.name = cleanName(m.n) || P.name || 'WAKER'; P.skin = clamp(m.sk | 0, 0, SKINS.length - 1); P.hat = clamp(m.ht | 0, 0, 3); P.trail = clamp(m.tr | 0, 0, BR_TRAILS.length - 1); hostWelcome(P); return;
+    case 'hello': if (H && !P.ok && COOP.br) { brRtcWelcome(P, m); return; } if (!H || P.ok) return; P.name = cleanName(m.n) || P.name || 'WAKER'; P.skin = clamp(m.sk | 0, 0, SKINS.length - 1); P.hat = clamp(m.ht | 0, 0, 3); P.trail = clamp(m.tr | 0, 0, BR_TRAILS.length - 1); P.mid = typeof m.mid === 'string' && COOP_MID_RE.test(m.mid) ? m.mid : ''; hostWelcome(P); return;
     case 'welcome': if (H || COOP.joined) return; guestEnter(m); return;
     case 'permission':
       if (H) return;
@@ -258,7 +267,7 @@ function hostWelcome(P) {
   const b = worldBlob(); b.drops = [];
   const p = G.p, pos = [r1(p.x + (Math.random() < .5 ? -14 : 14)), r1(p.y)];
   const town = WORLD.hearth ? hearthSave() : null;
-  sendTo(P, { t: 'welcome', v: NETV, id: P.id, host: coopName(), permission: P.permission, world: { id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: WORLD.mode, land: WORLD.land || 1, fork: WORLD.fork ? 1 : 0, hearth: WORLD.hearth ? 1 : 0, gates: WORLD.gates || null, legacy: WORLD.legacy || {}, dimv: WORLD.dimv || '' }, town, hg: gateState(), gf: armGates(), dim: DIM, blob: b, pos, clock: G.clock, ev: G.ev, dev: G.dev, devT: G.devT, cu: loreCuList(),
+  sendTo(P, { t: 'welcome', v: NETV, id: P.id, host: coopName(), permission: P.permission, world: { id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: WORLD.mode, land: WORLD.land || 1, fork: WORLD.fork ? 1 : 0, hearth: WORLD.hearth ? 1 : 0, gates: WORLD.gates || null, legacy: WORLD.legacy || {}, dimv: WORLD.dimv || '', gc: WORLD.hearth ? WORLD.gcode || '' : '', hm: WORLD.hearth ? coopMid() : '' }, town, hg: gateState(), gf: armGates(), dim: DIM, blob: b, pos, clock: G.clock, ev: G.ev, dev: G.dev, devT: G.devT, cu: loreCuList(),
     players: [...COOP.peers.values()].filter(Q => Q.ok && Q !== P).map(Q => ({ id: Q.id, n: Q.name })) });
   P.ok = true; P.seen = new Map(); P.hseen = new Set(); makeRemote(P, { x: pos[0], y: pos[1], n: P.name, sk: P.skin, ht: P.hat });
   sendAll({ t: 'pj', id: P.id, n: P.name }, P); chatLine('', P.name + ' joined your world', '#7ddc6f'); COOP.note = ''; sfx('quest', 0);
@@ -279,8 +288,8 @@ function guestEnter(m) {
       try {
         Object.assign(WORLD, { id: String(w.id || 'hearth'), name: String(w.name || 'Hearthhold').slice(0, 30), seed: w.seed | 0, size: clamp(w.size | 0, 0, 2), shape: clamp(w.shape | 0, 0, 2), mode: 0, arena: false, hearth: 1, guest: true });
         G.skin = clamp(FORM.skin | 0, 0, SKINS.length - 1);
-        startWorld({ id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: 0, hearth: 1, land: LANDS[w.land | 0] ? w.land | 0 : 1, skin: G.skin, friend: me, town: m.town && typeof m.town === 'object' ? m.town : null });
-        G.banner = { text: WORLD.name.toUpperCase(), sub: 'in ' + (COOP.hostName || 'a friend') + "'s Hearth", t: 0 };
+        startWorld({ id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: 0, hearth: 1, land: LANDS[w.land | 0] ? w.land | 0 : 1, skin: G.skin, friend: me, gcode: typeof w.gc === 'string' && SIG_WORLD_RE.test(w.gc) ? w.gc : '', town: m.town && typeof m.town === 'object' ? m.town : null });
+        G.banner = { text: WORLD.name.toUpperCase(), sub: 'with ' + (COOP.hostName || 'a friend'), t: 0 };
       } finally { COOP.applying = false; backlogEnd(); }
     }, 40);
     return;

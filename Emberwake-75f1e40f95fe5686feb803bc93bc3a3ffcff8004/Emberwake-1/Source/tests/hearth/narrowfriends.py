@@ -35,8 +35,8 @@ SIZES = [p for p in want if 'x' in p]
 bad, errs = 0, []
 
 # ---------------- what is set up ----------------
-# (friends by the warden, on their feet, nothing said, no card to give from, nobody calling, nothing typed)
-NEAR = "(() => { const c = HU.cmd; hCoWardens().forEach((w, i) => { const u = w.u; u.x = u.px = c.x + 30 + i * 14; u.y = u.py = c.y + 20; u.st = 'idle'; u.hp = u.maxhp; }); HCO.calls.length = 0; HCO.give = null; HCO.open = null; HCOV.L.length = 0; COOP.chatOpen = false; HCO.saidDown = {}; return 1; })()"
+# (friends beside the warden, near enough to give to, on their feet, nothing said, no card to give from, nobody calling, nothing typed)
+NEAR = "(() => { const c = HU.cmd; hCoWardens().forEach((w, i) => { const u = w.u; u.x = u.px = u.nx = c.x + 20 + i * 8; u.y = u.py = u.ny = c.y + 16; u.st = 'idle'; u.hp = u.maxhp; }); HCO.calls.length = 0; HCO.give = null; HCO.open = null; HCOV.L.length = 0; COOP.chatOpen = false; HCO.saidDown = {}; return 1; })()"
 # what the game says as each of three friends comes; a call from far off; and the longest thing a friend can say: a name of
 # twelve letters and a line of 120, which is where the box that is typed in stops
 JOIN3 = "(() => { for (const w of hCoWardens()) hCoWord(w.n + ' has come to stand with you. The store is shared between you.', '#7ddc6f', { long: 1 }); return HCOV.L.length; })()"
@@ -121,7 +121,7 @@ def gpress(t):
 # where each stands and how high it is (as the screen's own list of what stands over the world has it), the room under the
 # map for them (down to the first of the thumbs' own buttons that reaches into that column, or to the foot of the screen),
 # and what can be pressed on them. (The words: of the frame the checker last drew)
-PLATES = """(() => { const uw = VS.uw, uh = VS.uh, pw = hCoPlateW(uw), x0 = uw - pw - HUD_M, y0 = HCO.hudY + (G.savedNote ? 14 : 0), n = hCoWardens().length;
+PLATES = """(() => { const uw = VS.uw, uh = VS.uh, pw = hCoPlateW(uw), x0 = uw - pw - HUD_M, n = hCoWardens().length, y0 = HCO.hudY + (G.savedNote ? 14 : 0) + (n ? 11 + HUD_GAP : 0);   // (y0: under the MEMBERS line that heads the column)
   let foot = uh - HUD_M; for (const r of touchRects()) if (r[0] < x0 + pw && r[0] + r[2] > x0 && r[1] + r[3] > y0) foot = Math.min(foot, r[1]);
   const S = (HCO.spots || []).map(s => s && TOWN.hudR.find(r => r[0] === s[0] && r[1] === s[1] && r[2] === pw)), tag = k => HITS.filter(h => h.tag === 'btn:' + k).length;
   return { n, pw, x0, y0, g: HUD_GAP, room: foot - y0, uh, at: S.map(r => r ? r.slice(0, 4) : null), give: tag('GIVE'), call: tag('CALL'), short: tag('friend'), down: __T.T.filter(q => /^DOWN/.test(q.s)).map(q => q.s), open: HCOK().plateOpen | 0 }; })()"""

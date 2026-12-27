@@ -64,9 +64,7 @@ const HCO_SKIP = new Set(['id', 'x', 'y', 'px', 'py', 'hp', 'st', 'stT', 'ang', 
 // what the town can be asked to do by a friend, by name (each is a function of the game, and runs on the host as it does alone)
 const HCO_RPC = ['hBuildAt', 'hBuild', 'hUpgrade', 'hRaze', 'hRaiseFire', 'hClearAt', 'hPaveAt', 'hGateLay', 'hGateRaise', 'hQueueMove', 'hTrain', 'hPutOut', 'hDrill', 'hKindle', 'hOrderArmy', 'hWorkMake', 'hRamBuild', 'hCraftStudy', 'hCraftUse',
   'hRecipeSet', 'hJoinPick', 'hJobTo', 'hJobPri', 'hJobMore', 'hJobFewer', 'hJobSend', 'hJobFreeOne', 'hJobNeed', 'hJobDraft', 'hArmyTo', 'hBucketLine', 'hPartySend', 'hPartyHome'];
-// what stays the host's to decide
-const HCO_HOSTS = ['hResearch', 'hEvBread', 'hEvDeal', 'hEvFest', 'hEvLearn', 'hEvReag', 'hEvWell', 'hConMoveStart', 'hConMovePut', 'hOrder', 'hDismiss', 'hSquadMerge', 'hBeastRole', 'hBeastTrain', 'hKinLearn',
-  'hRealmBuy', 'hRealmSell', 'hRealmPost', 'hRealmTakeBack', 'hRealmBid', 'hRealmCall', 'hRealmEnvoy', 'hRealmRaid', 'hWares', 'hSwear', 'hLeaveHouse', 'hTithe', 'hRivalEnvoy', 'hTermsAsk', 'hHeirBuy', 'hRekindleAsk', 'hRekindleGo'];
+// (nothing stays one member's alone to decide: what was the host's is asked of the town like the rest. 99-members.js HMEM_ASK)
 
 // ---------------- telling a unit ----------------
 function hCoWid(w) { if (!w) return 0; if (w === HWSTAFF) return 'wstaff'; let k = HCO.wid.get(w); if (k === undefined) { k = 0; for (const id in IT) if (IT[id] === w) { k = id; break; } HCO.wid.set(w, k); } return k; }
@@ -81,7 +79,7 @@ function hCoLookIn(a) {
 // who a unit is: every plain thing about it but where it is and what it is at
 function hCoCold(u) {
   const o = {}; for (const k in u) { if (HCO_SKIP.has(k)) continue; const v = u[k]; if (typeof v === 'number') { if (isFinite(v)) o[k] = round(v * 100) / 100; } else if (typeof v === 'string' || typeof v === 'boolean') o[k] = v; }
-  if (u.wk) o._wk = JSON.stringify(u.wk); if (u === HU.cmd) { o.name = o.onlineName = coopName(); o.coW = 1; } return o;
+  if (u.wk) o._wk = JSON.stringify(u.wk); if (u.team === 0 && u.sq && u.sq.slot !== undefined) o.sqi = u.sq.slot; if (u === HU.cmd) { o.name = o.onlineName = coopName(); o.coW = 1; } return o;
 }
 function hCoFields(u, f) {
   for (const k in f) { if (HCO_SKIP.has(k) || k === 'brain' || k === 'look') continue; const v = f[k];
@@ -131,8 +129,7 @@ function hCoPeerBegin(P) {
 }
 const hostWelcome0 = hostWelcome;
 hostWelcome = function (P) {
-  if (WORLD.hearth && !COOP.defTouched) COOP.defaultPermission = 'partner';   // (a friend in a town is a partner unless the host chose otherwise: they build, bank and fight as you do)
-  const here = WORLD.hearth && HS && !COOP.br; if (here) P.name = hCoFreeName(P, P.name);
+  const here = WORLD.hearth && HS && !COOP.br; if (here) { P.name = hCoFreeName(P, P.name); P.permission = 'partner'; hMemKey(P); }   // (everyone who comes into a town is a member of it, with the same say as anyone in it: 99-members.js)
   HCO.hush = here ? 1 : 0; try { hostWelcome0(P); } finally { HCO.hush = 0; } if (here && P.ok) hCoPeerBegin(P);   // (hush: who has come is said once, below)
 };
 // two of one name in a town (WAKER is everyone's until they choose another): the later one is told apart by a number
@@ -278,15 +275,20 @@ backlogEnd = function () {
   HCO.joining = 0; backlogEnd0();
 };
 const hCoKitKey = () => profileKey('hguest.' + WORLD.id), hCoKitOld = () => 'ew2.hguest.' + WORLD.id;   // (each account on this computer its own, as each has its own worlds; the old one, everybody's, is read once more)
-function hCoKitSave() {
-  if (!HCO.in || !HS || !HU.cmd || !WORLD.id) return; const S = HS, u = HU.cmd, pack = Object.assign({}, S.pack), gear = Object.assign({}, S.gear);
-  // what has left your hands and is not yet known to have come anywhere is yours still, should the line be cut now: a gift
-  // nobody has answered for, and what was banked and is not yet in the host's count
+// your kit as it stands, and when (at). What has left your hands and is not yet known to have come anywhere is yours
+// still, should the line be cut now: a gift nobody has answered for, and (banked) what was banked and is not yet in the
+// host's count. (Not banked: for the town as it is kept here, whose store has that in it already: 99-members.js)
+function hCoKit(banked) {
+  const S = HS, u = HU.cmd, pack = Object.assign({}, S.pack), gear = Object.assign({}, S.gear);
   if (!HCO.leaving) {
     for (const g of HCO.gifts.values()) if (g.k === 'salve' || g.k === 'pots') gear[g.k] = min(9, (gear[g.k] | 0) + g.n); else pack[g.k] = (pack[g.k] | 0) + g.n;
-    for (const r of HRES) { let v = max(0, S.stock[r] - (HCO.stk[r] || 0)); for (const q of HCO.pend) if (!q.rpc) v += max(0, q.d[r] || 0); v = floor(v + .01); if (v > 0) pack[r] = (pack[r] | 0) + v; }
+    if (banked) for (const r of HRES) { let v = max(0, S.stock[r] - (HCO.stk[r] || 0)); for (const q of HCO.pend) if (!q.rpc) v += max(0, q.d[r] || 0); v = floor(v + .01); if (v > 0) pack[r] = (pack[r] | 0) + v; }
   }
-  try { if (LS.set(hCoKitKey(), JSON.stringify({ v: 1, pack, gear, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, told: S.told, seen: S.seen, orders: hOrdersSave(), weary: S.weary | 0, hp: r2(u.hp / u.maxhp) })) !== false) LS.del(hCoKitOld()); } catch (e) { }
+  return { v: 1, at: Date.now(), pack, gear, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, told: S.told, seen: S.seen, orders: hOrdersSave(), weary: S.weary | 0, hp: r2(u.hp / u.maxhp) };
+}
+function hCoKitSave() {
+  if (!HCO.in || !HS || !HU.cmd || !WORLD.id) return;
+  try { if (LS.set(hCoKitKey(), JSON.stringify(hCoKit(1))) !== false) LS.del(hCoKitOld()); } catch (e) { }
 }
 const guestSave0 = guestSave;
 guestSave = function () { if (WORLD.hearth) { hCoKitSave(); return; } guestSave0(); };
@@ -294,7 +296,7 @@ guestSave = function () { if (WORLD.hearth) { hCoKitSave(); return; } guestSave0
 function hCoGuestBegin() {
   // (a friend's town has no save of this browser's behind it, and the old game took that for a world regrown: not said here)
   G.oldNote = false; G.regrewNote = false; if (G.banner && G.banner.text === 'THE LAND HAS CHANGED') G.banner = null; if (Array.isArray(G.bannerQ)) for (let i = G.bannerQ.length - 1; i >= 0; i--) if (G.bannerQ[i] && G.bannerQ[i].text === 'THE LAND HAS CHANGED') G.bannerQ.splice(i, 1);
-  const S = HS, u = HU.cmd; let sv = null; try { sv = JSON.parse(LS.get(hCoKitKey()) || LS.get(hCoKitOld()) || 'null'); } catch (e) { } if (!sv || typeof sv !== 'object') sv = null;
+  const S = HS, u = HU.cmd; let sv = null; try { sv = JSON.parse(LS.get(hCoKitKey()) || LS.get(hCoKitOld()) || 'null'); } catch (e) { } if (!sv || typeof sv !== 'object') sv = null; sv = hMemKitPick(sv);   // (or what was yours in your own copy of the town, where that is the later: 99-members.js)
   S.pack = hPackBlank(); if (sv && sv.pack) for (const r of HRES) S.pack[r] = max(0, sv.pack[r] | 0);
   { const g = sv && sv.gear && typeof sv.gear === 'object' ? sv.gear : { salve: 2 }; S.gear = { w: clamp(g.w | 0, 0, HGEAR_W.length - 1), a: clamp(g.a | 0, 0, HGEAR_A.length - 1), sh: g.sh ? 1 : 0, salve: clamp(g.salve | 0, 0, 9), pots: clamp(g.pots | 0, 0, 9), t: clamp(g.t | 0, 0, HTOOL.length - 1), lad: clamp(g.lad | 0, 0, 9) }; }
   S.drop = null; if (sv && sv.drop && isFinite(sv.drop.x) && isFinite(sv.drop.y) && sv.drop.pack) { S.drop = { x: +sv.drop.x, y: +sv.drop.y, k: 'bundle', seed: 0, pack: hPackBlank() }; for (const r of HRES) S.drop.pack[r] = max(0, sv.drop.pack[r] | 0); }
@@ -305,21 +307,26 @@ function hCoGuestBegin() {
   Object.assign(HCO, { in: 1, due: 0, appT: 0, seq: 0, pend: [], rpcN: 0, rpcT: 0, give: null, open: null, openT: 0, form: 'tall', calls: [], tosses: [], meN: 0, meKey: '', hostW: 0, saidDown: {}, held: -999 }); HCO.pups.clear(); HCO.gifts.clear();
   HCO.stk = {}; for (const r of HRES) HCO.stk[r] = S.stock[r]; HCO.bag = Object.assign({}, S.witch ? S.witch.bag : null); HCO.nsh = {}; for (const id in S.nodes) HCO.nsh[id] = JSON.stringify(S.nodes[id]);
   if (!HCO.blob) HCO.blob = hearthSave();
-  hCoWord('You stand in ' + (COOP.hostName || 'a friend') + "'s town. The store is shared; your pack, your arms and your salves are your own.", '#7ddc6f', { long: 1 });
+  HMEM.hi = 1;   // (who you stand in the town with, and what is your own, is said once the town has said who is here: 99-members.js hMemHi)
   if (COOP.permission !== 'partner') hCoWord(hCoRoleWords(COOP.permission), HUI.gold, { long: 1 });
 }
 
 // ---------------- a friend: the town as the host tells it ----------------
 const hCoGroundKey = () => hBlockKey() + '|' + HS.cut.length + ':' + JSON.stringify(HS.fell) + ':' + (HS.lid | 0) + ':' + JSON.stringify(HS.life ? HS.life.pave : 0);
+// the town as the host last told it, with everything of your own, and what is told oftener than the town, as it stands here
+function hCoTownMerged() {
+  const cur = hearthSave(), d = Object.assign({}, HCO.blob); for (const k of HCO_OWN) d[k] = cur[k]; for (const k of HCO_LIGHT) if (cur[k] !== undefined) d[k] = cur[k];
+  if (d.lots) { const lots = {}; for (const k in d.lots) { const L = d.lots[k], c = cur.lots[k]; lots[k] = c && L && L.up && c.up ? Object.assign({}, L, { b: c.b }) : L; } d.lots = lots; }
+  if (d.witch && cur.witch) d.witch = Object.assign({}, d.witch, { ess: cur.witch.ess, bag: cur.witch.bag, fog: cur.witch.fog, seen: Object.assign({}, cur.witch.seen, d.witch.seen), told: Object.assign({}, cur.witch.told, d.witch.told) });   // (the map you have walked is your own, and so is what you have met)
+  return d;
+}
 // what the host has told of the town since the last look is read in: the town is loaded again from it, and everything
 // of your own, and everything this game alone knows (where each of the folk stands, what is on the screen), is kept
 function hCoTownApply() {
   const K = HCOK(); if (!HCO.due || !HCO.blob) { HCO.dueT = TOWN.t; return; } if (HCO.rpcN > 0 && TOWN.t - HCO.rpcT < 180) return;   // (something asked of the town is not yet answered: wait for it)
   if (HCO.due < 2 && TOWN.t - HCO.appT < K.noisy) return; if (HWD.act && TOWN.t - (HCO.dueT | 0) < 240) return;   // (nor in the middle of something held, for a little while)
   HCO.due = 0; HCO.appT = TOWN.t;
-  const cur = hearthSave(), d = Object.assign({}, HCO.blob), S0 = HS; for (const k of HCO_OWN) d[k] = cur[k]; for (const k of HCO_LIGHT) if (cur[k] !== undefined) d[k] = cur[k];
-  if (d.lots) { const lots = {}; for (const k in d.lots) { const L = d.lots[k], c = cur.lots[k]; lots[k] = c && L && L.up && c.up ? Object.assign({}, L, { b: c.b }) : L; } d.lots = lots; }
-  if (d.witch && cur.witch) d.witch = Object.assign({}, d.witch, { ess: cur.witch.ess, bag: cur.witch.bag, fog: cur.witch.fog, seen: Object.assign({}, cur.witch.seen, d.witch.seen), told: Object.assign({}, cur.witch.told, d.witch.told) });   // (the map you have walked is your own, and so is what you have met)
+  const d = hCoTownMerged(), S0 = HS;
   const keep = {}; for (const k of HCO_TOWNK) keep[k] = TOWN[k]; const A = Object.assign({}, HARMY), key0 = hCoGroundKey(), folk = S0.folk, gate0 = S0.gate, low = S0.low;
   const ram = HTW.ram; hearthLoad(d); HTW.ram = ram; hCoRiftOn(); const S = HS; for (const o of S0.orders || []) if (o.net) hOrders().push(o);
   Object.assign(TOWN, keep); Object.assign(HARMY, A); S.low = low; if (S0.raid && S0.raid.net) S.raid = S0.raid; for (const a of S.army) a.u = null;
@@ -465,7 +472,7 @@ for (const n of HCO_RPC) {
   const f0 = globalThis[n]; if (typeof f0 !== 'function') continue; HCO.f0[n] = f0;
   globalThis[n] = function (...a) {
     if (!hCoGuest() || HCO.inRpc) return f0.apply(this, a);
-    if (COOP.permission !== 'partner') { sfx('deny'); hCoWord('Only a partner can change the town. Ask the host to make you one.', '#ff9a8a'); return n === 'hBuildAt' ? null : false; }
+    if (COOP.permission !== 'partner') { sfx('deny'); hCoWord('Only a partner can change the town.', '#ff9a8a'); return n === 'hBuildAt' ? null : false; }
     if (n === 'hBuildAt' && a[3] === undefined) a[3] = (Math.random() * 97) | 0;   // (the same seed in both games: the same building)
     if (n === 'hRaiseFire' && !HS.fire) hBank(true);   // (the first wood, from your own pack: into the store before the host is asked)
     // (which way it is meant, or two games that differ would turn it two ways)
@@ -479,13 +486,10 @@ for (const n of HCO_RPC) {
     return r;
   };
 }
-for (const n of HCO_HOSTS) {
-  const f0 = globalThis[n]; if (typeof f0 !== 'function') continue;
-  globalThis[n] = function (...a) { if (!hCoGuest()) return f0.apply(this, a); sfx('deny'); hCoWord("That is the host's to decide.", '#ff9a8a'); return false; };
-}
 // what each of them may be asked with (null: nothing the game knows, and it is not done)
 function hCoArgs(P, f, a) {
   const S = HS, N = v => typeof v === 'number' && isFinite(v), lot = k => hCoOwn(S.lots, k), side = v => v === 1 || v === -1;
+  if (hMemFar(f)) return HMEM_ASK[f].i(a, P);   // (what was the host's alone, asked now by any member: 99-members.js)
   switch (f) {
     case 'hBuildAt': return hCoOwn(HB, a[0]) && N(a[1]) && N(a[2]) ? [a[0], a[1], a[2], N(a[3]) ? a[3] | 0 : undefined] : null;
     case 'hBuild': return typeof a[0] === 'string' && a[0].length < 12 && hCoOwn(HB, a[1]) ? [a[0], a[1]] : null;
@@ -513,12 +517,12 @@ function hCoArgs(P, f, a) {
   return [];
 }
 function hCoRpcIn(P, m) {
-  const q = m.q | 0, f = hCoOwn(HCO.f0, m.f) ? HCO.f0[m.f] : null, a = f && P.permission === 'partner' && Array.isArray(m.a) && m.a.length <= 4 ? hCoArgs(P, m.f, m.a) : null; P.ack = max(P.ack | 0, q);
+  const q = m.q | 0, f = hCoOwn(HCO.f0, m.f) ? HCO.f0[m.f] : null, a = f && P.permission === 'partner' && Array.isArray(m.a) && m.a.length <= 6 ? hCoArgs(P, m.f, m.a) : null; P.ack = max(P.ack | 0, q);
   // (arms on order, pressed again, are stopped: done, though the game's own word for it is no)
   const run = m.f === 'hOrderArmy' ? () => { const had = !!hOrderOf(a[0]); f(a[0]); return !!hOrderOf(a[0]) !== had; } : () => f.apply(null, a), o = a ? hCoFor(P, null, run, 'rpc') : null;
   if (!o || o.r === false || o.r === null || o.r === 0) { hCoSendTown(P, hearthSave(), true); hCoSendLight(P); sendTo(P, { t: 'Hack', q, no: 1, w: o ? o.w.slice(0, 2) : [] }); return; }   // (it could not be done here: the friend's game is put right from the whole town)
   for (const l of o.w) { hSay0(l[0], l[1] || undefined); for (const Q of hCoPeers()) if (Q !== P) sendTo(Q, { t: 'Hsay', l: [[l[0], l[1], 0]] }); }
-  hCoTellAll(); sendTo(P, { t: 'Hack', q, no: 0, w: m.f === 'hOrderArmy' ? o.w.slice(0, 2) : [] });
+  hCoTellAll(); sendTo(P, { t: 'Hack', q, no: 0, w: m.f === 'hOrderArmy' || hMemFar(m.f) ? o.w.slice(0, 2) : [] });
 }
 function hCoStkIn(P, m) {
   P.ack = max(P.ack | 0, m.q | 0); if (P.permission === 'spectator') return; const S = HS, cap = hCap(), D = m.d && typeof m.d === 'object' ? m.d : {}, B = m.g && typeof m.g === 'object' && S.witch ? m.g : {};
@@ -527,7 +531,7 @@ function hCoStkIn(P, m) {
 }
 
 // ---------------- handing over, calling, raising ----------------
-const hCoName = id => { if (id === 'h') return netHost() ? coopName() : COOP.hostName || 'the host'; const w = hCoWardens().find(q => q.id === id); return w ? w.n : (COOP.peers.get(id) || {}).name || 'a friend'; };
+const hCoName = id => { if (id === 'h') return netHost() ? coopName() : COOP.hostName || 'a friend'; const w = hCoWardens().find(q => q.id === id); return w ? w.n : (COOP.peers.get(id) || {}).name || 'a friend'; };
 function hCoUnitOf(id) { if (netHost()) { const P = COOP.peers.get(id); return P && P.cu; } for (const w of hCoWardens()) if (w.id === id) return w.u; return null; }
 const hCoWhat = (k, n) => k === 'salve' ? n + (n === 1 ? ' salve' : ' salves') : k === 'pots' ? n + (n === 1 ? ' fire pot' : ' fire pots') : hResN(n, k);
 const hCoHas = k => k === 'salve' ? HS.gear.salve | 0 : k === 'pots' ? HS.gear.pots | 0 : HS.pack[k] | 0;
@@ -536,7 +540,7 @@ function hCoTake(k, n) { if (k === 'salve') HS.gear.salve -= n; else if (k === '
 function hCoPut(k, n) { const g = HS.gear; if (k === 'salve') { const f = min(n, 9 - (g.salve | 0)); g.salve = (g.salve | 0) + f; return f; } if (k === 'pots') { const f = min(n, 9 - (g.pots | 0)); g.pots = (g.pots | 0) + f; return f; } return hPackAdd(k, n); }
 const hCoGift = k => k === 'salve' || k === 'pots' || HRES.includes(k);
 function hCoGive(to, k, n) {
-  n = min(n | 0, hCoHas(k)); const P = netHost() ? COOP.peers.get(to) : hCoHP(); if (n <= 0 || !hCoGift(k) || !P || (netHost() && !P.cu) || hCoWatches()) { sfx('deny'); return; }
+  n = min(n | 0, hCoHas(k)); const P = netHost() ? COOP.peers.get(to) : hCoHP(); if (n <= 0 || !hCoGift(k) || !P || (netHost() && !P.cu) || hCoWatches() || !hCoGiveNear(to)) { sfx('deny'); return; }   // (only to someone beside you: 99-members.js)
   const id = ++HCO.gid; hCoTake(k, n); HCO.gifts.set(id, { k, n, to }); sendTo(P, { t: 'Hgive', id, to, from: netHost() ? 'h' : COOP.me, fn: coopName(), k, n });   // (kept in mind until they answer: what does not reach them comes back)
   const b = hCoUnitOf(to); if (b && HU.cmd) HCO.tosses.push({ a: HU.cmd, b, t: 0, col: HRES_COL[k] || '#9bcc68' });
   sfx('pickup', 0); hCoWord('You hand ' + hCoName(to) + ' ' + hCoWhat(k, n) + '.', '#7ddc6f');
@@ -560,7 +564,9 @@ function hCoBack(k, n) { const fit = hCoPut(k, n); if (fit < n && HRES.includes(
 // (on the host) a gift from one friend to another goes through here, and so does its answer
 function hCoPassIn(P, m) {
   const id = m.id | 0, to = String(m.to), k = String(m.k), n = clamp(m.n | 0, 0, 999), no = () => sendTo(P, { t: 'Hgot', id, to: P.id, from: to, n: 0, back: n });
-  if (!n || !hCoGift(k)) return; if (P.permission === 'spectator') { no(); return; } if (to === 'h') { hCoGiveIn({ id, from: P.id, fn: P.name, k, n }); return; }
+  if (!n || !hCoGift(k)) return; if (P.permission === 'spectator') { no(); return; }
+  { const b = to === 'h' ? HU.cmd : (COOP.peers.get(to) || {}).cu; if (!b || !P.cu || hypot(b.x - P.cu.x, b.y - P.cu.y) > HCOK().giveR + 40) { no(); return; } }   // (only to someone beside them: a little is allowed for what the line is behind)
+  if (to === 'h') { hCoGiveIn({ id, from: P.id, fn: P.name, k, n }); return; }
   const Q = COOP.peers.get(to); if (!Q || Q === P || !Q.cu || Q.permission === 'spectator') { no(); return; }
   HCO.fw.set(P.id + ':' + id, { to, k, n }); sendTo(Q, { t: 'Hgive', id, to, from: P.id, fn: P.name, k, n });
 }
@@ -676,7 +682,7 @@ hearthKey = function (k, e) {
     if (k === 'Escape' && HCO.give && !UI.open) { HCO.give = null; sfx('ui'); pressed[k] = false; return true; }
     if (!UI.open && (k === 'Enter' || k === 'NumpadEnter')) { chatKey(); pressed[k] = false; return true; }
     if (!UI.open && k === HKEY.call) { hCoCall(); pressed[k] = false; return true; }
-    if (!UI.open && k === HKEY.give) { const w = hCoWardens()[0]; hCoGiveTo(HCO.give || !w ? null : w.id); pressed[k] = false; return true; }
+    if (!UI.open && k === HKEY.give) { const w = hCoGiveNearest(); if (!HCO.give && !w) sfx('deny'); else hCoGiveTo(HCO.give ? null : w.id); pressed[k] = false; return true; }   // (to whoever stands beside you: with nobody near enough the key says no)
   }
   return hearthKey0(k, e);
 };
@@ -700,9 +706,8 @@ hOverDraw = function (c, al, x0, x1, y0, y1) {
 // square there and narrower. On a screen that has the small map it is 5 wider than that, 79: a name may be
 // twelve letters, and twelve of the widest are 71 across; in 74 the last two were cut to dots)
 const hCoPlateW = uw => (uw > 330 ? 104 : 75) + 4;
-// (the name on a plate, in `room` across. The one whose town it is has ' (host)' after their name where that fits whole:
-// a long name is not cut short to make room for the word)
-function hCoPlateName(w, room) { const s = w.n + ' (host)'; return fitText(w.id === 'h' && textW(s) <= room ? s : w.n, room); }
+// (the name on a plate, in `room` across. Nobody's is marked: whose game the town runs on is not said)
+function hCoPlateName(w, room) { return fitText(w.n, room); }
 // ---------------- a friend's plate: tall, whole, or short ----------------
 // Whole, a plate is a name, a life, GIVE and CALL (31 high), and a line more for one who is down (42). Under the map there
 // is not always room for that: a low window; a phone, where the column ends at the thumbs' own buttons. A plate with no
@@ -733,9 +738,11 @@ const hOpenMark0 = hOpenMark;
 // a third friend in a low window, stands beside them, as near the head of the column as there is room; and one with no
 // place on the screen at all waits for one, null, and is not drawn half off it)
 hOpenMark = function (c, uw, y, box) {
-  const h = hOpenMark0(c, uw, y, box); HCO.hudY = h ? y + h + HUD_GAP : y; HCO.spots = null; HCO.form = 'tall';   // (under the code: its 17 and the gap)
+  const h = hOpenMark0(c, uw, y, box); HCO.hudY = h ? y + h + HUD_GAP : y; HCO.spots = null; HCO.memAt = null; HCO.form = 'tall';   // (under the code: its 17 and the gap)
   if (!TOWN.off || !hCoOn() || TOWN.cmdv || G.dialog || !HU.cmd) return h;
-  const pw = hCoPlateW(uw), card = hCardOpen(), x0 = uw - pw - HUD_M, y0 = HCO.hudY + (G.savedNote ? 14 : 0), W = hCoWardens(), n = W.length, g = HUD_GAP, uh = VS.uh; let px = x0, py = y0, i = 0; HCO.spots = [];
+  const pw = hCoPlateW(uw), card = hCardOpen(), x0 = uw - pw - HUD_M, W = hCoWardens(), n = W.length, g = HUD_GAP, uh = VS.uh, yh = HCO.hudY + (G.savedNote ? 14 : 0), y0 = yh + (n ? 11 + g : 0); let px = x0, py = y0, i = 0; HCO.spots = [];
+  // (the members' own panel: its name heads the column, and its mark folds the plates away under it. Folded, none has a place)
+  if (n) { const at = hHudSpot(x0, yh, pw, 11); if (at) { TOWN.off.push([at[0], at[1], pw, 11, 1]); if (!hGivesWay(at[0], at[1], pw, 11)) { HCO.memAt = at; box(at[0], at[1], pw, 11); } if (hFoldOn('mem')) { HCO.spots = W.map(() => null); return h; } } }   // (it gives way as a plate does, its ground kept: hGivesWay)
   const room = hCoPlateRoom(uw, y0), form = HCO.form = hCoPlateForm(n, room), rowW = n * pw + (n - 1) * g, rx = round((uw - rowW) / 2); let row = false;
   if (form === 'short' && 31 + (n - 1) * (17 + g) > room && rowW <= uw - 2 * HUD_M) { let low = y0; for (const r of touchRects()) if (r[0] < rx + rowW && r[0] + r[2] > rx) low = max(low, r[1] + r[3]); row = uh - HUD_M - 31 >= low + g; }   // (room in the column for one of them open: 31, and the rest short)
   for (const w of W) { const ph = hCoPlateH(w, form); if (row) { px = rx + i * (pw + g); py = uh - HUD_M - ph; } i++;
@@ -758,6 +765,8 @@ drawTownHud = function (c) {
   const W = hCoWardens(), uw = VS.uw, uh = VS.uh, big = uw > 330, pw = hCoPlateW(uw), watch = hCoWatches(); let y = HCO.hudY + (G.savedNote ? 14 : 0), tip = null;
   const own = (x, y, w, h) => { hit(x, y, w, h, () => { }); if (TOWN.hudR) TOWN.hudR.push([x, y, w, h]); if (inR(x, y, w, h)) TOWN.overUi = true; };
   let px = uw - pw - HUD_M, wi = 0;
+  // (the members' panel: its name over the plates, how many of you there are, and the mark that folds the plates away)
+  if (HCO.memAt && W.length) { const [hx, hy] = HCO.memAt; hPlate(c, hx, hy, pw, 11, 'hud'); own(hx, hy, pw, 11); textS(c, 'MEMBERS ' + (W.length + 1), hx + 4, hy + 2, HUI.dim); hFoldMark(c, hx + pw - 11, hy + 1, 'mem', 'btn:members fold'); }
   for (const w of W) {
     // (their name, their life, GIVE and CALL; where they are is the arrow's to say, and the tip's. A line more only when they are down)
     const u = w.u, down = u.st === 'down', form = HCO.form || 'tall', short = form === 'short', open = short && hCoPlateOpen(w.id), h = hCoPlateH(w, form);
@@ -772,7 +781,7 @@ drawTownHud = function (c) {
     textS(c, hCoPlateName(w, pw - 8), px + 4, y + 3, down ? '#ff9a8a' : HUI.gold); bar(c, px + 4, y + 13, pw - 8 - (short ? 9 : 0), 3, clamp(u.hp / (u.maxhp || 100), 0, 1), '#e2483b', '#8f2233');
     if (short) { const mx = px + pw - 9, my = y + 13; c.fillStyle = down ? '#ff9a8a' : HUI.gold; for (let k = 0; k < 3; k++) c.fillRect(mx + (open ? 2 - k : k), my + k, open ? 1 + 2 * k : 5 - 2 * k, 1); }
     if (down && h === 42) textS(c, textW('DOWN: go to them') <= pw - 8 ? 'DOWN: go to them' : 'DOWN: go help', px + 4, y + 19, '#ff6b6b');   // (said whole: on the narrow plate of a small phone it was cut to 'DOWN: go to..')
-    if (!short || open) { const bw = (pw - 8 - HUD_GAP) >> 1, by = y + h - 14; hBtn(c, px + 4, by, bw, 11, 'GIVE', () => hCoGiveTo(HCO.give && HCO.give.to === w.id ? null : w.id), { on: !!(HCO.give && HCO.give.to === w.id), off: watch, flat: 1 });
+    if (!short || open) { const bw = (pw - 8 - HUD_GAP) >> 1, by = y + h - 14; { const far = !hCoGiveNear(w.id); hBtn(c, px + 4, by, bw, 11, 'GIVE', () => hCoGiveTo(HCO.give && HCO.give.to === w.id ? null : w.id), { on: !!(HCO.give && HCO.give.to === w.id), off: watch || far, why: far && !watch ? 'stand beside them' : '', flat: 1 }); }
       hBtn(c, px + 4 + bw + HUD_GAP, by, bw, 11, 'CALL', hCoCall, { off: TOWN.t - HCO.callT < HCOK().callGap, flat: 1 }); }
     if (inR(px, y, pw, h) && !TOWN.tip) tip = [[w.n.toUpperCase(), HUI.gold], [hCoWhereShort(u.x, u.y), HUI.paper, null, 1]].concat(short && !open ? [[(mobileDevice ? 'touch' : 'click') + ': GIVE and CALL', HUI.mute]] : []);   // (their name is on the plate already: what is said is where they are)
     y += h + HUD_GAP;
@@ -791,7 +800,7 @@ drawTownHud = function (c) {
   for (const q of far) { const M = hEdgeSign(c, uw, uh, q.sx, q.sy, q.col, q.L, off); off.push([M.tip[0] - 8, M.tip[1] - 8, 16, 16]); if (M.lab) off.push(M.lab); HCO.signs.push({ s: q.L, tip: M.tip, lab: M.lab }); }
   // (what the pointer is on, said over all of it: the town's own tip was drawn before these plates were, 8-panels.js)
   const said = () => { if (tip && !HARMY.wheel && (!mobileDevice || mouse.held)) hTipDraw(c, TOWN.tip = tip); };
-  const Gv = HCO.give; if (!Gv) return said(); if (watch || !W.some(w => w.id === Gv.to)) { HCO.give = null; return said(); }
+  const Gv = HCO.give; if (!Gv) return said(); if (watch || !W.some(w => w.id === Gv.to) || !hCoGiveNear(Gv.to)) { HCO.give = null; return said(); }   // (they have stepped away: the card is put down)
   // the card: a row for each thing in your hands, and how many of it to hand over. Where a building's card stands (hCoGiveRect)
   const R = hCoGiveRect(); if (!R) return said(); const K = HCOK(), rows = hCoGiveRows(), [cx, cy, cw, ch] = R; hPlate(c, cx, cy, cw, ch, 'card'); own(cx, cy, cw, ch);
   textS(c, fitText('GIVE TO ' + hCoName(Gv.to).toUpperCase(), cw - 30), cx + 6, cy + 5, HUI.gold); hBtn(c, cx + cw - 18, cy + 3, 13, 11, 'X', () => { HCO.give = null; sfx('ui'); }, { flat: 1 });

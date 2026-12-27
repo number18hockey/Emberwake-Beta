@@ -172,8 +172,8 @@ if 'street' in PARTS:
     w.until(h, "HS.life.ev && HS.life.ev.told", 600); w.run(330)
     n = g.evaluate("TOWN.log.filter(q => /^A peddler stands/.test(q.text)).map(q => q.n || 1)")
     w.check('...and a friend is told of it once', n == [1], n)
-    r = g.evaluate("""() => { const e = HVIL.ppl.find(q => q.k === 'visit' && q.st === 'wait'); if (!e) return ['nobody waits']; const u = HU.cmd; u.x = u.px = e.x + 4; u.y = u.py = e.y + 6; hNearScan(); const N = HWD.near; if (!N || !/peddler/.test(N.label)) return [N && N.label]; TOWN.ask = null; N.act(); return ['spoken', !!TOWN.ask, """ + SAID + """.slice(-1)[0]]; }""")
-    w.check('...and says to a friend whose word they want', r[0] == 'spoken' and r[1] is False and 'HOSTA' in str(r[2]), r)
+    r = g.evaluate("""() => { const e = HVIL.ppl.find(q => q.k === 'visit' && q.st === 'wait'); if (!e) return ['nobody waits']; const u = HU.cmd; u.x = u.px = e.x + 4; u.y = u.py = e.y + 6; hNearScan(); const N = HWD.near; if (!N || !/peddler/.test(N.label)) return [N && N.label]; TOWN.ask = null; N.act(); const A = TOWN.ask; TOWN.ask = null; return ['spoken', !!A, A ? (A.opts || []).length : 0]; }""")
+    w.check('...and shows a friend the bargains, as it would anyone in the town (nobody is told to fetch the host)', r[0] == 'spoken' and r[1] is True and r[2] >= 2, r)
     h.evaluate("hEvEnd('The peddler goes.'); 0"); w.run(330)
     w.check('...and goes from both', g.evaluate("!HVIL.ppl.some(e => e.k === 'visit' && !e.gone && e.st !== 'home')"), g.evaluate(WHO))
     over(w)
@@ -274,13 +274,18 @@ if 'moments' in PARTS:
     w.run(60); w.town(); Q = "HARMY.q.slice(0, 3).map(q => [q.n, Math.round(q.mor / 10)])"
     a, b = h.evaluate(Q), g.evaluate(Q)
     w.check("how many stand in each squad, and their heart, is on a friend's strip too", sum(q[0] for q in a) >= 3 and all(p[0] == q[0] and abs(p[1] - q[1]) <= 1 for p, q in zip(a, b)), [a, b])   # (their hearts are told now and then, not at every beat)
-    g.evaluate("HCOV.L.length = 0; UI.open = null; hearthKey('KeyQ', {}); 0"); w.run(6); r = g.evaluate(SAID)
-    w.check('a friend who would order them about is told whose they are', any('HOSTA' in s for s in r), r)
+    # (whose the squads are: I and II are led by whoever recruited them, the host; III was made up of soldiers moved there
+    # (helpers/hearth.py GROWN), has no leader, and takes anyone's orders: 99-members.js)
+    g.evaluate("HCOV.L.length = 0; UI.open = null; HARMY.wheel = null; hearthKey('KeyQ', {}); 0"); w.run(6); r = g.evaluate("[" + SAID + ", !!HARMY.wheel]"); g.evaluate("HARMY.wheel = null; 0")
+    w.check('with a squad that nobody leads, a friend opens the orders like anyone in the town', r == [[], True], r)
+    h.evaluate("HS.sq[2].ld = HS.sq[0].ld; hDirty(); 0"); w.town()
+    g.evaluate("HCOV.L.length = 0; UI.open = null; hearthKey('KeyQ', {}); 0"); w.run(6); r = g.evaluate("[" + SAID + ", !!HARMY.wheel]")
+    w.check("with every squad the host's, a friend who would order them about is told whose they are", any('HOSTA' in s for s in r[0]) and not r[1], r)
     g.evaluate("HCOV.L.length = 0; hearthKey('Tab', {}); 0"); w.run(6); r = g.evaluate(SAID)
-    for k in ('Digit1', 'Digit2'):
-        g.evaluate("k => { HCOV.L.length = 0; hearthKey(k, {}); }", k); w.run(6); r2_ = g.evaluate("[HCOV.L.map(q => q.s).join(), HARMY.sel]")
-        w.check('...and who would choose one of them by its number (%s)' % k[-1], 'HOSTA' in r2_[0] and r2_[1] == 15, r2_)
     w.check('...and who would look down on them from above', any('HOSTA' in s for s in r) and not g.evaluate("TOWN.cmdv"), r)
+    for k in ('Digit1', 'Digit2'):
+        r2_ = g.evaluate("k => { HCOV.L.length = 0; HARMY.sel = 15; hearthKey(k, {}); const sel = HARMY.sel, c = HU.cmd, ok = hOrder('hold', c.x + 30, c.y); HARMY.sel = 15; return [HCOV.L.map(q => q.s).join(), sel, ok]; }", k)
+        w.check('...and who chooses one of them by its number (%s) may look at it, and is told whose it is when they order it' % k[-1], 'HOSTA' in r2_[0] and r2_[1] == 1 << (int(k[-1]) - 1) and not r2_[2], r2_)
     over(w)
 
 if 'grass' in PARTS:

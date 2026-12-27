@@ -318,7 +318,7 @@ async function onlineOpenRequestedWorld() {
     copy.id = id;
     copy.name = ((copy.name || 'Untitled world') + ' (copy)').slice(0, 60);
     copy.savedAt = Date.now();
-    copy.gcode = sigNewCode();
+    copy.gcode = sigWorldCode();
     const meta = {
       id, name: copy.name, seed: copy.seed, size: copy.size, shape: copy.shape,
       mode: copy.mode, skin: copy.skin, e: copy.e, v: copy.v,

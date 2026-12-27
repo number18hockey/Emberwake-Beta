@@ -139,7 +139,7 @@ function hGrace(n) { const u = HU.cmd; u.inv = max(u.inv | 0, n); u.safeT = max(
 function hBring(x, y, kinOnly) {
   const S = HS, u = HU.cmd; let i = 0;
   const bring = w => { const a = ++i * 2.4, s = hWayFreeAt(x + cos(a) * (18 + i * 3), y + sin(a) * (12 + i * 2)) || [x, y]; w.x = w.px = w.sx = s[0]; w.y = w.py = w.sy = s[1]; w.path = null; w.tgt = null; w.flee = 0; };
-  if (!kinOnly) for (let j = 0; j < 4; j++) { const q = HARMY.q[j]; if (!q || !S.sq[j] || S.sq[j].o !== 'follow') continue; for (const w of q.units) if (hAlive(w)) bring(w); q.goal = null; q.path = null; q.ax = q.cx = x; q.ay = q.cy = y; q.key = ''; }
+  if (!kinOnly) for (let j = 0; j < 4; j++) { const q = HARMY.q[j]; if (!q || !S.sq[j] || S.sq[j].o !== 'follow' || !hSqMine(j)) continue; for (const w of q.units) if (hAlive(w)) bring(w); q.goal = null; q.path = null; q.ax = q.cx = x; q.ay = q.cy = y; q.key = ''; }
   for (const w of HU.list) if (w !== u && w.team === 0 && hAlive(w) && (w.kin || w.role === 'heel')) bring(w);
   return i;
 }

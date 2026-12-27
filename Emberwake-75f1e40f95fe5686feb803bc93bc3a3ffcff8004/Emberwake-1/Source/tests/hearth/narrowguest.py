@@ -9,7 +9,7 @@ At each size:
   - over an open page, what the host says stands whole on a plate of its own, under the page where the screen has room
     under it, else at the foot of the screen or a little higher, wherever within reach the least of the page's buttons is
     under it (narrowfriends.py's rule, asked of a guest's page and of the longest line there is);
-  - on foot, at each thing that happens to a guest (told whose town it is, told what is the host's, the others speak, a
+  - on foot, at each thing that happens to a guest (told who is in the town, told whose a squad is, the others speak, a
     call, friends down, the card you give from, a building's card, the line typed in, made a spectator and a partner
     again), nothing lies on anything else and the newest thing said stands on the screen, or waits where a card has the room.
 
@@ -54,7 +54,7 @@ def town(size, phone):
     w.add('g2', 'WWWWWWWWWWWW'); w.add('g3', 'MMMMMMMMMMMM'); w.town(); w.run(60); g.evaluate(T.TIDY)
     o = g.evaluate("({ guest: hCoGuest(), perm: COOP.permission, wardens: hCoWardens().map(q => q.n), quests: hQuestOn(), fire: HS.fire, lots: Object.keys(HS.lots).length, said: HCOV.L.map(q => q.s) })")
     w.check("a guest%s in a friend's town far along, QUEST POPUPS off, three other wardens in it, and told as they came in whose town it is and what is their own" % (' on a phone' if phone else ''),
-            o['guest'] and o['perm'] == 'partner' and len(o['wardens']) == 3 and not o['quests'] and o['fire'] >= 8 and o['lots'] > 30 and any(s.startswith("You stand in HOSTA's town.") for s in o['said']), o)
+            o['guest'] and o['perm'] == 'partner' and len(o['wardens']) == 3 and not o['quests'] and o['fire'] >= 8 and o['lots'] > 30 and any(s.startswith("You stand in the town with HOSTA.") for s in o['said']), o)
     return w
 
 
@@ -90,9 +90,9 @@ def says(w, n=1):
 # ---------------- the pages ----------------
 def pages(w, size, tag):
     g = w.guest; S = g.evaluate(T.SCREENS, False); full = size in FULL
-    wheel = 'orders' in S; S = [s for s in S if s != 'orders']
+    wheel = 'orders' in S   # (the orders wheel is a guest's as it is anyone's in the town: one of the screens looked over)
     kinds = [s for s in (next((q for q in S if q.startswith(head)), None) for head in ('book|', 'realm|', 'table|hold', 'map', 'travel')) if s]
-    if not full: S = ['foot'] + kinds + [s for s in S if s.startswith('card|')][:1]
+    if not full: S = ['foot'] + kinds + [s for s in S if s.startswith('card|')][:1] + (['orders'] if wheel else [])
     found = {}
     for s in S:
         reset(w) if s == S[0] else (g.evaluate(HOME), g.evaluate(QUIET)); g.evaluate(T.GO, s)
@@ -101,10 +101,11 @@ def pages(w, size, tag):
         if f: found[s] = f[:3]
     w.check('%s: a guest opens %d screens (%s) and nothing is wrong on any' % (tag, len(S), 'every page of the book and the realm, the war table, the map, the road and three cards' if full else 'one of each kind'),
             len(S) >= (30 if full else 6) and len(kinds) == 5 and not found, [sorted(found)] + list(found.values())[:2] if found else len(S))
-    # the orders wheel is the host's: a guest who asks for it is told so, and no wheel comes up
-    reset(w); g.evaluate("hWheelOpen(true); 0"); g.evaluate(FRESH); a = g.evaluate("[!!HARMY.wheel, %s, %s]" % (NEWEST, NF.SAID))
-    w.check("%s: the squads are the host's: a guest who asks for the orders wheel gets none, and is told whose they are, on the screen" % tag,
-            wheel and not a[0] and a[1] == 'The squads take their orders from HOSTA.' and a[2] and a[2][0], a)
+    # the orders wheel comes up for a guest as for anyone in the town (a squad nobody else leads, or the pack, is theirs to
+    # order; whose a squad is, is said when it is ordered: on foot, below)
+    reset(w); g.evaluate("hWheelOpen(true); 0"); g.evaluate(FRESH); a = g.evaluate("[!!HARMY.wheel, %s]" % NEWEST); g.evaluate("HARMY.wheel = null; 0")
+    w.check("%s: a guest who asks for the orders wheel gets it, as anyone in the town does, and is not told the squads are somebody else's" % tag,
+            wheel and a[0] and a[1] != 'The squads take their orders from HOSTA.', a)
     # over each kind of page, what the host says
     found = {}
     for s in kinds:
@@ -126,8 +127,8 @@ def pages(w, size, tag):
 def moments(w):
     h, g = w.host, w.guest; others = [q for _, q in w.guests[1:]]
     return [
-        ('told whose town it is', lambda: g.evaluate("hCoWord('You stand in ' + hCoName('h') + \"'s town. The store is shared; your pack, your arms and your salves are your own.\", '#7ddc6f', { long: 1 }); 0"), 'said', 'You stand in HOSTA'),
-        ("told what is the host's to decide", lambda: g.evaluate("hResearch('x'); 0"), 'said', "That is the host's to decide."),
+        ('told who is in the town with you', lambda: g.evaluate("hCoWord('You stand in the town with ' + hCoName('h') + '. The store is shared; your pack, your arms and your salves are your own.', '#7ddc6f', { long: 1 }); 0"), 'said', 'You stand in the town with HOSTA'),
+        ("told whose a squad is", lambda: g.evaluate("(() => { const s = HARMY.sel; HARMY.sel = 1; hOrder('hold', 0, 0); HARMY.sel = s; return 0; })()"), 'said', 'Squad I takes its orders from HOSTA.'),
         ('the host says a line as long as a line may be', lambda: says(w), 'said', 'The east gate'),
         ('all three say something', lambda: says(w, 3), 'said', 'The east gate'),
         ('the host calls from far off', lambda: (h.evaluate(CALL), w.run(12)), 'said', 'HOSTA calls you'),

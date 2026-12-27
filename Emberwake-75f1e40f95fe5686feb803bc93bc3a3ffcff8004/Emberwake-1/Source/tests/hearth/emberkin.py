@@ -221,15 +221,15 @@ if on('page'):
     t.errs += p.errs; t.b, t.pw = p.b, p.pw
 t.done()
 if on('kept'):
-    # a friend's page: the tree is told like the rest of the town, and learning stays the host's to decide
+    # a friend's page: the tree is told like the rest of the town, and a friend learns from it as anyone in the town may
     from wire import Wire
     w = Wire(); h, g = w.host, w.guest
     h.evaluate("(() => { HS.stock.ember = 200; HS.kinSaw = { hound: 3, boar: 0, bear: 0, hawk: 0 }; return hKinLearn('pace'); })()"); w.run(90)
     r = g.evaluate("[Object.keys(HS.kinT), HS.kinSaw.hound, hKinHas('pace'), hKinNodeWhy(hKinOf('chase'))]")
     w.check('what the host\'s fire has learned and seen is told to a friend: the page of it reads the same there', r == [['pace'], 3, True, ''], r)
     r = g.evaluate("(() => { const a = hKinLearn('chase'); return [a, hKinHas('chase')]; })()"); w.run(60)
-    r2_ = h.evaluate("hKinHas('chase')")
-    w.check('a friend\'s press learns nothing: the tree is the host\'s to decide, as the council\'s learning is', r == [False, False] and r2_ is False, [r, r2_])
+    r2_ = [h.evaluate("hKinHas('chase')"), g.evaluate("hKinHas('chase')")]
+    w.check('a friend\'s press learns it for the town: asked of the town, done there, and told back to them (nothing is one member\'s alone to decide)', r == [True, False] and r2_ == [True, True], [r, r2_])
     r = g.evaluate("(() => { const n = HS.kin.length; hKindle(); return n; })()"); w.run(90)
     r3 = [h.evaluate("HS.kin.length"), g.evaluate("HS.kin.length")]
     w.check('a friend can still wake an emberkin at the host\'s fire', r3[0] == r + 1 and r3[1] == r + 1, [r, r3])

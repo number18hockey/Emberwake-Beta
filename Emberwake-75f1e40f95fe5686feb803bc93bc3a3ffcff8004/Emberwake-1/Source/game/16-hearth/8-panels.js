@@ -506,14 +506,14 @@ const hPromptSub = N => N.tap ? ['tap: ' + N.tap, 0] : N.held ? ['hold: ' + N.ho
 // hHudSpot, and takes none of the column)
 function hOpenMark(c, uw, y, box) {
   TOWN.codeAt = null; if (!(SIG.role === 'host' && SIG.code && SIG.mode === 'world' && COOP.gcode && (SIG.everOk || SIG.room))) return 0;
-  const on = sigReady(), s = 'OPEN TO FRIENDS: ' + COOP.gcode, w = textW(s) + 10, y0 = y; let x = uw - 6 - w;
+  const on = sigReady(), s = 'OPEN TO FRIENDS', w = textW(s) + 10, y0 = y; let x = uw - 6 - w;
   { const r = !TOWN.cmdv ? hCardOpen() : null; if (r && x < r[0] + r[2] && x + w > r[0] && y < r[1] + r[3] && y + 13 > r[1] - 5) return 17; }   // (an open card would cover it: it waits, its place in the column kept)
   { const at = hHudSpot(x, y, w, 13) || hHudSpot(x, y, w, 13, 1); if (at) [x, y] = at; }   // (straight down before to one side)
   if (TOWN.off) TOWN.off.push([x, y, w, 13, 1]); TOWN.codeAt = [x, y, x + w, y + 13, 1];   // (codeAt: the news starts under it. In TOWN.off as one that gives way)
   if (hGivesWay(x, y, w, 13)) return x === uw - 6 - w && y === y0 ? 17 : 0;   // (to the big words, a MORNING card or a question that has no other place: its ground kept)
   hPlate(c, x, y, w, 13, 'hud'); textS(c, s, x + 5, y + 3, on ? HUI.good : HUI.mute); box(x, y, w, 13);
   hit(x, y, w, 13, () => { UI.open = 'coop'; COOP.err = ''; sfx('ui'); }, false, 'btn:open to friends');
-  if (inR(x, y, w, 13)) TOWN.tip = [['OPEN TO FRIENDS', HUI.gold], [on ? 'anyone with the code ' + COOP.gcode + ' can join your town' : 'no message board answers just now: nobody new can find your town', on ? HUI.paper : HUI.bad], [(mobileDevice ? 'touch' : 'click') + ': PLAY TOGETHER, where hosting stops', HUI.mute]];
+  if (inR(x, y, w, 13)) TOWN.tip = [['OPEN TO FRIENDS', HUI.gold], [on ? 'anyone with the code ' + COOP.gcode + ' can come into the town' : 'no message board answers just now: nobody new can find your town', on ? HUI.paper : HUI.bad], [(mobileDevice ? 'touch' : 'click') + ': PLAY TOGETHER, where hosting stops', HUI.mute]];
   return x === uw - 6 - w && y === y0 ? 17 : 0;
 }
 

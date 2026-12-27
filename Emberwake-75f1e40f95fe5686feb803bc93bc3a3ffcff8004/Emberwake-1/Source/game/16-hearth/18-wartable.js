@@ -133,7 +133,7 @@ function hMissionAt(M) { if (M.rw >= 0 && HS.realm && HS.realm.w[M.rw]) return H
 function hMissionWhy(k, s, R, bits) {
   const S = HS; if (!HMIS[k] || !hMissionKinds(s, R).includes(k)) return 'there is nothing to be done there';
   if (bits & 16) { if (k !== 'scout') return 'one of your folk goes only to look'; if (S.folk.length < 2) return 'the town cannot spare its last pair of hands'; if (!hFolkScout()) return 'nobody in the town is free to go'; }   // (4.11)
-  else { if (!bits) return k === 'scout' ? 'choose who goes: a squad, the pack, or one of your folk' : 'choose who goes: a squad, or the pack'; const W = hMissionWho(bits); if (!W[0].length && !W[1].length) return 'nobody in it is fit to go'; }
+  else { if (!bits) return k === 'scout' ? 'choose who goes: a squad, the pack, or one of your folk' : 'choose who goes: a squad, or the pack'; const lead = hSqBitsWhy(bits); if (lead) return lead; const W = hMissionWho(bits); if (!W[0].length && !W[1].length) return 'nobody in it is fit to go'; }
   if (S.missions.length >= 3) return 'three parties are out already'; if (s && hSiteWatched(s)) return 'your own people stand there now: lead them';
   return HWD.fall ? 'not now' : '';
 }
@@ -151,7 +151,7 @@ function hMissionSend(k, s, R, bits) {
 }
 // they turn round where they are: the way home is as long as the way they have come
 function hMissionRecall(M) {
-  if (M.st !== 'out' || M.t >= M.t0) { sfx('deny'); return false; } const f = M.t / max(1, M.t0); M.st = 'back'; M.tb = max(60, M.t); M.t = 0;
+  if (M.st !== 'out' || M.t >= M.t0) { sfx('deny'); return false; } { const lead = hSqBitsWhy(M.sq); if (lead) { sfx('deny'); hSqNo(lead + '.'); return false; } } const f = M.t / max(1, M.t0); M.st = 'back'; M.tb = max(60, M.t); M.t = 0;
   M.res = { win: 0, lines: [['Called home before they got there.', '#b9bdd0'], ['They had come ' + (f < .34 ? 'a little' : f < .67 ? 'half' : 'most') + ' of the way to ' + hMissionAt(M) + ', and walked it back.', '#8b8fa3']], loot: {}, lost: [], recalled: 1 };
   sfx('drum', 0); hSay(hMissionSqName(M.sq, M) + ': called home.', '#8ff5e6'); G.dirty = true; return true;
 }

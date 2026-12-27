@@ -14,13 +14,13 @@ const hOrderActive = Q => Q && Q.o !== 'post' && Q.o !== 'follow';   // (an orde
 function hSquadFrom(q, c) { const dx = q.cx - c.x, dy = q.cy - c.y, d = hypot(dx, dy); return { d, word: hPaces(d) + ' paces ' + hDirWord(dx, dy) }; }
 // the order ends: back to the warden if near, else back to their posts (FALLING BACK on the way)
 function hOrderEnd(i, why) {
-  const q = HARMY.q[i], Q = HS.sq[i], c = HU.cmd, O = HORDK(); if (!q || !Q || !q.n) return;
-  const near = c && hAlive(c) && !HWD.fall && hypot(c.x - q.cx, c.y - q.cy) < O.farR, u = q.units.find(hAlive);
+  const q = HARMY.q[i], Q = HS.sq[i], c = hSqLeadU(i), O = HORDK(); if (!q || !Q || !q.n) return;   // (c: its leader, while they are here. 99-members.js)
+  const near = c && hAlive(c) && !(c === HU.cmd ? HWD.fall : c.st === 'down') && hypot(c.x - q.cx, c.y - q.cy) < O.farR, u = q.units.find(hAlive);
   q.tgt = null; q.tgtWas = 0; q.sally = 0; q.way = null; q.quietT = 0; q.farT = 0; q.fought = 0; if (q.form === 'column') { q.form = Q.form; q.key = ''; }
-  if (near) { Q.o = 'follow'; q.ord = 'follow'; q.goal = null; q.path = null; }
+  if (near) { Q.o = 'follow'; Q.fw = hSqLeadK(i); q.ord = 'follow'; q.goal = null; q.path = null; }
   else { Q.o = 'post'; const P = hPostFor(i); hSquadGo(q, P[0], P[1], P[2], 'back'); }
   const what = why === 'quiet' ? 'the fight is over' : why === 'far' ? 'you are far from them' : why === 'rout' ? 'they break' : 'nothing is left to charge';
-  hSay('Squad ' + HSQ[i].n + ': ' + what + '; they fall back ' + (near ? 'to you.' : 'to their posts.'), why === 'rout' ? '#ff9a8a' : '#b9bdd0');
+  hSqSay(i, 'Squad ' + HSQ[i].n + ': ' + what + '; they fall back ' + (near ? 'to you.' : 'to their posts.'), why === 'rout' ? '#ff9a8a' : '#b9bdd0');
   if (u) hBark(u, why === 'rout' ? 'Back! Back!' : near ? 'Back to you.' : 'Home.', why === 'rout' ? '#ff9a8a' : '#fff1a8');
   G.dirty = true;
 }
@@ -28,10 +28,10 @@ function hOrderEnd(i, why) {
 function hSquadHome(i) { const q = HARMY.q[i], Q = HS.sq[i]; if (!q || !Q) return; Q.o = 'post'; q.tgt = null; q.sally = 0; q.leashOk = 0; const P = hPostFor(i); if (q.n) hSquadGo(q, P[0], P[1], P[2], 'back'); else { q.ord = 'hold'; q.ax = P[0]; q.ay = P[1]; q.dir = P[2]; } }
 // each tick of the army
 function hSqOrdersTick() {
-  const S = HS, A = HARMY, c = HU.cmd, O = HORDK(); if (!S || !A.q.length || !c) return;
+  const S = HS, A = HARMY, c0 = HU.cmd, O = HORDK(); if (!S || !A.q.length || !c0) return;
   for (let i = 0; i < 4; i++) {
     const q = A.q[i], Q = S.sq[i]; if (!q || !Q || !q.n) { if (q) { q.quietT = 0; q.farT = 0; } continue; }
-    const far = hypot(c.x - q.cx, c.y - q.cy);
+    const c = hSqLeadU(i) || c0, mine = c === c0, far = hypot(c.x - q.cx, c.y - q.cy);   // (how far its leader is from it: yourself, for a squad of your own or of nobody here)
     if (hOrderActive(Q)) {
       // a foe near the squad (or the one it was sent at, alive): the fight goes on
       const foe = (q.fn && q.fd < O.quietR) || (hAlive(q.tgt) && hypot(q.tgt.x - q.cx, q.tgt.y - q.cy) < O.quietR), out = hClaimGap(q.cx, q.cy) > 0;
@@ -42,11 +42,11 @@ function hSqOrdersTick() {
       const fit = q.units.filter(hAlive), run = fit.filter(u => u.flee > 0).length;
       if (fit.length && run * 2 > fit.length && HU.t - (q.routT || -9999) < 60 && !q.routEnd) { q.routEnd = HU.t; hOrderEnd(i, 'rout'); continue; }
       if (q.quietT >= O.quietT) { hOrderEnd(i, 'quiet'); continue; }
-      if (q.farT >= O.farT && !HWD.fall && !HWD.road) { hOrderEnd(i, 'far'); continue; }
+      if (q.farT >= O.farT && (mine ? !HWD.fall && !HWD.road : c.st !== 'down')) { hOrderEnd(i, 'far'); continue; }
       // the thing it was sent at is dead or fled, and nothing else fights it: the charge is over
       if ((q.ord === 'charge' || q.ord === 'flank') && q.tgtWas && !hAlive(q.tgt) && !(q.fn && q.fd < O.quietR)) { hOrderEnd(i, 'won'); continue; }
     } else { q.quietT = 0; q.farT = 0; q.routEnd = 0; }
-    if (Q.o === 'follow') {
+    if (Q.o === 'follow' && mine && hSqMine(i)) {
       // the leash: past the land by more than the leash, a squad on FOLLOW asks once (or goes home)
       const gap = hClaimGap(c.x, c.y); if (gap < 100) q.leashOk = 0;
       else if (gap > O.leash && !q.leashOk && !S.told.leash && !TOWN.ask && !HWD.danger && !HWD.fall && !HWD.road && !hRaidOn()) hLeashAsk(i);
@@ -84,7 +84,7 @@ function hOrderWord(i) {
   const q = HARMY.q[i], Q = HS.sq[i], c = HU.cmd; if (!q || !q.n) return ['', ''];
   const post = Q.o === 'post' && q.ord !== 'back', base = post ? hPostWord(i) + (q.ord === 'charge' ? ' (fighting)' : '') : HORD[q.ord] || 'HOLDING';   // (4.6: where the post is, and whether they are out at a fight near it: 81-muster.js)
   if (!c) return [base, base.toLowerCase()];
-  if (hCoGuest()) return Q.o === 'follow' && q.ord === 'follow' ? ['WITH ' + hCoName('h'), 'with ' + hCoName('h')] : [base, base.toLowerCase()];   // (in a friend's town they follow whoever's town it is)
+  if (hCoOn() && Q.o === 'follow' && q.ord === 'follow') { const w = hSqWithN(i); if (w) return ['WITH ' + w, 'with ' + w]; } else if (hCoGuest()) return [base, base.toLowerCase()];   // (they go with whoever told them to, said by name where that is not you: 99-members.js)
   const gap = hClaimGap(q.cx, q.cy), r = hSquadFrom(q, c), alone = r.d > HORDK().farR;
   if (Q.o === 'follow' && q.ord === 'follow') { const out = hClaimGap(c.x, c.y), far = r.d > BALANCE_CONFIG.hud.trail; return out > 200 ? [base + ', ' + hPaces(out) + ' OUT', 'with you, ' + hPaces(out) + ' paces past the lamps; ' + r.word + ' of you'] : far ? ['FOLLOWING, ' + hPaces(r.d) + ' BACK', 'following you: ' + r.word + ' of you'] : [base, 'with you: ' + r.word + ' of you']; }   // (6.10: how far, always in the tip; on the strip once they trail)
   if (gap > 200 && !post) { const dw = hDirWord(q.cx - hMid(), q.cy - HPLAN.fire), short = dw.split('-').map(s => s[0].toUpperCase()).join(''); return [base + ' ' + hPaces(gap) + ' ' + short, base.toLowerCase() + ', ' + hPaces(gap) + ' paces ' + dw + ' of the lamps' + (alone ? ', alone' : '')]; }

@@ -50,6 +50,7 @@ function hCalmRows() {
     ['QUEST POPUPS', hQuestOn() ? 'ON' : 'OFF', () => { SETTINGS.hQuest = !hQuestOn(); }],
     ['MAP', hMapOn() ? 'ON' : 'OFF', () => { SETTINGS.hMap = !hMapOn(); }],
     ['SOUND', vol ? round(vol * 100) + '%' : 'OFF', () => hVolSet(vol >= 1 ? 0 : vol + .25), { k: vol, set: hVolSet }],
+    ["OTHERS' SOUNDS", hHearOn() ? 'ON' : 'OFF', () => { SETTINGS.hHear = !hHearOn(); }],   // (what the others in a shared town are heard to do: 99-members.js)
     ['MY HEALTH BAR', hOwnBarOn() ? 'ON' : 'OFF', () => { SETTINGS.hOwnBar = !hOwnBarOn(); }],
     ['FRAME CAP', hFpsCap() ? String(hFpsCap()) : 'NONE', () => { SETTINGS.hFps = next(HFPS, hFpsCap()); }],
     ['WEATHER BLUR', hBlurOn() ? 'ON' : 'OFF', () => { SETTINGS.hBlur = !hBlurOn(); }]
@@ -120,7 +121,7 @@ function hCalmFrame(c, w, h, title, close) {
   return [x, y];
 }
 function hCalmSettings(c, uw, uh) {
-  const L = hCalmRows(), w = min(uw - 16, 260), rh = 19, h = 24 + L.length * rh + 6, [x, y] = hCalmFrame(c, w, h, 'SETTINGS', true), bw = 74, lw = min(110, w - 24 - 84);
+  const L = hCalmRows(), w = min(uw - 16, 260), rh = clamp(floor((uh - 42) / L.length), 16, 19), h = 24 + L.length * rh + 6, [x, y] = hCalmFrame(c, w, h, 'SETTINGS', true), bw = 74, lw = min(110, w - 24 - 84);
   if (HCALM.drag && !mouse.l && !mouse.held) { HCALM.drag = 0; saveSettings(); }   // (a bar let go: kept)
   L.forEach((q, i) => { const ry = y + 22 + i * rh, tag = 'btn:set ' + q[0].toLowerCase(); drawText(c, q[0], x + 12, ry + 4, HUI.paper);
     if (q[3]) hCalmBar(c, x + w - 12 - lw, ry, lw, 15, q, tag); else hBtn(c, x + w - 12 - bw, ry, bw, 15, q[1], () => { q[2](); saveSettings(); sfx('ui'); }, { tag }); });

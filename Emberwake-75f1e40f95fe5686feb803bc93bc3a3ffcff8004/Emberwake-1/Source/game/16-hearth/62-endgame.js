@@ -227,7 +227,7 @@ function hLegacyNow(f) {
   return round((L.fire * fire + L.tier * hTierLv() + L.taken * taken + L.rift * (E.best | 0) + L.moon * (E.moons | 0) + L.days * hTownDay()) * (fire >= K.wait.fire ? K.wait.k : 1) * (1 + ((S.heir.nr | 0) * K.nrLegacy)));
 }
 function hRekindleWhy() {
-  const S = HS; if (S.heir.done) return 'this town has passed its ember on'; if (WORLD.guest || !onlineCanBuild()) return 'only the town\'s own warden can';
+  const S = HS; if (S.heir.done) return 'this town has passed its ember on'; if (WORLD.guest || !onlineCanBuild() || hCoOn()) return 'not while others are in the town with you';   // (one rule for every member: the ember is carried on from a town played alone)
   return hEmberRoad() ? '' : hEmberNeed();   // (9.8: the fire at V, a second blood moon at IV, a deep rift sealed, every hall taken, or the Last Hearth cold: 89-peace.js)
 }
 function hRekindleAsk() {

@@ -1,6 +1,6 @@
 // ============================================================
 //  GAME CODES: the simple way to play together.
-//  The host's game shows a short code, like K7P2QX. A friend types it
+//  The game that has a world open shows its code, like K7P2QXM4RD. A friend types it
 //  into JOIN A FRIEND. The two games find each other by posting short
 //  sealed notes to public message boards (MQTT brokers on the internet,
 //  or on claude.ai the page's own live room), swap the few lines a
@@ -60,7 +60,10 @@ function sigOpenU(s) {
 const sigSeal = obj => sigSealU(sigTxt(JSON.stringify(obj)));
 function sigOpen(s) { const u = sigOpenU(s); if (!u) return null; try { const o = JSON.parse(new TextDecoder().decode(u)); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } }
 function sigNewCode() { const r = crypto.getRandomValues(new Uint8Array(6)); return [...r].map(b => SIG_ABC[b % SIG_ABC.length]).join(''); }
-const sigClean = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+// a world's own code is ten of them (fifty bits: nobody comes on it by trying); a lobby that lasts one battle keeps six
+function sigWorldCode() { const r = crypto.getRandomValues(new Uint8Array(10)); return [...r].map(b => SIG_ABC[b % SIG_ABC.length]).join(''); }
+const SIG_WORLD_RE = /^[A-HJ-NP-Z2-9]{10}$/;
+const sigClean = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
 
 // ---------------- a tiny MQTT client (3.1.1 over a WebSocket): connect, subscribe, publish ----------------
 // O (optional) = { topics, on(topic, text) }: a board used for something other than game codes (the list of open lobbies)
@@ -176,7 +179,7 @@ function sigTryAgain() { const code = SIG.code, md = SIG.mode; if (!code || SIG.
 function sigHost(mode) {
   if (!netOK()) return; if (SIG.role === 'host' && SIG.code) { SIG.mode = mode; return; }
   const keep = mode === 'world' && !WORLD.arena && !WORLD.guest && WORLD.id;
-  if (!COOP.gcode) COOP.gcode = (keep && WORLD.gcode) || sigNewCode(); SIG.mode = mode;
+  if (!COOP.gcode) COOP.gcode = (keep && WORLD.gcode) || (mode === 'world' ? sigWorldCode() : sigNewCode()); SIG.mode = mode;
   if (keep && WORLD.gcode !== COOP.gcode) { WORLD.gcode = COOP.gcode; G.dirty = true; }
   sigStart(COOP.gcode, 'host', sigHostMsg); SIG.sayT = 0;
 }
@@ -209,7 +212,7 @@ function coopStopHosting() { sigStopHosting(); closeUI(); sfx('ui'); }
 // ---------------- joining with a code ----------------
 async function sigJoin(code) {
   code = sigClean(code); COOP.err = ''; COOP.note = '';
-  if (code.length !== 6) { COOP.err = 'A game code is 6 letters and numbers, like K7P2QX.'; return; }
+  if (code.length !== 6 && code.length !== 10) { COOP.err = "A world's code is 10 letters and numbers, like K7P2QXM4RD. (A battle lobby's is 6.)"; return; }
   if (!netOK()) { COOP.err = 'This window cannot reach the internet. Open Emberwake.html in Chrome, Safari, Edge or Firefox.'; return; }
   if (COOP.busy) return; COOP.busy = true; coopReset(); COOP.busy = true; COOP.note = 'Getting ready...'; const tok = SIG.tok = (SIG.tok | 0) + 1; G.skin = FORM.skin | 0; FORM.nick = coopName(); FORM.gcode = code;
   try {
@@ -231,7 +234,7 @@ function sigGuestMsg(m) {
   if (m.t === 'host') {
     if (m.b) P.bm = m.b | 0; P.rz = !!m.z; if (COOP.joined) return;
     if ((m.v | 0) !== NETV) { sigGuestFail(versionClash(m.gv, m.v)); return; }
-    if (!SIG.host) { SIG.host = m; P.name = cleanName(m.n) || 'HOST'; COOP.hostName = P.name; COOP.joinBR = m.mode === 'br' || m.mode === 'wilds'; COOP.joinWorld = String(m.w || '').slice(0, 30); SIG.stage = 'found'; COOP.note = 'Found ' + P.name + (m.mode === 'wilds' ? "'s lobby for THE WILDS" : COOP.joinBR ? "'s battle royale lobby" : "'s world" + (COOP.joinWorld ? ', ' + COOP.joinWorld : '')) + '. Connecting...'; SIG.offerT = 0; }
+    if (!SIG.host) { SIG.host = m; P.name = cleanName(m.n) || 'HOST'; COOP.hostName = P.name; COOP.joinBR = m.mode === 'br' || m.mode === 'wilds'; COOP.joinWorld = String(m.w || '').slice(0, 30); SIG.stage = 'found'; COOP.note = (Array.isArray(m.q) ? 'Found the town' + (COOP.joinWorld ? ' ' + COOP.joinWorld : '') : 'Found ' + P.name + (m.mode === 'wilds' ? "'s lobby for THE WILDS" : COOP.joinBR ? "'s battle royale lobby" : "'s world" + (COOP.joinWorld ? ', ' + COOP.joinWorld : ''))) + '. Connecting...'; SIG.offerT = 0; }   // (m.q: a Hearth town, which is nobody's more than anyone's who is in it)
   } else if (m.g === SIG.myId) {
     if (m.t === 'answer' && !SIG.answered && typeof m.sdp === 'string') {
       SIG.answered = true; SIG.stage = 'link'; P.connT = performance.now(); if (m.b) P.bm = m.b | 0; P.rz = !!m.z;
@@ -260,7 +263,7 @@ function sigTick() {
   if (SIG.role === 'host') {
     // (9.10) PLAY TOGETHER was shut while no board answers and nobody is here (none ever did, or none has for a while): the
     // town was open to no one, so the code is put away rather than dialed for as long as the town is played
-    if (SIG.mode === 'world' && UI.open !== 'coop' && !COOP.peers.size && !SIG.room && (!SIG.everOk || sigDark(now))) { sigStopHosting(); return; }
+    if (SIG.mode === 'world' && UI.open !== 'coop' && !COOP.peers.size && !SIG.room && (!SIG.everOk && !hMemOpening(now) || sigDark(now))) { sigStopHosting(); return; }   // (hMemOpening: a town its members keep is opened by itself, and has the boards' time to answer: 16-hearth/99-members.js)
     if (now - SIG.sayT > 2000) {
       SIG.sayT = now;
       const n = [...COOP.peers.values()].filter(P => P.ok).length;
@@ -335,23 +338,23 @@ const sigSpaced = s => s.split('').join(' ');
 function drawCoopPanel(c) {
   if (COOP.long && !netGuest()) return drawCoopLong(c);
   const S = KIT.sizes, narrow = menuMode() === 'narrow', w0 = min(400, VS.uw - (narrow ? 12 : 24)), fw = w0 - 20, fr = KIT.T ? 24 : 14;
-  const guest = netGuest(), town = !!(WORLD.hearth && guest), friends = town ? [] : [...COOP.peers.values()].filter(P => P.ok && P.f), ok = netOK();   // (town: a friend in a Hearth town. Everyone there is named in one line; there is no GO TO, which moves the old game's player)
+  const guest = netGuest(), hearth = !!WORLD.hearth, town = hearth && guest, friends = hearth ? [] : [...COOP.peers.values()].filter(P => P.ok && P.f), ok = netOK();   // (town: a friend in a Hearth town. Everyone there is named in one line; there is no GO TO, which moves the old game's player)
   const L = s => wrapC(s, fw), who = 14 + friends.length * fr + 3;
   let body;
-  const guestL = L(town ? 'You are in ' + (COOP.hostName || 'a friend') + "'s town. " + hCoRoleWords(COOP.permission) + ' Your pack is kept on this computer for next time.' : 'You are in ' + (COOP.hostName || 'a friend') + "'s world. Your pack is saved on this computer for next time."), noL = L('This window cannot connect to other computers. Open Emberwake.html in Chrome, Safari, Edge or Firefox to play together.');
+  const guestL = L(town ? 'Everyone here has the same say in this town.' + (SIG_WORLD_RE.test(WORLD.gcode || '') ? ' Its code is ' + sigSpaced(WORLD.gcode) + '.' : '') + (hMemKeeps() ? ' This computer keeps the town and your pack: its code opens the town at any time, with the others or without.' : ' Your pack is kept on this computer for next time.') : 'You are in ' + (COOP.hostName || 'a friend') + "'s world. Your pack is saved on this computer for next time."), noL = L('This window cannot connect to other computers. Open Emberwake.html in Chrome, Safari, Edge or Firefox to play together.');
   // (9.10) live: a board answers (the code works); dark: none has for BALANCE_CONFIG.together.giveUp ms (sigDark). The
   // button at the line's end: TRY AGAIN in the dark, else STOP HOSTING while nobody is here (as NEW CODE: one here would
   // be cut off)
   const live = ok && !guest && sigReady(), dark = ok && !guest && sigDark(performance.now()), alone = !COOP.peers.size;
-  const st = COOP.err ? [COOP.err, '#ff9a8a'] : COOP.note ? [COOP.note, '#7ddc6f'] : dark ? ["Can't reach any message board from this network: co-op won't work here.", '#ffb347'] : live ? ['Ready. Up to 3 friends can join with this code.', '#7ddc6f'] : ['Getting ready...', '#ffd35a'];
+  const st = COOP.err ? [COOP.err, '#ff9a8a'] : COOP.note ? [COOP.note, '#7ddc6f'] : dark ? ["Can't reach any message board from this network: co-op won't work here.", '#ffb347'] : live ? [hearth ? 'Ready. Anyone with this code can come in, up to 3 friends at a time.' : 'Ready. Up to 3 friends can join with this code.', '#7ddc6f'] : ['Getting ready...', '#ffd35a'];
   const sbw = textW('STOP HOSTING') + (KIT.T ? 24 : 14), sact = dark ? ['TRY AGAIN', sigTryAgain, 'Dial the message boards again.'] : alone ? ['STOP HOSTING', coopStopHosting, 'Close your town to friends: the code stops working until PLAY TOGETHER is opened again.'] : null;
   const stL = wrapC(st[0], sact ? fw - sbw - S.gap : fw), stH = max(stL.length * 9, sact ? S.sm : 0), ch = S.sm * 2 + S.gap + 8;
   if (guest) body = who + guestL.length * 9 + 4;
   else if (!ok) body = who + noL.length * 9 + 4;
-  else body = who + (S.fh + 8) * 2 + 10 + ch + 6 + stH + 3 + (COOP.copied > 0 && COOP.copyFail ? 10 : 0);   // (your name, and the default for new friends: a row each)
+  else body = who + (S.fh + 8) * (hearth ? 1 : 2) + 10 + ch + 6 + stH + 3 + (COOP.copied > 0 && COOP.copyFail ? 10 : 0);   // (your name, and the default for new friends: a row each)
   const F = menuFrame('coop', 400, 29 + body + S.bh + 10), K = pcard(c, 'coop', 0, 0, 'PLAY TOGETHER', { frame: F, foot: true, dom: true }), fx = K.x + 10, w = K.w - 20; let ty = K.by;
   // everyone here: how each is connected, and a way to go to them
-  drawText(c, fitText(town ? 'IN THIS TOWN: ' + [coopName(), ...hCoWardens().map(q => q.n + (q.id === 'h' ? ' (host)' : ''))].join(', ') : 'IN THIS WORLD: ' + coopName() + (guest ? '' : ' (host)'), w), fx, ty, '#8ff5e6'); ty += 14;
+  drawText(c, fitText(hearth ? 'IN THIS TOWN: ' + [coopName(), ...hCoWardens().map(q => q.n)].join(', ') : 'IN THIS WORLD: ' + coopName() + (guest ? '' : ' (host)'), w), fx, ty, '#8ff5e6'); ty += 14;   // (a town's members are named alike: whose game it runs on is not said)
   for (const P of friends) {
     const f = P.f, here = netFriends().includes(f), tag = P.ghostPeer ? 'through your host' : linkTag(P), ry = ty + round((fr - 8) / 2) - 1, gw = KIT.T ? 56 : 46;
     drawText(c, fitText(P.name + (P.id === 'h' ? ' (host)' : ''), 90), fx + 6, ry, '#e8edf2');
@@ -369,25 +372,26 @@ function drawCoopPanel(c) {
   }
   ty += 3;
   const bw = KIT.T ? 150 : 130;
-  if (guest) { guestL.forEach((l, i) => drawText(c, l, fx, ty + i * 9, '#d8d4e6')); kbutton(c, K.x + K.w - 8 - bw, K.footY + 5, bw, town ? 'LEAVE THEIR TOWN' : 'LEAVE THEIR WORLD', () => { closeUI(); quitToTitle(); }, { danger: true, hint: 'Back to the home page. Your pack is kept.' }); pfoot(c, K, '', K.w - bw - 24); return; }
+  if (guest) { guestL.forEach((l, i) => drawText(c, l, fx, ty + i * 9, '#d8d4e6')); kbutton(c, K.x + K.w - 8 - bw, K.footY + 5, bw, town ? 'LEAVE THE TOWN' : 'LEAVE THEIR WORLD', () => { closeUI(); quitToTitle(); }, { danger: true, hint: 'Back to the home page. Your pack is kept.' }); pfoot(c, K, '', K.w - bw - 24); return; }
   if (!ok) { noL.forEach((l, i) => drawText(c, l, fx, ty + i * 9, '#ffb347')); return; }
   sigHost('world');
   drawText(c, 'YOUR NAME', fx, ty + round((S.fh - 8) / 2), '#b9bdd0'); const el = domBig(domBox('hname', fx + 62, ty, min(140, w - 62), S.fh, { input: true, onEsc: coopNameEsc, val: FORM.nick || G.nick || 'WAKER' })); const nm = cleanName(el.value); if (nm && nm !== FORM.nick) { FORM.nick = nm; if (G.p) G.p.name = nm; } ty += S.fh + 8;
-  if (WORLD.hearth && !COOP.defTouched) COOP.defaultPermission = 'partner';   // (a town is kept together: 16-hearth/98-together.js)
-  drawText(c, 'NEW JOIN DEFAULT', fx, ty + 5, '#b9bdd0');
-  pbtn(c, fx + w - 150, ty, 150, S.fh, COOP.defaultPermission.toUpperCase(), () => {
-    COOP.defTouched = 1; COOP.defaultPermission = COOP.defaultPermission === 'visitor' ? 'spectator' : COOP.defaultPermission === 'spectator' ? 'partner' : 'visitor';
-  }, { hint: 'Default permission for players joining for the first time.' });
-  ty += S.fh + 8;
-  drawText(c, 'YOUR GAME CODE', fx, ty, '#b9bdd0'); ty += 10;
+  if (!hearth) {   // (a town has no roles to hand out: everyone in it is a member. 16-hearth/99-members.js)
+    drawText(c, 'NEW JOIN DEFAULT', fx, ty + 5, '#b9bdd0');
+    pbtn(c, fx + w - 150, ty, 150, S.fh, COOP.defaultPermission.toUpperCase(), () => {
+      COOP.defTouched = 1; COOP.defaultPermission = COOP.defaultPermission === 'visitor' ? 'spectator' : COOP.defaultPermission === 'spectator' ? 'partner' : 'visitor';
+    }, { hint: 'Default permission for players joining for the first time.' });
+    ty += S.fh + 8;
+  }
+  drawText(c, hearth ? "THE TOWN'S CODE" : 'YOUR GAME CODE', fx, ty, '#b9bdd0'); ty += 10;
   // the code itself, big, on a lit strip, with COPY and NEW CODE beside it. (9.10: grey, and no COPY, until a message board
   // answers: nobody can use it before that)
-  const cbw = KIT.T ? 72 : 58, cw = w - cbw - S.gap, code = sigSpaced(COOP.gcode || '......'), sc = textW(code) * 3 <= cw - 8 ? 3 : 2;
+  const cbw = KIT.T ? 72 : 58, cw = w - cbw - S.gap, raw = COOP.gcode || '..........', wide = sigSpaced(raw), sc = textW(wide) * 3 <= cw - 8 ? 3 : 2, code = textW(wide) * sc <= cw - 8 ? wide : raw;   // (ten letters: spaced out where there is room for that, set close on a small phone)
   c.fillStyle = '#16121f'; c.fillRect(fx, ty, cw, ch); c.fillStyle = live ? KIT.col : '#4a4460'; c.fillRect(fx, ty, cw, 1); c.fillStyle = '#2b2740'; c.fillRect(fx, ty + ch - 1, cw, 1);
   textC(c, code, fx + cw / 2, ty + round((ch - 8 * sc) / 2), live ? '#ffd35a' : '#6a6485', sc, textO);
   kbutton(c, fx + w - cbw, ty + 3, cbw, copyLabel(), () => copyText(COOP.gcode, 'gcopy'), { small: true, off: !live, hint: live ? 'Copy the code to send it.' : 'Nobody can use the code until a message board answers.' });
   // a fresh code would cut off anyone using this one, so it's only offered while nobody is here
-  if (!COOP.peers.size) kbutton(c, fx + w - cbw, ty + 3 + S.sm + S.gap, cbw, 'NEW CODE', () => { sigStopHosting(); COOP.gcode = sigNewCode(); sigHost('world'); sfx('ui'); }, { small: true, hint: 'A different code (the old one stops working).' });
+  if (!COOP.peers.size) kbutton(c, fx + w - cbw, ty + 3 + S.sm + S.gap, cbw, 'NEW CODE', () => { sigStopHosting(); COOP.gcode = sigWorldCode(); sigHost('world'); sfx('ui'); }, { small: true, hint: 'A different code (the old one stops working).' });
   ty += ch + 6;
   { const dy = round((stH - stL.length * 9) / 2); stL.forEach((l, i) => drawText(c, l, fx, ty + dy + i * 9, st[1])); }
   if (sact) kbutton(c, fx + w - sbw, ty + round((stH - S.sm) / 2), sbw, sact[0], sact[1], { small: true, danger: sact[0] === 'STOP HOSTING', hint: sact[2] });
@@ -398,7 +402,7 @@ function drawCoopPanel(c) {
   pfoot(c, K, kb('Esc closes this; your world keeps running.', 'Your world keeps running while this is open.'), K.w - lw - 24);
 }
 // ---------------- JOIN A FRIEND: THE SIGNAL BEACON (built with the menu kit, 10-interface/4-menu-kit.js) ----------------
-// Two cards: YOU (the name and look you bring) and THEIR CODE (the six-letter game code, a lamp lit for each letter).
+// Two cards: YOU (the name and look you bring) and THEIR CODE (the world's ten-letter code, a lamp lit for each letter).
 // The long-code way in (drawJoinLong, 1-co-op.js) keeps YOU and swaps the second card for A LONG INVITE.
 Object.assign(MENU_ART, {
   // a beacon tower whose lamp pulses every 2 s
@@ -434,18 +438,18 @@ function joinYou(c, x, y, w, h) {
   yy += kfield(c, K.x + 8, yy, K.w - 16, 'nick', 'NAME', 'WAKER', { hint: 'The name your friends see over your head.' }) + 2;
   klook(c, K.x + 8, yy, K.w - 16, { hat: false });
 }
-// the six lamps over the code box: one lit for each letter typed
+// the ten lamps over the code box: one lit for each letter typed (a battle lobby's code lights six of them)
 function joinLamps(c, x, y, w) {
-  const n = min(6, domVal('gcin').replace(/[^a-z0-9]/gi, '').length), busy = joinBusy(), now = performance.now(), g = floor((w - 6 * 8) / 5);
-  for (let i = 0; i < 6; i++) {
-    const lx = x + i * (8 + g), on = busy ? ((now / 160 | 0) % 6) === i || n === 6 : i < n;
+  const N = 10, n = min(N, domVal('gcin').replace(/[^a-z0-9]/gi, '').length), busy = joinBusy(), now = performance.now(), g = floor((w - N * 8) / (N - 1));
+  for (let i = 0; i < N; i++) {
+    const lx = x + i * (8 + g), on = busy ? ((now / 160 | 0) % N) === i || i < n : i < n;
     if (on) { const ga = c.globalAlpha; c.globalAlpha = ga * .6; c.drawImage(kitGlow(8, '#7ddc6f', .5), lx - 4, y - 5); c.globalAlpha = ga; }
     c.fillStyle = '#2b2740'; c.fillRect(lx, y, 8, 6); c.fillStyle = on ? '#c9ffb8' : '#1d1a29'; c.fillRect(lx + 1, y + 1, 6, 4); if (on) { c.fillStyle = '#7ddc6f'; c.fillRect(lx + 1, y + 4, 6, 1); }
   }
 }
 // what is happening: one wrapped status line with its colour, and the stage while it looks
 function joinStatus() {
-  const st = COOP.retry ? 'Lost the connection to ' + (COOP.hostName || 'your friend') + '. Getting back in (try ' + max(1, COOP.retry.n) + ' of ' + RETRIES + ')...' : COOP.err || COOP.note;
+  const st = COOP.retry ? 'Lost the connection to ' + (COOP.retry.town ? 'the town' : COOP.hostName || 'your friend') + '. Getting back in (try ' + max(1, COOP.retry.n) + ' of ' + RETRIES + ')...' : COOP.err || COOP.note;
   return st ? { text: st, kind: COOP.err && !COOP.retry ? 'err' : COOP.retry ? 'warn' : 'ok' } : null;
 }
 function joinStage() { const d = '.'.repeat(1 + ((G.time >> 4) % 3)); return SIG.stage === 'relay' ? 'no direct line here, going through the relay' + d : SIG.stage === 'link' ? 'connecting' + d : SIG.stage === 'found' ? 'saying hello' + d : 'searching' + d; }
@@ -460,9 +464,9 @@ function joinCode(c, x, y, w, h) {
     for (const l of wrapC('This window cannot connect to other computers. Open Emberwake.html in Chrome, Safari, Edge or Firefox to play together.', cw)) { drawText(c, l, cx, yy, '#ffb347'); yy += 9; }
     yy += 4;
   } else {
-    const bw = min(cw, KIT.T ? 150 : 132), bh = KIT.T ? 22 : 20;
+    const bw = min(cw, KIT.T ? 190 : 172), bh = KIT.T ? 22 : 20;
     joinLamps(c, cx + 4, yy - 1, bw - 8); yy += 9;
-    const el = domBig(domBox('gcin', cx, yy, bw, bh, { input: true, ph: 'K7P2QX', onEnter: joinGo, onEsc: el => { el.blur(); KIT.focus = null; }, onTab: (el, back) => { el.blur(); kitNav(back ? -1 : 1, 'field:gcode'); } })); el.maxLength = 8;
+    const el = domBig(domBox('gcin', cx, yy, bw, bh, { input: true, ph: 'K7P2QXM4RD', onEnter: joinGo, onEsc: el => { el.blur(); KIT.focus = null; }, onTab: (el, back) => { el.blur(); kitNav(back ? -1 : 1, 'field:gcode'); } })); el.maxLength = 12;
     if (!el.dataset.pre && FORM.gcode) { el.value = FORM.gcode; el.dataset.pre = '1'; }
     // a computer can type the code as soon as the card opens, and Tab stops at the box like at any field
     kctrl({ tag: 'field:gcode', kind: 'btn', x: cx, y: yy, w: bw, h: bh, fn: () => el.focus() });

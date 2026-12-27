@@ -401,7 +401,7 @@ function hWares(i) {
 const hRealmFoe = W => W.mt * 1.4;
 function hRealmRaidWhy(i, bits) {
   const S = HS, R = S.realm, W = R.w[i]; if (!W || W.fall) return 'nobody there'; if (W.h >= 0 && W.h === R.me.h) return 'they are of your own house'; if (S.missions.some(M => M.rw === i)) return 'your people are on the road to them';
-  if (!bits) return 'choose who goes'; const Wh = hMissionWho(bits); if (!Wh[0].length && !Wh[1].length) return 'nobody in it is fit to go'; if (S.missions.length >= 3) return 'three parties are out already'; return HWD.fall ? 'not now' : '';
+  if (!bits) return 'choose who goes'; { const lead = hSqBitsWhy(bits); if (lead) return lead; } const Wh = hMissionWho(bits); if (!Wh[0].length && !Wh[1].length) return 'nobody in it is fit to go'; if (S.missions.length >= 3) return 'three parties are out already'; return HWD.fall ? 'not now' : '';
 }
 function hRealmRaid(i, bits) {
   const S = HS, R = S.realm, W = R.w[i]; if (hRealmRaidWhy(i, bits)) { sfx('deny'); return false; }
@@ -409,7 +409,7 @@ function hRealmRaid(i, bits) {
   const M = { id: ++S.mid, k: 'raid', site: -1, reg: 0, rw: i, sq, who, pk, p, st: 'out', t: 0, t0: road, tw: 500, tb: road, x0: from[0], y0: from[1], x1: W.dir < 0 ? HC.x0 + 6 : HC.x0 + HC.W - 6, y1: 184, res: null };
   for (const a of who) { a.aw = M.id; const u = a.u; if (u) { a.hp = clamp(u.hp / u.maxhp, .05, 1); u.gone = true; a.u = null; } }
   for (const b of pk) { b.aw = M.id; const u = b.u; if (u) { b.hp = clamp(u.hp / u.maxhp, .05, 1); u.gone = true; b.u = null; } }
-  S.missions.push(M); HRUI.sq = 0; sfx('horn', 0); hSay(hMissionSqName(sq) + (hManyOf(sq) ? ' ride' : ' rides') + ' for ' + W.hn + ', in the realm: ' + hRoadWord(W) + ' on the road. Weighed: ' + hPctWord(p) + '.', '#8ff5e6');
+  S.missions.push(M); if (!HCO.as) HRUI.sq = 0; sfx('horn', 0); hSay(hMissionSqName(sq) + (hManyOf(sq) ? ' ride' : ' rides') + ' for ' + W.hn + ', in the realm: ' + hRoadWord(W) + ' on the road. Weighed: ' + hPctWord(p) + '.', '#8ff5e6');
   if (W.h >= 0) hRealmReply(i, 'realm', fpick(['Riders from ' + HTOWN_N + ' on the road. Coming here, are they?', 'My scouts see banners from the west.']), .02); G.dirty = true; return true;
 }
 // (called by the war table when they get there: the fight is weighed, and the realm hears of it)
@@ -441,8 +441,8 @@ function hRealmWear(W, say) { const m0 = round(hRealmFoe(W) * 10); W.mt = max(1,
 // ---------------- calling out ----------------
 const HRCALL = [['HAIL', 'hail'], ['SELLING', 'sell'], ['BUYING', 'buy'], ['A BOAST', 'boast']];
 function hRealmCallWhy() { const R = HS.realm; return R.me.cd > R.t ? 'give them a moment to answer' : ''; }
-function hRealmCall(k) {
-  const R = HS.realm, L = hRealmLive(), g = HRUI.g; if (hRealmCallWhy()) { sfx('deny'); return false; } R.me.cd = R.t + .012; const by = op => L.filter(i => op ? R.w[i].op >= op : true);
+function hRealmCall(k, g = HRUI.g) {
+  const R = HS.realm, L = hRealmLive(); if (hRealmCallWhy()) { sfx('deny'); return false; } R.me.cd = R.t + .012; const by = op => L.filter(i => op ? R.w[i].op >= op : true);
   if (k === 'hail') {
     hRealmSay(-1, 'realm', fpick(['Hail, the realm. ' + HTOWN_N + '\'s fire is lit.', 'Good roads to all from ' + HTOWN_N + '.', 'Hail. Any news on the roads?']));
     hShuffle(L.slice(), Math.random).slice(0, 1 + ((Math.random() * 3) | 0)).forEach((i, n) => { const W = R.w[i]; hRealmReply(i, 'realm', W.op >= 10 ? fpick(['Hail, ' + HTOWN_N + '.', 'Well met, west.', 'Good roads to you too.', 'Quiet here. Long may it last.']) : W.op > -40 ? fpick(['Hail.', 'We hear you.', 'Keep to your own roads.']) : fpick(['We know who you are, ' + HTOWN_N + '.', 'Hail yourself.']), .004 + n * .006); });

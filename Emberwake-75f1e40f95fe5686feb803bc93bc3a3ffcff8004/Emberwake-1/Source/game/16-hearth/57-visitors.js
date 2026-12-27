@@ -184,7 +184,6 @@ const hEvGets = D => D.reag ? 'a ' + HREAG[D.reag].n.toLowerCase() : hGoods(D.ge
 const hEvGoods = g => hGoods(g).replace(/\b1 relics\b/, 'a relic');   // (said as it is spoken)
 function hEvAsk(again) {
   const S = HS, ev = S.life && S.life.ev, E = BALANCE_CONFIG.village.events; if (!ev) return; const col = HEV_COL[ev.k];
-  if (hCoGuest()) { sfx('ui'); hCoWord((ev.k === 'refugees' ? 'They have' : cap1(HEV_WHO[ev.k]) + ' has') + ' come to speak with ' + hCoName('h') + ', whose fire it is.'); return; }   // (what is agreed with them binds the town)
   if (ev.k === 'peddler') {
     const opts = ev.deals.map((i, j) => {
       const D = E.peddler[i], lack = hLack(hC(D.give)), full = Object.keys(D.get).find(r => hCap() - S.stock[r] < D.get[r]);
@@ -194,11 +193,11 @@ function hEvAsk(again) {
   } else if (ev.k === 'refugees') {
     const R = E.refugees, room = max(0, hBeds() - S.folk.length - S.army.length), take = min(ev.n, room), bread = R.bread * ev.n, lack = hStockN('food') < bread;
     hEvDialog('REFUGEES', col, ['A family off the burned farms to the ' + (ev.side < 0 ? 'west' : 'east') + ', ' + ev.n + ' of them. "We can work. All we need is a roof."', room ? (take < ev.n ? 'There are beds for ' + take + ' of them; the rest would go on.' : 'There are beds for all of them.') : 'There is no bed free for them.', 'Bread for the road takes ' + bread + ' food, and the realm will hear of it.'],
-      [['TAKE THEM IN', () => hEvTakeIn(take), !take, 'no bed free: build homes'], ['BREAD', () => hEvBread(bread), lack, 'not enough food'], ['SEND THEM ON', () => hEvEnd('The refugees thank you anyway, and go on down the road.')]], again);
+      [['TAKE THEM IN', () => hEvTakeIn(take), !take, 'no bed free: build homes'], ['BREAD', () => hEvBread(bread), lack, 'not enough food'], ['SEND THEM ON', () => hEvSend()]], again);
   } else if (ev.k === 'festival') {
     const F = E.festival, lack = hLack(hC(F.cost));
     hEvDialog('A HEARTH FESTIVAL', col, ['"The town asks for a festival, warden! A day to eat and dance round the fire, and to forget the dark for a night."', 'It takes ' + hGoods(F.cost) + '. Every home is the happier for it for ' + BALANCE_CONFIG.village.comfort.festDays + ' days, and the realm hears of it.'],
-      [['HOLD IT', () => hEvFest(), !!lack, 'not enough ' + lack], ['NOT NOW', () => hEvEnd('"Another time, then." The crier goes home.')]], again);
+      [['HOLD IT', () => hEvFest(), !!lack, 'not enough ' + lack], ['NOT NOW', () => hEvSend()]], again);
   } else {
     const T = E.stranger, W = S.witch, u = ev.used || (ev.used = {}), sp = hEvSpell(), ls = hLack(hC(T.spell)), lw = hLack(hC({ relics: T.well.relics })), lr = hLack(hC({ food: T.reag.food, ember: T.reag.ember }));
     hEvDialog('A HOODED STRANGER', col, ['"You have the craft. I can smell it on you. I know a little myself; I will part with some of it, for a price."',

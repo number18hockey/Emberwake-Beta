@@ -32,7 +32,7 @@ async def main():
     await wait(A, "G.state==='intro'||G.state==='play'")
     await A.evaluate("if (G.state==='intro') beginPlay(true); G.says.length=0; G.sayCur=null; G.cine=null; G.p.inv=999999;")
     created_code = await A.evaluate("WORLD.gcode")
-    assert len(created_code) == 6 and all(ch in 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' for ch in created_code), 'new world should receive a six-character join code'
+    assert len(created_code) == 10 and all(ch in 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' for ch in created_code), 'new world should receive a ten-character join code'
     await A.evaluate("saveWorld(true)")
     saved_code = await A.evaluate("JSON.parse(LS.get(profileKey('w.' + WORLD.id))).gcode")
     assert saved_code == created_code, 'new world join code should persist in its save'

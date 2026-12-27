@@ -59,6 +59,7 @@ The cog by the map, or **VIEW AND POPUPS** in the menu's own **SETTINGS** (**Esc
 | **QUEST POPUPS** | **OFF** (the default) or **ON** |
 | **MAP** | the map at the top right, **ON** or **OFF** |
 | **SOUND** | a bar: how loud, from nothing (**OFF**) to **100%**. It starts at **75%** |
+| **OTHERS' SOUNDS** | in a town you share: **ON** (the default), you hear what the others near you do, fainter the further off they are. **OFF**, they go about without a sound |
 | **MY HEALTH BAR** | the small bar over your own head when you are hurt: **ON** (the default) or **OFF**. Your wounds are on the card at the bottom left either way |
 | **FRAME CAP** | **60** (the default), **30**, or **NONE**. Fewer frames is lighter on a slow computer |
 | **WEATHER BLUR** | how rain and fog soften the screen, **ON** or **OFF** |

@@ -705,7 +705,7 @@ function hTravelTo(d) {
   u.stam = 100; HWD.in = W && W.in ? { key: HKEEP, calm: 0 } : null; u.hid = W && W.in ? 1 : 0; hGrace(BALANCE_CONFIG.fall.out);   // (the road always gives the breath back, and a moment's grace on arriving)
   const bring = (w, i) => { const a = i * 2.4, s = hWayFreeAt(p[0] + cos(a) * (18 + i * 3), p[1] + sin(a) * (12 + i * 2)) || p; w.x = w.px = w.sx = s[0]; w.y = w.py = w.sy = s[1]; w.path = null; w.tgt = null; w.flee = 0; };
   let i = 0;
-  for (let j = 0; j < 4; j++) { const q = HARMY.q[j]; if (!q || S.sq[j].o !== 'follow') continue; for (const w of q.units) if (hAlive(w)) bring(w, ++i); q.goal = null; q.path = null; q.ax = q.cx = p[0]; q.ay = q.cy = p[1]; q.key = ''; }
+  for (let j = 0; j < 4; j++) { const q = HARMY.q[j]; if (!q || S.sq[j].o !== 'follow' || !hSqMine(j)) continue; for (const w of q.units) if (hAlive(w)) bring(w, ++i); q.goal = null; q.path = null; q.ax = q.cx = p[0]; q.ay = q.cy = p[1]; q.key = ''; }
   for (const w of HU.list) if (w !== u && w.team === 0 && hAlive(w) && (w.kin || w.role === 'heel')) bring(w, ++i);
   HWD.fall = -60; HWD.act = null; TOWN.snap = 1; TOWN.cmdv = false; TOWN.sel = null; TOWN.razeAsk = null; TOWN.place = null; HWAY.at = []; HWAY.beat = HU.t; HWAY.tset = 0; S.way.trips++; G.dirty = true;
   if (typeof hFogReveal === 'function') hFogReveal(p[0], p[1], 260);
@@ -716,7 +716,7 @@ function hTravelSiteWhat(s) { if (!s) return ''; const L = HS.land[s.id]; return
 function hTravelWhen(c) { return c < .06 ? 'at dawn' : c < .2 ? 'in the morning' : c < .4 ? 'about midday' : c < .54 ? 'in the afternoon' : c < .66 ? 'at dusk' : c < .94 ? 'after dark' : 'at dawn'; }
 function hTravelWho() {
   const S = HS; let n = 0, kin = 0, beast = 0;
-  for (let j = 0; j < 4; j++) { const q = HARMY.q[j]; if (q && S.sq[j] && S.sq[j].o === 'follow') for (const w of q.units) if (hAlive(w)) n++; }
+  for (let j = 0; j < 4; j++) { const q = HARMY.q[j]; if (q && S.sq[j] && S.sq[j].o === 'follow' && hSqMine(j)) for (const w of q.units) if (hAlive(w)) n++; }
   for (const w of HU.list) if (w !== HU.cmd && w.team === 0 && hAlive(w)) { if (w.kin) kin++; else if (w.role === 'heel') beast++; }
   const a = []; if (n) a.push(n + (n === 1 ? ' who follows you' : ' who follow you')); if (kin) a.push(kin === 1 ? 'your emberkin' : kin + ' emberkin'); if (beast) a.push('the beast at your heel');
   return a.length ? 'with you: ' + a.join(', ') : 'you go alone (squads set to follow go with you)';

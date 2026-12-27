@@ -47,7 +47,7 @@ function hPostLeash(q, i) {
 // ---------------- squads put together ----------------
 // everyone of one squad goes to the other, and fights by its drill (hArmyTick moves each one's figure over: hJoin)
 function hSquadMerge(from, to) {
-  const S = HS, A = HARMY, L = S.army.filter(a => a.sq === from); if (from === to || from > 2 || to > 2 || !L.length || !hSqCount(to)) { sfx('deny'); return false; }
+  const S = HS, A = HARMY, L = S.army.filter(a => a.sq === from); if (from === to || from > 2 || to > 2 || !L.length || !hSqCount(to)) { sfx('deny'); return false; } if (!hSqOk(from) || !hSqOk(to)) return false;
   if (L.some(a => a.aw)) { sfx('deny'); hSay('Some of Squad ' + HSQ[from].n + ' are away on an errand: put the squads together when they are home.', '#ff9a8a'); return false; }
   for (const a of L) a.sq = to; if (A.to === from) A.to = -1; if (A.sel >> from & 1) A.sel = (A.sel & ~(1 << from)) | (1 << to);
   hSay('Squad ' + HSQ[from].n + ' joins Squad ' + HSQ[to].n + ': ' + hSqCount(to) + ' under arms, drill ' + HDRILL_RN[hDrillOf(to)] + '.', '#8ff5e6'); sfx('drum', 0); hDirty(); return true;

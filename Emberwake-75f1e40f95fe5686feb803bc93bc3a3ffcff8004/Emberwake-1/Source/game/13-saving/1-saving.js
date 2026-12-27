@@ -243,7 +243,7 @@ function saveBoot() {
 }
 function sortWorlds() { SAVE.list.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0)); }
 // (a world of the game's other branch says so, and still names your hat: that branch puts on the hat a world names when it opens one)
-function worldMeta() { return Object.assign({ id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: WORLD.mode, skin: G.skin, e: embers(), v: 6, endless: 1, savedAt: Date.now(), played: round(G.played), gcode: WORLD.gcode || '', land: WORLD.land || 1, dimv: WORLD.dimv || '' }, WORLD.fork ? { fork: 1, hat: G.hat | 0 } : null, WORLD.hearth ? { hearth: 1, day: typeof HS !== 'undefined' && HS ? HS.day | 0 : 0, tier: typeof hTierLv === 'function' && typeof HS !== 'undefined' && HS ? hTierLv() : 0, fire: typeof HS !== 'undefined' && HS ? HS.fire | 0 : 0, way: typeof HS !== 'undefined' && HS && HS.mode || 'classic' } : null); }   // (day, tier: the title's CONTINUE says where you left it. 10-interface. 9.7: fire and way too, for the title's line and YOUR TOWNS)
+function worldMeta() { return Object.assign({ id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: WORLD.mode, skin: G.skin, e: embers(), v: 6, endless: 1, savedAt: Date.now(), played: round(G.played), gcode: WORLD.gcode || '', land: WORLD.land || 1, dimv: WORLD.dimv || '' }, WORLD.fork ? { fork: 1, hat: G.hat | 0 } : null, WORLD.hearth ? { hearth: 1, day: typeof HS !== 'undefined' && HS ? HS.day | 0 : 0, tier: typeof hTierLv === 'function' && typeof HS !== 'undefined' && HS ? hTierLv() : 0, fire: typeof HS !== 'undefined' && HS ? HS.fire | 0 : 0, way: typeof HS !== 'undefined' && HS && HS.mode || 'classic', sh: WORLD.sh ? 1 : 0, rk: typeof HS !== 'undefined' && HS ? round(((HS.day | 0) + clamp(+HS.dayP || 0, 0, .999)) * 1000) / 1000 : 0 } : null); }   // (day, tier: the title's CONTINUE says where you left it. 10-interface. 9.7: fire and way too, for the title's line and YOUR TOWNS. sh: a town each of its members keeps, and rk: how far on it is, by its days: 16-hearth/99-members.js)
 function snapshotWorld() {
   const p = G.p;
   return Object.assign(worldMeta(), {
@@ -370,7 +370,7 @@ function seedFrom(text) {
 }
 const FORGE_KIT_OLD = ['sword', 'spear', 'fangs', 'maul', 'bow', 'nunchaku', 'pick2', 'torch', 'plank', 'brick', 'platform', 'dirt', 'stone', 'sandstone', 'snow', 'sand', 'ash', 'deepstone', 'bench', 'furnace', 'salve', 'kblade', 'kmaul', 'vpike', 'vfangs', 'shuriken', 'hook', 'flask', 'smoke'];
 function createWorld(o) {
-  Object.assign(WORLD, { id: Date.now().toString(36) + ((Math.random() * 46656) | 0).toString(36), name: o.name || 'Aldermere', seed: seedFrom(o.seed), size: o.size, shape: o.shape, mode: o.mode, arena: false, hearth: o.hearth ? 1 : 0, gcode: sigNewCode() });
+  Object.assign(WORLD, { id: Date.now().toString(36) + ((Math.random() * 46656) | 0).toString(36), name: o.name || 'Aldermere', seed: seedFrom(o.seed), size: o.size, shape: o.shape, mode: o.mode, arena: false, hearth: o.hearth ? 1 : 0, gcode: sigWorldCode() });
   G.skin = o.skin; accountSaveProfile(); startWorld(null);
 }
 // a world on the list that would not open. If something of it is there and cannot be read, it is left as it is, stays on the
@@ -407,9 +407,11 @@ function startWorld(data) {
     // which other worlds are made as version 1 (a save from before it: those it never entered)
     WORLD.dimv = dimvOf(data);
     netLeave(); if (COOP.role && !(WORLD.hearth && netGuest())) coopLeave(); WORLD.guest = !!(WORLD.hearth && (ONLINE.role === 'visitor' || netGuest())); SEED = WORLD.seed; initEndless(); fixLeadTexts(); freshSession(); for (const k in DSTASH) delete DSTASH[k];
-    // the world's game code stays the same from one session to the next, so friends can come back with it
-    WORLD.gcode = data && typeof data.gcode === 'string' && /^[A-HJ-NP-Z2-9]{6}$/.test(data.gcode) ? data.gcode :
-      !data && typeof WORLD.gcode === 'string' && /^[A-HJ-NP-Z2-9]{6}$/.test(WORLD.gcode) ? WORLD.gcode : sigNewCode();
+    // the world's game code stays the same from one session to the next, so friends can come back with it. (Ten letters:
+    // a world from before, whose code was six, is given a new one the first time it is opened, and saved with it)
+    WORLD.gcode = data && typeof data.gcode === 'string' && SIG_WORLD_RE.test(data.gcode) ? data.gcode :
+      !data && typeof WORLD.gcode === 'string' && SIG_WORLD_RE.test(WORLD.gcode) ? WORLD.gcode : sigWorldCode();
+    WORLD.sh = data && data.sh ? 1 : 0;   // (a town each of its members keeps, open under its code whenever it is played: 16-hearth/99-members.js)
     // new places only grow where a world made before them had not yet been
     WORLD.legacy = !data ? {} : (data.gen | 0) >= 2 ? cleanLegacy(data.legacy) : legacyOf(data); PLC.clear();
     // you saved standing in another world: that world is the one made now; the rest wait as their edits

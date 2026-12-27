@@ -2,6 +2,20 @@
 
 Newest first.
 
+## One town, and everyone in it has the same say
+
+A town played together has no host any more. Everyone in it is a member, and every member can do everything.
+
+- **MEMBERS, not a host.** Under the map stands **MEMBERS**, with a plate for each of the others, all alike. The small arrowhead folds them away. Nothing on the screen says whose computer the town runs on, and **PLAY TOGETHER** has no roles to hand out and nobody to remove.
+- **Nothing is the host's to decide.** The council, the market and the realm, envoys and terms, the beasts, moving a building, and what a visitor asks: anyone decides, it is done for the town, and everyone is told.
+- **Whoever recruits a soldier leads them.** Your recruit joins a squad of your own, and that squad takes its orders from you and nobody else. **FOLLOW ME** follows whoever said it. A squad whose leader has left takes orders from anyone until they are back.
+- **GIVE needs you beside them.** It reaches a circle about as wide as a longhouse. From further off the button is grey.
+- **You hear the others.** Steps in the grass, a roll, a blow turned on the shield, a salve, the strokes of their work: whole beside you, fainter with distance, nothing from far off. **OTHERS' SOUNDS** in the settings by the map turns it off.
+- **A code of ten letters.** It was six. A town that had an old code gets a new one the next time it is opened.
+- **The town is everyone's to keep.** Once someone has come in by the code, the town is kept on every member's computer. The code opens it whoever is there: with the others if one of them has it open, alone if nobody has. And when the player whose computer it ran on leaves, the town goes on with the rest, within moments, by itself.
+- **You are told who is there.** The first line when you come in names everyone in the town, not one of them as its owner.
+- **What is not the same yet.** **DIFFICULTY**, a beast at heel and the wayside's luck still follow the computer the town runs on. Someone who has never been in the town cannot come in while none of its members has it open: there is no server. And two copies played apart are not put together again: the one further on in days is kept. *Playing together* has all of it.
+
 ## A plainer screen, and settings that do more
 
 Less is written on the screen, and the settings by the map do more.

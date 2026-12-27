@@ -103,7 +103,7 @@ try:
         click_title_button(host, 'HOST A WORLD')
         click_title_button(host, 'unlimited')   # (a world hosted with no town yet asks first how many lives it has: 16-hearth/63-calm.js)
         host.wait_for_function("G.state === 'play' && WORLD.hearth === 1 && !!HU.cmd", timeout=60000)
-        host.wait_for_function("SIG.code && SIG.code.length === 6", timeout=15000)
+        host.wait_for_function("SIG.code && SIG.code.length === 10", timeout=15000)
         host.wait_for_function("SIG.everOk", timeout=15000)   # (a board has answered: PLAY TOGETHER put away before any has closes the town again, 12-playing-together/2-game-codes.js sigTick)
         code = host.evaluate("SIG.code")
         host.keyboard.press('Escape')   # the code's card is put away: the town is on the screen, and the code still stands
@@ -196,9 +196,16 @@ try:
         check('and the host\'s picture of the friend shows the wound', wait(host, "hCoPeers()[0].cu.hp < %s - 3" % hp0), host.evaluate("hCoPeers()[0].cu.hp"))
         host.evaluate("window.__foe2.gone = true")
 
-        # handing over
+        # handing over: only to someone who stands beside you (a circle one longhouse wide about you)
         host.evaluate("(() => { for (const r of HRES) HS.pack[r] = 0; HS.pack.wood = 9; HS.pack.iron = 2; return 1; })()")
         pid = host.evaluate("hCoPeers()[0].id")
+        far = host.evaluate("(() => { const u = HU.cmd, c = hCoPeers()[0].cu; hCoGive('%s', 'wood', 5); return [Math.round(Math.hypot(u.x - c.x, u.y - c.y)), HS.pack.wood, HCO.gifts.size]; })()" % pid)
+        host.wait_for_timeout(400)
+        check('GIVE from across the square hands nothing over: it reaches only someone beside you', far[0] > 60 and far[1] == 9 and far[2] == 0 and guest.evaluate("(HS.pack.wood | 0) === 0"), far)
+        host.evaluate("(() => { const u = HU.cmd; u.x = u.px = hMid() - 36; u.y = u.py = HPLAN.fire + 44; return 1; })()")
+        check('the host walks over to the friend, and each game has the two side by side',
+              wait(guest, "(() => { const u = hCoWardens()[0].u; return Math.hypot(u.x - HU.cmd.x, u.y - HU.cmd.y) < 40; })()") and wait(host, "(() => { const c = hCoPeers()[0].cu; return Math.hypot(c.x - HU.cmd.x, c.y - HU.cmd.y) < 40; })()"),
+              host.evaluate("(() => { const c = hCoPeers()[0].cu; return [HU.cmd.x, HU.cmd.y, c.x, c.y]; })()"))
         host.evaluate("hCoGive('%s', 'wood', 5)" % pid)
         check('GIVE: five of the host\'s nine wood go from its pack to the friend\'s', wait(guest, "HS.pack.wood === 5") and host.evaluate("HS.pack.wood === 4"), [host.evaluate("HS.pack.wood"), guest.evaluate("HS.pack.wood")])
         check('and it is said in both games who handed what',
@@ -247,7 +254,13 @@ try:
         check('raids come larger with a friend on the wall', abs(host.evaluate("hRaidSizeK() / hRaidSizeK0()") - (1 + host.evaluate("BALANCE_CONFIG.coop.raid"))) < 1e-6, host.evaluate("[hRaidSizeK(), hRaidSizeK0()]"))
         day = host.evaluate("[hTownDay(), G.clock]")
         check('it is the same hour of the same day in both games', wait(guest, "hTownDay() === %d && Math.abs(G.clock - %s) < .02" % (day[0], day[1]), 6000), [day, guest.evaluate("[hTownDay(), G.clock]")])
-        check('what the council and the squads do stays the host\'s: a friend who tries is told so', guest.evaluate("hOrder('hold', 0, 0) === false && TOWN.feed.some(f => /the host's to decide/.test(f.text))"))
+        # the squads: I and II take their orders from whoever recruited them (the host, before the friend came: helpers/hearth.py GROWN); III has no leader, and takes anyone's
+        r = guest.evaluate("(() => { const s = HARMY.sel; HARMY.sel = 1; const a = hOrder('hold', 0, 0); HARMY.sel = s; return [a, [0, 1, 2].map(i => hSqCan(i)), TOWN.feed.some(f => f.text === 'Squad I takes its orders from HOSTA.'), TOWN.feed.some(f => /to decide/.test(f.text))]; })()")
+        check("a squad takes its orders from whoever recruited it: the host's refuses the friend and says whose it is, and nothing is said of a host who decides", r == [False, [False, False, True], True, False], r)
+        guest.evaluate("(() => { const s = HARMY.sel; HARMY.sel = 4; const a = hOrder('follow', 0, 0); HARMY.sel = s; return a; })()")
+        check("... and a squad nobody leads takes the friend's FOLLOW ME: it is done where the town runs, and it is the friend it follows",
+              wait(host, "HS.sq[2].o === 'follow' && HS.sq[2].fw === hCoPeers()[0].mk && hSqFollows(HARMY.q[2]) === hCoPeers()[0].cu"), host.evaluate("[HS.sq[2].o, HS.sq[2].fw, hCoPeers()[0].mk, HS.sq.map(Q => Q.ld)]"))
+        host.evaluate("(() => { const s = HARMY.sel; HARMY.sel = 4; hOrder('post', 0, 0); HARMY.sel = s; return 1; })()")   # (and back to its post, for what follows)
 
         # a fall, and a friend's hands
         guest.evaluate("(() => { const u = HU.cmd; u.x = u.px = hMid() - 60; u.y = u.py = HPLAN.fire + 40; u.inv = 0; hFell(u, null); return [u.st, HWD.fall]; })()")

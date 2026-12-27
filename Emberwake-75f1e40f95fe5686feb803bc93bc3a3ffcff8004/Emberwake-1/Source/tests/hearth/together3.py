@@ -3,7 +3,8 @@
 # opens a new town, with the stones cold, and a friend joins it as it is. Checked: the friend stands in it by the host;
 # wood the friend cuts and carries to the stones is the town's; the friend can raise the first spark, and it is lit in
 # both games; a tent the friend lays out stands in both; nothing faults while the two of them stand in it for a while;
-# and when the host's page is shut the friend is told, and is put back at the door with their pack kept.
+# and when the page of the game the town ran on is shut, the friend stands in the town all the same: in their own copy
+# of it, which they keep from the moment they came in by its code (16-hearth/99-members.js), with their pack as it was.
 # (The friend is set down at the tree and at the stones by script, where a player would walk: the cutting, the banking
 # and the spark are the game's own.)
 import os
@@ -98,7 +99,7 @@ try:
         click_title_button(host, 'HOST A WORLD')
         click_title_button(host, 'unlimited')   # (a world hosted with no town yet asks first how many lives it has: 16-hearth/63-calm.js)
         host.wait_for_function("G.state === 'play' && WORLD.hearth === 1 && !!HU.cmd", timeout=60000)
-        host.wait_for_function("SIG.code && SIG.code.length === 6", timeout=15000)
+        host.wait_for_function("SIG.code && SIG.code.length === 10", timeout=15000)
         host.wait_for_function("SIG.everOk", timeout=15000)   # (a board has answered: PLAY TOGETHER put away before any has closes the town again, 12-playing-together/2-game-codes.js sigTick)
         code = host.evaluate("SIG.code")
         host.keyboard.press('Escape')
@@ -145,7 +146,9 @@ try:
         guest.evaluate("(() => { const u = HU.cmd; u.x = u.px = hMid() - 420; u.y = u.py = HPLAN.fire + 150; for (const r of HRES) HS.pack[r] = 0; HS.pack.stone = 3; HS.gear.salve = 1; return 1; })()")
         guest.wait_for_timeout(400)
         hb.close()
-        check('the host\'s page is shut: the friend is told the town has closed, and is back at the door', wait(guest, "G.state !== 'play' && /host/i.test(COOP.err || '')", 50000), guest.evaluate("[G.state, COOP.err]"))
+        check('the page of the game the town ran on is shut: the friend stands in the town all the same, in their own copy of it, and nothing is said of a host',
+              wait(guest, "G.state === 'play' && WORLD.hearth === 1 && !netGuest() && !!HS && !!HU.cmd && WORLD.sh === 1", 60000) and not guest.evaluate("/host/i.test(COOP.err || '')"), guest.evaluate("[G.state, COOP.err, netGuest(), WORLD.sh]"))
+        check('with what they carried still in their hands', guest.evaluate("[HS.pack.stone | 0, HS.gear.salve]") == [3, 1], guest.evaluate("[HS.pack.stone | 0, HS.gear.salve]"))
         check('with what they carried kept for next time', guest.evaluate("(() => { try { const k = Object.keys(localStorage).find(k => /hguest\\./.test(k)); const v = k && JSON.parse(localStorage.getItem(k)); return !!v && v.pack && v.pack.stone === 3 && v.gear.salve === 1; } catch (e) { return false; } })()"), guest.evaluate("(() => { const k = Object.keys(localStorage).find(k => /hguest\\./.test(k)); const v = k && JSON.parse(localStorage.getItem(k)); return v ? [v.pack, v.gear.salve] : null; })()"))
         gb.close()
 finally:
