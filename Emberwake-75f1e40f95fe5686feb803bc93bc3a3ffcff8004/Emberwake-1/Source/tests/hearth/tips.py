@@ -7,8 +7,8 @@
 #   why not (the drill yard's TRAIN buttons) or of what it is for (a row of BUILD: 20-ui.js hTipDraw; tests/hearth/plain.py);
 # - a tip is gone once the pointer has left the page;
 # - a building in hand: its NOT HERE / PUT IT HERE stands clear of the warden and of the hearth's E;
-# - with the order wheel up (Q held) and with the ledger open, the pointer on a building out in the world brings up no
-#   world tip, while without them it does.
+# - the pointer on a building out in the world brings up no tip (a building is not named for being pointed at), nor does it
+#   with the order wheel up (Q held) or with the ledger open.
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from hearth import Town
@@ -182,22 +182,22 @@ for d in [0, 60, 120, 180, -60, -120, -180, 240, -240]:
     spot = t.js("""(([l, r]) => { for (const k in HS.lots) { const R = hLotRect(k), a = SCR(R[0], R[1]), b = SCR(R[0] + R[2], R[1] + R[3]), cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2;
       for (const x of [a[0] + 3, b[0] - 3, cx]) if ((x < l - 6 || x > r + 6) && x > 4 && x < VS.uw - 4 && cy > 40 && cy < VS.uh - 60 && !HITS.some(h => h.w * h.h < VS.uw * VS.uh / 2 && x >= h.x && x < h.x + h.w && cy >= h.y && cy < h.y + h.h)) return [k, x, cy]; } return null; })""" + "(%s)" % json.dumps(L))
     if spot: break
-tip0 = None
+F = None
 if spot:
-    at(spot[1], spot[2]); F = t.js("FRAME()"); tip0 = F and F['lines'][:1]
-t.check('beside where the ledger stands, a building of the town: the pointer on it brings up its tip (%s)' % (tip0 and tip0[0]), bool(spot) and bool(tip0), [spot, tip0])
+    at(spot[1], spot[2]); F = t.js("FRAME()")
+t.check('beside where the ledger stands, a building of the town: the pointer on it brings up no tip (a building is not named for being pointed at)', bool(spot) and F is None, [spot, F and F['lines'][:2]])
 # (Q held: the wheel of orders)
 t.pg.keyboard.down('KeyQ'); t.step(25)
 wheel = t.js("!!HARMY.wheel")
 F = t.js("FRAME()") if spot else None
-t.check('Q held, the wheel of orders up: the same pointer brings up no world tip over it', wheel and (F is None or F['lines'][:1] != tip0), [wheel, F and F['lines'][:2]])
+t.check('Q held, the wheel of orders up: the same pointer brings up no world tip over it', wheel and F is None, [wheel, F and F['lines'][:2]])
 t.shot('hearth_tips_wheel.png')
 t.pg.keyboard.up('KeyQ'); t.step(5)
 # (the ledger open)
 t.key('KeyB'); t.step(2)
 if spot: at(spot[1], spot[2] + 1)
 F = t.js("FRAME()")
-t.check('the ledger open: the pointer on that building out beside it brings up no world tip', t.js("UI.open") == 'town' and (F is None or F['lines'][:1] != tip0), [t.js("UI.open"), F and F['lines'][:2]])
+t.check('the ledger open: the pointer on that building out beside it brings up no world tip', t.js("UI.open") == 'town' and F is None, [t.js("UI.open"), F and F['lines'][:2]])
 t.key('Escape'); t.step(2)
 t.js(HOME); t.step(10)
 
