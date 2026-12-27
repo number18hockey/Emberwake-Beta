@@ -13,7 +13,7 @@
 //    hFell*               trees marked for felling, and the felling      hWear*     the worn paths     hRoute   walking round
 //  A tile is kept in the save by where it lies from the hearth's own tile (hTref), not by where it lies in the country.
 // ============================================================
-const HFREE = { land: null, lt: -1, lhs: null, fixed: '', cut: new Set(), under: new Set(), fell: new Set(), wait: new Set(), fellN: 0, fspot: null,
+const HFREE = { land: null, lt: -1, lhs: null, fixed: '', cut: new Set(), burnt: new Set(), under: new Set(), fell: new Set(), wait: new Set(), fellN: 0, fspot: null,
   ck: null, wear: null, wl: null, wi0: 0, wj0: 0, ww: 0, wh: 0, wcv: null, wg: null, wimg: null, rt: 0, gen: 0, chk: null, sndT: 0, ul: [], ulg: -1, ulh: null };
 const HWEAR_ABC = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const HKEPT = { square: "the hearth's square", green: 'the green by the hearth', market: 'the market place' };
@@ -315,6 +315,7 @@ function hFreeBegin() {
   const old = HFREE.cut; HFREE.cut = new Set(); for (const r of S.cut) { const o = hTo(r); if (o >= 0) HFREE.cut.add(o); }
   for (const o of old) if (!HFREE.cut.has(o) && o < C.k.length) { C.k[o] = hKindPx((o % C.tw) * 16 + 8, ((o / C.tw) | 0) * 16 + 8, C.sites); hTileRedo(o); }
   for (const o of HFREE.cut) if (C.k[o] !== HK.grass) { C.k[o] = HK.grass; hTileRedo(o); }
+  { const was = HFREE.burnt; HFREE.burnt = new Set(); for (const r of S.burnt || []) { const o = hTo(r); if (o >= 0) HFREE.burnt.add(o); } for (const o of was) if (!HFREE.burnt.has(o) && o < C.k.length) hTileRedo(o); for (const o of HFREE.burnt) if (!was.has(o)) hTileRedo(o); }   // (the trees lightning has burned: 65-weather.js)
   HC.lit = -1; hCountryTown();   // (the street as wide as the town now is, before the marks on its wood are read back: 10-country.js lays the country out as it first was)
   HFREE.fell = new Set(); S.fell = S.fell.filter(e => { const o = hTo(e[0]); if (o < 0 || HFREE.fell.has(o) || C.k[o] !== HK.wood) return false; if (e[1] && !S.lots[e[1]]) e[1] = 0; HFREE.fell.add(o); return true; }); hFellWaitSet();
   for (const o of HFREE.under) hTileRedo(o); HFREE.under = new Set(); hWearInit();
@@ -322,11 +323,13 @@ function hFreeBegin() {
 // (from the town's own save: hearthLoad)
 function hFreeLoad(S, d) {
   if (Array.isArray(d.cut)) S.cut = d.cut.filter(r => Number.isInteger(r) && r > 0).slice(0, 20000);
+  if (Array.isArray(d.burnt)) S.burnt = d.burnt.filter(r => Number.isInteger(r) && r > 0).slice(0, 6000);
+  if (Array.isArray(d.mud)) { S.mud = clamp(num(d.mud[0], 0), 0, 1); S.dry = clamp(num(d.mud[1], 0), 0, 9); }   // (how wet the ground is, and how long it has been dry: 65-wet-ground.js)
   if (Array.isArray(d.fell)) S.fell = d.fell.filter(e => Array.isArray(e) && Number.isInteger(e[0])).slice(0, BALANCE_CONFIG.build.clear.most + 400).map(e => [e[0], typeof e[1] === 'string' ? e[1] : 0]);
   if (d.wear && typeof d.wear === 'object' && typeof d.wear.s === 'string') S.wear = { w: d.wear.w | 0, h: d.wear.h | 0, s: d.wear.s };
   S.lid = max(S.lid | 0, d.lid | 0); for (const k in S.lots) if (k[0] === 'b') S.lid = max(S.lid, parseInt(k.slice(1), 10) | 0); S.fellB = clamp(num(d.fellB, 0), 0, 1);
 }
-function hFreeSave() { const S = HS; return { cut: S.cut, fell: S.fell, wear: hWearSave(), lid: S.lid | 0, fellB: r2(S.fellB || 0) }; }
+function hFreeSave() { const S = HS; return { cut: S.cut, burnt: S.burnt || [], mud: [r2(S.mud || 0), r2(S.dry || 0)], fell: S.fell, wear: hWearSave(), lid: S.lid | 0, fellB: r2(S.fellB || 0) }; }
 // whether a point of the ground lies under a building put down where you liked: a lamp, a garden tree, a fence or a
 // signpost of the old street that stood there makes way for it (25-village.js)
 function hUnderLot(x, y) {

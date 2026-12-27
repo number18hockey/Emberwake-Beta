@@ -2,6 +2,22 @@
 
 Newest first.
 
+## Weather that comes light or heavy, a tornado like a pillar, and mud
+
+The sky does more now, and no two spells of weather are alike.
+
+- **Light or heavy.** Each spell of weather comes light, middling or heavy. A light rain patters and passes. A heavy shower hides what is far off. The thickest fog closes in until you see a few steps round yourself and nobody else.
+- **Hail, sleet and gales.** Three new kinds of weather. Hail rattles down, and heavier hail has bigger stones, seen to be bigger, which hurt more. Sleet is slow going. A gale slows you walking into it and helps you along with it at your back.
+- **Weather slows you.** A thunderstorm most, then sleet, hail, driven snow and the heaviest rain. Pushing past a tree is slower than open ground, too.
+- **Rain lands.** Its drops are seen hitting the ground and the trees.
+- **Lightning is rarer, and worse.** Thunderstorms come less often, and hardly any lightning is meant for you. Dead under it a strike does 300. A step off it does much less, and a few steps off nothing. The ground still glows a second before it lands.
+- **Lightning starts fires.** It comes down on the nearest tree, or on a roof in the town. A tree that burns stands withered ever after. Your people put a roof out, and grass burns out by itself.
+- **The tornado is a pillar.** There is no dark cloud on top of it: it is a tall turning pillar of wind, thin or thick by its strength, with dust at its foot, leaves and boards flying round it, and smaller whirls circling a strong one. Most are small. It lasts five minutes to twenty, and may go off the screen and come back.
+- **It can take the town apart.** Get too close and it draws you in, and in its middle it kills, raiders and your own people alike. A middling one tears a level off a building. The strongest leave a ruin, and what they tear off rains down around. The bell rings when one comes near, and your people run from it.
+- **Mud.** Patches of bare earth lie in the grass. Rain turns them darker and darker, to mud and then to puddles, and mud is slow going. Afterwards they dry as slowly, and crack after a day or two without rain.
+- **Dusk and dawn take their time.** The light goes slowly and comes slowly. Night does not fall all at once.
+- **What to know.** Only a warden is slowed by trees. Lightning never strikes the keep. A tornado never takes the keep or the last three of your people, and the weak ones harm no building. Mud lies only on open grass, outside the town and the cold lands. With **EFFECTS: PLAIN** or **FPS MODE** the splashes, the hailstones lying on the ground and what flies round a tornado are left out. Friends on an older copy of the game see hail, sleet and gales as a clear sky.
+
 ## Water you wade into, fish that leap, and silver nights
 
 Water is as deep as it looks now, and nobody swims on dry land at its edge any more.

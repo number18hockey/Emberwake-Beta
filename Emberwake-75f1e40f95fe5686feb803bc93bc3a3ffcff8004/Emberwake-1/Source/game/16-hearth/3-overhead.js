@@ -61,7 +61,7 @@ function hPlanNight(left, top, vw, vh, lights, nk) {
   // (9.2, s: a view further out than one pixel of the screen to one of the world, a wide FIELD OF VIEW, has its dark made
   // as big as the screen and no bigger: at a pixel to each of the world it was four times the screen, filled every frame)
   const s = min(1, TOWN.z || 1), w = ceil(vw * s) + 1, h = ceil(vh * s) + 1; if (!TOWN.ncv || TOWN.ncv.width !== w || TOWN.ncv.height !== h) [TOWN.ncv, TOWN.nx] = mk(w, h, LIVE);   // (9.1: drawn afresh each frame: in graphics memory, 01-core/1-core.js mk)
-  const g = TOWN.nx; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(9,11,32,' + nk.toFixed(3) + ')'; g.fillRect(0, 0, w, h);
+  const g = TOWN.nx; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = hDarkCol(nk); g.fillRect(0, 0, w, h);   // (the night's blue, with the red of a low sun in it at dusk and at dawn: 65-weather.js)
   g.globalCompositeOperation = 'destination-out';
   // (7.7: a great town by night, an army with torches: no more than perf.lights of them are cut out, the nearest the middle first)
   const most = BALANCE_CONFIG.perf.lights; if (lights.length > most) { const mx = left + vw / 2, my = top + vh / 2; lights.sort((p, q) => (abs(p[0] - mx) + abs(p[1] - my) - p[2]) - (abs(q[0] - mx) + abs(q[1] - my) - q[2])); lights.length = most; }

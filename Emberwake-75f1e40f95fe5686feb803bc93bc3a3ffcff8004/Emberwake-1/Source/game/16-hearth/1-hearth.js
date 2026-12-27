@@ -227,7 +227,7 @@ function hearthNew() {
   const R = mulberry32((SEED ^ 0x48454152) | 0), ruins = {}, stock = {};
   for (const i of [...HLOTS.filter(i => abs(i) <= 6), -7, 7]) if (R() < .55) ruins[i + 'n'] = 1 + ((R() * 90) | 0);   // (the first twelve as they always were)
   for (const r of HRES) stock[r] = 0;
-  return { v: 3, cv: BALANCE_CONFIG.world.now, fire: 0, fuel: 0, low: 0, stock, lots: {}, queue: [], ruins, cut: [], fell: [], wear: null, lid: 0, fellB: 0, folk: [], come: 0, eat: 0, hungry: 0, days: 0, day: 0, dayP: undefined, weary: 0, told: {},
+  return { v: 3, cv: BALANCE_CONFIG.world.now, fire: 0, fuel: 0, low: 0, stock, lots: {}, queue: [], ruins, cut: [], burnt: [], fell: [], wear: null, lid: 0, fellB: 0, folk: [], come: 0, eat: 0, hungry: 0, days: 0, day: 0, dayP: undefined, weary: 0, told: {},
     pack: hPackBlank(), gear: { w: 0, a: 0, sh: 0, salve: 1, pots: 0, t: 0, lad: 0 }, ram: null, nodes: {}, land: {}, seen: {}, drop: null, cmd: null, ...hArmyBlank(), ...hRaidBlank(), ...hBeastBlank(), ...hMissionBlank(), ...hEconBlank(), ...hWorksBlank(), realm: null, witch: hWitchBlank(), sanct: hSanctBlank(), way: hWayBlank(), conq: hConqBlank(), ...hTierBlank(), life: hLifeBlank(), ...hExploreBlank(), ...hModesBlank(), ...hEndBlank(), ...hCraftBlank() };   // (hCraftBlank: the plans the town knows, 98-craft.js)
 }
 function hearthLoad(d) {

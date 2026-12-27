@@ -83,8 +83,8 @@ if 'land' in PARTS:
 # ---------------- the weather ----------------
 if 'weather' in PARTS:
     t = town(weather=True)
-    N = 6000
-    t.js("""window.__sky = (...tr) => { __of(...tr); const O = { clear: 0, rain: 0, snow: 0, storm: 0, fog: 0 }; HWX.k = 'clear'; for (let i = 0; i < %d; i++) O[hWxPick()]++; for (const k in O) O[k] = +(O[k] / %d).toFixed(3); return O; }; 0""" % (N, N))
+    N = 20000
+    t.js("""window.__sky = (...tr) => { __of(...tr); const O = {}; for (const k in HWX_LONG) O[k] = 0; HWX.k = 'clear'; for (let i = 0; i < %d; i++) O[hWxPick()]++; for (const k in O) O[k] = +(O[k] / %d).toFixed(3); return O; }; 0""" % (N, N))
     p = t.js("__sky()")
     s = t.js("__sky('drowned')")
     t.check('DROWNED: it rains more often', s['rain'] > p['rain'] * 1.35, [p, s])

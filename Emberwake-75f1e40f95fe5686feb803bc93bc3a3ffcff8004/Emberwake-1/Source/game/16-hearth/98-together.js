@@ -312,7 +312,7 @@ function hCoGuestBegin() {
 }
 
 // ---------------- a friend: the town as the host tells it ----------------
-const hCoGroundKey = () => hBlockKey() + '|' + HS.cut.length + ':' + JSON.stringify(HS.fell) + ':' + (HS.lid | 0) + ':' + JSON.stringify(HS.life ? HS.life.pave : 0);
+const hCoGroundKey = () => hBlockKey() + '|' + HS.cut.length + ':' + (HS.burnt ? HS.burnt.length : 0) + ':' + JSON.stringify(HS.fell) + ':' + (HS.lid | 0) + ':' + JSON.stringify(HS.life ? HS.life.pave : 0);
 // the town as the host last told it, with everything of your own, and what is told oftener than the town, as it stands here
 function hCoTownMerged() {
   const cur = hearthSave(), d = Object.assign({}, HCO.blob); for (const k of HCO_OWN) d[k] = cur[k]; for (const k of HCO_LIGHT) if (cur[k] !== undefined) d[k] = cur[k];
@@ -849,6 +849,7 @@ function hCoMsg(P, m, H) {
     case 'Hs': hCoLightIn(m); return true;
     case 'Hn': hCoNodesIn(m); return true;
     case 'Hbolt': hCoBoltIn(m); return true;
+    case 'Htorn': hCoTornIn(m); return true;   // (what flies off a building a tornado has torn: 65-whirlwind.js)
     case 'Hcart': hVilCart0(HRES.includes(m.g) ? m.g : 'food', m.s < 0 ? -1 : 1); return true;
     case 'Hsay': if (Array.isArray(m.l)) for (const q of m.l.slice(0, 6)) if (Array.isArray(q)) { const s = String(q[0] || ''), col = String(q[1] || '').slice(0, 9) || undefined; if (q[2] === 2) hLog0(s.slice(0, 600), col); else hSay0(s.slice(0, 240), col, q[2] ? { long: 1 } : undefined); } return true;
     case 'Hlog': { const own = TOWN.log, k = e => e.d + '|' + e.text; hLogLoad(m.l); const had = new Set(TOWN.log.map(k)); TOWN.log = own.filter(e => !had.has(k(e))).concat(TOWN.log).slice(0, BALANCE_CONFIG.log.most); return true; }

@@ -1,21 +1,38 @@
 // ============================================================
 //  THE HEARTH: the weather.
-//  Every few minutes the sky changes, by the land you stand in: clear, rain, fog, a thunderstorm, and in the cold north
-//  snow. Each comes on slowly and goes slowly: nothing arrives out of nowhere.
-//    rain     streaks, and the world a little soft behind them
-//    fog      a grey over everything, the warden too, thicker in the marshes, and the world blurred behind it
-//    storm    heavy rain, a dark sky, lightning. A strike is seen coming (the ground glows where it will land for a
-//             second) and hurts whatever is under it. From the third day a storm may raise a tornado: it forms far off
-//             and grows before it moves, wanders, pulls at whoever is near it, and can kill
-//    snow     flakes drifting down, where the land is cold (66-lands.js hColdAt); rain there falls as snow
+//  Every few minutes the sky changes, by the land you stand in. Each weather comes on slowly and goes slowly: nothing
+//  arrives out of nowhere. And each comes light or heavy: how heavy this one may get is drawn when it begins (HWX.most),
+//  and all of it, what is seen, what is heard, what it does, goes by how heavy it is now (HWX.amt, 0 to 1).
+//    rain     a few thin streaks, up to a shower that veils the land. The drops are seen to land, on the ground and on
+//             the leaves of the trees
+//    fog      a thin mist, up to a fog that closes in about you: a few steps are seen, and nobody beyond them. Thicker
+//             in the marshes, and the world blurred behind it
+//    storm    heavy rain, a dark sky, lightning; everyone goes slower in it. A strike is seen coming (the ground glows
+//             where it will land for a second). Dead under it hardly anyone lives; a step or two off it burns, less with
+//             every step; and what it comes down on is alight: a tree burns, and stands withered ever after; a roof has
+//             to be put out. Hardly any is meant for you. From the third day a heavy storm may raise a tornado, which
+//             outlasts it (65-whirlwind.js)
+//    snow     flakes drifting down, where the land is cold (66-lands.js hColdAt); rain there falls as snow. At its
+//             heaviest it is driven, and hides the land a little way off
+//    hail     ice out of the sky: small stones that only rattle, up to big ones that hurt whoever stands out in the open
+//             (the bigger they are seen to be, the more). Under the trees, and in the town, nobody is hit
+//    sleet    rain and wet snow together: grey, and slow going
+//    gale     wind with nothing in it but leaves and dust: slow going into it, a little quicker with it at your back
 //  HWX is the weather of the moment (never saved: a world opens under a clear sky). hWeatherTick: a tick of it (1-hearth.js);
-//  hWeatherDraw: over the world and under the HUD (14-view.js). The blur can be turned off (UI SETTINGS, 63-calm.js)
+//  hWeatherDraw: over the world and under the HUD (14-view.js). The blur can be turned off (UI SETTINGS, 63-calm.js).
+//  Its numbers: BALANCE_CONFIG.weather. And the light of the day itself, going and coming slowly: hDarkK, at the end
 // ============================================================
-const HWX = { s: null, k: 'clear', nk: '', amt: 0, t: 0, end: 0, flash: 0, hits: [], said: 0, tor: null, torAsk: false, boltT: 0, rumble: 0, drops: [], flakes: [], lt: 0, cx: 0, cy: 0, small: null, fog: null, wind: 0, rain: 0, most: 1, clock: 1 };   // (most: how thick this one may get, a morning's mist less than a fog; clock: the hour at the last tick)
-// how likely each weather is, by the land: [clear, rain, storm, fog]. In the cold: [clear, snow, (no storm), fog]
-const HWX_W = { vale: [6, 3, 1, 2], wood: [5, 3, 1, 3], moor: [4, 2, 2, 3], fen: [3, 2, 1, 5], crag: [5, 1, 2, 2], ash: [5, 1, 2, 2], cold: [4, 5, 0, 2] };
+const HWX = { s: null, k: 'clear', nk: '', amt: 0, t: 0, end: 0, flash: 0, hits: [], fires: [], scorch: [], spl: [], said: 0, tor: null, torAsk: false, boltT: 0, rumble: 0, drops: [], flakes: [], stones: [], bits: [], lt: 0, cx: 0, cy: 0, small: null, veil: null, fog: null, wind: 0, rain: 0, hail: 0, pace: 1, most: 1, clock: 1 };   // (most: how heavy this one may get; clock: the hour at the last tick; pace: how much of their speed the weather leaves everyone)
+// how likely each weather is, by the land. In the cold what would be rain falls as snow, and there is no thunder
+const HWX_W = {
+  vale: { clear: 6, rain: 3, storm: .5, fog: 2, hail: .4, sleet: .2, gale: .8 }, wood: { clear: 5, rain: 3, storm: .5, fog: 3, hail: .3, sleet: .2, gale: .5 }, moor: { clear: 4, rain: 2, storm: 1, fog: 3, hail: .5, sleet: .4, gale: 1.2 },
+  fen: { clear: 3, rain: 2, storm: .5, fog: 5, hail: .3, sleet: .3, gale: .5 }, crag: { clear: 5, rain: 1, storm: 1, fog: 2, hail: .6, sleet: .4, gale: 1.4 }, ash: { clear: 5, rain: 1, storm: 1, fog: 2, hail: .3, sleet: .1, gale: 1.4 },
+  cold: { clear: 4, snow: 5, fog: 2, hail: .2, sleet: .8, gale: 1 }
+};
 // how long each lasts, in ticks (60 a second)
-const HWX_LONG = { clear: [10800, 21600], rain: [7200, 14400], storm: [5400, 10800], fog: [7200, 14400], snow: [7200, 18000] };
+const HWX_LONG = { clear: [10800, 21600], rain: [7200, 14400], storm: [5400, 10800], fog: [7200, 14400], snow: [7200, 18000], hail: [1500, 3600], sleet: [4800, 10800], gale: [5400, 12600] };
+// the trees lightning comes down on, and that burn (11-wild-art.js, 2-art.js: by kind and look)
+const HWX_TREES = { wild: { 2: 1, 3: 1, 4: 1, 5: 1, 12: 1, 13: 1, 14: 1 }, tree: { 0: 1, 1: 1 } };
 // (whom the weather may hurt in this game: in your own country everyone but a friend's warden, in a friend's nobody but your
 // own. So each of those who share a town is hurt in their own game, and once; who only looks on is not touched)
 const hWxHarm = o => onlineCanBuild() && (netGuest() ? o === HU.cmd : !o.partner);
@@ -25,84 +42,174 @@ const hWxHarm = o => onlineCanBuild() && (netGuest() ? o === HU.cmd : !o.partner
 const hWindN = (t, s) => { const i = floor(t), f = t - i, e = f * f * (3 - 2 * f); return hh(i, s, 91) * (1 - e) + hh(i + 1, s, 91) * e; };
 const hWindAng = () => hWindN(worldDays() * 2.3, 3) * TAU * 2;
 const hWindAmt = () => clamp(.06 + .2 * hWindN(worldDays() * 6.1, 5) + HWX.wind, 0, 1);
+// the last of the steps of a table that v has reached ([[from, what], ...]; 0 before the first)
+const hWxStep = (T, v) => { let r = 0; for (const [at, x] of T) if (v >= at) r = x; return r; };
 
 // whether what falls about here falls as snow: in the cold north, and all over a land of LONG WINTER (90-flow.js)
 const hWxSnows = (x, y) => wt('frozen') || hColdAt(x, y) > .5;
 function hWxPick() {
   const W = HWX, u = HU.cmd; if (W.k !== 'clear') return 'clear';
-  const x = u ? u.x : hMid(), y = u ? u.y : 184, cold = hWxSnows(x, y), w = (cold ? HWX_W.cold : HWX_W[hRegAt(x, y).bio] || HWX_W.vale).slice();
-  if (!cold) w[1] *= hTraitK('rain'); w[2] *= hTraitK('storm'); w[3] *= hTraitK('fog');   // (and as the land is: BALANCE_CONFIG.flow.trait)
-  if (hTownDay() < 2) w[2] = 0;   // (no storm on the first day)
-  const K = ['clear', cold ? 'snow' : 'rain', 'storm', 'fog']; let r = Math.random() * w.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < 4; i++) if ((r -= w[i]) < 0) return K[i]; return 'clear';
+  const x = u ? u.x : hMid(), y = u ? u.y : 184, cold = hWxSnows(x, y), w = Object.assign({}, cold ? HWX_W.cold : HWX_W[hRegAt(x, y).bio] || HWX_W.vale);
+  if (w.rain) w.rain *= hTraitK('rain'); if (w.storm) w.storm *= hTraitK('storm'); w.fog *= hTraitK('fog');   // (and as the land is: BALANCE_CONFIG.flow.trait)
+  if (hTownDay() < 2) w.storm = 0;   // (no storm on the first day)
+  let r = Math.random() * Object.values(w).reduce((a, b) => a + b, 0);
+  for (const k in w) if ((r -= w[k]) < 0) return k; return 'clear';
+}
+// how heavy a spell of weather may get: light, middling or heavy, by chance (a thunderstorm is never a light one)
+function hWxSev(k) {
+  const B = BALANCE_CONFIG.weather; if (k === 'clear') return 1; let r = Math.random(), v = 1;
+  for (const [p, a, b] of B.sev) if ((r -= p) < 0) { v = a + Math.random() * (b - a); break; }
+  return k === 'storm' ? max(B.stormLeast, v) : v;
 }
 // a land that is MISTBOUND: at first light, under a clear sky, a thin mist comes up; the morning burns it off
 function hWxMist() {
   const W = HWX, at = BALANCE_CONFIG.calendar.dawn, c0 = W.clock, c = W.clock = G.clock; if (!wt('mist') || !(c0 < at && c >= at) || W.k !== 'clear' || W.nk) return;
   const M = BALANCE_CONFIG.flow.trait.mist; W.k = 'fog'; W.amt = 0; W.most = M.mist; W.t = 0; W.end = M.t;
 }
-// lightning on its way down at (x, y): the ground glows for a second, and then it lands
-function hWxBolt(x, y) { if (HWX.hits.length < 12) HWX.hits.push({ x, y, t: 0, at: 66, pts: null }); }
+
+// ---------------- what stands where lightning lands ----------------
+// the tile on whose own point a thing of the country stands (10-country.js hThings; -1: it stands a little off it, as a
+// second tree on a tile does). A tree that burns is kept by its tile, and stands withered on that tile's point
+function hWxTileOf(t) {
+  const C = HC, i = (t[1] - C.x0) >> 4, j = (t[0] - C.y0) >> 4; if (i < 0 || j < 0 || i >= C.tw || j >= C.th) return -1;
+  return round(i * 16 + hh(i, j, 71) * 15 + C.x0) === t[1] && round(j * 16 + hh(i, j, 72) * 15 + C.y0) === t[0] ? j * C.tw + i : -1;
+}
+// the nearest tree to a point, within r of it: where its foot is, its tile, and the thing itself (null: none)
+function hWxTallAt(x, y, r) {
+  const C = HC; if (!C.k) return null; let best = null, bd = r;
+  for (let cy = floor((y - r - C.y0) / 256); cy <= floor((y + r - C.y0) / 256); cy++) for (let cx = floor((x - r - C.x0) / 256); cx <= floor((x + r - C.x0) / 256); cx++) {
+    if (cx < 0 || cy < 0 || cx >= (C.W >> 8) || cy >= (C.H >> 8)) continue;
+    for (const t of hThings(cx, cy)) { const K = HWX_TREES[t[2]]; if (!K || !K[t[3]]) continue; const d = hypot(t[1] - x, t[0] - y); if (d >= bd) continue; const o = hWxTileOf(t); if (o < 0 || HFREE.burnt.has(o)) continue; bd = d; best = { x: t[1], y: t[0], o, t }; }
+  }
+  return best;
+}
+// the nearest building of the town to a point, within r of the middle of its foot: [x, y of that, its key, how high its
+// roof is]. Never the keep, and none that is alight already
+function hWxRoofAt(x, y, r) {
+  const S = HS; let best = null, bd = r;
+  for (const key in S.lots) { const L = S.lots[key]; if (L.lv < 1 || L.fire || key === HKEEP) continue; const q = hLotRect(key), X = q[0] + q[2] / 2, Y = q[1] + q[3] - 3, d = hypot(X - x, Y - y); if (d < bd) { bd = d; best = [round(X), round(Y), key, round(q[3] * .8)]; } }
+  return best;
+}
+// whether a building of the town is alight (lightning sets no second one alight while one burns)
+function hWxAlight() { for (const key in HS.lots) if (HS.lots[key].fire) return true; return false; }
+// whether someone stands within a step of a tree's foot: they push past it (12-units.js), and it keeps the hail off them
+function hWxTreeBy(u) {
+  const C = HC; if (!C.k) return false; const cx = floor((u.x - C.x0) / 256), cy = floor((u.y - C.y0) / 256); if (cx < 0 || cy < 0 || cx >= (C.W >> 8) || cy >= (C.H >> 8)) return false;
+  for (const t of hThings(cx, cy)) { const dy = t[0] - u.y; if (dy < -2) continue; if (dy > 7) break; if (abs(t[1] - u.x) >= 7) continue; const K = HWX_TREES[t[2]]; if (K && K[t[3]] || t[2] === 'wild' && t[3] === 0) return true; }
+  return false;
+}
+// under cover: in a wood, by a tree, or among the town's roofs
+const hWxRoofed = o => hKindAt(o.x, o.y) === HK.wood || hInWalls(o, 20) || hWxTreeBy(o);
+// whether a point is within d of this game's own warden (what is only seen or heard is not made far from them)
+const hWxNearMe = (x, y, d) => { const u = HU.cmd; return !!u && abs(u.x - x) < d && abs(u.y - y) < d; };
+
+// ---------------- lightning ----------------
+// lightning on its way down at (x, y): the ground glows for a second, and then it lands. What stands there is known
+// from the first: a tree it will set alight (its tile, and how high up it the bolt ends), or a roof of the town
+function hWxBolt(x, y) {
+  const W = HWX; if (W.hits.length >= 12) return; const h = { x, y, t: 0, at: 66, pts: null };
+  const roof = HS && hInTown(x - hMid(), y) ? hWxRoofAt(x, y, 4) : null, tr = roof ? null : hWxTallAt(x, y, 4);
+  if (roof) { h.lot = roof[2]; h.top = roof[3]; } else if (tr) { const s = hearthSprite(tr.t[2], tr.t[3], tr.t[4]); h.tree = tr.o; h.top = round(s.h * .85); h.th = s.h; h.tw = s.cv.width; h.tk = [tr.t[2], tr.t[3], tr.t[4]]; h.x = tr.x; h.y = tr.y; }
+  W.hits.push(h);
+}
 // this game's own warden was under it: their chronicle says what it was and how the next is seen coming, once a storm
 function hWxStruck() { if (HWX.said) return; HWX.said = 1; hCoMum(() => hLog('Lightning finds you. The ground glows where it means to land: step off it.', '#c9cdd8')); }
+// it lands. The light and the thunder; whoever is near burns, most of all dead under it; and what it struck is alight
+function hWxStrike(h) {
+  const W = HWX, u = HU.cmd, L = BALANCE_CONFIG.weather.bolt, top = h.top | 0;
+  if (!u || hypot(h.x - u.x, h.y - u.y) < 600) { W.flash = 1; sfx('thunder', 0); G.shake = max(G.shake, 3); } else { W.flash = max(W.flash, .35); W.rumble = 50; }   // (about a friend a long way off: a light in the sky, and the thunder after it)
+  const p = [[h.x + (Math.random() - .5) * 30, h.y - 340]]; for (let k = 1; k < 12; k++) p.push([lerp(p[0][0], h.x, k / 12) + (Math.random() - .5) * 14, lerp(p[0][1], h.y - top, k / 12)]); p.push([h.x, h.y - top]); h.pts = p;
+  for (let k = 0; k < 8; k++) hFx('spark', h.x + (Math.random() - .5) * 16, h.y - top - Math.random() * 10, { life: 12 });
+  hNear(h.x, h.y, L.r + 12, o => {
+    if (!hWxHarm(o) || !hAlive(o) || o.fly) return; const d = hypot(o.x - h.x, o.y - h.y); if (d >= L.r) return;
+    hWound(o, d <= L.dead ? L.dmg : L.dmg * (1 - d / L.r) * (1 - d / L.r), null, 'storm'); if (o === u) hWxStruck();
+    if (d < L.r * .6 && o.st !== 'down' && !o.dead) { o.st = 'stun'; o.stT = 20; hStatus(o, 'burn', L.burn, null, { bd: 2 }); }   // (near enough, it throws them and sets them alight)
+  });
+  // what it came down on: the tree (here and in a friend's game alike: how long it burns is the tree's own, so that it is
+  // the same in both), a roof (the town's own doing: 7-raids.js), or the grass, where it is dry land and not the town's
+  const kd = hKindAt(h.x, h.y);
+  if (h.tree !== undefined) hWxFire(h.x, h.y, 'tree', L.tree, { o: h.tree, h: h.th, w: h.tw, tk: h.tk, life: round(L.tree[0] + hh(h.tree % HC.tw, (h.tree / HC.tw) | 0, 77) * (L.tree[1] - L.tree[0])) });
+  else if (h.lot) { if (!netGuest() && HS.lots[h.lot]) hSetFire(h.lot); }
+  else if ((kd === HK.grass || kd === HK.wood) && !(hDepthAt(h.x, h.y) > 0) && !hWxSnows(h.x, h.y) && !hInWalls(h, 10)) hWxFire(h.x, h.y, 'ground', L.ground);
+}
+// something is alight where it stands (k: 'tree' or 'ground'), for a while (span: [least, most] ticks)
+function hWxFire(x, y, k, span, o) {
+  const W = HWX; if (W.fires.length >= 14 || W.fires.some(f => abs(f.x - x) < 6 && abs(f.y - y) < 6)) return null;
+  const f = Object.assign({ x, y, k, t: 0, life: round(span[0] + Math.random() * (span[1] - span[0])), sd: (Math.random() * 1e4) | 0 }, o); W.fires.push(f); if (hWxNearMe(x, y, 420)) sfx('fire', 0); return f;
+}
+// a tree that has burned stands withered from now on, bare and grey, where it grew: kept with the town (47-freeform.js),
+// and in a friend's game seen at once (the town, when it is next told, says the same)
+function hWxWither(o) {
+  const S = HS; if (HFREE.burnt.has(o) || HFREE.cut.has(o)) return; HFREE.burnt.add(o);
+  if (!netGuest()) { const L = S.burnt || (S.burnt = []); if (L.length < 6000) L.push(hTref(o)); G.dirty = true; }
+  hTileRedo(o);
+}
+function hWxFiresTick() {
+  const W = HWX;
+  for (let i = W.fires.length - 1; i >= 0; i--) {
+    const f = W.fires[i]; f.t++;
+    if (f.t % 20 === 0) hNear(f.x, f.y, 14, o => { if (hWxHarm(o) && hAlive(o) && !o.fly && hypot(o.x - f.x, o.y - f.y) < (f.k === 'tree' ? 9 : 7)) hStatus(o, 'burn', 90, null, { bd: 2 }); });   // (whoever stands in it burns)
+    if (f.t % 12 === 0 && hWxNearMe(f.x, f.y, 380)) hEmber(f.x + frand(-5, 5), f.y - (f.k === 'tree' ? frand(8, f.h || 24) : frand(2, 8)), 34);
+    if (f.k === 'tree' && !f.wd && f.t >= f.life * .6) { f.wd = 1; hWxWither(f.o); }   // (most of the way through, what is left of it is the bare tree: its burnt leaves are seen to go from it, below)
+    if (f.t < f.life) continue; W.fires.splice(i, 1);
+    if (f.k !== 'tree' && W.scorch.length < 24) W.scorch.push({ x: f.x, y: f.y, t: 0 });
+  }
+  for (let i = W.scorch.length - 1; i >= 0; i--) if (++W.scorch[i].t > 3600) W.scorch.splice(i, 1);   // (the black it leaves on the grass grows over in a minute)
+}
+
 // (mine: the sky is this game's to change. In a friend's town it is as the host tells it: 99-alive.js hCoSky)
 function hWeatherTick() {
-  const S = HS, W = HWX, u = HU.cmd, mine = !netGuest(); if (!S) return;
-  if (W.s !== S) { W.s = S; W.k = 'clear'; W.nk = ''; W.amt = 0; W.most = 1; W.clock = 1; W.t = 0; W.end = 7200 + ((Math.random() * 7200) | 0); W.hits.length = 0; W.tor = null; W.flash = 0; W.rumble = 0; }
+  const S = HS, W = HWX, u = HU.cmd, mine = !netGuest(), B = BALANCE_CONFIG.weather; if (!S) return;
+  if (W.s !== S) { W.s = S; W.k = 'clear'; W.nk = ''; W.amt = 0; W.most = 1; W.clock = 1; W.t = 0; W.end = 7200 + ((Math.random() * 7200) | 0); W.hits.length = 0; W.fires.length = 0; W.scorch.length = 0; W.spl.length = 0; W.tor = null; W.flash = 0; W.rumble = 0; }
   W.t++; if (mine) hWxMist();
   if (mine && !W.nk && W.t >= W.end) W.nk = hWxPick();
   if (!mine) hCoSky();
-  else if (W.nk) { W.amt = max(0, W.amt - 1 / 900); if (W.amt <= 0 || W.k === 'clear') { W.k = W.nk; W.nk = ''; W.t = 0; W.most = 1; const L = HWX_LONG[W.k]; W.end = L[0] + ((Math.random() * (L[1] - L[0])) | 0); W.torAsk = W.k === 'storm' && hTownDay() >= 3 && Math.random() < .45; W.boltT = 600; } }
+  else if (W.nk) { W.amt = max(0, W.amt - 1 / 900); if (W.amt <= 0 || W.k === 'clear') { W.k = W.nk; W.nk = ''; W.t = 0; W.most = hWxSev(W.k); const L = HWX_LONG[W.k]; W.end = L[0] + ((Math.random() * (L[1] - L[0])) | 0); W.torAsk = W.k === 'storm' && hTownDay() >= 3 && Math.random() < .45; W.boltT = 600; } }
   else if (W.k !== 'clear') W.amt = min(W.most || 1, W.amt + 1 / 900);
-  const storm = W.k === 'storm' ? W.amt : 0; if (!storm) W.said = 0;
-  W.rain = (W.k === 'rain' || W.k === 'storm' || W.k === 'snow') && !(u && hWxSnows(u.x, u.y)) ? W.amt : 0;   // (what is heard of it: rain wherever it falls as rain, and nothing where it falls as snow)
+  const a = W.amt, k = W.k, storm = k === 'storm' ? a : 0, cold = !!u && hWxSnows(u.x, u.y), hv = clamp((a - .6) / .4, 0, 1), P = B.pace; if (!storm) W.said = 0;
+  W.rain = cold ? 0 : k === 'rain' || k === 'storm' || k === 'snow' ? a : k === 'sleet' ? a * .6 : 0;   // (what is heard of it: rain wherever it falls as rain, and nothing where it falls as snow)
+  W.hail = k === 'hail' ? a : 0;
+  // (how much of their speed it leaves everyone: a storm, sleet and hail by how heavy they are; rain and snow only at their heaviest)
+  W.pace = 1 / (1 + (storm ? P.storm * a : k === 'rain' ? P.rain * hv : k === 'snow' ? (cold ? P.snow : P.rain) * hv : k === 'sleet' ? P.sleet * a : k === 'hail' ? P.hail * a : 0));
   // lightning: far off now and then, the sky lit and the thunder after it; and near, where it is seen coming
   if (storm > .6) {
     if (Math.random() < 1 / 420) { W.flash = max(W.flash, .35 + Math.random() * .3); W.rumble = 30 + ((Math.random() * 90) | 0); }
-    if (mine && u && --W.boltT <= 0) {   // (about any of the wardens who are out in it)
-      W.boltT = 300 + ((Math.random() * 600) | 0); const v = hCoAny(), at = Math.random() < .4, a = Math.random() * TAU, d = at ? 0 : 60 + Math.random() * 170, x = v.x + cos(a) * d, y = v.y + sin(a) * d * .7;
+    if (mine && u && --W.boltT <= 0) {   // (about any of the wardens who are out in it: hardly ever where one stands, and on a tree or a roof where there is one)
+      const L = B.bolt, v = hCoAny(); W.boltT = round((L.every[0] + Math.random() * (L.every[1] - L.every[0])) * (2 - storm)); let x = v.x, y = v.y;
+      if (Math.random() >= L.aim) {
+        const q = Math.random() * TAU, d = L.off[0] + Math.random() * (L.off[1] - L.off[0]); x += cos(q) * d; y += sin(q) * d * .7;
+        const roof = hInWalls({ x, y }, 30) && Math.random() < L.roof && !hWxAlight() ? hWxRoofAt(x, y, 70) : null, tr = roof ? null : hWxTallAt(x, y, L.tall);
+        if (roof) { x = roof[0]; y = roof[1]; } else if (tr && hypot(tr.x - v.x, tr.y - v.y) > L.r) { x = tr.x; y = tr.y; }
+      }
       if (hInCountry(x, y, 20)) hWxBolt(x, y);
     }
   }
   if (W.rumble > 0 && --W.rumble === 0) sfx('thunderFar', 0);
-  for (let i = W.hits.length - 1; i >= 0; i--) {
-    const h = W.hits[i]; h.t++;
-    if (h.t === h.at) {
-      if (!u || hypot(h.x - u.x, h.y - u.y) < 600) { W.flash = 1; sfx('thunder', 0); G.shake = max(G.shake, 3); } else { W.flash = max(W.flash, .35); W.rumble = 50; }   // (about a friend a long way off: a light in the sky, and the thunder after it)
-      const p = [[h.x + (Math.random() - .5) * 30, h.y - 340]]; for (let k = 1; k < 12; k++) p.push([lerp(p[0][0], h.x, k / 12) + (Math.random() - .5) * 14, lerp(p[0][1], h.y, k / 12)]); p.push([h.x, h.y]); h.pts = p;
-      for (let k = 0; k < 8; k++) hFx('spark', h.x + (Math.random() - .5) * 16, h.y - Math.random() * 10, { life: 12 });
-      hNear(h.x, h.y, 20, o => { if (!hWxHarm(o) || !hAlive(o) || o.fly || hypot(o.x - h.x, o.y - h.y) > 16 + o.r) return; hWound(o, o === u ? 36 : 60, null, 'storm'); if (o === u) hWxStruck(); if (o.st !== 'down' && !o.dead) { o.st = 'stun'; o.stT = 20; } });
+  for (let i = W.hits.length - 1; i >= 0; i--) { const h = W.hits[i]; h.t++; if (h.t === h.at) hWxStrike(h); if (h.t > h.at + 14) W.hits.splice(i, 1); }
+  if (W.fires.length || W.scorch.length) hWxFiresTick();
+  // hail: whoever stands out in the open is hit now and then, and the bigger the stones, the more it hurts
+  if (W.hail > .3 && W.t % 10 === 0) {
+    const H = B.hail, dmg = hWxStep(H.dmg, W.hail), p = 10 * H.hit * W.hail;
+    if (dmg > 0) for (const o of HU.list) {
+      if (Math.random() >= p || !hWxHarm(o) || !hAlive(o) || o.fly || o.hid || o.prey || hWxRoofed(o)) continue;   // (the small game has gone to ground)
+      hWound(o, dmg + (Math.random() < .3 ? 1 : 0), null, 'hail'); if (o.onScreen) { hFx('hit', o.x, o.y - 12, { life: 8, a: -PI / 2, col: '#eef4fc' }); if (o === u) sfx('hailhit', 90); }
     }
-    if (h.t > h.at + 14) W.hits.splice(i, 1);
   }
-  // a tornado: formed far off, grown before it moves; it wanders, drawn a little toward you, and fades with the storm
-  if (mine && W.torAsk && !W.tor && storm > .85 && u) {
-    W.torAsk = false; const a = Math.random() * TAU, v = hCoAny(); let x = v.x + cos(a) * 340, y = v.y + sin(a) * 230; x = clamp(x, HC.x0 + 60, HC.x0 + HC.W - 60); y = clamp(y, HC.y0 + 60, HC.y0 + HC.H - 60);
-    if (!hInTown(x - hMid(), y)) W.tor = { x, y, s: 0, t: 0, life: 3600 + ((Math.random() * 1800) | 0), a: atan2(v.y - y, v.x - x) };
-  }
-  const T = W.tor;
-  if (T && mine) {
-    T.t++; if (W.k !== 'storm' && T.life > T.t + 300) T.life = T.t + 300;
-    T.s = T.t < 600 ? T.t / 600 : T.t > T.life - 300 ? max(0, (T.life - T.t) / 300) : 1;
-    if (T.t > 480) {
-      let v = null, vd = 1e9; for (const q of hCoUs()) { const d = hypot(q.x - T.x, q.y - T.y); if (d < vd) { vd = d; v = q; } }   // (whoever of the wardens is nearest)
-      T.a += (Math.random() - .5) * .09; if (v) { const da = atan2(v.y - T.y, v.x - T.x); T.a += atan2(sin(da - T.a), cos(da - T.a)) * .006; }
-      T.x += cos(T.a) * .5; T.y += sin(T.a) * .36; if (!hInCountry(T.x, T.y, 60)) T.a += PI;
-      if (hInTown(T.x - hMid(), T.y)) T.a += .05;   // (it does not come down on the town itself)
-    }
-    if (T.t >= T.life) W.tor = null;
-  }
-  if (T) {
-    if (T.s > .3) hNear(T.x, T.y, 96, o => {
-      if (!hWxHarm(o) || !hAlive(o) || o.fly) return; const dx = T.x - o.x, dy = T.y - o.y, d = hypot(dx, dy) || 1, R = 96 * T.s; if (d > R) return;
-      const p = .12 * (1 - d / R) * T.s; o.kx += (dx * .9 - dy * .7) / d * p; o.ky += (dy * .9 + dx * .7) / d * p;
-      if (d < 22 * T.s) hWound(o, .42 * T.s, null, 'wind');
-    });
-  }
+  hWxTornadoTick(mine, storm);
   // how hard the wind blows where you are (the sound of it: 67-nature.js)
-  const td = T && u ? hypot(T.x - u.x, T.y - u.y) : 1e9;
-  W.wind = clamp((W.k === 'storm' ? .55 : W.k === 'snow' ? .3 : W.k === 'rain' ? .18 : 0) * W.amt + (T ? T.s * clamp(1 - (td - 60) / 520, 0, 1) : 0), 0, 1);
+  const T = W.tor, td = T && u ? hypot(T.x - u.x, T.y - u.y) : 1e9;
+  W.wind = clamp((k === 'storm' ? .55 : k === 'gale' ? .8 : k === 'snow' ? (a > .75 ? .6 : .3) : k === 'sleet' ? .28 : k === 'hail' ? .25 : k === 'rain' ? .18 : 0) * a + (T ? T.s * clamp(1 - (td - 60) / (360 + 80 * (T.p || 2)), 0, 1) : 0), 0, 1);
 }
+// how much of their speed the weather leaves someone (1: all of it). In a gale it is by the way they go: slower into
+// the wind, a little quicker with it at their back
+function hWxPaceOf(u) {
+  const W = HWX; if (W.k !== 'gale' || W.amt < .05 || u.mx === null) return W.pace;
+  const P = BALANCE_CONFIG.weather.pace.gale, q = hWindAng(), dx = u.mx - u.x, dy = u.my - u.y, d = hypot(dx, dy) || 1, c = (dx * cos(q) + dy * sin(q)) / d;
+  return 1 + W.amt * c * (c < 0 ? P[0] : P[1]);
+}
+// how slow the ground is under someone (10-country.js hSlowAt); and a warden pushing past a tree, on whatever ground,
+// goes no quicker than BALANCE_CONFIG.weather.tree allows
+function hSlowOf(u) { const s = hSlowAt(u.x, u.y, u.light), K = BALANCE_CONFIG.weather.tree; return u === HU.cmd && s < K && hWxTreeBy(u) ? K : s; }
 
 // ---------------- on the screen ----------------
 // the screen, softened: drawn small and back again over itself (k: how much; down: how small)
@@ -111,6 +218,14 @@ function hWxBlur(c, k, down) {
   let s = HWX.small; if (!s || s[0].width !== w || s[0].height !== h) s = HWX.small = mk(w, h, LIVE);
   const x = s[1]; x.imageSmoothingEnabled = true; x.globalCompositeOperation = 'copy'; x.drawImage(cv, 0, 0, w, h); x.globalCompositeOperation = 'source-over';
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = true; c.globalAlpha = k; c.drawImage(s[0], 0, 0, cv.width, cv.height); c.restore();
+}
+// what the weather hides: a colour over the screen (col, as much as a), all but a round about you (at ux, uy; r pixels
+// of the screen out, soft at its edge). Made small and drawn large: nothing in it is sharp
+function hWxVeil(c, col, a, r, ux, uy) {
+  const SW = VS.W, SH = VS.H, w = max(1, ceil(SW / 4)), h = max(1, ceil(SH / 4)); let v = HWX.veil; if (!v || v[0].width !== w || v[0].height !== h) v = HWX.veil = mk(w, h, LIVE);
+  const g = v[1], X = ux / 4, Y = uy / 4, R = max(4, r / 4); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = `rgba(${col},${a.toFixed(3)})`; g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'destination-out'; const gr = g.createRadialGradient(X, Y, R * .3, X, Y, R); gr.addColorStop(0, 'rgba(0,0,0,.94)'); gr.addColorStop(.55, 'rgba(0,0,0,.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(X - R, Y - R, R * 2, R * 2);
+  g.globalCompositeOperation = 'source-over'; c.save(); c.imageSmoothingEnabled = true; c.drawImage(v[0], 0, 0, SW, SH); c.restore();
 }
 // banks of fog: soft blotches that tile, made once
 function hWxFogTex() {
@@ -131,45 +246,95 @@ function hWxWorldDraw(c, now) {
     else if (h.pts) { const k = 1 - (h.t - h.at) / 14; c.strokeStyle = `rgba(235,242,255,${k})`; c.lineWidth = 2; c.beginPath(); c.moveTo(h.pts[0][0], h.pts[0][1]); for (const p of h.pts) c.lineTo(p[0], p[1]); c.stroke(); c.fillStyle = `rgba(30,26,34,${.5 * k})`; c.beginPath(); c.ellipse(h.x, h.y, 9, 4, 0, 0, TAU); c.fill(); }
   }
 }
-// a tornado: the dust it throws up; the funnel, narrow at the ground and wide into the cloud, dark at its edges and banded
-// as it turns; what it has picked up going round it; the cloud it hangs from. Drawn over the storm's gloom, so that it is
-// seen from far off, coming
-function hWxTornadoDraw(c, now) {
-  const T = HWX.tor; if (!T || T.s <= .02) return;
-  const s = T.s, x = T.x, y = T.y, H = 240 * s, ph = now / 110, n = 48, sway = t => sin(ph * .7 + t * 4.2) * (4 + t * 20) * s;
-  c.fillStyle = `rgba(92,78,60,${(.5 * s).toFixed(3)})`; c.beginPath(); c.ellipse(x, y, 52 * s, 17 * s, 0, 0, TAU); c.fill();
-  c.fillStyle = `rgba(118,102,80,${(.42 * s).toFixed(3)})`; c.beginPath(); c.ellipse(x + sin(ph) * 5, y - 7 * s, 38 * s, 13 * s, 0, 0, TAU); c.fill();
-  for (let i = 0; i < n; i++) {
-    const t = i / (n - 1), w = round((9 + t * t * 92) * s), band = .5 + .5 * sin(ph * 2.4 - t * 22), g = (44 + t * 40 + band * 26) | 0, X = round(x + sway(t) - w / 2), Y = round(y - t * H), h = ceil(H / n) + 1, a = ((.97 - t * .22) * s).toFixed(3);
-    c.fillStyle = `rgba(${g},${g + 2},${g + 9},${a})`; c.fillRect(X, Y, w, h); c.fillStyle = `rgba(22,22,30,${a})`; c.fillRect(X, Y, 2, h); c.fillRect(X + w - 2, Y, 2, h);
-  }
-  for (let k = 0; k < 34; k++) { const a = ph * 1.8 + k * 2.4, t = (k * .37 + now / 1800) % 1, r = (12 + t * 62) * s, px = x + cos(a) * r + sway(t), py = y - t * H * .8 + sin(a) * r * .22; c.fillStyle = k % 3 === 0 ? '#5a4a36' : k % 3 === 1 ? '#3d4a2e' : '#6e5a40'; c.fillRect(round(px), round(py), k % 4 === 0 ? 3 : 2, 2); }
-  c.fillStyle = `rgba(30,30,42,${(.7 * s).toFixed(3)})`; c.beginPath(); c.ellipse(x + sway(1), y - H, 130 * s, 28 * s, 0, 0, TAU); c.fill();
+// what burns after a strike, drawn where it stands among everything else (14-view.js asks, with the things of the
+// country): a tree alight in its crown and down its trunk, going grey and bare as it burns; the grass, a few low flames.
+// Each lights the night about it
+function hWxFiresList(list, lights, x0, x1, y0, y1) {
+  for (const f of HWX.fires) { if (f.x < x0 || f.x > x1 || f.y < y0 || f.y > y1 + 60) continue; list.push([f.y + .5, 2, () => hWxFireDraw(ctx, f)]); lights.push([f.x, f.y - (f.k === 'tree' ? (f.h || 24) * .5 : 4), f.k === 'tree' ? 64 : 36, BALANCE_CONFIG.firelight.lamp]); }
 }
+function hWxFireDraw(c, f) {
+  const k = clamp(min(f.t / 40, (f.life - f.t) / 60), 0, 1), fl = .75 + .25 * sin(G.time * .3 + f.sd);   // (it takes, and at the last it dies down)
+  if (f.k !== 'tree') { c.fillStyle = 'rgba(24,18,16,.4)'; c.beginPath(); c.ellipse(f.x, f.y, 8, 3.5, 0, 0, TAU); c.fill(); for (let j = 0; j < 3; j++) hFlame(c, f.x - 5 + j * 5 + ((f.sd >> j) & 1), f.y - (j & 1), 2 + (j & 1), k * fl); return; }
+  // (the tree's own picture, burnt black, laid over it: darker and darker as it burns; and once the bare tree is all that
+  // stands there (hWxFiresTick), going from it, as its leaves do)
+  const h = f.h || 24, w = f.w || 14, q = f.t / f.life, a = q < .6 ? q / .6 * .8 : .8 * (1 - (q - .6) / .4);
+  if (f.tk && a > .02) {
+    const s = hearthSprite(f.tk[0], f.tk[1], f.tk[2]);
+    if (!f.ch) { const m = mk(s.cv.width, s.cv.height), g = m[1]; g.drawImage(s.cv, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#17110f'; g.fillRect(0, 0, s.cv.width, s.cv.height); f.ch = m[0]; f.ax = s.ax; f.sh = s.h; }
+    c.globalAlpha = a; c.drawImage(f.ch, f.x - f.ax, f.y - f.sh); c.globalAlpha = 1;
+  }
+  for (let j = 0; j < 5; j++) hFlame(c, round(f.x + (hh(f.sd, j, 5) - .5) * w * .7), round(f.y - h * (.25 + .6 * hh(f.sd, j, 6))), 3 + (j % 3), k * fl);
+  hFlame(c, f.x, f.y - 2, 2, k * fl);
+}
+// the black a fire leaves on the grass (on the ground, under all that stands)
+function hWxGroundDraw(c) {
+  for (const m of HWX.scorch) { const a = .42 * (1 - m.t / 3600); if (a <= .01) continue; c.fillStyle = `rgba(22,17,15,${a.toFixed(3)})`; c.beginPath(); c.ellipse(m.x, m.y, 9, 4, 0, 0, TAU); c.fill(); c.fillStyle = `rgba(12,10,9,${a.toFixed(3)})`; c.beginPath(); c.ellipse(m.x - 1, m.y, 5, 2, 0, 0, TAU); c.fill(); }
+}
+// what the rain and the hail do where they land, in the world's own pixels (over the ground and all that stands, under
+// the night): a drop is seen to burst on the ground, or on the leaves of a tree; a hailstone to bounce, lie a moment
+// and melt. Seen, and nothing else: left out by EFFECTS: PLAIN and FPS MODE
+function hWxLandDraw(c) {
+  const W = HWX, L = W.spl, u = HU.cmd, vl = TOWN.vl, vt = TOWN.vt, vw = TOWN.vw, vh = TOWN.vh, now = performance.now(); if (!u || !vw || !HC.k) return;
+  if (fxPlain()) { L.length = 0; return; }
+  const k = W.k, a = W.amt, cold = hWxSnows(u.x, u.y), rain = cold ? 0 : k === 'rain' || k === 'storm' || k === 'snow' ? a : k === 'sleet' ? a * .5 : 0, hail = k === 'hail' ? a : 0;
+  if (rain > .05) for (let e = rain * vw * vh / 22000; e > 0 && L.length < 200; e--) {
+    if (e < 1 && Math.random() > e) break; const x = vl + Math.random() * vw, y = vt + Math.random() * vh;
+    if (Math.random() < .35) {   // (on a tree: on its leaves, somewhere in its crown)
+      const T = hThings(clamp(floor((x - HC.x0) / 256), 0, (HC.W >> 8) - 1), clamp(floor((y - HC.y0) / 256), 0, (HC.H >> 8) - 1)), t = T.length ? T[(Math.random() * T.length) | 0] : null, K = t && HWX_TREES[t[2]];
+      if (K && K[t[3]]) { const s = hearthSprite(t[2], t[3], t[4]); L.push({ x: t[1] + (Math.random() - .5) * s.cv.width * .6, y: t[0] - s.h * (.45 + .5 * Math.random()), t0: now, life: 170 + Math.random() * 70, k: 1 }); continue; }
+    }
+    if (!(hDepthAt(x, y) > 0) && hKindAt(x, y) !== HK.water) L.push({ x, y, t0: now, life: 150 + Math.random() * 70, k: 0 });
+  }
+  if (hail > .05) { const big = hWxStep(BALANCE_CONFIG.weather.hail.size, hail); for (let e = hail * vw * vh / 40000; e > 0 && L.length < 260; e--) { if (e < 1 && Math.random() > e) break; L.push({ x: vl + Math.random() * vw, y: vt + Math.random() * vh, t0: now, life: 480 + Math.random() * 160, k: 2, sz: 1 + ((Math.random() * big) | 0), vx: (Math.random() - .5) * 5 }); } }
+  if (!L.length) return;
+  c.fillStyle = 'rgba(205,220,240,.6)';
+  for (let i = L.length - 1; i >= 0; i--) {
+    const s = L[i], q = (now - s.t0) / s.life; if (q >= 1 || q < 0) { L[i] = L[L.length - 1]; L.pop(); continue; } if (s.k === 2) continue;
+    const d = 1 + q * 2.2, up = round(sin(q * PI) * 2.4), X = round(s.x), Y = round(s.y); c.fillRect(round(s.x - d), Y - up, 1, 1); c.fillRect(round(s.x + d), Y - up, 1, 1); if (q < .35) c.fillRect(X, Y - 1, 1, 1);
+  }
+  for (const s of L) {
+    if (s.k !== 2) continue; const q = (now - s.t0) / s.life, b = q < .4 ? sin(q / .4 * PI) * (2 + s.sz * 1.5) : 0, X = round(s.x + s.vx * min(q, .4) / .4), Y = round(s.y - b);
+    c.fillStyle = q > .7 ? `rgba(238,244,252,${(.95 * (1 - (q - .7) / .3)).toFixed(2)})` : 'rgba(238,244,252,.95)';
+    if (s.sz >= 3) { c.fillRect(X, Y - 2, 1, 3); c.fillRect(X - 1, Y - 1, 3, 1); } else c.fillRect(X, Y - s.sz + 1, s.sz, s.sz);
+  }
+}
+// what flies in a gale: leaves, and dust
+const HWX_BITS = ['#6f8f3c', '#a8a04a', '#8a6a3c', '#c9bfa4', '#d8d2c0'];
 function hWeatherDraw(c, left, top, vw, vh, al) {
-  const W = HWX, Z = TOWN.z || 2, SW = VS.W, SH = VS.H, now = performance.now(), dt = clamp((now - (W.lt || now)) / 16.67, 0, 3); W.lt = now;
+  const W = HWX, Z = TOWN.z || 2, SW = VS.W, SH = VS.H, now = performance.now(), dt = clamp((now - (W.lt || now)) / 16.67, 0, 3), B = BALANCE_CONFIG.weather; W.lt = now;
   hNatSkyDraw(c); hWxWorldDraw(c, now);   // (bits of grass in the air, a flock going over: 67-nature.js)
   c.setTransform(1, 0, 0, 1, 0, 0);
   // (how far the view has moved since the last frame: what drifts in the air keeps its place in the world)
   let mx = (left - W.cx) * Z, my = (top - W.cy) * Z; W.cx = left; W.cy = top; if (abs(mx) > SW / 2 || abs(my) > SH / 2) mx = my = 0;
   if (W.flash > .01) W.flash *= Math.pow(.84, dt);
-  if (W.amt <= .01 && W.flash <= .01 && !W.tor) { W.drops.length = 0; W.flakes.length = 0; return; }
-  const u = HU.cmd, cold = u ? hWxSnows(u.x, u.y) : false, a = W.amt, day = clamp(G.dn, 0, 1), storm = W.k === 'storm' ? a : 0;
-  const falls = W.k === 'rain' || W.k === 'storm' || W.k === 'snow' ? a : 0, snowing = cold, mob = mobileDevice ? .6 : 1;
-  const fogA = W.k === 'fog' ? a * (u && hRegAt(u.x, u.y).bio === 'fen' ? 1 : .78) : storm * .12;
+  if (W.amt <= .01 && W.flash <= .01 && !W.tor && !HTOR.deb.length) { W.drops.length = 0; W.flakes.length = 0; W.stones.length = 0; W.bits.length = 0; return; }
+  const u = HU.cmd, cold = u ? hWxSnows(u.x, u.y) : false, a = W.amt, k = W.k, day = clamp(G.dn, 0, 1), storm = k === 'storm' ? a : 0, mob = mobileDevice ? .6 : 1, wet = k === 'rain' || k === 'storm' || k === 'snow';
+  // (what falls where you stand: rain, or in the cold snow; sleet is some of each; hail is hail anywhere)
+  const sleet = k === 'sleet' ? a : 0, rains = cold ? 0 : wet ? a : sleet * .6, snows = cold ? (wet || sleet ? a : 0) : sleet * .5, hail = k === 'hail' ? a : 0, gale = k === 'gale' ? a : 0;
+  const fogA = k === 'fog' ? a * (u && hRegAt(u.x, u.y).bio === 'fen' ? 1 : .78) : storm * .12;
   // the world softened behind the weather
-  if (fogA > .01) hWxBlur(c, min(.8, fogA * .9), 4); else if (falls > .01 && !snowing) hWxBlur(c, .2 * falls, 2);
+  if (fogA > .01) hWxBlur(c, min(.8, fogA * .9), 4); else if (rains > .01) hWxBlur(c, .2 * rains, 2);
   if (storm > .01) { c.fillStyle = `rgba(14,16,30,${(.4 * storm).toFixed(3)})`; c.fillRect(0, 0, SW, SH); }
+  else if (hail > .01 || sleet > .01 || gale > .01) { c.fillStyle = `rgba(30,34,48,${(.2 * max(hail, sleet, gale * .5)).toFixed(3)})`; c.fillRect(0, 0, SW, SH); }   // (the sky is over: the light goes grey)
   // fog: the grey over everything, and banks of it drifting
   if (fogA > .01) {
     const col = day > .4 ? '205,209,216' : '44,48,62'; c.fillStyle = `rgba(${col},${(fogA * .44).toFixed(3)})`; c.fillRect(0, 0, SW, SH);
     const F = hWxFogTex(), tw = F.width * Z * 4, ox = (((-left * Z - now * .01 * Z) % tw) + tw) % tw - tw, oy = (((-top * Z) % tw) + tw) % tw - tw;
     c.save(); c.imageSmoothingEnabled = true; c.globalAlpha = fogA * (.35 + .35 * day); for (let y = oy; y < SH; y += tw) for (let x = ox; x < SW; x += tw) c.drawImage(F, x, y, tw, tw); c.restore();
   }
-  if (W.tor) { c.setTransform(Z, 0, 0, Z, -left * Z, -top * Z); hWxTornadoDraw(c, now); c.setTransform(1, 0, 0, 1, 0, 0); }
-  // rain: streaks, leaning with the wind (harder, and leaning more, in a storm)
-  if (falls > .01 && !snowing) {
-    const n = round(SW * SH / 7000 * falls * (storm ? 1.8 : 1) * mob), D = W.drops, sl = storm ? 3.4 : 1.4, L = Z * 5;
+  // what it hides: a thick fog closes in about you, to a few steps at its thickest; driven snow and a heavy shower hide
+  // the land further off
+  if (u) {
+    let va = 0, vr = 0, col = '';
+    if (k === 'fog' && a > B.fog.from) { const q = Math.pow((a - B.fog.from) / (1 - B.fog.from), .7); va = B.fog.hide * q; vr = lerp(B.fog.far, B.fog.near, q); col = day > .4 ? '205,209,216' : '44,48,62'; }
+    else if (snows > B.snow.from) { const q = (snows - B.snow.from) / (1 - B.snow.from); va = B.snow.hide * q; vr = lerp(B.snow.far, B.snow.near, q); col = day > .4 ? '232,236,244' : '70,76,96'; }
+    else if (rains > B.rain.from) { const q = (rains - B.rain.from) / (1 - B.rain.from); va = B.rain.hide * q; vr = lerp(B.rain.far, B.rain.near, q); col = day > .4 ? '128,140,158' : '40,46,62'; }
+    if (va > .01) hWxVeil(c, col, va, vr * Z, (u.x - left) * Z, (u.y - 10 - top) * Z);
+  }
+  if (W.tor || HTOR.deb.length) { c.setTransform(Z, 0, 0, Z, -left * Z, -top * Z); hWxTornadoDraw(c, now); c.setTransform(1, 0, 0, 1, 0, 0); }   // (and what it has flung up, still coming down: 65-whirlwind.js)
+  // rain: streaks, leaning with the wind. A light rain is a few of them, thin; a shower many, and longer; a storm's lean most
+  if (rains > .01) {
+    const n = round(SW * SH / 7000 * rains * (.55 + 1.15 * rains) * (storm ? 1.15 : 1) * mob), D = W.drops, sl = storm ? 2 + 1.6 * rains : 1 + 1.2 * rains, L = Z * (3.5 + 2.5 * rains);
     while (D.length < n) D.push([Math.random() * SW, Math.random() * SH, 9 + Math.random() * 7, .6 + Math.random() * .8]); if (D.length > n) D.length = n;
     c.beginPath();
     for (const d of D) {
@@ -177,20 +342,67 @@ function hWeatherDraw(c, left, top, vw, vh, al) {
       if (d[1] > SH) { d[1] -= SH + L; d[0] = Math.random() * SW; } else if (d[1] < -L) d[1] += SH + L; if (d[0] < 0) d[0] += SW; else if (d[0] > SW) d[0] -= SW;
       const l = L * d[3]; c.moveTo(d[0], d[1]); c.lineTo(d[0] - sl * l / d[2], d[1] - l);
     }
-    c.strokeStyle = `rgba(${day > .4 ? '185,200,222' : '110,125,155'},${(.28 + .22 * falls).toFixed(2)})`; c.lineWidth = max(1, round(Z / 2)); c.stroke();
-  }
-  // snow: flakes, drifting as they fall
-  if (falls > .01 && snowing) {
-    const n = round(SW * SH / 5200 * falls * (storm ? 1.7 : 1) * mob), F = W.flakes, sz = max(1, round(Z / 2));
+    c.strokeStyle = `rgba(${day > .4 ? '185,200,222' : '110,125,155'},${(.2 + .3 * rains).toFixed(2)})`; c.lineWidth = max(1, round(Z / 2)); c.stroke();
+  } else W.drops.length = 0;
+  // snow: flakes, drifting as they fall; driven sideways when it is heavy
+  if (snows > .01) {
+    const hard = storm || snows > .75, n = round(SW * SH / 5200 * snows * (hard ? 1.7 : 1) * mob), F = W.flakes, sz = max(1, round(Z / 2));
     while (F.length < n) F.push([Math.random() * SW, Math.random() * SH, .5 + Math.random() * 1.1, Math.random() * TAU, Math.random() < .3 ? 2 : 1]); if (F.length > n) F.length = n;
     c.fillStyle = 'rgba(242,246,255,.9)';
     for (const f of F) {
-      f[3] += .03 * dt; f[0] += (sin(f[3]) * .5 + (storm ? 2.4 : .35)) * dt - mx; f[1] += f[2] * dt * (Z / 2) - my;
+      f[3] += .03 * dt; f[0] += (sin(f[3]) * .5 + (hard ? 2.4 : .35)) * dt - mx; f[1] += f[2] * (sleet ? 2.2 : 1) * dt * (Z / 2) - my;
       if (f[1] > SH) { f[1] -= SH + 4; f[0] = Math.random() * SW; } else if (f[1] < -4) f[1] += SH + 4; if (f[0] < 0) f[0] += SW; else if (f[0] > SW) f[0] -= SW;
       c.fillRect(round(f[0]), round(f[1]), sz * f[4], sz * f[4]);
     }
-    c.fillStyle = `rgba(235,240,250,${(.07 * falls).toFixed(3)})`; c.fillRect(0, 0, SW, SH);
-  }
+    c.fillStyle = `rgba(235,240,250,${(.07 * snows).toFixed(3)})`; c.fillRect(0, 0, SW, SH);
+  } else W.flakes.length = 0;
+  // hail: stones coming straight down, fast. Small ones in a light fall; in a heavy one some are big, and seen to be
+  if (hail > .01) {
+    const big = hWxStep(B.hail.size, hail), n = round(SW * SH / 9000 * hail * (.6 + .8 * hail) * mob), D = W.stones;
+    while (D.length < n) D.push([Math.random() * SW, Math.random() * SH, 13 + Math.random() * 8, 1 + ((Math.random() * big) | 0)]); if (D.length > n) D.length = n;
+    c.fillStyle = 'rgba(238,244,252,.95)';
+    for (const d of D) {
+      d[0] += 1.2 * dt - mx; d[1] += d[2] * dt * (Z / 2) - my;
+      if (d[1] > SH) { d[1] -= SH + 12; d[0] = Math.random() * SW; d[3] = 1 + ((Math.random() * big) | 0); } else if (d[1] < -12) d[1] += SH + 12; if (d[0] < 0) d[0] += SW; else if (d[0] > SW) d[0] -= SW;
+      const s = max(1, round(d[3] * Z)), X = round(d[0]), Y = round(d[1]); if (s >= 4) { c.fillRect(X + 1, Y, s - 2, s); c.fillRect(X, Y + 1, s, s - 2); } else c.fillRect(X, Y, s, s);   // (a big one is round)
+    }
+  } else W.stones.length = 0;
+  // a gale: leaves and dust going by on the wind, and the wind itself seen in the lines they draw
+  if (gale > .01) {
+    const n = round(SW * SH / 26000 * gale * mob) + 2, D = W.bits, q = hWindAng(), wx = cos(q), wy = sin(q), U = max(1, round(Z / 2));
+    while (D.length < n) D.push([Math.random() * SW, Math.random() * SH, 5 + Math.random() * 6, Math.random() * TAU, (Math.random() * HWX_BITS.length) | 0]); if (D.length > n) D.length = n;
+    c.lineWidth = U; c.strokeStyle = `rgba(226,230,236,${(.1 + .12 * gale).toFixed(2)})`; c.beginPath();
+    for (const d of D) {
+      d[3] += .12 * dt; const sp = d[2] * (.5 + gale) * (Z / 2) * dt; d[0] += wx * sp - mx; d[1] += wy * sp + sin(d[3]) * .8 * dt - my;
+      if (d[0] < -12) d[0] += SW + 24; else if (d[0] > SW + 12) d[0] -= SW + 24; if (d[1] < -12) d[1] += SH + 24; else if (d[1] > SH + 12) d[1] -= SH + 24;
+      const l = d[2] * (2 + 3 * gale) * U; c.moveTo(d[0], d[1]); c.lineTo(d[0] - wx * l, d[1] - wy * l);
+    }
+    c.stroke();
+    for (const d of D) { c.fillStyle = HWX_BITS[d[4]]; c.fillRect(round(d[0]), round(d[1]), d[4] < 3 ? 2 * U : U, U); }
+  } else W.bits.length = 0;
   if (W.flash > .01) { c.fillStyle = `rgba(235,240,255,${min(.7, W.flash * .7).toFixed(3)})`; c.fillRect(0, 0, SW, SH); }
 }
-Object.assign(SFX, { thunderFar() { noise(2.6, .6, 220, 40, .6, 'lowpass', 0, .5); noise(1.8, .42, 160, 35, .8, 'lowpass', 1, .4); } });   // (thunder far off: a rumble rolling in, and on)
+Object.assign(SFX, {
+  thunderFar() { noise(2.6, .6, 220, 40, .6, 'lowpass', 0, .5); noise(1.8, .42, 160, 35, .8, 'lowpass', 1, .4); },   // (thunder far off: a rumble rolling in, and on)
+  hailhit() { noise(.03, .16, 3600, 2200, 2.2, 'bandpass'); noise(.05, .1, 700, 300, 1, 'lowpass', .01); }   // (a stone off your own head: a hard tick, and the knock of it)
+});
+// what burns after a strike stands among the things of the country; what lands is drawn with the sparks and the puffs;
+// and the black a fire leaves lies on the ground with the rings on the water (14-view.js)
+{ const f0 = hThingsList; hThingsList = function (list, lights, x0, x1, y0, y1) { f0(list, lights, x0, x1, y0, y1); if (HWX.fires.length) hWxFiresList(list, lights, x0, x1, y0, y1); }; }
+{ const f0 = hFxDraw; hFxDraw = function (c, al) { f0(c, al); hWxLandDraw(c); }; }
+{ const f0 = hTinyGround; hTinyGround = function (c) { if (HWX.scorch.length) hWxGroundDraw(c); f0(c); }; }
+
+// ---------------- the light of the day ----------------
+// how dark it is, 0 (day) to 1 (night), by the clock alone. The evening takes a fifth of the day to come down and the
+// morning a sixth to come up, each slowly at its start and slowly at its end: there is no moment at which it is suddenly
+// dark, or suddenly light. (What people do by night and by day goes by the sun as it always did: 14-main/1-main.js G.dn)
+function hDarkK() {
+  const B = BALANCE_CONFIG.weather, t = ((G.clock % 1) + 1) % 1, e = v => v * v * (3 - 2 * v), a = B.dusk[0], b = B.dusk[1], c = B.dawn[0], d = B.dawn[1];
+  return t >= c ? 1 - e((t - c) / (d - c)) : t >= b ? 1 : t >= a ? e((t - a) / (b - a)) : t < d - 1 ? 1 - e((t + 1 - c) / (d - c)) : 0;
+}
+// the colour the dark is laid over the land in: the blue of the night; and while the light is going or coming, some of
+// the red of a low sun in it, the more the lighter it still is
+function hDarkCol(nk) {
+  const w = (1 - hDarkK()) * (1 - hDarkK()), D = BALANCE_CONFIG.weather.low;
+  return 'rgba(' + round(lerp(9, D[0], w)) + ',' + round(lerp(11, D[1], w)) + ',' + round(lerp(32, D[2], w)) + ',' + nk.toFixed(3) + ')';
+}

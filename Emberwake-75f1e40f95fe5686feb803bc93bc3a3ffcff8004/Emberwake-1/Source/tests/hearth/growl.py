@@ -66,10 +66,11 @@ t.js("(() => { for (const V of Object.values(HSITE.live)) for (const q of V.sq |
 
 # ---------------- the dead, at a sealed crypt ----------------
 # (the warden set down 400 px off a crypt nobody has beaten: its dead come up at its door; then on its ground (near the
-#  town its dead keep to it: 94-threats.js hRingSpare), off any quiet road, and looked at until they come)
-C = t.js("""(() => { const W = HS.witch, p = (HC.wild || []).find(p => p.k === 'crypt' && !W.wday[p.id]); if (!p) return null; const sp = hWildParts(p).spot;
-  const at = [[0, 55], [45, 40], [-45, 40], [55, 10], [-55, 10]].map(([dx, dy]) => [p.x + dx, p.y + dy]).find(([x, y]) => !hWayQuietAt(x, y));
-  return [p.id, sp[0], sp[1], at || null]; })()""")
+#  town its dead keep to it: 94-threats.js hRingSpare), off any quiet road, and looked at until they come. Each run has a
+#  country of its own: the first crypt that has such ground by it is the one)
+C = t.js("""(() => { const W = HS.witch, spots = [[0, 55], [45, 40], [-45, 40], [55, 10], [-55, 10]]; for (const r of [50, 58]) for (let a = 0; a < 12; a++) spots.push([Math.round(Math.cos(a * .5236) * r), Math.round(Math.sin(a * .5236) * r)]);
+  let first = null; for (const p of (HC.wild || []).filter(p => p.k === 'crypt' && !W.wday[p.id])) { const sp = hWildParts(p).spot, at = spots.map(([dx, dy]) => [p.x + dx, p.y + dy]).find(([x, y]) => !hWayQuietAt(x, y)); if (at) return [p.id, sp[0], sp[1], at]; if (!first) first = [p.id, sp[0], sp[1], null]; }
+  return first; })()""")
 t.check('(a sealed crypt, and ground by it off the quiet roads)', bool(C) and bool(C[3]), C)
 t.js("(%s)([%f, %f, 90])" % (GO, C[1], C[2] + 400))
 up = t.js("(() => { const V = HWILD.live[%s]; return V ? [V.units.filter(hAlive).length, [...new Set(V.units.map(u => u.pk))], __snd.splice(0)] : null; })()" % repr(C[0]))

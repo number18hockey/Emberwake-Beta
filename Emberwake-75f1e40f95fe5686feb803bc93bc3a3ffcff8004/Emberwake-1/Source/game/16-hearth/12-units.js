@@ -99,7 +99,7 @@ function hUnitTick(u) {
 function hCrowded(u, o) { const C = BALANCE_CONFIG.view.crowd, a = u.tgt, b = o.tgt; return !!(a && b && !a.dead && !b.dead && hypot(u.x - a.x, u.y - a.y) < C.near && hypot(o.x - b.x, o.y - b.y) < C.near); }
 function hMove(u) {
   let vx = 0, vy = 0, want = 0; const K = u.st === 'stun' ? 0 : u.st === 'wind' ? (u.lung ? 0 : .25) : u.st === 'rec' ? .45 : u.st === 'roll' || u.st === 'guard' ? 0 : 1;
-  if (u.mx !== null && K) { const dx = u.mx - u.x, dy = u.my - u.y, d = hypot(dx, dy); if (d > .6) { const sp = min(d, u.spd * u.pace * hTreePaceK(u) * K * (u.lame > HU.t ? .55 : 1) * (u.limp && u.hp < u.maxhp * BALANCE_CONFIG.beasts.limp.at ? BALANCE_CONFIG.beasts.limp.pace : 1) * (u.haste > HU.t ? 1.22 : 1) * (u.team === 0 && HWAY.kept ? hWayPace(u) : 1) / (u.fly ? 1 : hSlowAt(u.x, u.y, u.light))); vx = dx / d * sp; vy = dy / d * sp; want = sp; } }
+  if (u.mx !== null && K) { const dx = u.mx - u.x, dy = u.my - u.y, d = hypot(dx, dy); if (d > .6) { const sp = min(d, u.spd * u.pace * hTreePaceK(u) * K * (u.lame > HU.t ? .55 : 1) * (u.limp && u.hp < u.maxhp * BALANCE_CONFIG.beasts.limp.at ? BALANCE_CONFIG.beasts.limp.pace : 1) * (u.haste > HU.t ? 1.22 : 1) * (u.team === 0 && HWAY.kept ? hWayPace(u) : 1) * (u.fly ? 1 : hWxPaceOf(u) / hSlowOf(u))); vx = dx / d * sp; vy = dy / d * sp; want = sp; } }
   if (u.dash) { vx += u.dash[0]; vy += u.dash[1]; if (--u.dash[2] <= 0) u.dash = null; }
   // bodies do not pass through one another
   if (!u.ghost) hNear(u.x, u.y, 14, o => {

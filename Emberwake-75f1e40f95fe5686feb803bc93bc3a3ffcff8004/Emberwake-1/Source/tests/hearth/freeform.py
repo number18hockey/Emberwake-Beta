@@ -121,9 +121,13 @@ t.check('a border brazier: not before a campfire; then out past the land (but wi
 o = t.js("""(([x, y]) => { const before = [hOnClaim(x + 70, y - 3), hClaim().rings.length]; const k = hBuildAt('brazier', x, y, 5), L = HS.lots[k]; let n = 0; while (L && L.lv < 1 && n < 30000) { tick(); n++; } tick();
   const A = hClaim(); const after = [hOnClaim(x + 70, y - 3), A.rings.length, k]; HS.fire = 0; const cold = hClaim().rings.length; HS.fire = 3; return [before, after, n, cold]; })(%s)""" % json.dumps(o[2]))
 t.check('once it is built and lit it claims a ring of ground about it, while the hearth burns', o[0] == [False, 0] and o[1][0] and o[1][1] == 1 and o[3] == 0, o)
-o = t.js("""(() => { const u = HU.cmd, m = hMid(); u.x = u.px = m + 1500; u.y = u.py = 186; for (let i = 0; i < 20; i++) tick(); const can = [hPlaceCan('campfire'), hPlaceCan('house')];
-  let g = null; for (let r = 30; r < 150 && !g; r += 10) for (let a = 0; a < 6.28 && !g; a += .4) { const q = hGridAt('campfire', u.x + Math.cos(a) * r, u.y + Math.sin(a) * r, 5); if (!hFreeWhy('campfire', q[0], q[1], { seed: 5 })) g = q; }
-  const far = hFreeWhy('campfire', u.x + 400, u.y, { seed: 5 }); return [can, g, far]; })()""")
+# (far from home, at the first of a few places that has room for a fire near it: each world's country is its own)
+o = t.js("""(() => { const u = HU.cmd, m = hMid(); let can = null, g = null, far = null;
+  for (const [dx, y] of [[1500, 186], [-1500, 186], [1100, 186], [-1100, 186], [1500, 460], [-1500, 460], [1500, -140], [-1500, -140]]) {
+    u.x = u.px = m + dx; u.y = u.py = y; for (let i = 0; i < 20; i++) tick(); can = [hPlaceCan('campfire'), hPlaceCan('house')];
+    for (let r = 30; r < 150 && !g; r += 10) for (let a = 0; a < 6.28 && !g; a += .4) { const q = hGridAt('campfire', u.x + Math.cos(a) * r, u.y + Math.sin(a) * r, 5); if (!hFreeWhy('campfire', q[0], q[1], { seed: 5 })) g = q; }
+    far = hFreeWhy('campfire', u.x + 400, u.y, { seed: 5 }); if (g) break; }
+  return [can, g, far]; })()""")
 t.check('a wayfire: out in the country, near where the warden stands (and not far off); nothing else is laid out away from home', o[0] == [True, False] and o[1] is not None and o[2].startswith('too far from you'), o)
 o = t.js("""(([x, y]) => { const k = hBuildAt('campfire', x, y, 5), L = HS.lots[k]; L.lv = 1; L.up = 0; HS.queue.splice(HS.queue.indexOf(k), 1); const u = HU.cmd;
   // (the fire's own mending alone, ten times over: out here the wild may bite, and a body mends a little anyway)

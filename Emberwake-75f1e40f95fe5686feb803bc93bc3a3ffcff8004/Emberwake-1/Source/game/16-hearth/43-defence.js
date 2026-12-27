@@ -2,7 +2,7 @@
 //  THE HEARTH: the town keeps itself (7-raids.js has who comes against it; 6-army.js the squads at their posts; 5-folk.js
 //  and 42-townlife.js the townsfolk and their day).
 //    the bell      a belfry on the green beside the keep. When raiders reach the town, or something that goes for
-//                  people (or a pack) is inside the walls, it is rung (hDefTick; what counts: 94-threats.js): one of the folk runs to its rope, and everyone else drops
+//                  people (or a pack) is inside the walls, or a tornado comes near, it is rung (hDefTick; what counts: 94-threats.js, 65-whirlwind.js): one of the folk runs to its rope, and everyone else drops
 //                  what they are doing and makes for the keep (or indoors, while there is no keep), those out past the
 //                  lamps hurrying home first. When it is over it rings the all clear, and they go back to what they were at
 //    the watch     a bowman of the town up on every watchtower, on a stone keep's roof and on a gatehouse's tall tower,
@@ -13,7 +13,7 @@
 //                  road at its gate (hInterceptFoe), and back to its post when that is done
 //  None of it is saved: a town opened again is a quiet one.
 // ============================================================
-const HDEF = { w: null, on: 0, raid: 0, toll: 0, tt: 0, clear: 0, swing: 0, sw0: 36, ringer: null, foeT: -9999, beat: [], looks: {} };
+const HDEF = { w: null, on: 0, raid: 0, toll: 0, tt: 0, clear: 0, swing: 0, sw0: 36, ringer: null, foeT: -9999, wind: -9999, beat: [], looks: {} };   // (wind: when a tornado was last near the town. 65-whirlwind.js)
 // the bell rings as a bell does: the hum under it, the strike note, the minor third above that makes it a bell, and the
 // rest, each a pair a breath apart so that it wavers (01-core/1-core.js strikeRing); the clapper's knock; and each stroke
 // a little harder or softer than the last. The all clear is a smaller bell
@@ -25,7 +25,7 @@ SFX.bellhi = () => { const v = .6 + Math.random() * .13; noise(.025, .16 * v, 34
 function hKeepOpen() { const K = HS.lots[HKEEP]; return K && K.k === 'keep' && K.lv > 0 && !K.fire ? K : null; }
 function hDefTick() {
   const S = HS, D = HDEF; if (!S) return;
-  if (D.w !== S) { D.w = S; D.on = 0; D.raid = 0; D.toll = 0; D.clear = 0; D.swing = 0; D.ringer = null; D.foeT = -9999; D.beat = []; }
+  if (D.w !== S) { D.w = S; D.on = 0; D.raid = 0; D.toll = 0; D.clear = 0; D.swing = 0; D.ringer = null; D.foeT = -9999; D.wind = -9999; D.beat = []; }
   const raid = hRaidOn() || hRaidBellDue();   // (4.1: the bell rings once a raid is called and raid.warn.bell seconds off, wherever the warden is: 7-raids.js)
   if (!raid && TOWN.t % BALANCE_CONFIG.bell.every === 0 && hBellWant(D.on)) D.foeT = TOWN.t;   // (5.19: what goes for people on sight, or a pack; never a lone beast, nor one thing twice in a minute. 94-threats.js)
   const on = raid || TOWN.t - D.foeT < BALANCE_CONFIG.bell.clear;   // (rung, until it has been gone a while)
@@ -57,7 +57,7 @@ function hAlarm(raid) {
   // and someone runs for the rope: whoever is nearest the belfry, and free to
   const b = hBellAt();
   if (b) { let bd = 440; for (const f of S.folk) { if (f.out || f.st === 'come' || (f.chore && f.chore[0] === 'f')) continue; const d = abs(f.x - b[0]) + abs(f.y - b[1]) * 2; if (d < bd) { bd = d; D.ringer = f; } } }
-  if (S.folk.length) hSay(raid ? 'The bell! ' + (hKeepOpen() ? 'Everyone into ' + hKeepNm() + '.' : 'Everyone indoors.') : 'Something is inside the walls. The bell rings, and the town ' + (hKeepOpen() ? 'makes for ' + hKeepNm() + '.' : 'goes indoors.'), '#ff9a8a');
+  if (S.folk.length) hSay(raid ? 'The bell! ' + (hKeepOpen() ? 'Everyone into ' + hKeepNm() + '.' : 'Everyone indoors.') : (TOWN.t - D.wind < 120 ? 'A tornado is coming for the town.' : 'Something is inside the walls.') + ' The bell rings, and the town ' + (hKeepOpen() ? 'makes for ' + hKeepNm() + '.' : 'goes indoors.'), '#ff9a8a');
 }
 function hAllClear() {
   const out = HS.folk.some(f => f.shel); hBellCall(0);

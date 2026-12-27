@@ -824,12 +824,31 @@ The words a land grows from (**THE LAND**, when you forge a world) give it three
 
 ### The weather
 
-Every few minutes the sky changes, slowly, by the land you are in: clear, rain, fog or a thunderstorm, and snow in the cold north. Nothing arrives out of nowhere. (Some lands have more of one than of another: see their names above.)
+Every few minutes the sky changes, slowly, by the land you are in: clear, rain, fog, wind, hail, sleet or a thunderstorm, and snow in the cold north. Nothing arrives out of nowhere. (Some lands have more of one than of another: see their names above.)
 
-- **Rain** falls in streaks, and the world is a little soft behind it. You hear it drop by drop: a light rain patters, a heavy one pours.
-- **Fog** greys everything, you too, thicker in the marshes.
-- **A thunderstorm** darkens the sky. Where lightning will land, the ground glows for a second first: step out of it. A strike hurts whatever is under it. If that was you, the chronicle says what it was.
-- **A tornado** can come out of a storm from the third day. It forms far off and grows before it moves, then wanders, pulling at whoever is near. It can kill: run.
+No two spells of weather are alike: each comes light, middling or heavy. A light rain patters and passes. A heavy shower hides what is far off, and everyone goes a little slower in it.
+
+- **Rain** falls in streaks, and its drops are seen landing on the ground and on the trees. You hear it drop by drop: a light rain patters, a heavy one pours.
+- **Fog** greys everything, thicker in the marshes. The thickest closes in: you see a few steps round yourself and nobody further off.
+- **A gale** blows across the land. Walking into it is slower, and with it at your back a little quicker.
+- **Hail** rattles down. A light fall only rattles. A heavier one has bigger stones, seen to be bigger, and a stone that finds you in the open hurts: the heavier the fall, the more. A roof or a tree keeps it off.
+- **Sleet** is rain with ice in it, and slow going.
+- **Snow**, driven hard, hides what is far off and slows you.
+- **A thunderstorm** darkens the sky and slows everyone. In every land it is the rarest weather. Where lightning will land, the ground glows for a second first: step off it. Hardly any of it is meant for you. Dead under it, a strike does 300. A step off it does much less, and a few steps off nothing. Whoever stood close is alight for a few seconds. If it found you, the chronicle says what it was.
+- **What lightning strikes burns.** It comes down on the nearest tree, or on a roof in the town. A tree burns to a bare, withered tree, which stands there ever after. A roof alight is put out by your people as any fire is. Grass burns out in a few seconds. Whoever stands in the flames burns too.
+
+**A tornado** can come out of a heavy thunderstorm from the third day. It is a pillar of wind from the ground up into the sky, turning, with dust at its foot and leaves, twigs and boards flying round it. Each has a strength. Most are thin, and gone in five or ten minutes. The strongest are thick and taller than the screen, last up to twenty minutes, and have smaller whirls circling them. None of those comes in a town's first days.
+
+- It forms far off, grows where it stands, then wanders where it will. It may leave the screen and come back. The storm blows itself out, and a gale blows on for as long as the tornado lives.
+- It draws in whoever is near, the harder the nearer. You can walk out of a weak one. Close in to a strong one nobody walks out, and in its middle it kills: you, your people, raiders and beasts alike.
+- When one comes near the town the bell rings and the town goes indoors. The weak ones harm no building. A middling one tears a level off a building it crosses. The strongest take a building's last level too and leave a ruin, and whoever was inside is out in the middle of it. What it tears off flies up and rains down around, and a piece that lands on you hurts a little. It never takes the keep.
+- Your people out of doors run from it, and nobody walks into it. It never takes the last three of a town.
+
+**Mud.** Here and there in the grass lies a patch of bare earth. Rain darkens it a little at a time, from pale earth through damp to mud, and after a long rain puddles stand in it. Mud is slow going, the wetter the slower, and you hear it underfoot. When the rain stops it dries as slowly, and after a day or two with no rain it cracks. Dry, it is as quick to walk as grass.
+
+**Trees slow you.** Pushing past a tree is slower than walking in the open.
+
+**Dusk and dawn.** The light goes slowly in the evening and comes slowly in the morning: night does not fall all at once.
 
 ### Mountains, the cold north and lakes
 

@@ -109,16 +109,17 @@ press('close manual')
 far = t.js("""(() => { for (let d = 700; d < 2000; d += 60) for (const s of [1, -1]) { const x = hMid() + s * d, y = 184; if (!hFree(x, y, 6, 0) && !hInTown(x - hMid(), y) && hKindAt(x, y) !== HK.water) return [x, y]; } return null; })()""")
 t.js("(" + TP + ")(%s)" % json.dumps(far))
 
-# ---- lightning: seen where it will land, then landing
+# ---- lightning: seen where it will land, then landing (a few steps from the warden: dead under it nobody lives; its
+# numbers are weather.py's)
 t.js("HWX.k = 'storm'; HWX.nk = ''; HWX.amt = 1; HWX.t = 0; HWX.end = 1e9; HWX.boltT = 1e9; HWX.torAsk = false; HU.cmd.inv = 0")
 hp0 = t.js("HU.cmd.hp")
-t.js("HWX.hits.push({ x: HU.cmd.x, y: HU.cmd.y, t: 0, at: 40, pts: null })"); t.step(25)
+t.js("HWX.hits.push({ x: HU.cmd.x + 30, y: HU.cmd.y, t: 0, at: 40, pts: null })"); t.step(25)
 a = [t.js("HU.cmd.hp"), t.js("HWX.hits.length")]
 t.shot('hearth_calm_strike.png')
 t.step(20)
 b = t.js("HU.cmd.hp")
-t.check('lightning shows where it will land, then strikes whoever stands there', a[0] == hp0 and a[1] == 1 and b < hp0, [hp0, a, b])
-t.js("HU.cmd.hp = HU.cmd.maxhp; HWX.hits.push({ x: HU.cmd.x, y: HU.cmd.y, t: 0, at: 40, pts: null })"); t.step(45)
+t.check('lightning shows where it will land, then strikes: whoever stands a few steps off is hurt, and lives', a[0] == hp0 and a[1] == 1 and 20 < hp0 - b < 60, [hp0, a, b])
+t.js("HU.cmd.hp = HU.cmd.maxhp; HWX.hits.push({ x: HU.cmd.x + 30, y: HU.cmd.y, t: 0, at: 40, pts: null })"); t.step(45)
 r = t.js("[TOWN.log.filter(e => /lightning/i.test(e.text)).map(e => e.text), !!G.banner, HUI.toasts.length, HU.cmd.hp < HU.cmd.maxhp]")
 t.check('whoever is struck finds in the chronicle what it was and how to see it coming, once a storm, and nothing pops up', len(r[0]) == 1 and 'glow' in r[0][0] and r[1:] == [False, 0, True], r)
 t.js("HU.cmd.hp = HU.cmd.maxhp")

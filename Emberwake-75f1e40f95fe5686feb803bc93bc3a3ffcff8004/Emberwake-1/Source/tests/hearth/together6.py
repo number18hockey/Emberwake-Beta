@@ -88,14 +88,18 @@ if 'sky' in PARTS:
     # ---- lightning: seen coming on both pages, and each warden is hurt in their own game, once
     BOLT = "([x, y]) => { if (typeof hWxBolt === 'function') hWxBolt(x, y); else HWX.hits.push({ x, y, t: 0, at: 66, pts: null }); }"
     LIFE = "(() => { const u = HU.cmd; u.hp = u.maxhp; u.inv = 0; HWD.hurtT = HU.t; return u.maxhp; })()"
+    # (a strike lands a few steps from each warden, where no tree stands to draw it aside: dead under it nobody lives; its
+    #  numbers are weather.py's)
+    NEARBY = "([x, y]) => { for (const [dx, dy] of [[30, 0], [-30, 0], [0, 30], [0, -30], [21, 21], [-21, 21], [21, -21], [-21, -21]]) if (!hWxTallAt(x + dx, y + dy, 8)) return [x + dx, y + dy]; return [x + 30, y]; }"
     h.evaluate("HWX.k = 'storm'; HWX.nk = ''; HWX.amt = 1; HWX.t = 0; HWX.end = 1e9; HWX.boltT = 1e9; 0"); w.run(40)
     put(h, at[0] - 60, at[1]); put(g, at[0] + 60, at[1]); w.run(20)
-    MH = h.evaluate(LIFE); h.evaluate(BOLT, [at[0] - 60, at[1]]); w.run(80, 5); lostH = MH - h.evaluate("HU.cmd.hp"); w.run(60)
-    h.evaluate(LIFE); MG = g.evaluate(LIFE); w.run(12); h.evaluate(BOLT, [at[0] + 60, at[1]]); w.run(20, 5)
+    bh, bg = h.evaluate(NEARBY, [at[0] - 60, at[1]]), h.evaluate(NEARBY, [at[0] + 60, at[1]])
+    MH = h.evaluate(LIFE); h.evaluate(BOLT, bh); w.run(80, 5); lostH = MH - h.evaluate("HU.cmd.hp"); w.run(60)
+    h.evaluate(LIFE); MG = g.evaluate(LIFE); w.run(12); h.evaluate(BOLT, bg); w.run(20, 5)
     glow = g.evaluate("HWX.hits.filter(q => q.t < q.at).map(q => [r1(q.x), r1(q.y)])")
-    w.check('a strike about to land on a friend glows on the ground before them', len(glow) == 1 and abs(glow[0][0] - at[0] - 60) < 2 and abs(glow[0][1] - at[1]) < 2, glow)
+    w.check('a strike about to land on a friend glows on the ground before them', len(glow) == 1 and abs(glow[0][0] - bg[0]) < 2 and abs(glow[0][1] - bg[1]) < 2, [glow, bg])
     w.run(62, 5); lostG = MG - g.evaluate("HU.cmd.hp")
-    w.check('...and hurts them as it hurts the host, once', lostH > 5 and abs(lostG - lostH) < 4, [lostH, lostG])
+    w.check('...and hurts them as it hurts the host, once', 20 < lostH < 60 and abs(lostG - lostH) < 4, [lostH, lostG])
     w.run(60)
     w.check('...and the host, sixty steps off, not at all', h.evaluate("HU.cmd.maxhp - HU.cmd.hp") < .5, h.evaluate("HU.cmd.maxhp - HU.cmd.hp"))
     # (who the lightning looks for: any of the wardens. They are far apart now)
@@ -105,13 +109,20 @@ if 'sky' in PARTS:
     g.evaluate("HWX.hits.length = 0; 0"); w.pump(); g.evaluate("HWX.hits.length = 0; 0")
     # ---- a tornado
     put(h, at[0] - 100, at[1]); w.run(20); g.evaluate(LIFE)
-    h.evaluate("([x, y]) => { HWX.tor = { x, y, s: 1, t: 700, life: 6000, a: 0 }; }", [at[0] + 160, at[1]]); w.run(30)
-    a, b = [p.evaluate("HWX.tor && [r1(HWX.tor.x), r1(HWX.tor.y), r2(HWX.tor.s)]") for p in (h, g)]
-    w.check('a tornado is seen by a friend, where it is', bool(b) and abs(a[0] - b[0]) < 12 and abs(a[1] - b[1]) < 12 and abs(a[2] - b[2]) < .1, [a, b])
+    h.evaluate("([x, y]) => { HWX.tor = { x, y, s: 1, t: 700, life: 6000, a: 0, p: 4 }; }", [at[0] + 160, at[1]]); w.run(30)
+    a, b = [p.evaluate("HWX.tor && [r1(HWX.tor.x), r1(HWX.tor.y), r2(HWX.tor.s), HWX.tor.p]") for p in (h, g)]
+    w.check('a tornado is seen by a friend, where it is and as strong as it is', bool(b) and abs(a[0] - b[0]) < 12 and abs(a[1] - b[1]) < 12 and abs(a[2] - b[2]) < .1 and a[3] == b[3] == 4, [a, b])
     h.evaluate("() => { const T = HWX.tor, cu = hCoPeers()[0].cu; T.x = cu.x + 6; T.y = cu.y; }"); w.run(40, 5)
     w.check('...and is no picture: it takes hold of whoever it reaches', g.evaluate("HU.cmd.maxhp - HU.cmd.hp") > 1, g.evaluate("r1(HU.cmd.maxhp - HU.cmd.hp)"))
     h.evaluate("HWX.tor = null; 0"); w.run(30)
     w.check('...and is gone from both when it is gone', g.evaluate("!HWX.tor"))
+    # ---- what it tears off a building flies in a friend's game too (65-whirlwind.js hTorTear tells them where); and the
+    # ground is as wet for a friend as for the host, and as long dry (65-wet-ground.js). (It is storming still: the
+    # ground goes on getting a little wetter as the pages run)
+    h.evaluate("([x, y]) => { HS.mud = .5; HS.dry = 1.5; sendAll({ t: 'Htorn', x, y, w: 60 }); }", [at[0], at[1] + 40]); w.run(30)
+    b = g.evaluate("[r2(HS.mud || 0), r2(HS.dry || 0), HTOR.deb.length]")
+    w.check('what a tornado tears off a building flies in a friend\'s game too; and the ground is as wet for them, and as long dry', abs(b[0] - .5) < .03 and abs(b[1] - 1.5) < .1 and b[2] > 0, b)
+    h.evaluate("HS.mud = 0; HS.dry = 0; 0"); w.run(20)
     # ---- who only looks on cannot be touched by any of it
     role(w, 'g1', 'spectator'); MG = g.evaluate(LIFE); xy = g.evaluate("[HU.cmd.x, HU.cmd.y]"); h.evaluate(BOLT, xy); w.run(90, 5)
     w.check('a spectator is not struck', g.evaluate("HU.cmd.maxhp - HU.cmd.hp") < .5 and g.evaluate("HU.cmd.st") == 'idle', g.evaluate("[HU.cmd.hp, HU.cmd.st]"))

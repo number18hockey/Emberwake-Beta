@@ -1485,6 +1485,75 @@ const BALANCE_CONFIG = {
     tired: .6,    // with no breath left a swimmer goes at this much of their speed, and cannot tread water
     sink: 170     // ticks a swimmer who neither swims nor treads water takes to go under
   },
+  // ---- the weather: how heavy it is, what it hides, what it does (16-hearth/65-weather.js) ----
+  weather: {
+    sev: [[.4, .25, .45], [.4, .45, .75], [.2, .75, 1]],   // how heavy a spell of weather may get, by chance: [the chance, from, to] for a light one, a middling one, a heavy one
+    stormLeast: .65,     // ...and a thunderstorm is never lighter than this
+    pace: {              // how much slower everyone goes in it (so many times 1 + this, at its heaviest)
+      storm: .22,        // a thunderstorm, by how heavy it is
+      rain: .08,         // rain, only in the heaviest of it (from .6 up)
+      snow: .22,         // snow where the land is cold, only when it is driven (from .6 up)
+      sleet: .14, hail: .1,
+      gale: [.25, .1]    // a gale: so much slower straight into the wind, so much quicker with it at your back
+    },
+    tree: 1.45,          // a warden pushing past a tree goes this many times slower than on open ground (if the ground there is not slower still)
+    bolt: {
+      every: [300, 900], // ticks from one bolt near a warden to the next, in the heaviest storm (in a lighter one, up to a third longer)
+      aim: .015,         // the share of them that are meant for where a warden stands (seen coming all the same)
+      off: [70, 260],    // world pixels: how far off the others land...
+      tall: 44,          // ...on the nearest tree within this of that point, if there is one
+      roof: .35,         // ...or, where that point is in the town, this often on the nearest roof (never while one burns)
+      dmg: 300,          // what it does to whoever it lands on...
+      dead: 6,           // ...which is anyone within this many pixels of its middle
+      r: 46,             // further off it does less, down to nothing at this distance (by the square of the way there)
+      burn: 240,         // ticks whoever stood within six tenths of that is alight afterwards
+      tree: [600, 960],  // ticks a tree it lands on burns (by six tenths of that it stands withered)
+      ground: [200, 360] // ticks the grass it lands on burns
+    },
+    hail: {
+      hit: .005,                           // the chance, each tick, that a stone finds someone who stands in the open, in the heaviest hail
+      dmg: [[.45, 1], [.7, 2], [.9, 3]],   // what a stone does: [from how heavy a fall, how much] (a lighter fall only rattles)
+      size: [[0, 1], [.5, 2], [.8, 3]]     // how big the biggest stones are, and are seen to be: [from how heavy a fall, the size]
+    },
+    // what hides the land: fog thicker than `from` closes in about you. At its thickest `hide` of everything further off
+    // than `near` world pixels is hidden; just past `from`, a little of what is further off than `far`
+    fog: { from: .55, hide: .93, far: 260, near: 52 },
+    snow: { from: .7, hide: .8, far: 300, near: 110 },   // driven snow, likewise
+    rain: { from: .6, hide: .45, far: 380, near: 190 },  // ...and a heavy shower
+    dusk: [.48, .65],    // the hours of the day (0 to 1) over which the light goes...
+    dawn: [.93, 1.09],   // ...and over which it comes again (past 1: into the next day). In between it is night
+    low: [58, 30, 36],   // the colour of the dark while the sun is low: it turns to the night's own blue as it deepens
+    // a tornado (16-hearth/65-whirlwind.js). Each has a power, 1 to 5; where a pair is given it is [at power 0, more for each power]
+    tor: {
+      p: [40, 28, 18, 10, 4],        // how often each power comes, 1 to 5 (of a hundred)
+      cap: [[0, 3], [6, 4], [12, 5]],   // ...and none stronger than this: [from which day of the town, the most]
+      grow: 600, still: 480, fade: 600,   // ticks: it grows, stands that long before it sets off, and at the last dies away
+      life: [18000, 72000],          // ticks it lasts: five minutes to twenty, the longer the stronger
+      spd: [.42, .06],               // pixels a tick it travels
+      h: [150, 45], w: [6, 7],       // how tall the pillar stands, and how wide at its foot, in world pixels
+      reach: [60, 36],               // how far off it takes hold of someone
+      pull: [.5, .4],                // pixels a tick it draws them in at its very middle (a warden walks 1.45)
+      core: [5, 5],                  // how far from its middle it tears at whoever it holds...
+      dmg: [.25, .45],               // ...and what that does, a tick
+      gale: .5,                      // how hard the wind blows on once the storm that raised it is over
+      near: 300,                     // the bell is rung while one is within this of the town's walls
+      tear: 3, raze: 4,              // the least power that takes a level off a building; and that takes its last
+      tearT: 240, again: 1800,       // ticks before it tears another building; and before the same one again
+      folk: 30, least: 3,            // ticks one of the folk stands in its core before they are taken; and it takes nobody while so few are left
+      run: 1.15, shy: 30,            // how fast the folk run from one (they walk at about half that); and how far beyond its reach they keep
+      deb: [14, 26], debDmg: 2       // pieces flung off a torn building, a small one and a great one; and what a piece does where it lands
+    },
+    // wet ground (16-hearth/65-wet-ground.js)
+    mud: {
+      cell: 96, share: .34,          // a patch lies in this share of the squares of a grid this wide (where the land allows one)
+      r: [14, 32],                   // how big a patch is, in world pixels
+      wet: 10800,                    // ticks of the heaviest rain that turn dry earth to mud with puddles in it
+      dry: 30000,                    // ticks without rain that dry it again (a little quicker by day, and in a wind)
+      crack: [1, 2],                 // days without rain: from the first it begins to crack, by the second it is cracked through
+      from: .12, puddle: .7,         // how wet (0 to 1) before it slows anyone; and before puddles stand in it
+      slow: [1.3, 1.45]              // how many times slower it is at its wettest, for the light of foot and for the rest
+    }
+  },
   // ---- the small life that minds you, and the small sounds (16-hearth/97-small.js) ----
   // Seen and heard, and nothing else: it gives nothing, takes nothing, and is left out by EFFECTS: PLAIN and FPS MODE.
   tiny: {

@@ -80,7 +80,7 @@ function hearthRenderOver(al) {
   if (HS && HC.k) hCamZoom();   // (6.9: the wheel out, once the ground it would show is painted: 82-camera.js)
   const S = HS, C = HC, u = HU.cmd, Z = hPlanZoom(), W = VS.W, H = VS.H, vw = W / Z, vh = H / Z, mid = hMid(), free = !UI.open && !G.dialog; if (!S || !C.k) return;
   TOWN.z = Z; TOWN.al = al; const [cx, cy] = hCamStep(vw, vh, free, al);
-  const left = round((cx - vw / 2) * Z) / Z, top = round((cy - vh / 2) * Z) / Z, nk = clamp(1.71 - G.dn * 1.93, 0, 1) * BALANCE_CONFIG.view.night.deep * hConqNight() * hNightMul();   // (how dark the night is, the same all over the country; lighter over a region you have taken: 53-conquest.js; and for the rare lanterns, darker under a blood moon: 60-explore.js, 62-endgame.js)
+  const left = round((cx - vw / 2) * Z) / Z, top = round((cy - vh / 2) * Z) / Z, nk = hDarkK() * BALANCE_CONFIG.view.night.deep * hConqNight() * hNightMul();   // (how dark the night is, the same all over the country, and how slowly it comes and goes: 65-weather.js hDarkK; lighter over a region you have taken: 53-conquest.js; and for the rare lanterns, darker under a blood moon: 60-explore.js, 62-endgame.js)
   TOWN.vl = left; TOWN.vt = top; TOWN.vw = vw; TOWN.vh = vh; if (!HWD.danger) TOWN.pickSaid = 0;   // (8.8, pickSaid: 15-warden.js hWorldClick)
   hPointAt(); TOWN.hoverFolk = null;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#0e0b14'; ctx.fillRect(0, 0, W, H);

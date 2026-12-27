@@ -1551,6 +1551,75 @@ const BALANCE_CONFIG = {
     tired: .6,    // with no breath left a swimmer goes at this much of their speed, and cannot tread water
     sink: 170     // ticks a swimmer who neither swims nor treads water takes to go under
   },
+  // ---- the weather: how heavy it is, what it hides, what it does (16-hearth/65-weather.js) ----
+  weather: {
+    sev: [[.4, .25, .45], [.4, .45, .75], [.2, .75, 1]],   // how heavy a spell of weather may get, by chance: [the chance, from, to] for a light one, a middling one, a heavy one
+    stormLeast: .65,     // ...and a thunderstorm is never lighter than this
+    pace: {              // how much slower everyone goes in it (so many times 1 + this, at its heaviest)
+      storm: .22,        // a thunderstorm, by how heavy it is
+      rain: .08,         // rain, only in the heaviest of it (from .6 up)
+      snow: .22,         // snow where the land is cold, only when it is driven (from .6 up)
+      sleet: .14, hail: .1,
+      gale: [.25, .1]    // a gale: so much slower straight into the wind, so much quicker with it at your back
+    },
+    tree: 1.45,          // a warden pushing past a tree goes this many times slower than on open ground (if the ground there is not slower still)
+    bolt: {
+      every: [300, 900], // ticks from one bolt near a warden to the next, in the heaviest storm (in a lighter one, up to a third longer)
+      aim: .015,         // the share of them that are meant for where a warden stands (seen coming all the same)
+      off: [70, 260],    // world pixels: how far off the others land...
+      tall: 44,          // ...on the nearest tree within this of that point, if there is one
+      roof: .35,         // ...or, where that point is in the town, this often on the nearest roof (never while one burns)
+      dmg: 300,          // what it does to whoever it lands on...
+      dead: 6,           // ...which is anyone within this many pixels of its middle
+      r: 46,             // further off it does less, down to nothing at this distance (by the square of the way there)
+      burn: 240,         // ticks whoever stood within six tenths of that is alight afterwards
+      tree: [600, 960],  // ticks a tree it lands on burns (by six tenths of that it stands withered)
+      ground: [200, 360] // ticks the grass it lands on burns
+    },
+    hail: {
+      hit: .005,                           // the chance, each tick, that a stone finds someone who stands in the open, in the heaviest hail
+      dmg: [[.45, 1], [.7, 2], [.9, 3]],   // what a stone does: [from how heavy a fall, how much] (a lighter fall only rattles)
+      size: [[0, 1], [.5, 2], [.8, 3]]     // how big the biggest stones are, and are seen to be: [from how heavy a fall, the size]
+    },
+    // what hides the land: fog thicker than `from` closes in about you. At its thickest `hide` of everything further off
+    // than `near` world pixels is hidden; just past `from`, a little of what is further off than `far`
+    fog: { from: .55, hide: .93, far: 260, near: 52 },
+    snow: { from: .7, hide: .8, far: 300, near: 110 },   // driven snow, likewise
+    rain: { from: .6, hide: .45, far: 380, near: 190 },  // ...and a heavy shower
+    dusk: [.48, .65],    // the hours of the day (0 to 1) over which the light goes...
+    dawn: [.93, 1.09],   // ...and over which it comes again (past 1: into the next day). In between it is night
+    low: [58, 30, 36],   // the colour of the dark while the sun is low: it turns to the night's own blue as it deepens
+    // a tornado (16-hearth/65-whirlwind.js). Each has a power, 1 to 5; where a pair is given it is [at power 0, more for each power]
+    tor: {
+      p: [40, 28, 18, 10, 4],        // how often each power comes, 1 to 5 (of a hundred)
+      cap: [[0, 3], [6, 4], [12, 5]],   // ...and none stronger than this: [from which day of the town, the most]
+      grow: 600, still: 480, fade: 600,   // ticks: it grows, stands that long before it sets off, and at the last dies away
+      life: [18000, 72000],          // ticks it lasts: five minutes to twenty, the longer the stronger
+      spd: [.42, .06],               // pixels a tick it travels
+      h: [150, 45], w: [6, 7],       // how tall the pillar stands, and how wide at its foot, in world pixels
+      reach: [60, 36],               // how far off it takes hold of someone
+      pull: [.5, .4],                // pixels a tick it draws them in at its very middle (a warden walks 1.45)
+      core: [5, 5],                  // how far from its middle it tears at whoever it holds...
+      dmg: [.25, .45],               // ...and what that does, a tick
+      gale: .5,                      // how hard the wind blows on once the storm that raised it is over
+      near: 300,                     // the bell is rung while one is within this of the town's walls
+      tear: 3, raze: 4,              // the least power that takes a level off a building; and that takes its last
+      tearT: 240, again: 1800,       // ticks before it tears another building; and before the same one again
+      folk: 30, least: 3,            // ticks one of the folk stands in its core before they are taken; and it takes nobody while so few are left
+      run: 1.15, shy: 30,            // how fast the folk run from one (they walk at about half that); and how far beyond its reach they keep
+      deb: [14, 26], debDmg: 2       // pieces flung off a torn building, a small one and a great one; and what a piece does where it lands
+    },
+    // wet ground (16-hearth/65-wet-ground.js)
+    mud: {
+      cell: 96, share: .34,          // a patch lies in this share of the squares of a grid this wide (where the land allows one)
+      r: [14, 32],                   // how big a patch is, in world pixels
+      wet: 10800,                    // ticks of the heaviest rain that turn dry earth to mud with puddles in it
+      dry: 30000,                    // ticks without rain that dry it again (a little quicker by day, and in a wind)
+      crack: [1, 2],                 // days without rain: from the first it begins to crack, by the second it is cracked through
+      from: .12, puddle: .7,         // how wet (0 to 1) before it slows anyone; and before puddles stand in it
+      slow: [1.3, 1.45]              // how many times slower it is at its wettest, for the light of foot and for the rest
+    }
+  },
   // ---- the small life that minds you, and the small sounds (16-hearth/97-small.js) ----
   // Seen and heard, and nothing else: it gives nothing, takes nothing, and is left out by EFFECTS: PLAIN and FPS MODE.
   tiny: {
@@ -29143,7 +29212,7 @@ function hearthNew() {
   const R = mulberry32((SEED ^ 0x48454152) | 0), ruins = {}, stock = {};
   for (const i of [...HLOTS.filter(i => abs(i) <= 6), -7, 7]) if (R() < .55) ruins[i + 'n'] = 1 + ((R() * 90) | 0);   // (the first twelve as they always were)
   for (const r of HRES) stock[r] = 0;
-  return { v: 3, cv: BALANCE_CONFIG.world.now, fire: 0, fuel: 0, low: 0, stock, lots: {}, queue: [], ruins, cut: [], fell: [], wear: null, lid: 0, fellB: 0, folk: [], come: 0, eat: 0, hungry: 0, days: 0, day: 0, dayP: undefined, weary: 0, told: {},
+  return { v: 3, cv: BALANCE_CONFIG.world.now, fire: 0, fuel: 0, low: 0, stock, lots: {}, queue: [], ruins, cut: [], burnt: [], fell: [], wear: null, lid: 0, fellB: 0, folk: [], come: 0, eat: 0, hungry: 0, days: 0, day: 0, dayP: undefined, weary: 0, told: {},
     pack: hPackBlank(), gear: { w: 0, a: 0, sh: 0, salve: 1, pots: 0, t: 0, lad: 0 }, ram: null, nodes: {}, land: {}, seen: {}, drop: null, cmd: null, ...hArmyBlank(), ...hRaidBlank(), ...hBeastBlank(), ...hMissionBlank(), ...hEconBlank(), ...hWorksBlank(), realm: null, witch: hWitchBlank(), sanct: hSanctBlank(), way: hWayBlank(), conq: hConqBlank(), ...hTierBlank(), life: hLifeBlank(), ...hExploreBlank(), ...hModesBlank(), ...hEndBlank(), ...hCraftBlank() };   // (hCraftBlank: the plans the town knows, 98-craft.js)
 }
 function hearthLoad(d) {
@@ -29995,7 +30064,7 @@ function hPlanNight(left, top, vw, vh, lights, nk) {
   // (9.2, s: a view further out than one pixel of the screen to one of the world, a wide FIELD OF VIEW, has its dark made
   // as big as the screen and no bigger: at a pixel to each of the world it was four times the screen, filled every frame)
   const s = min(1, TOWN.z || 1), w = ceil(vw * s) + 1, h = ceil(vh * s) + 1; if (!TOWN.ncv || TOWN.ncv.width !== w || TOWN.ncv.height !== h) [TOWN.ncv, TOWN.nx] = mk(w, h, LIVE);   // (9.1: drawn afresh each frame: in graphics memory, 01-core/1-core.js mk)
-  const g = TOWN.nx; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(9,11,32,' + nk.toFixed(3) + ')'; g.fillRect(0, 0, w, h);
+  const g = TOWN.nx; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = hDarkCol(nk); g.fillRect(0, 0, w, h);   // (the night's blue, with the red of a low sun in it at dusk and at dawn: 65-weather.js)
   g.globalCompositeOperation = 'destination-out';
   // (7.7: a great town by night, an army with torches: no more than perf.lights of them are cut out, the nearest the middle first)
   const most = BALANCE_CONFIG.perf.lights; if (lights.length > most) { const mx = left + vw / 2, my = top + vh / 2; lights.sort((p, q) => (abs(p[0] - mx) + abs(p[1] - my) - p[2]) - (abs(q[0] - mx) + abs(q[1] - my) - q[2])); lights.length = most; }
@@ -33401,7 +33470,8 @@ function hThings(cx, cy) {
   const list = [], x0 = cx * 256, y0 = cy * 256, lit = hTownHalf(), sites = (C.wildG ? C.sites.concat(C.wildG) : C.sites).filter(s => s.x - C.x0 > x0 - s.r - 20 && s.x - C.x0 < x0 + 276 + s.r && s.y - C.y0 > y0 - s.r - 20 && s.y - C.y0 < y0 + 276 + s.r);
   for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) {
     const tx = (x0 >> 4) + i, ty = (y0 >> 4) + j; if (tx >= C.tw || ty >= C.th) continue; const k = C.k[ty * C.tw + tx], h1 = hh(tx, ty, 71), h2 = hh(tx, ty, 72), h3 = hh(tx, ty, 73), h4 = hh(tx, ty, 74);
-    const lx = tx * 16 + h1 * 15, ly = ty * 16 + h2 * 15, X = lx + C.x0, Y = ly + C.y0, dx = X - hMid(), SP = BALANCE_CONFIG.space, hu = hh(tx, ty, 75), put = (kind, lv, ox = 0, oy = 0, sd = (h4 * 997) | 0) => { if ((ox || oy) && C.tr && hMapAt(C.tr, lx + ox, ly + oy) < C.trOpen) return; list.push([round(Y + oy), round(X + ox), kind, lv, sd]); };   // (what is set a little off its tile's own point is not set down on a trail either: 79-trails.js)
+    const lx = tx * 16 + h1 * 15, ly = ty * 16 + h2 * 15, X = lx + C.x0, Y = ly + C.y0, dx = X - hMid(), SP = BALANCE_CONFIG.space, hu = hh(tx, ty, 75), burnt = HFREE.burnt.has(ty * C.tw + tx), put = (kind, lv, ox = 0, oy = 0, sd = (h4 * 997) | 0) => { if ((ox || oy) && C.tr && hMapAt(C.tr, lx + ox, ly + oy) < C.trOpen) return; if (burnt) { const K = HWX_TREES[kind]; if (!K || !K[lv]) return; kind = 'wild'; lv = 0; sd = (h4 * 997) | 0; } list.push([round(Y + oy), round(X + ox), kind, lv, sd]); };   // (what is set a little off its tile's own point is not set down on a trail either: 79-trails.js)
+    // (burnt: lightning has burned the trees of this tile. They stand withered where they grew, and what grew under them is gone: 65-weather.js)
     // (under a building nothing stands; where the town felled the wood, a stump, and here and there a bush: 47-freeform.js)
     if (HFREE.under.has(ty * C.tw + tx)) continue; if (C.tr && hMapAt(C.tr, lx, ly) < C.trOpen) continue;   // (and nothing stands on a trail, or leans over it: 79-trails.js)
     if (HFREE.cut.has(ty * C.tw + tx)) { if (h3 < .34) put('tree', 3); else if (h3 < .42) put('tree', 2); continue; }
@@ -33841,7 +33911,7 @@ function hUnitTick(u) {
 function hCrowded(u, o) { const C = BALANCE_CONFIG.view.crowd, a = u.tgt, b = o.tgt; return !!(a && b && !a.dead && !b.dead && hypot(u.x - a.x, u.y - a.y) < C.near && hypot(o.x - b.x, o.y - b.y) < C.near); }
 function hMove(u) {
   let vx = 0, vy = 0, want = 0; const K = u.st === 'stun' ? 0 : u.st === 'wind' ? (u.lung ? 0 : .25) : u.st === 'rec' ? .45 : u.st === 'roll' || u.st === 'guard' ? 0 : 1;
-  if (u.mx !== null && K) { const dx = u.mx - u.x, dy = u.my - u.y, d = hypot(dx, dy); if (d > .6) { const sp = min(d, u.spd * u.pace * hTreePaceK(u) * K * (u.lame > HU.t ? .55 : 1) * (u.limp && u.hp < u.maxhp * BALANCE_CONFIG.beasts.limp.at ? BALANCE_CONFIG.beasts.limp.pace : 1) * (u.haste > HU.t ? 1.22 : 1) * (u.team === 0 && HWAY.kept ? hWayPace(u) : 1) / (u.fly ? 1 : hSlowAt(u.x, u.y, u.light))); vx = dx / d * sp; vy = dy / d * sp; want = sp; } }
+  if (u.mx !== null && K) { const dx = u.mx - u.x, dy = u.my - u.y, d = hypot(dx, dy); if (d > .6) { const sp = min(d, u.spd * u.pace * hTreePaceK(u) * K * (u.lame > HU.t ? .55 : 1) * (u.limp && u.hp < u.maxhp * BALANCE_CONFIG.beasts.limp.at ? BALANCE_CONFIG.beasts.limp.pace : 1) * (u.haste > HU.t ? 1.22 : 1) * (u.team === 0 && HWAY.kept ? hWayPace(u) : 1) * (u.fly ? 1 : hWxPaceOf(u) / hSlowOf(u))); vx = dx / d * sp; vy = dy / d * sp; want = sp; } }
   if (u.dash) { vx += u.dash[0]; vy += u.dash[1]; if (--u.dash[2] <= 0) u.dash = null; }
   // bodies do not pass through one another
   if (!u.ghost) hNear(u.x, u.y, 14, o => {
@@ -34416,7 +34486,7 @@ function hearthRenderOver(al) {
   if (HS && HC.k) hCamZoom();   // (6.9: the wheel out, once the ground it would show is painted: 82-camera.js)
   const S = HS, C = HC, u = HU.cmd, Z = hPlanZoom(), W = VS.W, H = VS.H, vw = W / Z, vh = H / Z, mid = hMid(), free = !UI.open && !G.dialog; if (!S || !C.k) return;
   TOWN.z = Z; TOWN.al = al; const [cx, cy] = hCamStep(vw, vh, free, al);
-  const left = round((cx - vw / 2) * Z) / Z, top = round((cy - vh / 2) * Z) / Z, nk = clamp(1.71 - G.dn * 1.93, 0, 1) * BALANCE_CONFIG.view.night.deep * hConqNight() * hNightMul();   // (how dark the night is, the same all over the country; lighter over a region you have taken: 53-conquest.js; and for the rare lanterns, darker under a blood moon: 60-explore.js, 62-endgame.js)
+  const left = round((cx - vw / 2) * Z) / Z, top = round((cy - vh / 2) * Z) / Z, nk = hDarkK() * BALANCE_CONFIG.view.night.deep * hConqNight() * hNightMul();   // (how dark the night is, the same all over the country, and how slowly it comes and goes: 65-weather.js hDarkK; lighter over a region you have taken: 53-conquest.js; and for the rare lanterns, darker under a blood moon: 60-explore.js, 62-endgame.js)
   TOWN.vl = left; TOWN.vt = top; TOWN.vw = vw; TOWN.vh = vh; if (!HWD.danger) TOWN.pickSaid = 0;   // (8.8, pickSaid: 15-warden.js hWorldClick)
   hPointAt(); TOWN.hoverFolk = null;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#0e0b14'; ctx.fillRect(0, 0, W, H);
@@ -44146,7 +44216,7 @@ function hFolkNow(f, L) {
 //  THE HEARTH: the town keeps itself (7-raids.js has who comes against it; 6-army.js the squads at their posts; 5-folk.js
 //  and 42-townlife.js the townsfolk and their day).
 //    the bell      a belfry on the green beside the keep. When raiders reach the town, or something that goes for
-//                  people (or a pack) is inside the walls, it is rung (hDefTick; what counts: 94-threats.js): one of the folk runs to its rope, and everyone else drops
+//                  people (or a pack) is inside the walls, or a tornado comes near, it is rung (hDefTick; what counts: 94-threats.js, 65-whirlwind.js): one of the folk runs to its rope, and everyone else drops
 //                  what they are doing and makes for the keep (or indoors, while there is no keep), those out past the
 //                  lamps hurrying home first. When it is over it rings the all clear, and they go back to what they were at
 //    the watch     a bowman of the town up on every watchtower, on a stone keep's roof and on a gatehouse's tall tower,
@@ -44157,7 +44227,7 @@ function hFolkNow(f, L) {
 //                  road at its gate (hInterceptFoe), and back to its post when that is done
 //  None of it is saved: a town opened again is a quiet one.
 // ============================================================
-const HDEF = { w: null, on: 0, raid: 0, toll: 0, tt: 0, clear: 0, swing: 0, sw0: 36, ringer: null, foeT: -9999, beat: [], looks: {} };
+const HDEF = { w: null, on: 0, raid: 0, toll: 0, tt: 0, clear: 0, swing: 0, sw0: 36, ringer: null, foeT: -9999, wind: -9999, beat: [], looks: {} };   // (wind: when a tornado was last near the town. 65-whirlwind.js)
 // the bell rings as a bell does: the hum under it, the strike note, the minor third above that makes it a bell, and the
 // rest, each a pair a breath apart so that it wavers (01-core/1-core.js strikeRing); the clapper's knock; and each stroke
 // a little harder or softer than the last. The all clear is a smaller bell
@@ -44169,7 +44239,7 @@ SFX.bellhi = () => { const v = .6 + Math.random() * .13; noise(.025, .16 * v, 34
 function hKeepOpen() { const K = HS.lots[HKEEP]; return K && K.k === 'keep' && K.lv > 0 && !K.fire ? K : null; }
 function hDefTick() {
   const S = HS, D = HDEF; if (!S) return;
-  if (D.w !== S) { D.w = S; D.on = 0; D.raid = 0; D.toll = 0; D.clear = 0; D.swing = 0; D.ringer = null; D.foeT = -9999; D.beat = []; }
+  if (D.w !== S) { D.w = S; D.on = 0; D.raid = 0; D.toll = 0; D.clear = 0; D.swing = 0; D.ringer = null; D.foeT = -9999; D.wind = -9999; D.beat = []; }
   const raid = hRaidOn() || hRaidBellDue();   // (4.1: the bell rings once a raid is called and raid.warn.bell seconds off, wherever the warden is: 7-raids.js)
   if (!raid && TOWN.t % BALANCE_CONFIG.bell.every === 0 && hBellWant(D.on)) D.foeT = TOWN.t;   // (5.19: what goes for people on sight, or a pack; never a lone beast, nor one thing twice in a minute. 94-threats.js)
   const on = raid || TOWN.t - D.foeT < BALANCE_CONFIG.bell.clear;   // (rung, until it has been gone a while)
@@ -44201,7 +44271,7 @@ function hAlarm(raid) {
   // and someone runs for the rope: whoever is nearest the belfry, and free to
   const b = hBellAt();
   if (b) { let bd = 440; for (const f of S.folk) { if (f.out || f.st === 'come' || (f.chore && f.chore[0] === 'f')) continue; const d = abs(f.x - b[0]) + abs(f.y - b[1]) * 2; if (d < bd) { bd = d; D.ringer = f; } } }
-  if (S.folk.length) hSay(raid ? 'The bell! ' + (hKeepOpen() ? 'Everyone into ' + hKeepNm() + '.' : 'Everyone indoors.') : 'Something is inside the walls. The bell rings, and the town ' + (hKeepOpen() ? 'makes for ' + hKeepNm() + '.' : 'goes indoors.'), '#ff9a8a');
+  if (S.folk.length) hSay(raid ? 'The bell! ' + (hKeepOpen() ? 'Everyone into ' + hKeepNm() + '.' : 'Everyone indoors.') : (TOWN.t - D.wind < 120 ? 'A tornado is coming for the town.' : 'Something is inside the walls.') + ' The bell rings, and the town ' + (hKeepOpen() ? 'makes for ' + hKeepNm() + '.' : 'goes indoors.'), '#ff9a8a');
 }
 function hAllClear() {
   const out = HS.folk.some(f => f.shel); hBellCall(0);
@@ -45123,7 +45193,7 @@ function hTreeCard(c, x, y, w, h, T, B) {
 //    hFell*               trees marked for felling, and the felling      hWear*     the worn paths     hRoute   walking round
 //  A tile is kept in the save by where it lies from the hearth's own tile (hTref), not by where it lies in the country.
 // ============================================================
-const HFREE = { land: null, lt: -1, lhs: null, fixed: '', cut: new Set(), under: new Set(), fell: new Set(), wait: new Set(), fellN: 0, fspot: null,
+const HFREE = { land: null, lt: -1, lhs: null, fixed: '', cut: new Set(), burnt: new Set(), under: new Set(), fell: new Set(), wait: new Set(), fellN: 0, fspot: null,
   ck: null, wear: null, wl: null, wi0: 0, wj0: 0, ww: 0, wh: 0, wcv: null, wg: null, wimg: null, rt: 0, gen: 0, chk: null, sndT: 0, ul: [], ulg: -1, ulh: null };
 const HWEAR_ABC = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const HKEPT = { square: "the hearth's square", green: 'the green by the hearth', market: 'the market place' };
@@ -45425,6 +45495,7 @@ function hFreeBegin() {
   const old = HFREE.cut; HFREE.cut = new Set(); for (const r of S.cut) { const o = hTo(r); if (o >= 0) HFREE.cut.add(o); }
   for (const o of old) if (!HFREE.cut.has(o) && o < C.k.length) { C.k[o] = hKindPx((o % C.tw) * 16 + 8, ((o / C.tw) | 0) * 16 + 8, C.sites); hTileRedo(o); }
   for (const o of HFREE.cut) if (C.k[o] !== HK.grass) { C.k[o] = HK.grass; hTileRedo(o); }
+  { const was = HFREE.burnt; HFREE.burnt = new Set(); for (const r of S.burnt || []) { const o = hTo(r); if (o >= 0) HFREE.burnt.add(o); } for (const o of was) if (!HFREE.burnt.has(o) && o < C.k.length) hTileRedo(o); for (const o of HFREE.burnt) if (!was.has(o)) hTileRedo(o); }   // (the trees lightning has burned: 65-weather.js)
   HC.lit = -1; hCountryTown();   // (the street as wide as the town now is, before the marks on its wood are read back: 10-country.js lays the country out as it first was)
   HFREE.fell = new Set(); S.fell = S.fell.filter(e => { const o = hTo(e[0]); if (o < 0 || HFREE.fell.has(o) || C.k[o] !== HK.wood) return false; if (e[1] && !S.lots[e[1]]) e[1] = 0; HFREE.fell.add(o); return true; }); hFellWaitSet();
   for (const o of HFREE.under) hTileRedo(o); HFREE.under = new Set(); hWearInit();
@@ -45432,11 +45503,13 @@ function hFreeBegin() {
 // (from the town's own save: hearthLoad)
 function hFreeLoad(S, d) {
   if (Array.isArray(d.cut)) S.cut = d.cut.filter(r => Number.isInteger(r) && r > 0).slice(0, 20000);
+  if (Array.isArray(d.burnt)) S.burnt = d.burnt.filter(r => Number.isInteger(r) && r > 0).slice(0, 6000);
+  if (Array.isArray(d.mud)) { S.mud = clamp(num(d.mud[0], 0), 0, 1); S.dry = clamp(num(d.mud[1], 0), 0, 9); }   // (how wet the ground is, and how long it has been dry: 65-wet-ground.js)
   if (Array.isArray(d.fell)) S.fell = d.fell.filter(e => Array.isArray(e) && Number.isInteger(e[0])).slice(0, BALANCE_CONFIG.build.clear.most + 400).map(e => [e[0], typeof e[1] === 'string' ? e[1] : 0]);
   if (d.wear && typeof d.wear === 'object' && typeof d.wear.s === 'string') S.wear = { w: d.wear.w | 0, h: d.wear.h | 0, s: d.wear.s };
   S.lid = max(S.lid | 0, d.lid | 0); for (const k in S.lots) if (k[0] === 'b') S.lid = max(S.lid, parseInt(k.slice(1), 10) | 0); S.fellB = clamp(num(d.fellB, 0), 0, 1);
 }
-function hFreeSave() { const S = HS; return { cut: S.cut, fell: S.fell, wear: hWearSave(), lid: S.lid | 0, fellB: r2(S.fellB || 0) }; }
+function hFreeSave() { const S = HS; return { cut: S.cut, burnt: S.burnt || [], mud: [r2(S.mud || 0), r2(S.dry || 0)], fell: S.fell, wear: hWearSave(), lid: S.lid | 0, fellB: r2(S.fellB || 0) }; }
 // whether a point of the ground lies under a building put down where you liked: a lamp, a garden tree, a fence or a
 // signpost of the old street that stood there makes way for it (25-village.js)
 function hUnderLot(x, y) {
@@ -50841,22 +50914,39 @@ function hWheelHint(c, uw, uh) { const A = HARMY, foe = A.foeT > HU.t && !(A.hin
 
 // ============================================================
 //  THE HEARTH: the weather.
-//  Every few minutes the sky changes, by the land you stand in: clear, rain, fog, a thunderstorm, and in the cold north
-//  snow. Each comes on slowly and goes slowly: nothing arrives out of nowhere.
-//    rain     streaks, and the world a little soft behind them
-//    fog      a grey over everything, the warden too, thicker in the marshes, and the world blurred behind it
-//    storm    heavy rain, a dark sky, lightning. A strike is seen coming (the ground glows where it will land for a
-//             second) and hurts whatever is under it. From the third day a storm may raise a tornado: it forms far off
-//             and grows before it moves, wanders, pulls at whoever is near it, and can kill
-//    snow     flakes drifting down, where the land is cold (66-lands.js hColdAt); rain there falls as snow
+//  Every few minutes the sky changes, by the land you stand in. Each weather comes on slowly and goes slowly: nothing
+//  arrives out of nowhere. And each comes light or heavy: how heavy this one may get is drawn when it begins (HWX.most),
+//  and all of it, what is seen, what is heard, what it does, goes by how heavy it is now (HWX.amt, 0 to 1).
+//    rain     a few thin streaks, up to a shower that veils the land. The drops are seen to land, on the ground and on
+//             the leaves of the trees
+//    fog      a thin mist, up to a fog that closes in about you: a few steps are seen, and nobody beyond them. Thicker
+//             in the marshes, and the world blurred behind it
+//    storm    heavy rain, a dark sky, lightning; everyone goes slower in it. A strike is seen coming (the ground glows
+//             where it will land for a second). Dead under it hardly anyone lives; a step or two off it burns, less with
+//             every step; and what it comes down on is alight: a tree burns, and stands withered ever after; a roof has
+//             to be put out. Hardly any is meant for you. From the third day a heavy storm may raise a tornado, which
+//             outlasts it (65-whirlwind.js)
+//    snow     flakes drifting down, where the land is cold (66-lands.js hColdAt); rain there falls as snow. At its
+//             heaviest it is driven, and hides the land a little way off
+//    hail     ice out of the sky: small stones that only rattle, up to big ones that hurt whoever stands out in the open
+//             (the bigger they are seen to be, the more). Under the trees, and in the town, nobody is hit
+//    sleet    rain and wet snow together: grey, and slow going
+//    gale     wind with nothing in it but leaves and dust: slow going into it, a little quicker with it at your back
 //  HWX is the weather of the moment (never saved: a world opens under a clear sky). hWeatherTick: a tick of it (1-hearth.js);
-//  hWeatherDraw: over the world and under the HUD (14-view.js). The blur can be turned off (UI SETTINGS, 63-calm.js)
+//  hWeatherDraw: over the world and under the HUD (14-view.js). The blur can be turned off (UI SETTINGS, 63-calm.js).
+//  Its numbers: BALANCE_CONFIG.weather. And the light of the day itself, going and coming slowly: hDarkK, at the end
 // ============================================================
-const HWX = { s: null, k: 'clear', nk: '', amt: 0, t: 0, end: 0, flash: 0, hits: [], said: 0, tor: null, torAsk: false, boltT: 0, rumble: 0, drops: [], flakes: [], lt: 0, cx: 0, cy: 0, small: null, fog: null, wind: 0, rain: 0, most: 1, clock: 1 };   // (most: how thick this one may get, a morning's mist less than a fog; clock: the hour at the last tick)
-// how likely each weather is, by the land: [clear, rain, storm, fog]. In the cold: [clear, snow, (no storm), fog]
-const HWX_W = { vale: [6, 3, 1, 2], wood: [5, 3, 1, 3], moor: [4, 2, 2, 3], fen: [3, 2, 1, 5], crag: [5, 1, 2, 2], ash: [5, 1, 2, 2], cold: [4, 5, 0, 2] };
+const HWX = { s: null, k: 'clear', nk: '', amt: 0, t: 0, end: 0, flash: 0, hits: [], fires: [], scorch: [], spl: [], said: 0, tor: null, torAsk: false, boltT: 0, rumble: 0, drops: [], flakes: [], stones: [], bits: [], lt: 0, cx: 0, cy: 0, small: null, veil: null, fog: null, wind: 0, rain: 0, hail: 0, pace: 1, most: 1, clock: 1 };   // (most: how heavy this one may get; clock: the hour at the last tick; pace: how much of their speed the weather leaves everyone)
+// how likely each weather is, by the land. In the cold what would be rain falls as snow, and there is no thunder
+const HWX_W = {
+  vale: { clear: 6, rain: 3, storm: .5, fog: 2, hail: .4, sleet: .2, gale: .8 }, wood: { clear: 5, rain: 3, storm: .5, fog: 3, hail: .3, sleet: .2, gale: .5 }, moor: { clear: 4, rain: 2, storm: 1, fog: 3, hail: .5, sleet: .4, gale: 1.2 },
+  fen: { clear: 3, rain: 2, storm: .5, fog: 5, hail: .3, sleet: .3, gale: .5 }, crag: { clear: 5, rain: 1, storm: 1, fog: 2, hail: .6, sleet: .4, gale: 1.4 }, ash: { clear: 5, rain: 1, storm: 1, fog: 2, hail: .3, sleet: .1, gale: 1.4 },
+  cold: { clear: 4, snow: 5, fog: 2, hail: .2, sleet: .8, gale: 1 }
+};
 // how long each lasts, in ticks (60 a second)
-const HWX_LONG = { clear: [10800, 21600], rain: [7200, 14400], storm: [5400, 10800], fog: [7200, 14400], snow: [7200, 18000] };
+const HWX_LONG = { clear: [10800, 21600], rain: [7200, 14400], storm: [5400, 10800], fog: [7200, 14400], snow: [7200, 18000], hail: [1500, 3600], sleet: [4800, 10800], gale: [5400, 12600] };
+// the trees lightning comes down on, and that burn (11-wild-art.js, 2-art.js: by kind and look)
+const HWX_TREES = { wild: { 2: 1, 3: 1, 4: 1, 5: 1, 12: 1, 13: 1, 14: 1 }, tree: { 0: 1, 1: 1 } };
 // (whom the weather may hurt in this game: in your own country everyone but a friend's warden, in a friend's nobody but your
 // own. So each of those who share a town is hurt in their own game, and once; who only looks on is not touched)
 const hWxHarm = o => onlineCanBuild() && (netGuest() ? o === HU.cmd : !o.partner);
@@ -50866,84 +50956,174 @@ const hWxHarm = o => onlineCanBuild() && (netGuest() ? o === HU.cmd : !o.partner
 const hWindN = (t, s) => { const i = floor(t), f = t - i, e = f * f * (3 - 2 * f); return hh(i, s, 91) * (1 - e) + hh(i + 1, s, 91) * e; };
 const hWindAng = () => hWindN(worldDays() * 2.3, 3) * TAU * 2;
 const hWindAmt = () => clamp(.06 + .2 * hWindN(worldDays() * 6.1, 5) + HWX.wind, 0, 1);
+// the last of the steps of a table that v has reached ([[from, what], ...]; 0 before the first)
+const hWxStep = (T, v) => { let r = 0; for (const [at, x] of T) if (v >= at) r = x; return r; };
 
 // whether what falls about here falls as snow: in the cold north, and all over a land of LONG WINTER (90-flow.js)
 const hWxSnows = (x, y) => wt('frozen') || hColdAt(x, y) > .5;
 function hWxPick() {
   const W = HWX, u = HU.cmd; if (W.k !== 'clear') return 'clear';
-  const x = u ? u.x : hMid(), y = u ? u.y : 184, cold = hWxSnows(x, y), w = (cold ? HWX_W.cold : HWX_W[hRegAt(x, y).bio] || HWX_W.vale).slice();
-  if (!cold) w[1] *= hTraitK('rain'); w[2] *= hTraitK('storm'); w[3] *= hTraitK('fog');   // (and as the land is: BALANCE_CONFIG.flow.trait)
-  if (hTownDay() < 2) w[2] = 0;   // (no storm on the first day)
-  const K = ['clear', cold ? 'snow' : 'rain', 'storm', 'fog']; let r = Math.random() * w.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < 4; i++) if ((r -= w[i]) < 0) return K[i]; return 'clear';
+  const x = u ? u.x : hMid(), y = u ? u.y : 184, cold = hWxSnows(x, y), w = Object.assign({}, cold ? HWX_W.cold : HWX_W[hRegAt(x, y).bio] || HWX_W.vale);
+  if (w.rain) w.rain *= hTraitK('rain'); if (w.storm) w.storm *= hTraitK('storm'); w.fog *= hTraitK('fog');   // (and as the land is: BALANCE_CONFIG.flow.trait)
+  if (hTownDay() < 2) w.storm = 0;   // (no storm on the first day)
+  let r = Math.random() * Object.values(w).reduce((a, b) => a + b, 0);
+  for (const k in w) if ((r -= w[k]) < 0) return k; return 'clear';
+}
+// how heavy a spell of weather may get: light, middling or heavy, by chance (a thunderstorm is never a light one)
+function hWxSev(k) {
+  const B = BALANCE_CONFIG.weather; if (k === 'clear') return 1; let r = Math.random(), v = 1;
+  for (const [p, a, b] of B.sev) if ((r -= p) < 0) { v = a + Math.random() * (b - a); break; }
+  return k === 'storm' ? max(B.stormLeast, v) : v;
 }
 // a land that is MISTBOUND: at first light, under a clear sky, a thin mist comes up; the morning burns it off
 function hWxMist() {
   const W = HWX, at = BALANCE_CONFIG.calendar.dawn, c0 = W.clock, c = W.clock = G.clock; if (!wt('mist') || !(c0 < at && c >= at) || W.k !== 'clear' || W.nk) return;
   const M = BALANCE_CONFIG.flow.trait.mist; W.k = 'fog'; W.amt = 0; W.most = M.mist; W.t = 0; W.end = M.t;
 }
-// lightning on its way down at (x, y): the ground glows for a second, and then it lands
-function hWxBolt(x, y) { if (HWX.hits.length < 12) HWX.hits.push({ x, y, t: 0, at: 66, pts: null }); }
+
+// ---------------- what stands where lightning lands ----------------
+// the tile on whose own point a thing of the country stands (10-country.js hThings; -1: it stands a little off it, as a
+// second tree on a tile does). A tree that burns is kept by its tile, and stands withered on that tile's point
+function hWxTileOf(t) {
+  const C = HC, i = (t[1] - C.x0) >> 4, j = (t[0] - C.y0) >> 4; if (i < 0 || j < 0 || i >= C.tw || j >= C.th) return -1;
+  return round(i * 16 + hh(i, j, 71) * 15 + C.x0) === t[1] && round(j * 16 + hh(i, j, 72) * 15 + C.y0) === t[0] ? j * C.tw + i : -1;
+}
+// the nearest tree to a point, within r of it: where its foot is, its tile, and the thing itself (null: none)
+function hWxTallAt(x, y, r) {
+  const C = HC; if (!C.k) return null; let best = null, bd = r;
+  for (let cy = floor((y - r - C.y0) / 256); cy <= floor((y + r - C.y0) / 256); cy++) for (let cx = floor((x - r - C.x0) / 256); cx <= floor((x + r - C.x0) / 256); cx++) {
+    if (cx < 0 || cy < 0 || cx >= (C.W >> 8) || cy >= (C.H >> 8)) continue;
+    for (const t of hThings(cx, cy)) { const K = HWX_TREES[t[2]]; if (!K || !K[t[3]]) continue; const d = hypot(t[1] - x, t[0] - y); if (d >= bd) continue; const o = hWxTileOf(t); if (o < 0 || HFREE.burnt.has(o)) continue; bd = d; best = { x: t[1], y: t[0], o, t }; }
+  }
+  return best;
+}
+// the nearest building of the town to a point, within r of the middle of its foot: [x, y of that, its key, how high its
+// roof is]. Never the keep, and none that is alight already
+function hWxRoofAt(x, y, r) {
+  const S = HS; let best = null, bd = r;
+  for (const key in S.lots) { const L = S.lots[key]; if (L.lv < 1 || L.fire || key === HKEEP) continue; const q = hLotRect(key), X = q[0] + q[2] / 2, Y = q[1] + q[3] - 3, d = hypot(X - x, Y - y); if (d < bd) { bd = d; best = [round(X), round(Y), key, round(q[3] * .8)]; } }
+  return best;
+}
+// whether a building of the town is alight (lightning sets no second one alight while one burns)
+function hWxAlight() { for (const key in HS.lots) if (HS.lots[key].fire) return true; return false; }
+// whether someone stands within a step of a tree's foot: they push past it (12-units.js), and it keeps the hail off them
+function hWxTreeBy(u) {
+  const C = HC; if (!C.k) return false; const cx = floor((u.x - C.x0) / 256), cy = floor((u.y - C.y0) / 256); if (cx < 0 || cy < 0 || cx >= (C.W >> 8) || cy >= (C.H >> 8)) return false;
+  for (const t of hThings(cx, cy)) { const dy = t[0] - u.y; if (dy < -2) continue; if (dy > 7) break; if (abs(t[1] - u.x) >= 7) continue; const K = HWX_TREES[t[2]]; if (K && K[t[3]] || t[2] === 'wild' && t[3] === 0) return true; }
+  return false;
+}
+// under cover: in a wood, by a tree, or among the town's roofs
+const hWxRoofed = o => hKindAt(o.x, o.y) === HK.wood || hInWalls(o, 20) || hWxTreeBy(o);
+// whether a point is within d of this game's own warden (what is only seen or heard is not made far from them)
+const hWxNearMe = (x, y, d) => { const u = HU.cmd; return !!u && abs(u.x - x) < d && abs(u.y - y) < d; };
+
+// ---------------- lightning ----------------
+// lightning on its way down at (x, y): the ground glows for a second, and then it lands. What stands there is known
+// from the first: a tree it will set alight (its tile, and how high up it the bolt ends), or a roof of the town
+function hWxBolt(x, y) {
+  const W = HWX; if (W.hits.length >= 12) return; const h = { x, y, t: 0, at: 66, pts: null };
+  const roof = HS && hInTown(x - hMid(), y) ? hWxRoofAt(x, y, 4) : null, tr = roof ? null : hWxTallAt(x, y, 4);
+  if (roof) { h.lot = roof[2]; h.top = roof[3]; } else if (tr) { const s = hearthSprite(tr.t[2], tr.t[3], tr.t[4]); h.tree = tr.o; h.top = round(s.h * .85); h.th = s.h; h.tw = s.cv.width; h.tk = [tr.t[2], tr.t[3], tr.t[4]]; h.x = tr.x; h.y = tr.y; }
+  W.hits.push(h);
+}
 // this game's own warden was under it: their chronicle says what it was and how the next is seen coming, once a storm
 function hWxStruck() { if (HWX.said) return; HWX.said = 1; hCoMum(() => hLog('Lightning finds you. The ground glows where it means to land: step off it.', '#c9cdd8')); }
+// it lands. The light and the thunder; whoever is near burns, most of all dead under it; and what it struck is alight
+function hWxStrike(h) {
+  const W = HWX, u = HU.cmd, L = BALANCE_CONFIG.weather.bolt, top = h.top | 0;
+  if (!u || hypot(h.x - u.x, h.y - u.y) < 600) { W.flash = 1; sfx('thunder', 0); G.shake = max(G.shake, 3); } else { W.flash = max(W.flash, .35); W.rumble = 50; }   // (about a friend a long way off: a light in the sky, and the thunder after it)
+  const p = [[h.x + (Math.random() - .5) * 30, h.y - 340]]; for (let k = 1; k < 12; k++) p.push([lerp(p[0][0], h.x, k / 12) + (Math.random() - .5) * 14, lerp(p[0][1], h.y - top, k / 12)]); p.push([h.x, h.y - top]); h.pts = p;
+  for (let k = 0; k < 8; k++) hFx('spark', h.x + (Math.random() - .5) * 16, h.y - top - Math.random() * 10, { life: 12 });
+  hNear(h.x, h.y, L.r + 12, o => {
+    if (!hWxHarm(o) || !hAlive(o) || o.fly) return; const d = hypot(o.x - h.x, o.y - h.y); if (d >= L.r) return;
+    hWound(o, d <= L.dead ? L.dmg : L.dmg * (1 - d / L.r) * (1 - d / L.r), null, 'storm'); if (o === u) hWxStruck();
+    if (d < L.r * .6 && o.st !== 'down' && !o.dead) { o.st = 'stun'; o.stT = 20; hStatus(o, 'burn', L.burn, null, { bd: 2 }); }   // (near enough, it throws them and sets them alight)
+  });
+  // what it came down on: the tree (here and in a friend's game alike: how long it burns is the tree's own, so that it is
+  // the same in both), a roof (the town's own doing: 7-raids.js), or the grass, where it is dry land and not the town's
+  const kd = hKindAt(h.x, h.y);
+  if (h.tree !== undefined) hWxFire(h.x, h.y, 'tree', L.tree, { o: h.tree, h: h.th, w: h.tw, tk: h.tk, life: round(L.tree[0] + hh(h.tree % HC.tw, (h.tree / HC.tw) | 0, 77) * (L.tree[1] - L.tree[0])) });
+  else if (h.lot) { if (!netGuest() && HS.lots[h.lot]) hSetFire(h.lot); }
+  else if ((kd === HK.grass || kd === HK.wood) && !(hDepthAt(h.x, h.y) > 0) && !hWxSnows(h.x, h.y) && !hInWalls(h, 10)) hWxFire(h.x, h.y, 'ground', L.ground);
+}
+// something is alight where it stands (k: 'tree' or 'ground'), for a while (span: [least, most] ticks)
+function hWxFire(x, y, k, span, o) {
+  const W = HWX; if (W.fires.length >= 14 || W.fires.some(f => abs(f.x - x) < 6 && abs(f.y - y) < 6)) return null;
+  const f = Object.assign({ x, y, k, t: 0, life: round(span[0] + Math.random() * (span[1] - span[0])), sd: (Math.random() * 1e4) | 0 }, o); W.fires.push(f); if (hWxNearMe(x, y, 420)) sfx('fire', 0); return f;
+}
+// a tree that has burned stands withered from now on, bare and grey, where it grew: kept with the town (47-freeform.js),
+// and in a friend's game seen at once (the town, when it is next told, says the same)
+function hWxWither(o) {
+  const S = HS; if (HFREE.burnt.has(o) || HFREE.cut.has(o)) return; HFREE.burnt.add(o);
+  if (!netGuest()) { const L = S.burnt || (S.burnt = []); if (L.length < 6000) L.push(hTref(o)); G.dirty = true; }
+  hTileRedo(o);
+}
+function hWxFiresTick() {
+  const W = HWX;
+  for (let i = W.fires.length - 1; i >= 0; i--) {
+    const f = W.fires[i]; f.t++;
+    if (f.t % 20 === 0) hNear(f.x, f.y, 14, o => { if (hWxHarm(o) && hAlive(o) && !o.fly && hypot(o.x - f.x, o.y - f.y) < (f.k === 'tree' ? 9 : 7)) hStatus(o, 'burn', 90, null, { bd: 2 }); });   // (whoever stands in it burns)
+    if (f.t % 12 === 0 && hWxNearMe(f.x, f.y, 380)) hEmber(f.x + frand(-5, 5), f.y - (f.k === 'tree' ? frand(8, f.h || 24) : frand(2, 8)), 34);
+    if (f.k === 'tree' && !f.wd && f.t >= f.life * .6) { f.wd = 1; hWxWither(f.o); }   // (most of the way through, what is left of it is the bare tree: its burnt leaves are seen to go from it, below)
+    if (f.t < f.life) continue; W.fires.splice(i, 1);
+    if (f.k !== 'tree' && W.scorch.length < 24) W.scorch.push({ x: f.x, y: f.y, t: 0 });
+  }
+  for (let i = W.scorch.length - 1; i >= 0; i--) if (++W.scorch[i].t > 3600) W.scorch.splice(i, 1);   // (the black it leaves on the grass grows over in a minute)
+}
+
 // (mine: the sky is this game's to change. In a friend's town it is as the host tells it: 99-alive.js hCoSky)
 function hWeatherTick() {
-  const S = HS, W = HWX, u = HU.cmd, mine = !netGuest(); if (!S) return;
-  if (W.s !== S) { W.s = S; W.k = 'clear'; W.nk = ''; W.amt = 0; W.most = 1; W.clock = 1; W.t = 0; W.end = 7200 + ((Math.random() * 7200) | 0); W.hits.length = 0; W.tor = null; W.flash = 0; W.rumble = 0; }
+  const S = HS, W = HWX, u = HU.cmd, mine = !netGuest(), B = BALANCE_CONFIG.weather; if (!S) return;
+  if (W.s !== S) { W.s = S; W.k = 'clear'; W.nk = ''; W.amt = 0; W.most = 1; W.clock = 1; W.t = 0; W.end = 7200 + ((Math.random() * 7200) | 0); W.hits.length = 0; W.fires.length = 0; W.scorch.length = 0; W.spl.length = 0; W.tor = null; W.flash = 0; W.rumble = 0; }
   W.t++; if (mine) hWxMist();
   if (mine && !W.nk && W.t >= W.end) W.nk = hWxPick();
   if (!mine) hCoSky();
-  else if (W.nk) { W.amt = max(0, W.amt - 1 / 900); if (W.amt <= 0 || W.k === 'clear') { W.k = W.nk; W.nk = ''; W.t = 0; W.most = 1; const L = HWX_LONG[W.k]; W.end = L[0] + ((Math.random() * (L[1] - L[0])) | 0); W.torAsk = W.k === 'storm' && hTownDay() >= 3 && Math.random() < .45; W.boltT = 600; } }
+  else if (W.nk) { W.amt = max(0, W.amt - 1 / 900); if (W.amt <= 0 || W.k === 'clear') { W.k = W.nk; W.nk = ''; W.t = 0; W.most = hWxSev(W.k); const L = HWX_LONG[W.k]; W.end = L[0] + ((Math.random() * (L[1] - L[0])) | 0); W.torAsk = W.k === 'storm' && hTownDay() >= 3 && Math.random() < .45; W.boltT = 600; } }
   else if (W.k !== 'clear') W.amt = min(W.most || 1, W.amt + 1 / 900);
-  const storm = W.k === 'storm' ? W.amt : 0; if (!storm) W.said = 0;
-  W.rain = (W.k === 'rain' || W.k === 'storm' || W.k === 'snow') && !(u && hWxSnows(u.x, u.y)) ? W.amt : 0;   // (what is heard of it: rain wherever it falls as rain, and nothing where it falls as snow)
+  const a = W.amt, k = W.k, storm = k === 'storm' ? a : 0, cold = !!u && hWxSnows(u.x, u.y), hv = clamp((a - .6) / .4, 0, 1), P = B.pace; if (!storm) W.said = 0;
+  W.rain = cold ? 0 : k === 'rain' || k === 'storm' || k === 'snow' ? a : k === 'sleet' ? a * .6 : 0;   // (what is heard of it: rain wherever it falls as rain, and nothing where it falls as snow)
+  W.hail = k === 'hail' ? a : 0;
+  // (how much of their speed it leaves everyone: a storm, sleet and hail by how heavy they are; rain and snow only at their heaviest)
+  W.pace = 1 / (1 + (storm ? P.storm * a : k === 'rain' ? P.rain * hv : k === 'snow' ? (cold ? P.snow : P.rain) * hv : k === 'sleet' ? P.sleet * a : k === 'hail' ? P.hail * a : 0));
   // lightning: far off now and then, the sky lit and the thunder after it; and near, where it is seen coming
   if (storm > .6) {
     if (Math.random() < 1 / 420) { W.flash = max(W.flash, .35 + Math.random() * .3); W.rumble = 30 + ((Math.random() * 90) | 0); }
-    if (mine && u && --W.boltT <= 0) {   // (about any of the wardens who are out in it)
-      W.boltT = 300 + ((Math.random() * 600) | 0); const v = hCoAny(), at = Math.random() < .4, a = Math.random() * TAU, d = at ? 0 : 60 + Math.random() * 170, x = v.x + cos(a) * d, y = v.y + sin(a) * d * .7;
+    if (mine && u && --W.boltT <= 0) {   // (about any of the wardens who are out in it: hardly ever where one stands, and on a tree or a roof where there is one)
+      const L = B.bolt, v = hCoAny(); W.boltT = round((L.every[0] + Math.random() * (L.every[1] - L.every[0])) * (2 - storm)); let x = v.x, y = v.y;
+      if (Math.random() >= L.aim) {
+        const q = Math.random() * TAU, d = L.off[0] + Math.random() * (L.off[1] - L.off[0]); x += cos(q) * d; y += sin(q) * d * .7;
+        const roof = hInWalls({ x, y }, 30) && Math.random() < L.roof && !hWxAlight() ? hWxRoofAt(x, y, 70) : null, tr = roof ? null : hWxTallAt(x, y, L.tall);
+        if (roof) { x = roof[0]; y = roof[1]; } else if (tr && hypot(tr.x - v.x, tr.y - v.y) > L.r) { x = tr.x; y = tr.y; }
+      }
       if (hInCountry(x, y, 20)) hWxBolt(x, y);
     }
   }
   if (W.rumble > 0 && --W.rumble === 0) sfx('thunderFar', 0);
-  for (let i = W.hits.length - 1; i >= 0; i--) {
-    const h = W.hits[i]; h.t++;
-    if (h.t === h.at) {
-      if (!u || hypot(h.x - u.x, h.y - u.y) < 600) { W.flash = 1; sfx('thunder', 0); G.shake = max(G.shake, 3); } else { W.flash = max(W.flash, .35); W.rumble = 50; }   // (about a friend a long way off: a light in the sky, and the thunder after it)
-      const p = [[h.x + (Math.random() - .5) * 30, h.y - 340]]; for (let k = 1; k < 12; k++) p.push([lerp(p[0][0], h.x, k / 12) + (Math.random() - .5) * 14, lerp(p[0][1], h.y, k / 12)]); p.push([h.x, h.y]); h.pts = p;
-      for (let k = 0; k < 8; k++) hFx('spark', h.x + (Math.random() - .5) * 16, h.y - Math.random() * 10, { life: 12 });
-      hNear(h.x, h.y, 20, o => { if (!hWxHarm(o) || !hAlive(o) || o.fly || hypot(o.x - h.x, o.y - h.y) > 16 + o.r) return; hWound(o, o === u ? 36 : 60, null, 'storm'); if (o === u) hWxStruck(); if (o.st !== 'down' && !o.dead) { o.st = 'stun'; o.stT = 20; } });
+  for (let i = W.hits.length - 1; i >= 0; i--) { const h = W.hits[i]; h.t++; if (h.t === h.at) hWxStrike(h); if (h.t > h.at + 14) W.hits.splice(i, 1); }
+  if (W.fires.length || W.scorch.length) hWxFiresTick();
+  // hail: whoever stands out in the open is hit now and then, and the bigger the stones, the more it hurts
+  if (W.hail > .3 && W.t % 10 === 0) {
+    const H = B.hail, dmg = hWxStep(H.dmg, W.hail), p = 10 * H.hit * W.hail;
+    if (dmg > 0) for (const o of HU.list) {
+      if (Math.random() >= p || !hWxHarm(o) || !hAlive(o) || o.fly || o.hid || o.prey || hWxRoofed(o)) continue;   // (the small game has gone to ground)
+      hWound(o, dmg + (Math.random() < .3 ? 1 : 0), null, 'hail'); if (o.onScreen) { hFx('hit', o.x, o.y - 12, { life: 8, a: -PI / 2, col: '#eef4fc' }); if (o === u) sfx('hailhit', 90); }
     }
-    if (h.t > h.at + 14) W.hits.splice(i, 1);
   }
-  // a tornado: formed far off, grown before it moves; it wanders, drawn a little toward you, and fades with the storm
-  if (mine && W.torAsk && !W.tor && storm > .85 && u) {
-    W.torAsk = false; const a = Math.random() * TAU, v = hCoAny(); let x = v.x + cos(a) * 340, y = v.y + sin(a) * 230; x = clamp(x, HC.x0 + 60, HC.x0 + HC.W - 60); y = clamp(y, HC.y0 + 60, HC.y0 + HC.H - 60);
-    if (!hInTown(x - hMid(), y)) W.tor = { x, y, s: 0, t: 0, life: 3600 + ((Math.random() * 1800) | 0), a: atan2(v.y - y, v.x - x) };
-  }
-  const T = W.tor;
-  if (T && mine) {
-    T.t++; if (W.k !== 'storm' && T.life > T.t + 300) T.life = T.t + 300;
-    T.s = T.t < 600 ? T.t / 600 : T.t > T.life - 300 ? max(0, (T.life - T.t) / 300) : 1;
-    if (T.t > 480) {
-      let v = null, vd = 1e9; for (const q of hCoUs()) { const d = hypot(q.x - T.x, q.y - T.y); if (d < vd) { vd = d; v = q; } }   // (whoever of the wardens is nearest)
-      T.a += (Math.random() - .5) * .09; if (v) { const da = atan2(v.y - T.y, v.x - T.x); T.a += atan2(sin(da - T.a), cos(da - T.a)) * .006; }
-      T.x += cos(T.a) * .5; T.y += sin(T.a) * .36; if (!hInCountry(T.x, T.y, 60)) T.a += PI;
-      if (hInTown(T.x - hMid(), T.y)) T.a += .05;   // (it does not come down on the town itself)
-    }
-    if (T.t >= T.life) W.tor = null;
-  }
-  if (T) {
-    if (T.s > .3) hNear(T.x, T.y, 96, o => {
-      if (!hWxHarm(o) || !hAlive(o) || o.fly) return; const dx = T.x - o.x, dy = T.y - o.y, d = hypot(dx, dy) || 1, R = 96 * T.s; if (d > R) return;
-      const p = .12 * (1 - d / R) * T.s; o.kx += (dx * .9 - dy * .7) / d * p; o.ky += (dy * .9 + dx * .7) / d * p;
-      if (d < 22 * T.s) hWound(o, .42 * T.s, null, 'wind');
-    });
-  }
+  hWxTornadoTick(mine, storm);
   // how hard the wind blows where you are (the sound of it: 67-nature.js)
-  const td = T && u ? hypot(T.x - u.x, T.y - u.y) : 1e9;
-  W.wind = clamp((W.k === 'storm' ? .55 : W.k === 'snow' ? .3 : W.k === 'rain' ? .18 : 0) * W.amt + (T ? T.s * clamp(1 - (td - 60) / 520, 0, 1) : 0), 0, 1);
+  const T = W.tor, td = T && u ? hypot(T.x - u.x, T.y - u.y) : 1e9;
+  W.wind = clamp((k === 'storm' ? .55 : k === 'gale' ? .8 : k === 'snow' ? (a > .75 ? .6 : .3) : k === 'sleet' ? .28 : k === 'hail' ? .25 : k === 'rain' ? .18 : 0) * a + (T ? T.s * clamp(1 - (td - 60) / (360 + 80 * (T.p || 2)), 0, 1) : 0), 0, 1);
 }
+// how much of their speed the weather leaves someone (1: all of it). In a gale it is by the way they go: slower into
+// the wind, a little quicker with it at their back
+function hWxPaceOf(u) {
+  const W = HWX; if (W.k !== 'gale' || W.amt < .05 || u.mx === null) return W.pace;
+  const P = BALANCE_CONFIG.weather.pace.gale, q = hWindAng(), dx = u.mx - u.x, dy = u.my - u.y, d = hypot(dx, dy) || 1, c = (dx * cos(q) + dy * sin(q)) / d;
+  return 1 + W.amt * c * (c < 0 ? P[0] : P[1]);
+}
+// how slow the ground is under someone (10-country.js hSlowAt); and a warden pushing past a tree, on whatever ground,
+// goes no quicker than BALANCE_CONFIG.weather.tree allows
+function hSlowOf(u) { const s = hSlowAt(u.x, u.y, u.light), K = BALANCE_CONFIG.weather.tree; return u === HU.cmd && s < K && hWxTreeBy(u) ? K : s; }
 
 // ---------------- on the screen ----------------
 // the screen, softened: drawn small and back again over itself (k: how much; down: how small)
@@ -50952,6 +51132,14 @@ function hWxBlur(c, k, down) {
   let s = HWX.small; if (!s || s[0].width !== w || s[0].height !== h) s = HWX.small = mk(w, h, LIVE);
   const x = s[1]; x.imageSmoothingEnabled = true; x.globalCompositeOperation = 'copy'; x.drawImage(cv, 0, 0, w, h); x.globalCompositeOperation = 'source-over';
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = true; c.globalAlpha = k; c.drawImage(s[0], 0, 0, cv.width, cv.height); c.restore();
+}
+// what the weather hides: a colour over the screen (col, as much as a), all but a round about you (at ux, uy; r pixels
+// of the screen out, soft at its edge). Made small and drawn large: nothing in it is sharp
+function hWxVeil(c, col, a, r, ux, uy) {
+  const SW = VS.W, SH = VS.H, w = max(1, ceil(SW / 4)), h = max(1, ceil(SH / 4)); let v = HWX.veil; if (!v || v[0].width !== w || v[0].height !== h) v = HWX.veil = mk(w, h, LIVE);
+  const g = v[1], X = ux / 4, Y = uy / 4, R = max(4, r / 4); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.fillStyle = `rgba(${col},${a.toFixed(3)})`; g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'destination-out'; const gr = g.createRadialGradient(X, Y, R * .3, X, Y, R); gr.addColorStop(0, 'rgba(0,0,0,.94)'); gr.addColorStop(.55, 'rgba(0,0,0,.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(X - R, Y - R, R * 2, R * 2);
+  g.globalCompositeOperation = 'source-over'; c.save(); c.imageSmoothingEnabled = true; c.drawImage(v[0], 0, 0, SW, SH); c.restore();
 }
 // banks of fog: soft blotches that tile, made once
 function hWxFogTex() {
@@ -50972,45 +51160,95 @@ function hWxWorldDraw(c, now) {
     else if (h.pts) { const k = 1 - (h.t - h.at) / 14; c.strokeStyle = `rgba(235,242,255,${k})`; c.lineWidth = 2; c.beginPath(); c.moveTo(h.pts[0][0], h.pts[0][1]); for (const p of h.pts) c.lineTo(p[0], p[1]); c.stroke(); c.fillStyle = `rgba(30,26,34,${.5 * k})`; c.beginPath(); c.ellipse(h.x, h.y, 9, 4, 0, 0, TAU); c.fill(); }
   }
 }
-// a tornado: the dust it throws up; the funnel, narrow at the ground and wide into the cloud, dark at its edges and banded
-// as it turns; what it has picked up going round it; the cloud it hangs from. Drawn over the storm's gloom, so that it is
-// seen from far off, coming
-function hWxTornadoDraw(c, now) {
-  const T = HWX.tor; if (!T || T.s <= .02) return;
-  const s = T.s, x = T.x, y = T.y, H = 240 * s, ph = now / 110, n = 48, sway = t => sin(ph * .7 + t * 4.2) * (4 + t * 20) * s;
-  c.fillStyle = `rgba(92,78,60,${(.5 * s).toFixed(3)})`; c.beginPath(); c.ellipse(x, y, 52 * s, 17 * s, 0, 0, TAU); c.fill();
-  c.fillStyle = `rgba(118,102,80,${(.42 * s).toFixed(3)})`; c.beginPath(); c.ellipse(x + sin(ph) * 5, y - 7 * s, 38 * s, 13 * s, 0, 0, TAU); c.fill();
-  for (let i = 0; i < n; i++) {
-    const t = i / (n - 1), w = round((9 + t * t * 92) * s), band = .5 + .5 * sin(ph * 2.4 - t * 22), g = (44 + t * 40 + band * 26) | 0, X = round(x + sway(t) - w / 2), Y = round(y - t * H), h = ceil(H / n) + 1, a = ((.97 - t * .22) * s).toFixed(3);
-    c.fillStyle = `rgba(${g},${g + 2},${g + 9},${a})`; c.fillRect(X, Y, w, h); c.fillStyle = `rgba(22,22,30,${a})`; c.fillRect(X, Y, 2, h); c.fillRect(X + w - 2, Y, 2, h);
-  }
-  for (let k = 0; k < 34; k++) { const a = ph * 1.8 + k * 2.4, t = (k * .37 + now / 1800) % 1, r = (12 + t * 62) * s, px = x + cos(a) * r + sway(t), py = y - t * H * .8 + sin(a) * r * .22; c.fillStyle = k % 3 === 0 ? '#5a4a36' : k % 3 === 1 ? '#3d4a2e' : '#6e5a40'; c.fillRect(round(px), round(py), k % 4 === 0 ? 3 : 2, 2); }
-  c.fillStyle = `rgba(30,30,42,${(.7 * s).toFixed(3)})`; c.beginPath(); c.ellipse(x + sway(1), y - H, 130 * s, 28 * s, 0, 0, TAU); c.fill();
+// what burns after a strike, drawn where it stands among everything else (14-view.js asks, with the things of the
+// country): a tree alight in its crown and down its trunk, going grey and bare as it burns; the grass, a few low flames.
+// Each lights the night about it
+function hWxFiresList(list, lights, x0, x1, y0, y1) {
+  for (const f of HWX.fires) { if (f.x < x0 || f.x > x1 || f.y < y0 || f.y > y1 + 60) continue; list.push([f.y + .5, 2, () => hWxFireDraw(ctx, f)]); lights.push([f.x, f.y - (f.k === 'tree' ? (f.h || 24) * .5 : 4), f.k === 'tree' ? 64 : 36, BALANCE_CONFIG.firelight.lamp]); }
 }
+function hWxFireDraw(c, f) {
+  const k = clamp(min(f.t / 40, (f.life - f.t) / 60), 0, 1), fl = .75 + .25 * sin(G.time * .3 + f.sd);   // (it takes, and at the last it dies down)
+  if (f.k !== 'tree') { c.fillStyle = 'rgba(24,18,16,.4)'; c.beginPath(); c.ellipse(f.x, f.y, 8, 3.5, 0, 0, TAU); c.fill(); for (let j = 0; j < 3; j++) hFlame(c, f.x - 5 + j * 5 + ((f.sd >> j) & 1), f.y - (j & 1), 2 + (j & 1), k * fl); return; }
+  // (the tree's own picture, burnt black, laid over it: darker and darker as it burns; and once the bare tree is all that
+  // stands there (hWxFiresTick), going from it, as its leaves do)
+  const h = f.h || 24, w = f.w || 14, q = f.t / f.life, a = q < .6 ? q / .6 * .8 : .8 * (1 - (q - .6) / .4);
+  if (f.tk && a > .02) {
+    const s = hearthSprite(f.tk[0], f.tk[1], f.tk[2]);
+    if (!f.ch) { const m = mk(s.cv.width, s.cv.height), g = m[1]; g.drawImage(s.cv, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#17110f'; g.fillRect(0, 0, s.cv.width, s.cv.height); f.ch = m[0]; f.ax = s.ax; f.sh = s.h; }
+    c.globalAlpha = a; c.drawImage(f.ch, f.x - f.ax, f.y - f.sh); c.globalAlpha = 1;
+  }
+  for (let j = 0; j < 5; j++) hFlame(c, round(f.x + (hh(f.sd, j, 5) - .5) * w * .7), round(f.y - h * (.25 + .6 * hh(f.sd, j, 6))), 3 + (j % 3), k * fl);
+  hFlame(c, f.x, f.y - 2, 2, k * fl);
+}
+// the black a fire leaves on the grass (on the ground, under all that stands)
+function hWxGroundDraw(c) {
+  for (const m of HWX.scorch) { const a = .42 * (1 - m.t / 3600); if (a <= .01) continue; c.fillStyle = `rgba(22,17,15,${a.toFixed(3)})`; c.beginPath(); c.ellipse(m.x, m.y, 9, 4, 0, 0, TAU); c.fill(); c.fillStyle = `rgba(12,10,9,${a.toFixed(3)})`; c.beginPath(); c.ellipse(m.x - 1, m.y, 5, 2, 0, 0, TAU); c.fill(); }
+}
+// what the rain and the hail do where they land, in the world's own pixels (over the ground and all that stands, under
+// the night): a drop is seen to burst on the ground, or on the leaves of a tree; a hailstone to bounce, lie a moment
+// and melt. Seen, and nothing else: left out by EFFECTS: PLAIN and FPS MODE
+function hWxLandDraw(c) {
+  const W = HWX, L = W.spl, u = HU.cmd, vl = TOWN.vl, vt = TOWN.vt, vw = TOWN.vw, vh = TOWN.vh, now = performance.now(); if (!u || !vw || !HC.k) return;
+  if (fxPlain()) { L.length = 0; return; }
+  const k = W.k, a = W.amt, cold = hWxSnows(u.x, u.y), rain = cold ? 0 : k === 'rain' || k === 'storm' || k === 'snow' ? a : k === 'sleet' ? a * .5 : 0, hail = k === 'hail' ? a : 0;
+  if (rain > .05) for (let e = rain * vw * vh / 22000; e > 0 && L.length < 200; e--) {
+    if (e < 1 && Math.random() > e) break; const x = vl + Math.random() * vw, y = vt + Math.random() * vh;
+    if (Math.random() < .35) {   // (on a tree: on its leaves, somewhere in its crown)
+      const T = hThings(clamp(floor((x - HC.x0) / 256), 0, (HC.W >> 8) - 1), clamp(floor((y - HC.y0) / 256), 0, (HC.H >> 8) - 1)), t = T.length ? T[(Math.random() * T.length) | 0] : null, K = t && HWX_TREES[t[2]];
+      if (K && K[t[3]]) { const s = hearthSprite(t[2], t[3], t[4]); L.push({ x: t[1] + (Math.random() - .5) * s.cv.width * .6, y: t[0] - s.h * (.45 + .5 * Math.random()), t0: now, life: 170 + Math.random() * 70, k: 1 }); continue; }
+    }
+    if (!(hDepthAt(x, y) > 0) && hKindAt(x, y) !== HK.water) L.push({ x, y, t0: now, life: 150 + Math.random() * 70, k: 0 });
+  }
+  if (hail > .05) { const big = hWxStep(BALANCE_CONFIG.weather.hail.size, hail); for (let e = hail * vw * vh / 40000; e > 0 && L.length < 260; e--) { if (e < 1 && Math.random() > e) break; L.push({ x: vl + Math.random() * vw, y: vt + Math.random() * vh, t0: now, life: 480 + Math.random() * 160, k: 2, sz: 1 + ((Math.random() * big) | 0), vx: (Math.random() - .5) * 5 }); } }
+  if (!L.length) return;
+  c.fillStyle = 'rgba(205,220,240,.6)';
+  for (let i = L.length - 1; i >= 0; i--) {
+    const s = L[i], q = (now - s.t0) / s.life; if (q >= 1 || q < 0) { L[i] = L[L.length - 1]; L.pop(); continue; } if (s.k === 2) continue;
+    const d = 1 + q * 2.2, up = round(sin(q * PI) * 2.4), X = round(s.x), Y = round(s.y); c.fillRect(round(s.x - d), Y - up, 1, 1); c.fillRect(round(s.x + d), Y - up, 1, 1); if (q < .35) c.fillRect(X, Y - 1, 1, 1);
+  }
+  for (const s of L) {
+    if (s.k !== 2) continue; const q = (now - s.t0) / s.life, b = q < .4 ? sin(q / .4 * PI) * (2 + s.sz * 1.5) : 0, X = round(s.x + s.vx * min(q, .4) / .4), Y = round(s.y - b);
+    c.fillStyle = q > .7 ? `rgba(238,244,252,${(.95 * (1 - (q - .7) / .3)).toFixed(2)})` : 'rgba(238,244,252,.95)';
+    if (s.sz >= 3) { c.fillRect(X, Y - 2, 1, 3); c.fillRect(X - 1, Y - 1, 3, 1); } else c.fillRect(X, Y - s.sz + 1, s.sz, s.sz);
+  }
+}
+// what flies in a gale: leaves, and dust
+const HWX_BITS = ['#6f8f3c', '#a8a04a', '#8a6a3c', '#c9bfa4', '#d8d2c0'];
 function hWeatherDraw(c, left, top, vw, vh, al) {
-  const W = HWX, Z = TOWN.z || 2, SW = VS.W, SH = VS.H, now = performance.now(), dt = clamp((now - (W.lt || now)) / 16.67, 0, 3); W.lt = now;
+  const W = HWX, Z = TOWN.z || 2, SW = VS.W, SH = VS.H, now = performance.now(), dt = clamp((now - (W.lt || now)) / 16.67, 0, 3), B = BALANCE_CONFIG.weather; W.lt = now;
   hNatSkyDraw(c); hWxWorldDraw(c, now);   // (bits of grass in the air, a flock going over: 67-nature.js)
   c.setTransform(1, 0, 0, 1, 0, 0);
   // (how far the view has moved since the last frame: what drifts in the air keeps its place in the world)
   let mx = (left - W.cx) * Z, my = (top - W.cy) * Z; W.cx = left; W.cy = top; if (abs(mx) > SW / 2 || abs(my) > SH / 2) mx = my = 0;
   if (W.flash > .01) W.flash *= Math.pow(.84, dt);
-  if (W.amt <= .01 && W.flash <= .01 && !W.tor) { W.drops.length = 0; W.flakes.length = 0; return; }
-  const u = HU.cmd, cold = u ? hWxSnows(u.x, u.y) : false, a = W.amt, day = clamp(G.dn, 0, 1), storm = W.k === 'storm' ? a : 0;
-  const falls = W.k === 'rain' || W.k === 'storm' || W.k === 'snow' ? a : 0, snowing = cold, mob = mobileDevice ? .6 : 1;
-  const fogA = W.k === 'fog' ? a * (u && hRegAt(u.x, u.y).bio === 'fen' ? 1 : .78) : storm * .12;
+  if (W.amt <= .01 && W.flash <= .01 && !W.tor && !HTOR.deb.length) { W.drops.length = 0; W.flakes.length = 0; W.stones.length = 0; W.bits.length = 0; return; }
+  const u = HU.cmd, cold = u ? hWxSnows(u.x, u.y) : false, a = W.amt, k = W.k, day = clamp(G.dn, 0, 1), storm = k === 'storm' ? a : 0, mob = mobileDevice ? .6 : 1, wet = k === 'rain' || k === 'storm' || k === 'snow';
+  // (what falls where you stand: rain, or in the cold snow; sleet is some of each; hail is hail anywhere)
+  const sleet = k === 'sleet' ? a : 0, rains = cold ? 0 : wet ? a : sleet * .6, snows = cold ? (wet || sleet ? a : 0) : sleet * .5, hail = k === 'hail' ? a : 0, gale = k === 'gale' ? a : 0;
+  const fogA = k === 'fog' ? a * (u && hRegAt(u.x, u.y).bio === 'fen' ? 1 : .78) : storm * .12;
   // the world softened behind the weather
-  if (fogA > .01) hWxBlur(c, min(.8, fogA * .9), 4); else if (falls > .01 && !snowing) hWxBlur(c, .2 * falls, 2);
+  if (fogA > .01) hWxBlur(c, min(.8, fogA * .9), 4); else if (rains > .01) hWxBlur(c, .2 * rains, 2);
   if (storm > .01) { c.fillStyle = `rgba(14,16,30,${(.4 * storm).toFixed(3)})`; c.fillRect(0, 0, SW, SH); }
+  else if (hail > .01 || sleet > .01 || gale > .01) { c.fillStyle = `rgba(30,34,48,${(.2 * max(hail, sleet, gale * .5)).toFixed(3)})`; c.fillRect(0, 0, SW, SH); }   // (the sky is over: the light goes grey)
   // fog: the grey over everything, and banks of it drifting
   if (fogA > .01) {
     const col = day > .4 ? '205,209,216' : '44,48,62'; c.fillStyle = `rgba(${col},${(fogA * .44).toFixed(3)})`; c.fillRect(0, 0, SW, SH);
     const F = hWxFogTex(), tw = F.width * Z * 4, ox = (((-left * Z - now * .01 * Z) % tw) + tw) % tw - tw, oy = (((-top * Z) % tw) + tw) % tw - tw;
     c.save(); c.imageSmoothingEnabled = true; c.globalAlpha = fogA * (.35 + .35 * day); for (let y = oy; y < SH; y += tw) for (let x = ox; x < SW; x += tw) c.drawImage(F, x, y, tw, tw); c.restore();
   }
-  if (W.tor) { c.setTransform(Z, 0, 0, Z, -left * Z, -top * Z); hWxTornadoDraw(c, now); c.setTransform(1, 0, 0, 1, 0, 0); }
-  // rain: streaks, leaning with the wind (harder, and leaning more, in a storm)
-  if (falls > .01 && !snowing) {
-    const n = round(SW * SH / 7000 * falls * (storm ? 1.8 : 1) * mob), D = W.drops, sl = storm ? 3.4 : 1.4, L = Z * 5;
+  // what it hides: a thick fog closes in about you, to a few steps at its thickest; driven snow and a heavy shower hide
+  // the land further off
+  if (u) {
+    let va = 0, vr = 0, col = '';
+    if (k === 'fog' && a > B.fog.from) { const q = Math.pow((a - B.fog.from) / (1 - B.fog.from), .7); va = B.fog.hide * q; vr = lerp(B.fog.far, B.fog.near, q); col = day > .4 ? '205,209,216' : '44,48,62'; }
+    else if (snows > B.snow.from) { const q = (snows - B.snow.from) / (1 - B.snow.from); va = B.snow.hide * q; vr = lerp(B.snow.far, B.snow.near, q); col = day > .4 ? '232,236,244' : '70,76,96'; }
+    else if (rains > B.rain.from) { const q = (rains - B.rain.from) / (1 - B.rain.from); va = B.rain.hide * q; vr = lerp(B.rain.far, B.rain.near, q); col = day > .4 ? '128,140,158' : '40,46,62'; }
+    if (va > .01) hWxVeil(c, col, va, vr * Z, (u.x - left) * Z, (u.y - 10 - top) * Z);
+  }
+  if (W.tor || HTOR.deb.length) { c.setTransform(Z, 0, 0, Z, -left * Z, -top * Z); hWxTornadoDraw(c, now); c.setTransform(1, 0, 0, 1, 0, 0); }   // (and what it has flung up, still coming down: 65-whirlwind.js)
+  // rain: streaks, leaning with the wind. A light rain is a few of them, thin; a shower many, and longer; a storm's lean most
+  if (rains > .01) {
+    const n = round(SW * SH / 7000 * rains * (.55 + 1.15 * rains) * (storm ? 1.15 : 1) * mob), D = W.drops, sl = storm ? 2 + 1.6 * rains : 1 + 1.2 * rains, L = Z * (3.5 + 2.5 * rains);
     while (D.length < n) D.push([Math.random() * SW, Math.random() * SH, 9 + Math.random() * 7, .6 + Math.random() * .8]); if (D.length > n) D.length = n;
     c.beginPath();
     for (const d of D) {
@@ -51018,23 +51256,394 @@ function hWeatherDraw(c, left, top, vw, vh, al) {
       if (d[1] > SH) { d[1] -= SH + L; d[0] = Math.random() * SW; } else if (d[1] < -L) d[1] += SH + L; if (d[0] < 0) d[0] += SW; else if (d[0] > SW) d[0] -= SW;
       const l = L * d[3]; c.moveTo(d[0], d[1]); c.lineTo(d[0] - sl * l / d[2], d[1] - l);
     }
-    c.strokeStyle = `rgba(${day > .4 ? '185,200,222' : '110,125,155'},${(.28 + .22 * falls).toFixed(2)})`; c.lineWidth = max(1, round(Z / 2)); c.stroke();
-  }
-  // snow: flakes, drifting as they fall
-  if (falls > .01 && snowing) {
-    const n = round(SW * SH / 5200 * falls * (storm ? 1.7 : 1) * mob), F = W.flakes, sz = max(1, round(Z / 2));
+    c.strokeStyle = `rgba(${day > .4 ? '185,200,222' : '110,125,155'},${(.2 + .3 * rains).toFixed(2)})`; c.lineWidth = max(1, round(Z / 2)); c.stroke();
+  } else W.drops.length = 0;
+  // snow: flakes, drifting as they fall; driven sideways when it is heavy
+  if (snows > .01) {
+    const hard = storm || snows > .75, n = round(SW * SH / 5200 * snows * (hard ? 1.7 : 1) * mob), F = W.flakes, sz = max(1, round(Z / 2));
     while (F.length < n) F.push([Math.random() * SW, Math.random() * SH, .5 + Math.random() * 1.1, Math.random() * TAU, Math.random() < .3 ? 2 : 1]); if (F.length > n) F.length = n;
     c.fillStyle = 'rgba(242,246,255,.9)';
     for (const f of F) {
-      f[3] += .03 * dt; f[0] += (sin(f[3]) * .5 + (storm ? 2.4 : .35)) * dt - mx; f[1] += f[2] * dt * (Z / 2) - my;
+      f[3] += .03 * dt; f[0] += (sin(f[3]) * .5 + (hard ? 2.4 : .35)) * dt - mx; f[1] += f[2] * (sleet ? 2.2 : 1) * dt * (Z / 2) - my;
       if (f[1] > SH) { f[1] -= SH + 4; f[0] = Math.random() * SW; } else if (f[1] < -4) f[1] += SH + 4; if (f[0] < 0) f[0] += SW; else if (f[0] > SW) f[0] -= SW;
       c.fillRect(round(f[0]), round(f[1]), sz * f[4], sz * f[4]);
     }
-    c.fillStyle = `rgba(235,240,250,${(.07 * falls).toFixed(3)})`; c.fillRect(0, 0, SW, SH);
-  }
+    c.fillStyle = `rgba(235,240,250,${(.07 * snows).toFixed(3)})`; c.fillRect(0, 0, SW, SH);
+  } else W.flakes.length = 0;
+  // hail: stones coming straight down, fast. Small ones in a light fall; in a heavy one some are big, and seen to be
+  if (hail > .01) {
+    const big = hWxStep(B.hail.size, hail), n = round(SW * SH / 9000 * hail * (.6 + .8 * hail) * mob), D = W.stones;
+    while (D.length < n) D.push([Math.random() * SW, Math.random() * SH, 13 + Math.random() * 8, 1 + ((Math.random() * big) | 0)]); if (D.length > n) D.length = n;
+    c.fillStyle = 'rgba(238,244,252,.95)';
+    for (const d of D) {
+      d[0] += 1.2 * dt - mx; d[1] += d[2] * dt * (Z / 2) - my;
+      if (d[1] > SH) { d[1] -= SH + 12; d[0] = Math.random() * SW; d[3] = 1 + ((Math.random() * big) | 0); } else if (d[1] < -12) d[1] += SH + 12; if (d[0] < 0) d[0] += SW; else if (d[0] > SW) d[0] -= SW;
+      const s = max(1, round(d[3] * Z)), X = round(d[0]), Y = round(d[1]); if (s >= 4) { c.fillRect(X + 1, Y, s - 2, s); c.fillRect(X, Y + 1, s, s - 2); } else c.fillRect(X, Y, s, s);   // (a big one is round)
+    }
+  } else W.stones.length = 0;
+  // a gale: leaves and dust going by on the wind, and the wind itself seen in the lines they draw
+  if (gale > .01) {
+    const n = round(SW * SH / 26000 * gale * mob) + 2, D = W.bits, q = hWindAng(), wx = cos(q), wy = sin(q), U = max(1, round(Z / 2));
+    while (D.length < n) D.push([Math.random() * SW, Math.random() * SH, 5 + Math.random() * 6, Math.random() * TAU, (Math.random() * HWX_BITS.length) | 0]); if (D.length > n) D.length = n;
+    c.lineWidth = U; c.strokeStyle = `rgba(226,230,236,${(.1 + .12 * gale).toFixed(2)})`; c.beginPath();
+    for (const d of D) {
+      d[3] += .12 * dt; const sp = d[2] * (.5 + gale) * (Z / 2) * dt; d[0] += wx * sp - mx; d[1] += wy * sp + sin(d[3]) * .8 * dt - my;
+      if (d[0] < -12) d[0] += SW + 24; else if (d[0] > SW + 12) d[0] -= SW + 24; if (d[1] < -12) d[1] += SH + 24; else if (d[1] > SH + 12) d[1] -= SH + 24;
+      const l = d[2] * (2 + 3 * gale) * U; c.moveTo(d[0], d[1]); c.lineTo(d[0] - wx * l, d[1] - wy * l);
+    }
+    c.stroke();
+    for (const d of D) { c.fillStyle = HWX_BITS[d[4]]; c.fillRect(round(d[0]), round(d[1]), d[4] < 3 ? 2 * U : U, U); }
+  } else W.bits.length = 0;
   if (W.flash > .01) { c.fillStyle = `rgba(235,240,255,${min(.7, W.flash * .7).toFixed(3)})`; c.fillRect(0, 0, SW, SH); }
 }
-Object.assign(SFX, { thunderFar() { noise(2.6, .6, 220, 40, .6, 'lowpass', 0, .5); noise(1.8, .42, 160, 35, .8, 'lowpass', 1, .4); } });   // (thunder far off: a rumble rolling in, and on)
+Object.assign(SFX, {
+  thunderFar() { noise(2.6, .6, 220, 40, .6, 'lowpass', 0, .5); noise(1.8, .42, 160, 35, .8, 'lowpass', 1, .4); },   // (thunder far off: a rumble rolling in, and on)
+  hailhit() { noise(.03, .16, 3600, 2200, 2.2, 'bandpass'); noise(.05, .1, 700, 300, 1, 'lowpass', .01); }   // (a stone off your own head: a hard tick, and the knock of it)
+});
+// what burns after a strike stands among the things of the country; what lands is drawn with the sparks and the puffs;
+// and the black a fire leaves lies on the ground with the rings on the water (14-view.js)
+{ const f0 = hThingsList; hThingsList = function (list, lights, x0, x1, y0, y1) { f0(list, lights, x0, x1, y0, y1); if (HWX.fires.length) hWxFiresList(list, lights, x0, x1, y0, y1); }; }
+{ const f0 = hFxDraw; hFxDraw = function (c, al) { f0(c, al); hWxLandDraw(c); }; }
+{ const f0 = hTinyGround; hTinyGround = function (c) { if (HWX.scorch.length) hWxGroundDraw(c); f0(c); }; }
+
+// ---------------- the light of the day ----------------
+// how dark it is, 0 (day) to 1 (night), by the clock alone. The evening takes a fifth of the day to come down and the
+// morning a sixth to come up, each slowly at its start and slowly at its end: there is no moment at which it is suddenly
+// dark, or suddenly light. (What people do by night and by day goes by the sun as it always did: 14-main/1-main.js G.dn)
+function hDarkK() {
+  const B = BALANCE_CONFIG.weather, t = ((G.clock % 1) + 1) % 1, e = v => v * v * (3 - 2 * v), a = B.dusk[0], b = B.dusk[1], c = B.dawn[0], d = B.dawn[1];
+  return t >= c ? 1 - e((t - c) / (d - c)) : t >= b ? 1 : t >= a ? e((t - a) / (b - a)) : t < d - 1 ? 1 - e((t + 1 - c) / (d - c)) : 0;
+}
+// the colour the dark is laid over the land in: the blue of the night; and while the light is going or coming, some of
+// the red of a low sun in it, the more the lighter it still is
+function hDarkCol(nk) {
+  const w = (1 - hDarkK()) * (1 - hDarkK()), D = BALANCE_CONFIG.weather.low;
+  return 'rgba(' + round(lerp(9, D[0], w)) + ',' + round(lerp(11, D[1], w)) + ',' + round(lerp(32, D[2], w)) + ',' + nk.toFixed(3) + ')';
+}
+
+// ============================================================
+//  THE HEARTH: wet ground. Here and there in the grass lies a patch of bare earth, and what it is goes by the weather.
+//    in the rain   it darkens a little at a time, from pale earth through damp to mud; and in a long rain puddles stand
+//                  in it, and the drops ring them
+//    after it      it dries as slowly: mud, damp earth, pale dry earth; and after a day or two with no rain it cracks
+//  Mud is slow going, the wetter the slower (dry, it is as the grass is); and it is heard underfoot, and splashes.
+//  How wet the land is (HS.mud, 0 to 1) and how long it has been dry (HS.dry, in days) belong to the town: kept with it
+//  (47-freeform.js) and told to friends (99-alive.js). Where the patches lie is the country's own, worked out from the
+//  land and the same for everyone (hMudCell); nothing of them is saved. There are none in the cold or on the ash, none in
+//  the town, on a road or a trail, or at any place of the country's own.
+//  Its numbers: BALANCE_CONFIG.weather.mud
+// ============================================================
+const HMUD = { k: null, cells: new Map(), stepT: 0 };
+// whether a patch may lie there: plain grass under all of it, and nothing of the country's or the town's on it. (All of
+// it: a patch reaches r to either side and half of that up and down. It is looked at every few pixels, so that no tile
+// of anything else and no edge of a pond lies between two looks)
+function hMudFits(x, y, r) {
+  const C = HC; if (!hInCountry(x, y, r + 24) || hInTown(x - hMid(), y) || hColdAt(x, y) > .35 || hRegAt(x, y).bio === 'ash') return false;
+  const nx = ceil(r / 6), ny = ceil(r / 12);
+  for (let b = -ny; b <= ny; b++) for (let a = -nx; a <= nx; a++) { const X = x + a / nx * (r + 2), Y = y + b / ny * (r * .5 + 2), o = hTileOf(X, Y); if (C.k[o] !== HK.grass || (C.tk && C.tk[o]) || hDepthAt(X, Y) > 0) return false; }
+  if (C.sites.some(s => hypot(s.x - x, s.y - y) < s.r + r + 30) || (C.wild || []).some(s => hypot(s.x - x, s.y - y) < (s.r || 60) + r + 30)) return false;
+  return !hFree(x, y, 5, 0);
+}
+// the patch in one square of the land's grid of them, or null: at most one a square, and wholly within it, so that what
+// lies under a point is found by looking in one square. A patch is a few flat rounds laid over one another
+function hMudCell(i, j) {
+  const C = HC, M = BALANCE_CONFIG.weather.mud, key = j * 4096 + i; if (HMUD.k !== C.k) { HMUD.k = C.k; HMUD.cells.clear(); }
+  let P = HMUD.cells.get(key); if (P !== undefined) return P; P = null;
+  if (i >= 0 && j >= 0 && hh(i, j, 411) < M.share) {
+    const r = M.r[0] + hh(i, j, 412) * (M.r[1] - M.r[0]), x = round(C.x0 + i * M.cell + r + 4 + hh(i, j, 413) * (M.cell - 2 * r - 8)), y = round(C.y0 + j * M.cell + r * .55 + 4 + hh(i, j, 414) * (M.cell - r * 1.1 - 8));
+    if (hMudFits(x, y, r)) {
+      const n = 3 + ((hh(i, j, 415) * 3) | 0), B = [[0, 0, r * .7, r * .35]];
+      for (let k = 1; k < n; k++) { const a = hh(i, j, 420 + k) * TAU, d = r * (.2 + .25 * hh(i, j, 430 + k)), rr = r * (.4 + .15 * hh(i, j, 440 + k)); B.push([cos(a) * d, sin(a) * d * .5, rr, rr * .5]); }
+      P = { x, y, r, B, sd: (hh(i, j, 416) * 1e5) | 0 };
+    }
+  }
+  HMUD.cells.set(key, P); return P;
+}
+// the patch a point lies in, or null
+function hMudAt(x, y) {
+  const C = HC, M = BALANCE_CONFIG.weather.mud; if (!C.k) return null; const P = hMudCell(floor((x - C.x0) / M.cell), floor((y - C.y0) / M.cell)); if (!P) return null;
+  const dx = x - P.x, dy = y - P.y; for (const b of P.B) { const ex = (dx - b[0]) / b[2], ey = (dy - b[1]) / b[3]; if (ex * ex + ey * ey < 1) return P; }
+  return null;
+}
+// how wet the land is, a tick at a time (in the game whose sky it is; a friend's is told): up while anything wet falls,
+// by how heavily; down when nothing does, a little quicker by day and in a wind. And how long it has been dry, in days:
+// a little rain soon closes the cracks
+function hMudTick() {
+  const S = HS, W = HWX, M = BALANCE_CONFIG.weather.mud; if (!S || netGuest()) return;
+  const k = W.k, a = W.amt, wet = k === 'rain' || k === 'snow' ? a : k === 'storm' ? a * 1.3 : k === 'sleet' ? a * .6 : k === 'hail' ? a * .25 : 0; let m = S.mud || 0, d = S.dry || 0;
+  if (wet > .05) { m = min(1, m + wet / M.wet); d = max(0, d - 20 * wet / HDAY); }
+  else { m = max(0, m - (1 + (k === 'gale' ? a : 0) + (hDarkK() < .5 ? .4 : 0)) / M.dry); d = min(9, d + 1 / HDAY); }
+  S.mud = m; S.dry = d;
+}
+// how much slower mud is than the grass about it (1: no slower), for one who is light on their feet or not
+function hMudSlow(light) { const M = BALANCE_CONFIG.weather.mud, m = HS ? HS.mud || 0 : 0; return m > M.from ? 1 + ((light ? M.slow[0] : M.slow[1]) - 1) * clamp((m - M.from) / (M.puddle - M.from), 0, 1) : 1; }
+// this game's own warden, walking in it: it is heard, and it flies up from their feet
+function hMudStep() {
+  const u = HU.cmd, S = HS, M = BALANCE_CONFIG.weather.mud; if (!u || !S || !(S.mud > M.from) || !u.moving || u.fly || u.dead || HU.t < HMUD.stepT || !hMudAt(u.x, u.y)) return;
+  HMUD.stepT = HU.t + 17; sfx(S.mud > M.puddle ? 'puddle' : 'squelch', 0);
+  if (!fxPlain()) for (let i = 0; i < 3; i++) hFx('chip', u.x + frand(-3, 3), u.y - 1, { vx: frand(-.5, .5), vy: frand(-1.3, -.6), fl: u.y + frand(0, 2), col: S.mud > M.puddle ? '#8fa3b8' : '#4a3826', c2: '#3a2c1e', sz: 1, life: 20 });
+}
+// on the ground, under the worn paths and all that stands (14-view.js draws the ground, then these): each patch that is in
+// the view, in the colour its wetness gives it, with what the wet or the drought has put on it
+function hMudDraw(c) {
+  const S = HS, C = HC, M = BALANCE_CONFIG.weather.mud; if (!S || !C.k || !TOWN.vw || wt('frozen')) return;
+  const m = S.mud || 0, dry = S.dry || 0, k = clamp(m / M.puddle, 0, 1), now = performance.now();
+  const col = [round(lerp(150, 74, k)), round(lerp(126, 56, k)), round(lerp(94, 40, k))], body = 'rgb(' + col + ')', rim = 'rgba(' + col + ',.4)', dark = 'rgba(' + round(col[0] * .78) + ',' + round(col[1] * .78) + ',' + round(col[2] * .78) + ',.8)', lite = 'rgba(' + min(255, round(col[0] * 1.14)) + ',' + min(255, round(col[1] * 1.14)) + ',' + min(255, round(col[2] * 1.14)) + ',.7)';
+  const crack = clamp((dry - M.crack[0]) / (M.crack[1] - M.crack[0]), 0, 1) * clamp(1 - m / .2, 0, 1), pud = clamp((m - M.puddle) / (1 - M.puddle), 0, 1), rain = HWX.rain > .1 && !fxPlain();
+  const i0 = floor((TOWN.vl - C.x0) / M.cell), i1 = floor((TOWN.vl + TOWN.vw - C.x0) / M.cell), j0 = floor((TOWN.vt - C.y0) / M.cell), j1 = floor((TOWN.vt + TOWN.vh - C.y0) / M.cell);
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+    const P = hMudCell(i, j); if (!P) continue; const x = P.x, y = P.y, sd = P.sd;
+    c.fillStyle = rim; for (const b of P.B) { c.beginPath(); c.ellipse(x + b[0], y + b[1], b[2] + 2, b[3] + 1.5, 0, 0, TAU); c.fill(); }
+    c.fillStyle = body; for (const b of P.B) { c.beginPath(); c.ellipse(x + b[0], y + b[1], b[2], b[3], 0, 0, TAU); c.fill(); }
+    // (stones and clods in it: a few dark and a few light specks, where they always are)
+    for (let q = 0; q < 10; q++) { const a = hh(sd, q, 1) * TAU, d = Math.sqrt(hh(sd, q, 2)) * .62, px = round(x + cos(a) * d * P.r), py = round(y + sin(a) * d * P.r * .5); c.fillStyle = q & 1 ? dark : lite; c.fillRect(px, py, q % 3 === 0 ? 2 : 1, 1); }
+    // (wet, it shines a little)
+    if (k > .5) { c.fillStyle = 'rgba(196,204,214,' + ((k - .5) * .34).toFixed(3) + ')'; for (let q = 0; q < 5; q++) { const a = hh(sd, q, 3) * TAU, d = Math.sqrt(hh(sd, q, 4)) * .55; c.fillRect(round(x + cos(a) * d * P.r), round(y + sin(a) * d * P.r * .5), 2 + (q & 1), 1); } }
+    // (a long rain: puddles stand in it, growing; and the rain rings them)
+    if (pud > .02) for (let q = 0; q < 2; q++) {
+      const b = P.B[q % P.B.length], rx = b[2] * (.3 + .4 * pud) * (q ? .7 : 1), ry = rx * .46, px = x + b[0] + (hh(sd, q, 5) - .5) * b[2] * .5, py = y + b[1] + (hh(sd, q, 6) - .5) * b[3] * .4;
+      c.fillStyle = 'rgba(98,122,150,' + (.5 + .3 * pud).toFixed(3) + ')'; c.beginPath(); c.ellipse(px, py, rx, ry, 0, 0, TAU); c.fill();
+      c.fillStyle = 'rgba(196,214,232,' + (.45 * pud).toFixed(3) + ')'; c.fillRect(round(px - rx * .5), round(py - ry * .45), max(2, round(rx * .6)), 1);
+      if (rain) { c.strokeStyle = 'rgba(214,226,240,.55)'; c.lineWidth = .6; for (let e = 0; e < 2; e++) { const t = (now / 520 + hh(sd, q, 7 + e)) % 1, n = floor(now / 520 + hh(sd, q, 7 + e)), ex = px + (hh(sd + n, q, 9 + e) - .5) * rx * 1.1, ey = py + (hh(sd + n, q, 11 + e) - .5) * ry * 1.1; c.globalAlpha = 1 - t; c.beginPath(); c.ellipse(ex, ey, 1 + t * 3, .5 + t * 1.4, 0, 0, TAU); c.stroke(); } c.globalAlpha = 1; }
+    }
+    // (a day or two without rain: it cracks, the cracks running from where they always run)
+    if (crack > .02) {
+      c.strokeStyle = 'rgba(64,48,34,' + (.7 * crack).toFixed(3) + ')'; c.lineWidth = .7; c.beginPath();
+      for (let q = 0; q < 7; q++) {
+        let a = hh(sd, q, 13) * TAU, d = Math.sqrt(hh(sd, q, 14)) * .5, px = x + cos(a) * d * P.r, py = y + sin(a) * d * P.r * .5, dir = hh(sd, q, 15) * TAU; c.moveTo(px, py);
+        for (let e = 0; e < 3; e++) { const len = (2.5 + 4 * hh(sd, q, 16 + e)) * (.4 + .6 * crack); dir += (hh(sd, q, 20 + e) - .5) * 1.6; px += cos(dir) * len; py += sin(dir) * len * .5; c.lineTo(px, py); }
+      }
+      c.stroke();
+    }
+  }
+}
+Object.assign(SFX, {
+  squelch() { noise(.1, .1, 380, 140, 1.4, 'lowpass'); noise(.05, .05, 900, 420, 2, 'bandpass', .04); },   // (a foot pulled out of mud: a low suck, and the wet of it)
+  puddle() { noise(.09, .1, 1500, 600, 1.1, 'bandpass'); noise(.14, .05, 2600, 900, .8, 'highpass', .03); }   // (a foot in a puddle: a slap of water, and the drops after it)
+});
+// the wetness goes with the weather's tick; mud slows whoever walks on it, on open ground; and it lies under the worn paths
+{ const f0 = hWeatherTick; hWeatherTick = function () { f0(); hMudTick(); hMudStep(); }; }
+{ const f0 = hSlowAt; hSlowAt = function (x, y, light) { const s = f0(x, y, light); return s === 1 && HS && HS.mud > BALANCE_CONFIG.weather.mud.from && hMudAt(x, y) ? hMudSlow(light) : s; }; }
+{ const f0 = hWearDraw; hWearDraw = function (c) { hMudDraw(c); f0(c); }; }
+
+// ============================================================
+//  THE HEARTH: a tornado (65-weather.js has the rest of the sky, and asks for one in a heavy storm: HWX.torAsk).
+//  A pillar of wind standing from the ground up into the sky, and turning: thin or thick, short or taller than the screen,
+//  by its power, 1 to 5, drawn when it forms. Most are small; the great ones are rare, and none comes in a town's first
+//  days. It forms far off and grows before it moves; then it wanders where it will for five minutes to twenty (the
+//  stronger, the longer), and may go off the screen and come back. The storm that raised it blows itself out, and the wind
+//  stays up for as long as it lives.
+//    about it   dust at its foot; what it has picked up going round it, behind it and before it; the wind seen in broken
+//               rings about it; and round a strong one, smaller whirls that circle it as it goes
+//    near it    whoever is near is drawn in and round. A weak one can be walked out of; close in to a strong one nobody
+//               walks out; and in its core it tears at whoever it holds: townsfolk, raiders, beasts and wardens alike
+//    the town   the bell is rung when one comes near, and the folk go in. One of power 3 takes a level off a building its
+//               core crosses (never the last one); 4 and 5 take the last too, and what stood there is a ruin. What it
+//               tears off is flung up, and rains down about it, and hurts a little where it lands. It never takes the
+//               keep. Whoever of the folk is caught out of doors in its core is taken, while more than a few are left
+//    the folk   keep clear of it: whoever is out of doors within its reach runs from it, and nobody walks into its reach.
+//               It draws them in as it draws anyone, so a weak one is run from, and close in to a strong one nobody
+//               gets away: those turned out of a house it has torn down are in the middle of it
+//  HWX.tor is the tornado: { x, y, s (how much of it there is, 0 to 1), t, life, a (its heading), p (its power) }. A
+//  friend's game is told where it is and how strong (99-alive.js), and hurts its own warden and nobody else (hWxHarm).
+//  Its numbers: BALANCE_CONFIG.weather.tor
+// ============================================================
+const HTOR = { s: null, deb: [] };   // (deb: what flies off a building it has torn, until it comes down; s: the world it flies in)
+const HTOR_BITS = ['#6f8f3c', '#8a6a3c', '#c9bfa4', '#5a4a36', '#a8a04a'];   // (what it picks up off the land: leaves, twigs, dust)
+// how strong the next one is: mostly small, and no stronger than the town's days allow
+function hTorPower() {
+  const B = BALANCE_CONFIG.weather.tor, most = hWxStep(B.cap, hTownDay()) || 3; let r = Math.random() * B.p.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < B.p.length; i++) if ((r -= B.p[i]) < 0) return min(most, i + 1);
+  return 1;
+}
+// one of that power, there, not yet grown (a: the way it will set off)
+function hTorMake(x, y, p, a) {
+  const B = BALANCE_CONFIG.weather.tor;
+  return { x, y, s: 0, t: 0, p, a: a || 0, life: round(lerp(B.life[0], B.life[1], (p - 1) / 4 * .7 + Math.random() * .3)), hitT: -1e9, torn: {} };
+}
+// its measures, by its power and by how much of it there is: how far it reaches and how fast it draws in at its middle,
+// how wide its core is and what that does a tick; how wide the pillar stands at its foot, and how tall
+function hTorSize(T) {
+  const B = BALANCE_CONFIG.weather.tor, p = T.p || (T.p = 2), s = T.s;
+  return { p, reach: (B.reach[0] + B.reach[1] * p) * s, pull: (B.pull[0] + B.pull[1] * p) * s, core: (B.core[0] + B.core[1] * p) * s, dmg: (B.dmg[0] + B.dmg[1] * p) * s, w: (B.w[0] + B.w[1] * p) * s, h: (B.h[0] + B.h[1] * p) * s };
+}
+// a tick of it (65-weather.js hWeatherTick asks. mine: the sky is this game's to change; storm: how heavy the storm is)
+function hWxTornadoTick(mine, storm) {
+  const W = HWX, u = HU.cmd, B = BALANCE_CONFIG.weather.tor;
+  if (HTOR.s !== HS) { HTOR.s = HS; HTOR.deb.length = 0; }
+  if (mine && W.torAsk && !W.tor && storm > .85 && u) {
+    W.torAsk = false; const a = Math.random() * TAU, v = hCoAny(); let x = v.x + cos(a) * 340, y = v.y + sin(a) * 230; x = clamp(x, HC.x0 + 60, HC.x0 + HC.W - 60); y = clamp(y, HC.y0 + 60, HC.y0 + HC.H - 60);
+    if (!hInTown(x - hMid(), y)) W.tor = hTorMake(x, y, hTorPower(), Math.random() * TAU);
+  }
+  const T = W.tor;
+  if (T) {
+    const Z = hTorSize(T); if (!T.torn) T.torn = {};
+    if (mine) {
+      T.t++; T.s = T.t < B.grow ? T.t / B.grow : T.t > T.life - B.fade ? max(0, (T.life - T.t) / B.fade) : 1;
+      if (T.t > B.still) {   // (grown, it sets off: where it will, turning a little all the time, and back from the edge of the country)
+        const sp = B.spd[0] + B.spd[1] * Z.p; T.a += (Math.random() - .5) * .09; T.x += cos(T.a) * sp; T.y += sin(T.a) * sp * .72;
+        if (!hInCountry(T.x, T.y, 60)) { T.a += PI; T.x = clamp(T.x, HC.x0 + 60, HC.x0 + HC.W - 60); T.y = clamp(T.y, HC.y0 + 60, HC.y0 + HC.H - 60); }
+      }
+      // (the storm that raised it is over: the wind stays up while it lives, and no longer)
+      if (W.k === 'storm' && W.nk === 'clear') W.nk = 'gale'; else if (W.k === 'gale' && !W.nk) { W.most = clamp(W.most, B.gale * .6, B.gale); W.end = max(W.end, W.t + 600); }
+      if (T.t >= T.life) W.tor = null; else if (T.s > .5) hTorTown(T, Z);
+    }
+    if (W.tor && T.s > .3) hTorPull(T, Z);
+  }
+  if (HTOR.deb.length) hTorDebTick();
+}
+// whoever is near it is drawn in and round, the harder the nearer; and in its core it tears at them. (What is added to
+// their knock each tick settles at the speed meant: 12-units.js hMove lets a knock die away by .78 a tick)
+function hTorPull(T, Z) {
+  hNear(T.x, T.y, Z.reach, o => {
+    if (!hWxHarm(o) || !hAlive(o) || o.fly || o.hid) return; const dx = T.x - o.x, dy = T.y - o.y, d = hypot(dx, dy) || 1; if (d > Z.reach) return;
+    const v = Z.pull * Math.pow(1 - d / Z.reach, 1.5) * .22; o.kx += (dx * .85 - dy * .52) / d * v; o.ky += (dy * .85 + dx * .52) / d * v;
+    if (d < Z.core) hWound(o, Z.dmg, null, 'wind');
+  });
+}
+// the town, in the game that keeps it: whoever of the folk is out of doors in its core for half a second is taken; the
+// bell is rung while it is near (43-defence.js); and a building its core crosses is torn
+function hTorTown(T, Z) {
+  const S = HS, B = BALANCE_CONFIG.weather.tor, D = HDEF;
+  if (S.folk.length > B.least) for (const f of S.folk) {
+    if (f.in || f.out || hypot(f.x - T.x, f.y - T.y) > Z.core) { f.wz = 0; continue; }
+    if ((f.wz = (f.wz | 0) + 1) >= B.folk) { hTorTake(f); break; }
+  }
+  if (!hInWalls(T, B.near)) return;
+  D.wind = TOWN.t; D.foeT = TOWN.t;
+  if (Z.p >= B.tear && T.t - T.hitT >= B.tearT) for (const key in S.lots) {
+    const L = S.lots[key], was = T.torn[key]; if (key === HKEEP || L.lv < 1 || L.up || HB[L.k].decor || (L.lv < 2 && Z.p < B.raze) || (was !== undefined && T.t - was < B.again)) continue;
+    const r = hLotRect(key); if (hypot(T.x - clamp(T.x, r[0], r[0] + r[2]), T.y - clamp(T.y, r[1], r[1] + r[3])) > Z.core * .5) continue;
+    T.hitT = T.t; T.torn[key] = T.t; hTorTear(key, T); break;
+  }
+}
+// the folk keep clear of it (5-folk.js asks, of each of them, before anything else they would do: true while this is what
+// they are doing). Out of doors within its reach they run from it: straight from it, or along whatever stands in the
+// way (each keeps to one side of their own), while it draws them in and round as it draws anyone. They run until they
+// are well clear. At its edge, bound for somewhere nearer it, they wait until it has gone by. (f.fl: running from it)
+function hTorFolk(f) {
+  const T = HWX.tor; if (!T || T.s <= .3 || f.in || f.out) { f.fl = 0; return false; }
+  const Z = hTorSize(T), B = BALANCE_CONFIG.weather.tor, dx = f.x - T.x, dy = f.y - T.y, d = hypot(dx, dy) || 1;
+  if (d > Z.reach + B.shy) { f.fl = 0; return false; }
+  if (d > Z.reach && !f.fl) {
+    if (f.tx === undefined || hypot(f.tx - T.x, f.ty - T.y) >= d) return false;
+    f.act = 'cower'; f.face = dx > 0 ? -1 : 1; return true;
+  }
+  f.fl = 1; f.act = 'flee'; const sp = B.run * hFolkPace(f), ux = dx / d, uy = dy / d, sd = f.seed & 1 ? 1 : -1;
+  for (const [a, b] of [[1, 0], [.5, .87 * sd], [.5, -.87 * sd], [0, sd], [0, -sd]]) {
+    const X = f.x + (ux * a - uy * b) * sp, Y = f.y + (uy * a + ux * b) * sp; if (hFree(X, Y, 3, 0)) continue;
+    f.x = X; f.y = Y; if (abs(X - f.px) > .3) f.face = X > f.px ? 1 : -1; f.mv = 1; f.ph += sp * .42; break;
+  }
+  if (d < Z.reach) { const v = Z.pull * Math.pow(1 - d / Z.reach, 1.5); f.x += (dy * .52 - dx * .85) / d * v; f.y -= (dy * .85 + dx * .52) / d * v; }
+  return true;
+}
+{ const f0 = hShelter; hShelter = function (f) { return hTorFolk(f) || f0.apply(this, arguments); }; }
+// a building its core has crossed: a level torn off it (at its first level all of it: what stands there is a ruin, or
+// rubble), as a fire left to burn takes one (7-raids.js hFireTick). Whoever was in it is out of doors. And what it was
+// made of is flung up, here and in a friend's game
+function hTorTear(key, T) {
+  const S = HS, L = S.lots[key], nm = hDef(L).n.toLowerCase(), r = hLotRect(key), cx = r[0] + r[2] / 2, by = r[1] + r[3];
+  L.lv--; L.wu = null; L.fire = 0; L.out = 0; L.bucket = 0;
+  if (L.lv < 1) {
+    if (L.wf) L.wf.gone = true; hConRubble(key); delete S.lots[key]; S.queue = S.queue.filter(k => k !== key); if (/^-?[1-7]n$/.test(key)) S.ruins[key] = 1 + (L.seed % 90);
+    for (const f of S.folk) { if (f.job === key) hFolkFree(f); if (f.in && f.x > r[0] - 8 && f.x < r[0] + r[2] + 8 && f.y > r[1] && f.y < by + 14) f.in = 0; }
+    for (const e of S.fell || []) if (e[1] === key) e[1] = 0; hFellWaitSet(); if (TOWN.sel === key) TOWN.sel = null;
+    hSay('The tornado has torn the ' + nm + ' down.', '#ff6b6b', { imp: 1 });
+  } else hSay('The tornado has torn the ' + nm + ' apart: what stands is a ' + hDef(L).n.toLowerCase() + '.', '#ff6b6b', { imp: 1 });
+  hAssign(); sfx('brk', 0); G.shake = max(G.shake, 3); hDirty();
+  hTorDebris(cx, by - r[3] * .4, r[2]); if (hCoHost()) sendAll({ t: 'Htorn', x: round(cx), y: round(by - r[3] * .4), w: round(r[2]) });
+}
+// one of the folk, caught out of doors in its core: taken up, and gone from the town
+function hTorTake(f) {
+  const S = HS, i = S.folk.indexOf(f); if (i < 0) return; if (f.chore) hChoreEnd(f); if (f.post) hPostFree(f); S.folk.splice(i, 1);
+  for (const o of S.folk) if (o.chat === f) o.chat = null; if (HDEF.ringer === f) HDEF.ringer = null; if (TOWN.hoverFolk === f) TOWN.hoverFolk = null;
+  hFx('puff', f.x, f.y - 8, { life: 24, r: 10 }); hSay('The tornado has taken ' + f.n + '.', '#ff6b6b', { imp: 1 }); hAssign(); hDirty();
+}
+// what a torn building was made of, flung up from where it stood (w: how wide it stood): boards, thatch and a stone or
+// two, each going its own way and turning as it goes
+function hTorDebris(x, y, w) {
+  const B = BALANCE_CONFIG.weather.tor, n = round(lerp(B.deb[0], B.deb[1], clamp((w - 40) / 60, 0, 1))), D = HTOR.deb;
+  for (let i = 0; i < n && D.length < 90; i++) {
+    const a = Math.random() * TAU, sp = .5 + Math.random() * 1.3, k = Math.random();
+    D.push({ x: x + (Math.random() - .5) * w * .7, y: y + 8 + (Math.random() - .5) * 10, z: 4 + Math.random() * 14, vx: cos(a) * sp, vy: sin(a) * sp * .7, vz: 1.6 + Math.random() * 2.2, t: 0, sp: Math.random() * TAU, col: k < .5 ? '#8a6644' : k < .75 ? '#6b4a2e' : k < .9 ? '#c9b27a' : '#8f8a80', len: k < .75 ? 3 + ((Math.random() * 3) | 0) : 2 });
+  }
+}
+// (a friend's game is told a building was torn: 98-together.js)
+function hCoTornIn(m) { const x = num(m.x, NaN), y = num(m.y, NaN); if (hInCountry(x, y)) hTorDebris(x, y, clamp(num(m.w, 60), 20, 200)); }
+// what flies comes down: dust where it lands, and a knock for whoever stands just there
+function hTorDebTick() {
+  const D = HTOR.deb, B = BALANCE_CONFIG.weather.tor;
+  for (let i = D.length - 1; i >= 0; i--) {
+    const d = D[i]; d.t++; d.x += d.vx; d.y += d.vy; d.z += d.vz; d.vz -= .035; if (d.z > 0) continue;
+    D.splice(i, 1); if (!hInCountry(d.x, d.y, 4) || hKindAt(d.x, d.y) === HK.water) continue;
+    hFx('dust', d.x, d.y, { life: 14 }); if (hWxNearMe(d.x, d.y, 220)) sfx('thud', 140);
+    hNear(d.x, d.y, 9, o => { if (hWxHarm(o) && hAlive(o) && !o.fly && !o.hid && hypot(o.x - d.x, o.y - d.y) < 9) hWound(o, B.debDmg, null, 'wind'); });
+  }
+}
+function hTorDebDraw(c) {
+  for (const d of HTOR.deb) {
+    const X = round(d.x), Y = round(d.y - d.z); c.fillStyle = 'rgba(14,12,18,.25)'; c.fillRect(X - 1, round(d.y), 2, 1);
+    c.fillStyle = d.col; if (cos(d.sp + d.t * .3) > 0) c.fillRect(X - (d.len >> 1), Y, d.len, 1); else c.fillRect(X, Y - (d.len >> 1), 1, d.len);
+  }
+}
+
+// ---------------- on the screen ----------------
+// the pillar: its shadow and the dust it stands in; then what goes round it behind, the pillar itself, and what goes round
+// it before. The pillar is drawn a thin band at a time, from the ground up: lit from one side as a round thing is, bending
+// a little as it stands, and with two dark streaks winding up it that cross from one side to the other, so that it is
+// seen to turn. It thins away into the sky at its head: there is no cloud on it. (In the world's own pixels, over the
+// storm's gloom: it is seen from far off. 65-weather.js hWeatherDraw)
+function hWxTornadoDraw(c, now) {
+  const T = HWX.tor; if (HTOR.deb.length) hTorDebDraw(c); if (!T || T.s <= .02) return;
+  const Z = hTorSize(T), p = Z.p, s = T.s, x0 = T.x, y0 = T.y, H = Z.h, w0 = Z.w, ph = now / 1000, om = 6, dk = 1 - .5 * hDarkK();
+  const cx = t => x0 + (sin(ph * .9 + t * 3.3) * (1.5 + 2.5 * t) + sin(ph * .37 + t * 1.7) * 3 * t) * (.6 + .2 * p) * s;
+  const wd = t => w0 * (.82 + .1 * sin(t * 9 - ph * 2) + .4 * t * sqrt(t));
+  const rgb = (r, g, b, a) => 'rgba(' + round(min(255, r) * dk) + ',' + round(min(255, g) * dk) + ',' + round(min(255, b) * dk) + ',' + a.toFixed(3) + ')';
+  const fw = w0 * .9 + 8; c.fillStyle = 'rgba(18,18,24,' + (.26 * s).toFixed(3) + ')'; c.beginPath(); c.ellipse(x0, y0, fw, fw * .3, 0, 0, TAU); c.fill();
+  c.fillStyle = rgb(126, 108, 84, .46 * s); c.beginPath(); c.ellipse(x0, y0 - 1, fw * .85, fw * .27, 0, 0, TAU); c.fill();
+  hTorAbout(c, T, Z, ph, cx, wd, rgb, false);
+  const bh = H > 250 ? 4 : 3, n = ceil(H / bh);
+  for (let i = 0; i < n; i++) {
+    const t = i / n, a = (.9 - .25 * t) * s * (t < .72 ? 1 : max(0, 1 - Math.pow((t - .72) / .28, 1.2))); if (a <= .01) continue;
+    const w = max(2, round(wd(t))), mx = cx(t), X = round(mx - w / 2), Y = round(y0 - (i + 1) * bh), cr = lerp(116, 94, t), cg = lerp(104, 100, t), cb = lerp(90, 114, t), e1 = max(1, round(w * .16)), e2 = max(1, round(w * .22));
+    c.fillStyle = rgb(cr, cg, cb, a); c.fillRect(X, Y, w, bh);
+    c.fillStyle = rgb(cr * .76, cg * .76, cb * .78, a); c.fillRect(X, Y, e1, bh);
+    c.fillStyle = rgb(cr * .58, cg * .58, cb * .62, a); c.fillRect(X + w - e2, Y, e2, bh);
+    if (w >= 6) { c.fillStyle = rgb(cr * 1.14, cg * 1.14, cb * 1.14, a * .8); c.fillRect(X + round(w * .28), Y, e1, bh); }
+    for (let j = 0; j < 2; j++) { const q = om * ph + t * 14 + j * PI, co = cos(q); if (co <= .1) continue; const sw = max(1, round(co * w * .16)); c.fillStyle = rgb(cr * .5, cg * .5, cb * .54, a * .85); c.fillRect(round(mx + sin(q) * w * .46 - sw / 2), Y, sw, bh); }
+  }
+  hTorAbout(c, T, Z, ph, cx, wd, rgb, true);
+}
+// what goes round it, drawn in two goes (front: what is before the pillar; else what is behind it): the smaller whirls
+// that circle a strong one; the wind, seen as broken rings about it at several heights; what it has picked up (leaves and
+// dust, and round a strong one boards); and the dust at its foot. EFFECTS: PLAIN and FPS MODE leave out all but the whirls
+function hTorAbout(c, T, Z, ph, cx, wd, rgb, front) {
+  const p = Z.p, s = T.s, x0 = T.x, y0 = T.y, H = Z.h, w0 = Z.w, om = 6, side = a => (sin(a) > 0) === front;
+  for (let j = 0, n = p - 1; j < n; j++) {
+    const q = ph * (.9 - .1 * j) + j * TAU / n; if (!side(q)) continue;
+    const ro = (22 + 13 * p) * s * (1 + .12 * sin(ph * .8 + j * 2)), sx = x0 + cos(q) * ro, sy = y0 + sin(q) * ro * .45, h = (38 + 12 * p + 10 * sin(ph * .6 + j * 3)) * s, w = max(2, round((2.5 + .9 * p) * s));
+    c.fillStyle = rgb(126, 108, 84, .4 * s); c.beginPath(); c.ellipse(sx, sy, w + 4, (w + 4) * .35, 0, 0, TAU); c.fill();
+    for (let i = 0, m = ceil(h / 3); i < m; i++) {
+      const t = i / m, X = round(sx + sin(ph * 2.2 + t * 5 + j) * (1 + 3 * t) - w / 2), Y = round(sy - (i + 1) * 3), a = (.72 - .5 * t) * s, k = om * 1.4 * ph + t * 9 + j;
+      c.fillStyle = rgb(122, 116, 108, a); c.fillRect(X, Y, w, 3); c.fillStyle = rgb(74, 72, 72, a); c.fillRect(X + w - 1, Y, 1, 3);
+      if (cos(k) > .2) { c.fillStyle = rgb(60, 58, 60, a); c.fillRect(round(X + w / 2 + sin(k) * w * .4), Y, 1, 3); }
+    }
+  }
+  if (fxPlain()) return;
+  c.fillStyle = 'rgba(228,232,238,' + (.5 * s).toFixed(3) + ')';
+  for (let k = 0, n = 2 + p; k < n; k++) {
+    const t = (k + .5 + .3 * sin(ph * .7 + k)) / n * .8, rx = wd(t) / 2 + (6 + 3 * p + 4 * sin(ph * 1.3 + k * 2)) * s, X = cx(t), Y = y0 - t * H;
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 9; i++) { const a = om * .55 * ph + k * 1.7 + j * 2.094 + i * .11; if (side(a)) c.fillRect(round(X + cos(a) * rx), round(Y + sin(a) * rx * .28), i > 5 ? 2 : 1, 1); }
+  }
+  for (let k = 0, n = round((10 + 12 * p) * s); k < n; k++) {
+    const t = ((k * .618 + ph * (.05 + .02 * (k % 5))) % 1) * .85, a = om * (.45 + .3 * ((k * 13) % 7) / 7) * ph + k * 2.4; if (!side(a)) continue;
+    const r = wd(t) / 2 + (3 + ((k * 37) % (14 + 6 * p))) * s, X = round(cx(t) + cos(a) * r), Y = round(y0 - t * H + sin(a) * r * .28), board = p >= 3 && k % 4 === 0;
+    c.fillStyle = board ? (k % 8 ? '#8a6644' : '#6b4a2e') : HTOR_BITS[k % HTOR_BITS.length];
+    if (board) { if (cos(a * 2.3) > 0) c.fillRect(X - 2, Y, 4, 1); else c.fillRect(X, Y - 1, 1, 3); } else c.fillRect(X, Y, k % 3 === 0 ? 2 : 1, k % 3 === 0 && p > 1 ? 2 : 1);
+  }
+  c.fillStyle = rgb(150, 132, 104, .5 * s);
+  for (let k = 0, n = 6 + 2 * p; k < n; k++) { const a = om * .7 * ph + k * (TAU / n) + sin(k * 7.1) * .4; if (!side(a)) continue; const r = w0 / 2 + (4 + (k * 5) % 14) * s; c.fillRect(round(x0 + cos(a) * r) - 1, round(y0 + sin(a) * r * .3 - (k % 3) * 2) - 1, 2 + (k & 1), 2); }
+}
 
 // ============================================================
 //  THE HEARTH: the lie of the land.
@@ -51606,7 +52215,7 @@ function hFlockTick() {
   const N = HNAT, u = HU.cmd;
   if (N.flock) { const F = N.flock; F.t++; F.x += F.vx; F.y += F.vy; if (F.t > F.life) N.flock = null; return; }
   if (!u || --N.flockT > 0) return; N.flockT = 4800 + ((Math.random() * 6000) | 0);
-  if (G.dn < .35 || HWX.k === 'storm' || HWX.k === 'snow' || (HWX.k === 'fog' && HWX.amt > .3) || Math.random() > .4) return;
+  if (G.dn < .35 || HWX.k === 'storm' || HWX.k === 'snow' || HWX.k === 'hail' || HWX.k === 'sleet' || ((HWX.k === 'fog' || HWX.k === 'gale') && HWX.amt > .3) || Math.random() > .4) return;
   const vw = TOWN.vw || 480, vh = TOWN.vh || 270, a = Math.random() * TAU, D = hypot(vw, vh) / 2 + 110, sp = 1.9 + Math.random() * .6, cx = TOWN.camX || u.x, cy = TOWN.camY || u.y;
   const swarm = Math.random() < .7, n = Math.random() < .25 ? 2 + ((Math.random() * 2) | 0) : 7 + ((Math.random() * 9) | 0), b = [];
   for (let i = 0; i < n; i++) {
@@ -51638,18 +52247,18 @@ function hNatSound() {
       const mkLoop = (type, f, q, buf) => { const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = buf || noiseBuf; s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(master); s.start(); return { s, f: fl, g, l: -1 }; };
       // (9.1: rain is heard drop by drop. drip: a light rain's patter; pour: a heavy rain's, many drops at once; rain: the
       // rush under a downpour, and only then. It was a hiss alone, the same from the first drop to the last)
-      N.au = { wind: mkLoop('bandpass', 360, .5), rain: mkLoop('bandpass', 2300, .4), drip: mkLoop('lowpass', 9000, .3, hRainBuf(2.9, 15, 11)), pour: mkLoop('lowpass', 8000, .3, hRainBuf(3.7, 90, 23)), fire: mkLoop('lowpass', 230, .5) };
+      N.au = { wind: mkLoop('bandpass', 360, .5), rain: mkLoop('bandpass', 2300, .4), drip: mkLoop('lowpass', 9000, .3, hRainBuf(2.9, 15, 11)), pour: mkLoop('lowpass', 8000, .3, hRainBuf(3.7, 90, 23)), fire: mkLoop('lowpass', 230, .5), hail: mkLoop('highpass', 1400, .4, hRainBuf(3.1, 70, 37, 1)) };   // (hail: stones, each a hard tick or a knock)
     } catch (e) { N.au = null; return; }
   }
-  const A = N.au, now = AC.currentTime, u = HU.cmd, cold = play && u ? hColdAt(u.x, u.y) > .5 : false, rain = play ? HWX.rain : 0, storm = play && HWX.k === 'storm' ? HWX.amt : 0;
+  const A = N.au, now = AC.currentTime, u = HU.cmd, cold = play && u ? hColdAt(u.x, u.y) > .5 : false, rain = play ? HWX.rain : 0, storm = play && HWX.k === 'storm' ? HWX.amt : 0, hail = play ? HWX.hail : 0;
   N.gust += (Math.random() - .5) * .04; N.gust = clamp(N.gust * .995, -1, 1);
   const hd = play && u && HS.fire ? hypot(u.x - hMid(), u.y - HPLAN.fire) : 1e9, fire = on ? Math.pow(clamp(1 - (hd - 30) / 250, 0, 1), 2) * (HS && HS.low ? .5 : 1) : 0;   // (fire: how loud the hearth is, from where you stand)
   // (9.1: a light rain is its patter; as it comes on harder the pour joins it, and under a downpour or a storm the rush)
   const wind = on ? (play ? .014 + HWX.wind * .1 + (cold ? .012 : 0) : .012) * (1 + N.gust * .35) : 0, rv = on ? clamp((rain - .6) / .4, 0, 1) * .014 + storm * .03 : 0, dv = on ? clamp(rain / .25, 0, 1) * (.1 + rain * .05) : 0, pv = on ? clamp((rain - .3) / .6, 0, 1) * (.1 + storm * .05) : 0;
   const set = (L, v) => { if (L && abs(v - L.l) > .0015) { L.l = v; try { L.g.gain.setTargetAtTime(v, now, .6); } catch (e) { } } };
-  set(A.wind, wind); set(A.rain, rv); set(A.drip, dv); set(A.pour, pv); set(A.fire, fire * .05);
+  set(A.wind, wind); set(A.rain, rv); set(A.drip, dv); set(A.pour, pv); set(A.fire, fire * .05); set(A.hail, on ? clamp(hail / .3, 0, 1) * (.05 + hail * .08) : 0);   // (hail: a clatter, louder the heavier it falls)
   try { A.wind.f.frequency.setTargetAtTime(300 + N.gust * 120 + (play ? HWX.wind * 260 : 0), now, .8); } catch (e) { }
-  if (!on) return; const t = performance.now(), day = play ? G.dn : .8, quiet = rain > .25 || storm > .1 || (play && HWX.k === 'fog' && HWX.amt > .5);
+  if (!on) return; const t = performance.now(), day = play ? G.dn : .8, quiet = rain > .25 || storm > .1 || hail > .3 || (play && (HWX.k === 'fog' || HWX.k === 'gale') && HWX.amt > .5);
   // birdsong: a few kinds of call, now one, now another; as many far out as at home, a few more in the woods and the vale
   if (day > .4 && !quiet && !cold && t > N.songT) {
     const b = play && u ? hRegAt(u.x, u.y).bio : 'wood', often = b === 'wood' || b === 'vale' ? 1.3 : 1;
@@ -51663,12 +52272,12 @@ function hNatSound() {
 // different lengths, never come round together). Each drop is a tap: a moment of noise dying away at once, with the ring
 // of what it lands on in it (a leaf, a roof, a stone: higher or lower, drop by drop), and now and then the lower plop of
 // one into a puddle. perSec: how many land in a second. A drop that lands near the end of it dies away at its start, so
-// that the round has no seam
-function hRainBuf(secs, perSec, seed) {
+// that the round has no seam. (hard: hail, not rain: each stone a short hard tick, and a good many the knock of one on wood)
+function hRainBuf(secs, perSec, seed, hard) {
   const sr = AC.sampleRate, n = (secs * sr) | 0, buf = AC.createBuffer(1, n, sr), d = buf.getChannelData(0), R = mulberry32(seed), count = round(secs * perSec); let top = 0;
   for (let k = 0; k < count; k++) {
-    const at = (R() * n) | 0, low = R() < .12, f = low ? 420 + R() * 500 : 1300 * Math.pow(5, R()), tau = (low ? .012 + R() * .014 : .003 + R() * .007) * sr, a = (.2 + R() * R() * .8) * (low ? .8 : 1), w = TAU * f / sr, ph = R() * TAU, len = min(n, (tau * 5) | 0);
-    for (let i = 0; i < len; i++) d[(at + i) % n] += a * Math.exp(-i / tau) * (.4 * sin(w * i + ph) + .6 * (R() * 2 - 1));
+    const at = (R() * n) | 0, low = R() < (hard ? .3 : .12), f = hard ? (low ? 500 + R() * 700 : 2400 * Math.pow(2.6, R())) : low ? 420 + R() * 500 : 1300 * Math.pow(5, R()), tau = (hard ? (low ? .005 + R() * .007 : .0012 + R() * .0028) : low ? .012 + R() * .014 : .003 + R() * .007) * sr, a = (.2 + R() * R() * .8) * (low ? .8 : 1), w = TAU * f / sr, ph = R() * TAU, len = min(n, (tau * 5) | 0);
+    for (let i = 0; i < len; i++) d[(at + i) % n] += a * Math.exp(-i / tau) * (hard ? .15 * sin(w * i + ph) + .85 * (R() * 2 - 1) : .4 * sin(w * i + ph) + .6 * (R() * 2 - 1));
   }
   for (let i = 0; i < n; i++) top = max(top, abs(d[i])); if (top > 0) for (let i = 0; i < n; i++) d[i] /= top;
   return buf;
@@ -58369,7 +58978,7 @@ function hCoGuestBegin() {
 }
 
 // ---------------- a friend: the town as the host tells it ----------------
-const hCoGroundKey = () => hBlockKey() + '|' + HS.cut.length + ':' + JSON.stringify(HS.fell) + ':' + (HS.lid | 0) + ':' + JSON.stringify(HS.life ? HS.life.pave : 0);
+const hCoGroundKey = () => hBlockKey() + '|' + HS.cut.length + ':' + (HS.burnt ? HS.burnt.length : 0) + ':' + JSON.stringify(HS.fell) + ':' + (HS.lid | 0) + ':' + JSON.stringify(HS.life ? HS.life.pave : 0);
 // the town as the host last told it, with everything of your own, and what is told oftener than the town, as it stands here
 function hCoTownMerged() {
   const cur = hearthSave(), d = Object.assign({}, HCO.blob); for (const k of HCO_OWN) d[k] = cur[k]; for (const k of HCO_LIGHT) if (cur[k] !== undefined) d[k] = cur[k];
@@ -58906,6 +59515,7 @@ function hCoMsg(P, m, H) {
     case 'Hs': hCoLightIn(m); return true;
     case 'Hn': hCoNodesIn(m); return true;
     case 'Hbolt': hCoBoltIn(m); return true;
+    case 'Htorn': hCoTornIn(m); return true;   // (what flies off a building a tornado has torn: 65-whirlwind.js)
     case 'Hcart': hVilCart0(HRES.includes(m.g) ? m.g : 'food', m.s < 0 ? -1 : 1); return true;
     case 'Hsay': if (Array.isArray(m.l)) for (const q of m.l.slice(0, 6)) if (Array.isArray(q)) { const s = String(q[0] || ''), col = String(q[1] || '').slice(0, 9) || undefined; if (q[2] === 2) hLog0(s.slice(0, 600), col); else hSay0(s.slice(0, 240), col, q[2] ? { long: 1 } : undefined); } return true;
     case 'Hlog': { const own = TOWN.log, k = e => e.d + '|' + e.text; hLogLoad(m.l); const had = new Set(TOWN.log.map(k)); TOWN.log = own.filter(e => !had.has(k(e))).concat(TOWN.log).slice(0, BALANCE_CONFIG.log.most); return true; }
@@ -59317,10 +59927,10 @@ function hCoAbroadTick() {
 // could not work out for itself, and shows the rest from what stands there: the lamps by the hour, the hens from the
 // farms, the chips off a blow from who is swinging.
 //
-//   told with the light ('Hs', l: hCoLifeOut)    the weather and how strong, a tornado and where; a festival; whether the
+//   told with the light ('Hs', l: hCoLifeOut)    the weather and how strong, a tornado, where and how great, how wet the ground is; a festival; whether the
 //                       bell has been called for, and whether the street is cleared; how many of each squad are fit, their
 //                       heart, and where they stand
-//   told as it happens  lightning on its way down ('Hbolt'), a cart up the road from another hearth ('Hcart')
+//   told as it happens  lightning on its way down ('Hbolt'), a building a tornado tears ('Htorn'), a cart up the road from another hearth ('Hcart')
 //   told with the folk  ('Hf') what each is said to be at, the mark over them, and their home
 //   worked out here     children, stallkeepers, lamplighter and watch, visitors once they are in the town's own record; hens
 //                       and dogs; grass and birds; who is swimming; two who talk; the sounds of work; paths wearing
@@ -59332,7 +59942,7 @@ Object.assign(HCO, { sky: null, shy: 0, lifeN: 0, fq: [], fqN: -1 });
 // ---------------- the host tells ----------------
 function hCoLifeOut() {
   const W = HWX, T = W.tor, D = HDEF;
-  return { w: [W.k, W.nk, r2(W.amt)], t: T ? [round(T.x), round(T.y), r2(T.s)] : 0, f: max(0, HVIL.fest | 0), b: [D.on ? 1 : 0, D.raid ? 1 : 0, hVilAlarm() ? 1 : 0], q: HARMY.q.slice(0, 4).map(q => [q.n | 0, round(q.mor || 0), round(q.cx || 0), round(q.cy || 0)]) };
+  return { w: [W.k, W.nk, r2(W.amt)], t: T ? [round(T.x), round(T.y), r2(T.s), T.p | 0] : 0, m: [round((HS.mud || 0) * 1000) / 1000, r2(HS.dry || 0)], f: max(0, HVIL.fest | 0), b: [D.on ? 1 : 0, D.raid ? 1 : 0, hVilAlarm() ? 1 : 0], q: HARMY.q.slice(0, 4).map(q => [q.n | 0, round(q.mor || 0), round(q.cx || 0), round(q.cy || 0)]) };
 }
 const hWxBolt0 = hWxBolt;
 hWxBolt = function (x, y) { hWxBolt0(x, y); if (hCoHost()) sendAll({ t: 'Hbolt', x: r1(x), y: r1(y) }); };
@@ -59343,7 +59953,8 @@ hVilCart = function (good, sd = Math.random() < .5 ? -1 : 1) { hVilCart0(good, s
 const hCoLand = (v, a, d) => clamp(num(v, a + d / 2), a, a + d);   // (somewhere in the country, whatever was said)
 function hCoLifeIn(l) {
   if (!l || typeof l !== 'object') return; const arr = v => Array.isArray(v) ? v : [], w = arr(l.w), b = arr(l.b), at = arr(l.t), C = HC, D = HDEF;
-  HCO.sky = { k: hCoOwn(HWX_LONG, w[0]) ? w[0] : 'clear', nk: hCoOwn(HWX_LONG, w[1]) ? w[1] : '', amt: clamp(num(w[2], 0), 0, 1), t: at.length ? [hCoLand(at[0], C.x0, C.W), hCoLand(at[1], C.y0, C.H), clamp(num(at[2], 0), 0, 1)] : null };
+  HCO.sky = { k: hCoOwn(HWX_LONG, w[0]) ? w[0] : 'clear', nk: hCoOwn(HWX_LONG, w[1]) ? w[1] : '', amt: clamp(num(w[2], 0), 0, 1), t: at.length ? [hCoLand(at[0], C.x0, C.W), hCoLand(at[1], C.y0, C.H), clamp(num(at[2], 0), 0, 1), clamp(num(at[3], 2) | 0, 1, 5)] : null };
+  { const m = arr(l.m); if (m.length) { HS.mud = clamp(num(m[0], 0), 0, 1); HS.dry = clamp(num(m[1], 0), 0, 9); } }   // (how wet the ground is: 65-wet-ground.js)
   HVIL.fest = clamp(num(l.f, 0) | 0, 0, 1e5); HCO.shy = b[2] ? 1 : 0;
   // the bell: rung here when it is called for there. (Whoever comes in while it hangs quiet after a call finds it so)
   const on = b[0] ? 1 : 0; if (!HCO.lifeN++) { D.on = on; D.raid = b[1] ? 1 : 0; } else if (on !== D.on) hBellCall(on, b[1]);
@@ -59357,7 +59968,7 @@ function hCoBoltIn(m) { const x = num(m.x, NaN), y = num(m.y, NaN); if (hInCount
 // the sky, as it was last told (65-weather.js hWeatherTick asks): what comes and goes does so a little at a time
 function hCoSky() {
   const W = HWX, K = HCO.sky; if (!K) return; if (W.k !== K.k) { W.k = K.k; W.amt = K.amt; } else W.amt += clamp(K.amt - W.amt, -.01, .01); W.nk = K.nk;
-  if (!K.t) { W.tor = null; return; } const [x, y, s] = K.t, T = W.tor || (W.tor = { x, y, s, t: 0, life: 1e9, a: 0 }); T.t++;
+  if (!K.t) { W.tor = null; return; } const [x, y, s, p] = K.t, T = W.tor || (W.tor = { x, y, s, t: 0, life: 1e9, a: 0, p }); T.t++; T.p = p;
   if (hypot(x - T.x, y - T.y) > 120) { T.x = x; T.y = y; } else { T.x += (x - T.x) * .12; T.y += (y - T.y) * .12; } T.s += (s - T.s) * .1;
 }
 // more of one of the folk than where they are and what is in their hands (98-together.js hCoFolkPut): b the marks told with
@@ -59383,7 +59994,7 @@ function hCoAliveTick() { hCoFolkAlive(); hVilTick(); hLifeTick(); hBellTick(); 
 // the town has been read in afresh (S for S0: 98-together.js hCoTownApply): the sky, the grass and what was settling go on
 // as they were; and what stands there now and did not is seen, and heard, to be finished
 function hCoAliveSame(S0, S) {
-  for (const o of [HWX, HNAT]) if (o.s === S0) o.s = S; if (HCON.hs === S0) HCON.hs = S;
+  for (const o of [HWX, HNAT, HTOR]) if (o.s === S0) o.s = S; if (HCON.hs === S0) HCON.hs = S;
   for (const k in S.lots) {
     const L = S.lots[k], o = S0.lots[k], a = o && o.k === L.k ? o : null, t = a && HCON.settle.get(a); if (t !== undefined && t !== null) HCON.settle.set(L, t); if (a && a.bT) L.bT = a.bT;
     if (L.lv > (a ? a.lv : 0)) hBuiltSeen(k);
