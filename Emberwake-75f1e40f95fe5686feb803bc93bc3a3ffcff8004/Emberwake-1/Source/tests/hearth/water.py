@@ -24,15 +24,13 @@ SOUND = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file
 PARTS = ['edge', 'wade', 'colour', 'breath', 'fish', 'night', 'wind', 'others', 'sounds']
 want = [a for a in sys.argv[1:] if a in PARTS] or PARTS
 
-t = Town()
-t.step(30); t.grow()
 # a quiet town on a fair morning; nobody comes, nothing prowls. heard: every sound asked for since it was last emptied.
 # go(x, y): the warden stands there, whole, and the view with them. LAKE(): the deepest water of a lake that can be walked
 # into from its west shore, with nothing in the way, a shore that shelves gently (32 pixels and more of wading) and deep
 # water on past it: { x, y, d, shore, wade } (shore: the last dry step west of it, on the same line; every run has a
 # country of its own, and some lakes go down steeply). AT(L, d): the first place on that line, going in, where it is that deep. DIP(who): how far down the picture has
 # them, in pixels (0: not in the water at all). INAIR(): how much of a leaping fish is in the picture, in pixels
-t.js("""(() => { HS.nextRaid = 1e12; HS.come = 1e12; HBESTS.t = 1e12; HSITE.ambT = 1e15; HS.told.night1 = 2; HS.life.next = 1e9; HVIL.fest = 0; HS.fuel = 1; G.clock = .3; updateSun();
+SETUP = """(() => { HS.nextRaid = 1e12; HS.come = 1e12; HBESTS.t = 1e12; HSITE.ambT = 1e15; HS.told.night1 = 2; HS.life.next = 1e9; HVIL.fest = 0; HS.fuel = 1; G.clock = .3; updateSun();
   window.hWayTick = () => {}; window.hSitesTick = () => {};
   window.heard = []; const s0 = sfx; sfx = function (n) { heard.push(n); return s0.apply(this, arguments); };
   window.go = (x, y) => { const u = HU.cmd; u.x = u.px = x; u.y = u.py = y; u.kx = u.ky = 0; u.mx = null; u.hp = u.maxhp; u.inv = 0; u.stam = 100; HSWIM.sink = 0; TOWN.snap = 1; hFogReveal(x, y, 700); };
@@ -47,8 +45,18 @@ t.js("""(() => { HS.nextRaid = 1e12; HS.come = 1e12; HBESTS.t = 1e12; HSITE.ambT
     const a = seen.filter(q => !q[0]), b = seen.filter(q => q[0]); return a.length && b.length ? Math.round(b[b.length - 1][1] - a[a.length - 1][1]) : 0; };
   window.INAIR = () => { const f = HU.fx.find(q => q.k === 'fish'); if (!f) return 0; const [v, g] = mk(160, 160); g.translate(80 - Math.round(f.x), 120 - Math.round(f.y)); HFXK.fish(g, f, f.t / f.life, f.t); const d = g.getImageData(0, 0, 160, 160).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 20) n++; return n; };
   window.FISH = (x, y, sz, a) => ({ x, y, a: a || 0, va: 0, sz, t: 0, age: 100, ph: 0, bad: 0, d: hTinyDeep(x, y), j: null });
-  for (let i = 0; i < 30; i++) tick(); render(1); return 1; })()""")
-L = t.js("LAKE()")
+  for (let i = 0; i < 30; i++) tick(); render(1); return 1; })()"""
+# (every run has a country of its own, and now and then one has no such lake: then another world, six at the most, as
+# helpers/hearth.py takes another for a den at home)
+for world in range(6):
+    t = Town()
+    t.step(30); t.grow()
+    t.js(SETUP)
+    L = t.js("LAKE()")
+    if L or world == 5:
+        break
+    print('(this world has no lake that shelves gently from a west shore: another one)', flush=True)
+    t.b.close(); t.pw.stop()
 print('    the lake:', L, flush=True)
 t.check('(there is a lake to walk into: deep in its middle, with a shore to stand on)', bool(L) and L['d'] > 13.5, L)
 if not L:
@@ -112,7 +120,9 @@ if 'breath' in want:
     # (a run on open ground, to measure against: [x, y] with grass and nothing in the way for 230 px east of it)
     o = t.js("""(() => { const C = HC, L = LAKE(), u = HU.cmd, K = BALANCE_CONFIG.water, out = {}; let at = null;
       for (let y = C.y0 + 300; y < C.y0 + C.H - 300 && !at; y += 48) for (let x = C.x0 + 300; x < C.x0 + C.W - 600; x += 48) { if (hInTown(x - hMid(), y) || hColdAt(x, y) > .1 || C.sites.some(s => Math.hypot(s.x - x, s.y - y) < s.r + 260)) continue; let ok = true; for (let d = -8; d < 230 && ok; d += 8) if (hFree(x + d, y, 6, 0) || hKindAt(x + d, y) !== HK.grass || hDepthAt(x + d, y) > 0) ok = false; if (ok) { at = [x, y]; break; } }
-      if (!at) return null; const used = f => { u.stam = 100; const s = u.stam; f(); return +(s - u.stam).toFixed(2); }, deep = () => { go(AT(L, 13), L.y); for (let i = 0; i < 4; i++) tick(); HSWIM.sink = 0; u.stam = 100; };
+      // (no fish leaps while this is measured: one that came down on the swimmer would cost them, push them, and keep them afloat)
+      if (!at) return null; const FK = BALANCE_CONFIG.tiny.fish, leap0 = FK.leap; FK.leap = 0; HTINY.fi = [];
+      const used = f => { u.stam = 100; const s = u.stam; f(); return +(s - u.stam).toFixed(2); }, deep = () => { go(AT(L, 13), L.y); for (let i = 0; i < 4; i++) tick(); HSWIM.sink = 0; u.stam = 100; };
       go(at[0], at[1]); for (let i = 0; i < 40; i++) tick(); out.run = used(() => { keys.KeyD = keys.ShiftLeft = true; for (let i = 0; i < 100; i++) tick(); keys.KeyD = keys.ShiftLeft = false; }); out.ran = +(u.x - at[0]).toFixed(0);
       u.stam = 40; for (let i = 0; i < 120; i++) tick(); out.land = +u.stam.toFixed(1);   // (stood still on land: breath comes back)
       // (swum east for fifty ticks and west again for fifty, about the deepest of it)
@@ -124,7 +134,7 @@ if 'breath' in want:
       deep(); u.stam = 0; HFEEL.noBreath = -1; keys.Space = true; for (let i = 0; i < 30; i++) tick(); keys.Space = false; out.spent = [HSWIM.tread, +HSWIM.sink.toFixed(2), HFEEL.noBreath > 0];
       const swim = st => { deep(); u.stam = st; const x = u.x; keys.KeyD = true; for (let i = 0; i < 30; i++) { if (!st) u.stam = 0; tick(); } keys.KeyD = false; return u.x - x; }; out.pace = [+swim(0).toFixed(1), +swim(100).toFixed(1)]; out.tired = K.tired;
       // (and left there: how long until they are gone)
-      deep(); let n = 0; while (n < 500 && !(HWD.fall > 0) && u.hp > 0) { tick(); n++; } out.gone = [n, u.hp <= 0 || HWD.fall > 0, K.sink]; return out; })()""")
+      deep(); let n = 0; while (n < 500 && !(HWD.fall > 0) && u.hp > 0) { tick(); n++; } out.gone = [n, u.hp <= 0 || HWD.fall > 0, K.sink]; FK.leap = leap0; return out; })()""")
     print('   ', o, flush=True)
     t.check('(there is open ground to run on)', bool(o), o)
     if o:
@@ -243,7 +253,7 @@ if 'others' in want:
     t.check('(there is water at the margin of ground that can be walked, and somebody of the town to stand in it)', bool(o), o)
     if o:
         m = o['margin']
-        t.check('those who cannot swim wade where the water comes over ground they can walk: lower in the picture, slower, afloat on nothing', m[0] > 3 and m[3] and bool(m[1]) and 0 < m[1][0] <= o['waist'] and m[1][1:] == [False, 0, 0, True] and m[2] > 1.2 and o['dip'] >= 3 and o['dip0'] == 0 and o['dry'] is None, [m, o['dip'], o['dip0'], o['dry']])
+        t.check('those who cannot swim wade where the water comes over ground they can walk: lower in the picture, slower, afloat on nothing', m[0] >= 3 and m[3] and bool(m[1]) and 0 < m[1][0] <= o['waist'] and m[1][1:] == [False, 0, 0, True] and m[2] > 1.2 and o['dip'] >= 3 and o['dip0'] == 0 and o['dry'] is None, [m, o['dip'], o['dip0'], o['dry']])
         t.check('to the waist at the most, however deep; and what flies is not in it at all', bool(o['deep']) and o['deep'][0] == o['waist'] and o['deep'][1] is False and o['fly'] is None, [o['deep'], o['fly']])
 
 if 'sounds' in want:

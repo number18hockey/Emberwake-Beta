@@ -17,7 +17,7 @@ t.js("HS.nextRaid = 1e12; HS.come = 1e12; HBESTS.t = 1e12; HSITE.ambT = 1e15; HS
 t.js("""(() => { const c = HU.cmd; c.maxhp = c.hp = 99999; window.__rf = null; window.__lines = [];
   const say = hSay; window.hSay = function (s) { __lines.push([HU.t, s]); return say.apply(this, arguments); };
   const horn = hRaidHorn; window.hRaidHorn = function (R) { horn(R); const W = __rf; if (W) { W.horn = HU.t; W.road = R.road; W.banner = G.banner && [G.banner.text, G.banner.sub]; W.speed = TOWN.speed; W.at = R.groups.filter(g => g.st === 'march').map(g => [g.x - hMid(), g.y - 184]); W.eta = R.hornEta; } };
-  const out = hRaidOut; window.hRaidOut = function (R, g) { const W = __rf; if (W && !W.out) { const c = HU.cmd; W.out = HU.t; W.outAt = [g.x - hMid(), g.y - 184]; W.belled = HDEF.on; W.byWarden = !!(c && c.st !== 'down' && Math.hypot(c.x - g.x, c.y - g.y) < 420); } return out(R, g); };
+  const out = hRaidOut; window.hRaidOut = function (R, g) { const W = __rf; if (W) (W.outs = W.outs || []).push([g.x - hMid(), g.y - 184]); if (W && !W.out) { const c = HU.cmd; W.out = HU.t; W.outAt = [g.x - hMid(), g.y - 184]; W.belled = HDEF.on; W.byWarden = !!(c && c.st !== 'down' && Math.hypot(c.x - g.x, c.y - g.y) < 420); } return out(R, g); };
   const hb = hHackBlock; window.hHackBlock = function (u, b) { if (__rf && u && u.raid && (b === HC.gates[1] || b === HC.gates[2])) __rf.hacks++; return hb.apply(this, arguments); };
   const rt = hRaidTick; window.hRaidTick = function () { rt(); const R = HS.raid, W = __rf; if (!R || !W) return;
     if (!W.bell && HDEF.on && HDEF.raid) W.bell = HU.t;
@@ -91,9 +91,10 @@ t.check('and the walls are further still: at least raid.warn seconds from the ho
         all((not W.get('wall')) or W['wall'] - W['horn'] >= warn for W in RUNS), [(W['k'], W.get('wall') and W['wall'] - W['horn']) for W in RUNS])
 t.check('a watchtower calls them sooner than the bare horn does',
         min(W['eta'] for W in ROAD if W['tower']) > max(W['eta'] for W in ROAD if not W['tower']) + 10, [(W['tower'], W['eta']) for W in ROAD])
+# (of a pincer one arm goes round the town to its far gate, and may be the first out: any arm of theirs will do)
 t.check("the horn names the road they are really on: the band comes out on the town's doorstep on that side of it",
-        all(W.get('road') and W['banner'] and W['road'] in W['banner'][1] and all(agrees(w, W['outAt']) for w in W['road'].replace('the ', '').replace(' roads', '').replace(' road', '').split(' and ')[:1]) for W in RUNS),
-        [(W.get('road'), W.get('outAt')) for W in RUNS])
+        all(W.get('road') and W['banner'] and W['road'] in W['banner'][1] and all(any(agrees(w, at) for at in W.get('outs', [])) for w in W['road'].replace('the ', '').replace(' roads', '').replace(' road', '').split(' and ')[:1]) for W in RUNS),
+        [(W.get('road'), W.get('outs')) for W in RUNS])
 t.check('the watch says who and how many; with no watch, only that something comes',
         all((W['tower'] and str(W['n0']) + ' strong' in W['banner'][1]) or (not W['tower'] and W['banner'][0] == 'A HORN ON THE ROAD' and 'no knowing what' in W['banner'][1]) for W in RUNS), [W.get('banner') for W in RUNS])
 t.check('the horn drops the day to 1x, and says so; and it runs no faster while the raid is on the town',

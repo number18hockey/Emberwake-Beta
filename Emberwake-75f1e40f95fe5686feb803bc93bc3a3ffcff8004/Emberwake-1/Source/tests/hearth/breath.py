@@ -133,7 +133,8 @@ t.js("(() => { if (HS.raid) { for (const u of HS.raid.units) u.gone = true; hRai
 # ---------------- health you can see coming back ----------------
 t.js("(%s)(%s)" % (SET, json.dumps([sp[0], sp[1], 0, 0])))
 LINE = """(() => { __dr.length = 0; render(1); const uh = VS.uh; const L = __dr.filter(d => d[2] > uh - 40 && d[2] < uh - 20 && d[1] < 130).map(d => d[0]); return L; })()"""
-r = t.js("(() => { const c = HU.cmd; c.hp = c.maxhp * .7; c.hurtT = HU.t - 400; for (let i = 0; i < 20; i++) tick(); return 1; })()")
+# (and no arrow of the band before still in the air: one that came down now would be a blow, and the mending put off)
+r = t.js("(() => { const c = HU.cmd; HU.projs.length = 0; c.hp = c.maxhp * .7; c.hurtT = HU.t - 400; for (let i = 0; i < 20; i++) tick(); return 1; })()")
 L = t.js(LINE)
 t.check("away from the fire, out of a fight, the line under the bars says how you mend: 'out of a fight +1/s'", any(s.startswith('out of a fight +1') for s in L), L)
 r = t.js("(() => { const c = HU.cmd, h = c.hp; for (let i = 0; i < 1200; i++) tick(); return [Math.round(h), Math.round(c.hp), c.maxhp, c.hurtBy && hAlive(c.hurtBy) ? [c.hurtBy.team, c.hurtBy.kit || (c.hurtBy.b && c.hurtBy.b.k) || c.hurtBy.k] : 0]; })()")   # (and if something struck, what)
