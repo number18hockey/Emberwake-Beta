@@ -1248,7 +1248,26 @@ const BALANCE_CONFIG = {
     calm: 240,   // ticks a calm beast may stand inside the walls before the watch walks it out
     out: 420,   // how far past the gate it is walked, in pixels
     turn: .25,   // the chance it turns on whoever walks it out instead, and is fought
-    escort: 200   // how near a squad at its post must be to go with it to the gate
+    escort: 200,   // how near a squad at its post must be to go with it to the gate
+    hand: 3600   // ticks (60 s) the alarm stands when a warden rings the bell by hand, unless it is rung again for the all clear
+  },
+  //
+  // ---- taking cover when the bell rings (16-hearth/43-defence.js) ----
+  //
+  // the keep and every house take in per times their beds and more besides; a house up to near pixels on the raiders'
+  // side of the fire still counts as away from them
+  shelter: { per: 2, more: 1, near: 40 },
+  //
+  // ---- windows after dark (16-hearth/44-windows.js) ----
+  //
+  windows: {
+    rgb: '255,176,92',        // the colour of the light a window throws
+    halo: [1.9, 4, .26],      // the glow on the wall about a window: its reach for each pixel of the window's size, and besides; how strong it is
+    pool: [1.5, 4, .16, 26],  // the light on the ground under a low window: half its width for each pixel of the window's, half its depth, how strong; how high above the ground the window may be
+    ease: .012,               // how fast a home's windows come up and go down, each tick (about a second and a half from dark to lit)
+    bed: [.70, .09],          // the hour a home's candles are put out, and how much later by the home: the hearth's own glow is left in the room
+    rise: [.905, .05],        // the hour they are lit again before dawn, and how much later by the home
+    low: .4                   // how bright a home is in between
   },
   //
   // ---- what a cleared den holds (16-hearth/95-dens.js, 17-sites.js hSiteLoot. Brief 5.11) ----

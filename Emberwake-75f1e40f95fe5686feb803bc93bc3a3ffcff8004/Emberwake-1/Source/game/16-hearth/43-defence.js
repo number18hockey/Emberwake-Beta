@@ -1,7 +1,7 @@
 // ============================================================
 //  THE HEARTH: the town keeps itself (7-raids.js has who comes against it; 6-army.js the squads at their posts; 5-folk.js
 //  and 42-townlife.js the townsfolk and their day).
-//    the bell      a belfry on the green beside the keep. When raiders reach the town, or something that goes for
+//    the bell      a belfry on the green beside the keep (a warden may pull its rope: hBellHand). When raiders reach the town, or something that goes for
 //                  people (or a pack) is inside the walls, or a tornado comes near, it is rung (hDefTick; what counts: 94-threats.js, 65-whirlwind.js): one of the folk runs to its rope, and everyone else drops
 //                  what they are doing and makes for the keep (or indoors, while there is no keep), those out past the
 //                  lamps hurrying home first. When it is over it rings the all clear, and they go back to what they were at
@@ -13,7 +13,7 @@
 //                  road at its gate (hInterceptFoe), and back to its post when that is done
 //  None of it is saved: a town opened again is a quiet one.
 // ============================================================
-const HDEF = { w: null, on: 0, raid: 0, toll: 0, tt: 0, clear: 0, swing: 0, sw0: 36, ringer: null, foeT: -9999, wind: -9999, beat: [], looks: {} };   // (wind: when a tornado was last near the town. 65-whirlwind.js)
+const HDEF = { w: null, on: 0, raid: 0, toll: 0, tt: 0, clear: 0, swing: 0, sw0: 36, ringer: null, foeT: -9999, wind: -9999, beat: [], looks: {}, hand: 0, rooms: null };   // (wind: when a tornado was last near the town. 65-whirlwind.js)
 // the bell rings as a bell does: the hum under it, the strike note, the minor third above that makes it a bell, and the
 // rest, each a pair a breath apart so that it wavers (01-core/1-core.js strikeRing); the clapper's knock; and each stroke
 // a little harder or softer than the last. The all clear is a smaller bell
@@ -25,10 +25,11 @@ SFX.bellhi = () => { const v = .6 + Math.random() * .13; noise(.025, .16 * v, 34
 function hKeepOpen() { const K = HS.lots[HKEEP]; return K && K.k === 'keep' && K.lv > 0 && !K.fire ? K : null; }
 function hDefTick() {
   const S = HS, D = HDEF; if (!S) return;
-  if (D.w !== S) { D.w = S; D.on = 0; D.raid = 0; D.toll = 0; D.clear = 0; D.swing = 0; D.ringer = null; D.foeT = -9999; D.wind = -9999; D.beat = []; }
+  if (D.w !== S) { D.w = S; D.on = 0; D.raid = 0; D.toll = 0; D.clear = 0; D.swing = 0; D.ringer = null; D.foeT = -9999; D.wind = -9999; D.beat = []; D.hand = 0; D.rooms = null; }
   const raid = hRaidOn() || hRaidBellDue();   // (4.1: the bell rings once a raid is called and raid.warn.bell seconds off, wherever the warden is: 7-raids.js)
   if (!raid && TOWN.t % BALANCE_CONFIG.bell.every === 0 && hBellWant(D.on)) D.foeT = TOWN.t;   // (5.19: what goes for people on sight, or a pack; never a lone beast, nor one thing twice in a minute. 94-threats.js)
-  const on = raid || TOWN.t - D.foeT < BALANCE_CONFIG.bell.clear;   // (rung, until it has been gone a while)
+  if (D.hand > 0 && (raid || TOWN.t >= D.hand)) D.hand = 0;   // (rung by hand: for bell.hand ticks, or until it is rung again. A raid's bell is its own)
+  const on = raid || TOWN.t - D.foeT < BALANCE_CONFIG.bell.clear || D.hand > 0;   // (rung, until it has been gone a while)
   if (on && !D.on) hAlarm(raid); else if (!on && D.on) hAllClear();
   hBellTick();
 }
@@ -50,17 +51,27 @@ function hBellTick() {
   }
   if (D.swing > 0) D.swing--;
 }
+// (2026-12-27) the rope pulled by a warden: the alarm for bell.hand ticks (everyone is woken and takes cover), or,
+// pulled again while it rings, the all clear. A raid's bell is not to be stopped by hand. (In a friend's game it is
+// asked of the town: 98-together.js HCO_RPC)
+function hBellHand() {
+  const D = HDEF; if (!HS || !hBelfry() || hRaidOn() || hRaidBellDue()) return false;
+  if (D.on) { D.hand = 0; D.foeT = -9999; } else D.hand = TOWN.t + BALANCE_CONFIG.bell.hand;
+  return true;
+}
 function hAlarm(raid) {
-  const S = HS, D = HDEF; hBellCall(1, raid);
+  const S = HS, D = HDEF; hBellCall(1, raid); D.rooms = null; for (const f of S.folk) if (!f.shel) f.shk = null;
   // whoever is out past the lamps hurries back (not those down the mine: they are as safe there as anywhere)
   for (const f of S.folk) if (f.out > 0 && f.st !== 'shaft') f.out = min(f.out, 40 + f.seed % 80);
-  // and someone runs for the rope: whoever is nearest the belfry, and free to
+  // and someone runs for the rope: whoever is nearest the belfry, and free to (not when a warden's own hand is on it)
   const b = hBellAt();
-  if (b) { let bd = 440; for (const f of S.folk) { if (f.out || f.st === 'come' || (f.chore && f.chore[0] === 'f')) continue; const d = abs(f.x - b[0]) + abs(f.y - b[1]) * 2; if (d < bd) { bd = d; D.ringer = f; } } }
-  if (S.folk.length) hSay(raid ? 'The bell! ' + (hKeepOpen() ? 'Everyone into ' + hKeepNm() + '.' : 'Everyone indoors.') : (TOWN.t - D.wind < 120 ? 'A tornado is coming for the town.' : 'Something is inside the walls.') + ' The bell rings, and the town ' + (hKeepOpen() ? 'makes for ' + hKeepNm() + '.' : 'goes indoors.'), '#ff9a8a');
+  if (b && !(D.hand > 0)) { let bd = 440; for (const f of S.folk) { if (f.out || f.st === 'come' || (f.chore && f.chore[0] === 'f')) continue; const d = abs(f.x - b[0]) + abs(f.y - b[1]) * 2; if (d < bd) { bd = d; D.ringer = f; } } }
+  // whoever is asleep under a roof keeps their place there, before anyone who is up is sent to it
+  for (const f of S.folk) if (f.in && !f.shel && f.st === 'home' && f.hk && f !== D.ringer) hShelterStay(f, f.hk);
+  if (S.folk.length) hSay(raid ? 'The bell! Everyone under a roof' + (hKeepOpen() ? ': ' + hKeepNm() + ' first, then the houses.' : '.') : (D.hand > 0 ? 'The rope is pulled.' : TOWN.t - D.wind < 120 ? 'A tornado is coming for the town.' : 'Something is inside the walls.') + ' The bell rings, and the town takes cover' + (hKeepOpen() ? ': ' + hKeepNm() + ' first, then the houses.' : '.'), '#ff9a8a');
 }
 function hAllClear() {
-  const out = HS.folk.some(f => f.shel); hBellCall(0);
+  const out = HS.folk.some(f => f.shel); hBellCall(0); HDEF.rooms = null;
   if (out) hSay('The all clear: the town comes out, and goes back to what it was doing.', '#7ddc6f');
 }
 // the belfry, and where its ringer stands: a step out from its left post (the side away from the store's corner)
@@ -108,11 +119,34 @@ function hBelfryList(list, p) {
 }
 
 // ---------------- the townsfolk take cover ----------------
-// where one of them is to go: the keep (in by the side doors, round the fire), their home, or else down by the fire
+// (2026-12-27) No longer everyone into the one hall. The keep and every house take in so many each: one more than twice
+// their beds (shelter.per, shelter.more). The keep fills first (in by the side doors, round the fire); then the houses,
+// the biggest first of those away from the side the raiders come from, and after them the ones on the raiders' side,
+// the farthest from them first. Nothing that is alight takes anyone. Past all of it: down by the fire.
+// The rooms there are, in the order they fill: [{ key, cap, n: how many have been sent there }]
+function hShelterRooms() {
+  const S = HS, K = BALANCE_CONFIG.shelter, R = S.raid, sd = R && !R.two ? (R.side | 0) : 0, mid = hMid(), more = hTech('charter') ? 2 : 0, out = [];
+  for (const key in S.lots) {
+    const L = S.lots[key]; if (L.lv < 1 || L.fire || (L.k !== 'house' && L.k !== 'keep')) continue; const d = hDef(L); if (!d.beds) continue;
+    const far = sd ? (hLotAt(key)[0] - mid) * -sd : 0;
+    out.push({ key, cap: (d.beds + (L.k === 'house' ? more : 0)) * K.per + K.more, n: 0, far, safe: key === HKEEP ? 2 : !sd || far >= -K.near ? 1 : 0 });
+  }
+  out.sort((a, b) => b.safe - a.safe || (a.safe ? b.cap - a.cap : 0) || b.far - a.far || (a.key < b.key ? -1 : 1));
+  return out;
+}
+const hShelterOpen = o => { const L = HS.lots[o.key]; return !!L && L.lv > 0 && !L.fire; };
+// whoever is already under one of those roofs when the bell rings stays there, while it has room (true: they do)
+function hShelterStay(f, key) {
+  const D = HDEF; if (!D.rooms) D.rooms = hShelterRooms(); const o = D.rooms.find(q => q.key === key);
+  if (!o || o.n >= o.cap || !hShelterOpen(o)) return false; o.n++; f.shk = key; return true;
+}
+// where one of them is to go: [x, y, 1 under a roof or 0 by the fire] (f.shk: the roof they were sent to, kept while it stands)
 function hShelterAt(f, i, houses) {
-  if (hKeepOpen()) { const p = hLotStand(HKEEP, f.seed); return [p[0], p[1], 1]; }
-  const hk = f.hk && HS.lots[f.hk] && HS.lots[f.hk].lv > 0 ? f.hk : houses.length ? houses[i % houses.length] : null;
-  if (hk) { const p = hLotStand(hk, f.seed, true); return [p[0], p[1], 1]; }
+  const D = HDEF; if (!D.rooms) D.rooms = hShelterRooms();
+  let o = f.shk ? D.rooms.find(q => q.key === f.shk) : null;
+  if (o && !hShelterOpen(o)) { o.cap = 0; o = null; f.shk = null; }   // (alight, or gone: to another)
+  if (!o) { o = D.rooms.find(q => q.n < q.cap && hShelterOpen(q)) || null; if (o) { o.n++; f.shk = o.key; } }
+  if (o) { const p = hLotStand(o.key, f.seed, true); return [p[0], p[1], 1]; }
   return [hMid() + (i % 2 ? 1 : -1) * (15 + ((i * 7) % 5) * 6), HPLAN.fire + 3 + (i * 3) % 8, 0];
 }
 // while the bell has rung: true for anyone it has sent for cover (5-folk.js asks it before anything else they would do).
@@ -121,10 +155,11 @@ function hShelter(f, i, houses, T) {
   const D = HDEF;
   if (!D.on) { if (f.shel) hShelterEnd(f); return false; }
   if (f.st === 'come' || (f.chore && f.chore[0] === 'f') || (!f.job && T.C.some(q => q.k === 'fire' && (T.ch[q.id] | 0) < q.n))) {   // (hChore takes them to the fire)
-    if (f.shel) { f.shel = 0; f.in = 0; } return false;
+    if (f.shel) { f.shel = 0; f.in = 0; f.shk = null; } return false;
   }
   if (!f.shel) {
-    f.shel = 1; f.in = 0; f.pub = null; f.tool = null; f.wave = 0; f.cheer = 0; f.act = '';
+    const stay = !!f.in && f.st === 'home' && !!f.hk && f !== D.ringer && (f.shk === f.hk || hShelterStay(f, f.hk));   // (asleep under a roof that kept their place when the bell rang, hAlarm: woken, and they stay where they are)
+    f.shel = 1; if (!stay) { f.in = 0; f.shk = null; } f.pub = null; f.tool = null; f.wave = 0; f.cheer = 0; f.act = '';
     if (f.chore) hChoreEnd(f);
     if (f.chat) { if (f.chat.chat === f) f.chat.chat = null; f.chat = null; }
   }
@@ -133,7 +168,7 @@ function hShelter(f, i, houses, T) {
     if (b && D.toll > 0 && !D.clear) { f.in = 0; hGo(f, b[0], b[1]); if (hStep(f, 1.25)) { f.act = 'ring'; f.face = 1; } else f.act = 'flee'; return true; }   // (at a run)
     D.ringer = null;
   }
-  if (f.in) return true;
+  if (f.in) { const M = f.shk && HS.lots[f.shk]; if (!f.shk || (M && M.lv > 0 && !M.fire)) return true; f.in = 0; }   // (the roof over them is alight: out, and to another)
   const p = hShelterAt(f, i, houses); hGo(f, p[0], p[1]);
   if (hStep(f, .82)) { if (p[2]) f.in = 1; else { f.act = 'cower'; f.face = hMid() >= f.x ? 1 : -1; } }
   else f.act = 'flee';
@@ -141,7 +176,7 @@ function hShelter(f, i, houses, T) {
 }
 // the all clear: out again, and back to it (a load still in hand goes on to the store)
 function hShelterEnd(f) {
-  f.shel = 0; f.in = 0; f.act = '';
+  f.shel = 0; f.in = 0; f.act = ''; f.shk = null;
   if (f.st === 'haul') { const d = hStoreDoor(f.x); hGo(f, d[0], d[1]); return; }
   if (f.st === 'back' || f.st === 'chore' || f.st === 'come') return;
   f.st = f.job ? 'start' : 'idle'; f.t = 0; f.wait = 20 + f.seed % 120; f.ws = null; f.tool = null;

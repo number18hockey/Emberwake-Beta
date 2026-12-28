@@ -63,7 +63,7 @@ const HCO_SKIP = new Set(['id', 'x', 'y', 'px', 'py', 'hp', 'st', 'stT', 'ang', 
   'stunOut', 'cmd', 'hid', 'fly', 'atkT', 'tgt', 'charging', 'cleave', 'rch', 'shots', 'rest', 'sitT']);
 // what the town can be asked to do by a friend, by name (each is a function of the game, and runs on the host as it does alone)
 const HCO_RPC = ['hBuildAt', 'hBuild', 'hUpgrade', 'hRaze', 'hRaiseFire', 'hClearAt', 'hPaveAt', 'hGateLay', 'hGateRaise', 'hQueueMove', 'hTrain', 'hPutOut', 'hDrill', 'hKindle', 'hOrderArmy', 'hWorkMake', 'hRamBuild', 'hCraftStudy', 'hCraftUse',
-  'hRecipeSet', 'hJoinPick', 'hJobTo', 'hJobPri', 'hJobMore', 'hJobFewer', 'hJobSend', 'hJobFreeOne', 'hJobNeed', 'hJobDraft', 'hArmyTo', 'hBucketLine', 'hPartySend', 'hPartyHome'];
+  'hRecipeSet', 'hJoinPick', 'hJobTo', 'hJobPri', 'hJobMore', 'hJobFewer', 'hJobSend', 'hJobFreeOne', 'hJobNeed', 'hJobDraft', 'hArmyTo', 'hBucketLine', 'hPartySend', 'hPartyHome', 'hBellHand'];
 // (nothing stays one member's alone to decide: what was the host's is asked of the town like the rest. 99-members.js HMEM_ASK)
 
 // ---------------- telling a unit ----------------

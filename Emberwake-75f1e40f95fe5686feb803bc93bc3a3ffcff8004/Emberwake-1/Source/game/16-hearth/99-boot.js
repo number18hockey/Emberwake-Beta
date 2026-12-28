@@ -24,5 +24,5 @@ function hearthBoot() {
   // be passed over for a new one, and then dropped from the list by the new one's first save)
   if (!ACCOUNT.active) { SAVE.list = readLocalIndex(); sortWorlds(); }
 }
-hearthIcons(); hArmyLooks(); hRaidLooks(); hSiteLooks(); hWitchLooks(); hTownLifeLooks();
+hearthIcons(); hArmyLooks(); hRaidLooks(); hSiteLooks(); hWitchLooks(); hTownLifeLooks(); hToolLooks();
 hearthBoot();

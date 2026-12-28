@@ -2,6 +2,20 @@
 
 Newest first.
 
+## Homes that glow, the right tools, and a bell you can ring
+
+The town after dark looks lived in now, and its people look like what they are.
+
+- **Windows glow.** A lit window is no flat square of colour any more. It is brightest at its heart and warmer toward its edges, crossed by its bars, and its light spills out on to the wall round it and the ground before the door. It flickers a little, as firelight does, and now and then someone crosses the room.
+- **Dark when nobody is home.** A home is lit only while someone is in it. In the dead of night the lights burn low, each home at its own hour, and are bright again before dawn.
+- **Who is inside.** Click a home or the longhouse, and a small figure with a number in the corner of its frame says how many are under its roof.
+- **The right tools.** Farmers hoe with hoes, not clubs. Sawyers draw a saw through the mill's log, masons work a block with mallet and chisel, smiths swing a sledge at the anvil, and builders have a hammer. Woodcutters keep their axes and miners their picks.
+- **Cover by the roof.** When the bell rings the town no longer crowds into one hall. The longhouse fills first, then the houses, the biggest first, and each takes one more than twice its beds. In a raid the houses away from the raiders fill before the ones on their side. When every roof is full, the rest crouch by the fire.
+- **Ring the bell yourself.** Hold **E** at the belfry to wake the town and send it under cover, and again for the all clear.
+- **With friends.** The same homes are lit, with the same people in them, for everyone. Anyone can pull the bell's rope, and a friend sees the hoe in a farmer's hands as you do.
+- **What to know.** Only the townsfolk go indoors: soldiers keep the watch. The longhouse, the yards, the store and the towers are lit as they were. With **EFFECTS: PLAIN** nothing glows, as before. A bell rung by hand stands a minute unless it is rung again; a raid's bell cannot be stopped by hand, and a town with no belfry yet (before a campfire) has no rope to pull. Whoever is asleep under a roof when the bell rings stays there, and a roof alight takes nobody.
+
+
 ## A land that lives: swaying woods, trees that fall and grow, more beasts, and a fox at the hen-yard
 
 The country is not a painted backdrop any more. It moves, it grows, and it goes about its own business.

@@ -73,8 +73,9 @@ function hSails(c, x, y, r, a, k = 1) {
   P(-1, -1, HPAL.iron[2]); P(0, -1, HPAL.iron[3]); P(-1, 0, HPAL.iron[3]); P(0, 0, HPAL.iron[4]);
 }
 // what shines on a picture: its windows after dark (nk: 0 by day to 1 at night), coals, lanterns and flames
-function hGlowOf(c, s, x, y, nk) {
-  if (nk > .02) { c.fillStyle = '#ffb04a'; for (const q of s.win) { c.globalAlpha = nk * (.5 + .1 * sin(TOWN.t * .05 + (x + q[0]) * 3)); c.fillRect(x + q[0], y + q[1], q[2], q[3]); } }
+// (key: the town's building it is, if it is one. Its windows: 44-windows.js)
+function hGlowOf(c, s, x, y, nk, key) {
+  hWinGlow(c, s, x, y, nk, key);
   for (const q of s.glow) { if (q[3] === 'fire') continue; const coal = q[3] === 'coal'; c.globalAlpha = (coal ? .5 : .3 + .6 * nk) * (.85 + .15 * sin(TOWN.t * .11 + q[0])); c.fillStyle = coal ? '#ff7a2a' : '#ffd98a'; c.fillRect(x + q[0] - 1, y + q[1] - 1, coal ? 4 : 3, coal ? 2 : 3); }
   c.globalAlpha = 1; for (const q of s.fire) hFlame(c, x + q[0], y + q[1], q[2], 1);
 }

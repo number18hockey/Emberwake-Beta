@@ -380,6 +380,7 @@ function hVilNear(put) {
   const S = HS; if (!S.fire) return;
   for (const p of hVilProps()) {
     if (p.board) put(p.x, p.y + 3, 22, { label: 'read the notice board', ref: 'vboard', h: 24, act: () => { hRealmOpen(0); } });
+    if (p.bell && !hRaidOn() && !hRaidBellDue()) put(p.x - 15, p.y + 1, 20, { label: HDEF.on ? 'ring the all clear' : 'ring the bell', ref: 'vbell', hold: 40, h: 30, act: () => { hBellHand(); } });   // (the bell by hand: 43-defence.js)
     if (p.stall !== undefined && hVilStallOpen(p)) { const L = HVTALK.stall[p.g & 3]; put(p.x, p.y + 4, 22, { label: 'look over the stall', ref: 'vstall' + p.stall, h: 30, act: () => { say('Stallkeeper: ' + L[floor(worldDays() * 3 + p.stall) % L.length], 'wick'); sfx('ui'); hRealmOpen(3); } }); }
   }
   for (const e of HVIL.ppl) {

@@ -1314,7 +1314,26 @@ const BALANCE_CONFIG = {
     calm: 240,   // ticks a calm beast may stand inside the walls before the watch walks it out
     out: 420,   // how far past the gate it is walked, in pixels
     turn: .25,   // the chance it turns on whoever walks it out instead, and is fought
-    escort: 200   // how near a squad at its post must be to go with it to the gate
+    escort: 200,   // how near a squad at its post must be to go with it to the gate
+    hand: 3600   // ticks (60 s) the alarm stands when a warden rings the bell by hand, unless it is rung again for the all clear
+  },
+  //
+  // ---- taking cover when the bell rings (16-hearth/43-defence.js) ----
+  //
+  // the keep and every house take in per times their beds and more besides; a house up to near pixels on the raiders'
+  // side of the fire still counts as away from them
+  shelter: { per: 2, more: 1, near: 40 },
+  //
+  // ---- windows after dark (16-hearth/44-windows.js) ----
+  //
+  windows: {
+    rgb: '255,176,92',        // the colour of the light a window throws
+    halo: [1.9, 4, .26],      // the glow on the wall about a window: its reach for each pixel of the window's size, and besides; how strong it is
+    pool: [1.5, 4, .16, 26],  // the light on the ground under a low window: half its width for each pixel of the window's, half its depth, how strong; how high above the ground the window may be
+    ease: .012,               // how fast a home's windows come up and go down, each tick (about a second and a half from dark to lit)
+    bed: [.70, .09],          // the hour a home's candles are put out, and how much later by the home: the hearth's own glow is left in the room
+    rise: [.905, .05],        // the hour they are lit again before dawn, and how much later by the home
+    low: .4                   // how bright a home is in between
   },
   //
   // ---- what a cleared den holds (16-hearth/95-dens.js, 17-sites.js hSiteLoot. Brief 5.11) ----
@@ -30197,8 +30216,9 @@ function hSails(c, x, y, r, a, k = 1) {
   P(-1, -1, HPAL.iron[2]); P(0, -1, HPAL.iron[3]); P(-1, 0, HPAL.iron[3]); P(0, 0, HPAL.iron[4]);
 }
 // what shines on a picture: its windows after dark (nk: 0 by day to 1 at night), coals, lanterns and flames
-function hGlowOf(c, s, x, y, nk) {
-  if (nk > .02) { c.fillStyle = '#ffb04a'; for (const q of s.win) { c.globalAlpha = nk * (.5 + .1 * sin(TOWN.t * .05 + (x + q[0]) * 3)); c.fillRect(x + q[0], y + q[1], q[2], q[3]); } }
+// (key: the town's building it is, if it is one. Its windows: 44-windows.js)
+function hGlowOf(c, s, x, y, nk, key) {
+  hWinGlow(c, s, x, y, nk, key);
   for (const q of s.glow) { if (q[3] === 'fire') continue; const coal = q[3] === 'coal'; c.globalAlpha = (coal ? .5 : .3 + .6 * nk) * (.85 + .15 * sin(TOWN.t * .11 + q[0])); c.fillStyle = coal ? '#ff7a2a' : '#ffd98a'; c.fillRect(x + q[0] - 1, y + q[1] - 1, coal ? 4 : 3, coal ? 2 : 3); }
   c.globalAlpha = 1; for (const q of s.fire) hFlame(c, x + q[0], y + q[1], q[2], 1);
 }
@@ -34521,7 +34541,7 @@ function hLotList(list, lights, shine, key, lot) {
   const S = HS, L = S.lots[key], row = hKeyRow(key), [mx, by] = hLotAt(key);
   if (L) {
     list.push([by, 2, () => { const s = hLotDraw(ctx, L, mx, by); if (s && L.lv > 0) { if (s.man && !L.fire && !L.up && hDef(L).range) hManOn(ctx, s, mx - s.ax, by - s.h, L.wu); hLive(ctx, s, mx - s.ax, by - s.h); } }]);   // (a bowman up on it: 43-defence.js)
-    if (L.lv > 0) { const s = hearthSprite(L.k, L.lv, L.seed); shine.push([s, mx - s.ax, by - s.h, L.fire]); if (L.fire) lights.push([mx, by - 18, 54]); if (S.fire && !S.low) { if (s.win.length) lights.push([mx - s.ax + s.door, by - 10, 30]); for (const q of s.glow) lights.push([mx - s.ax + q[0], by - s.h + q[1], q[2] * 1.2]); } }
+    if (L.lv > 0) { const s = hearthSprite(L.k, L.lv, L.seed); shine.push([s, mx - s.ax, by - s.h, L.fire, undefined, key]); if (L.fire) lights.push([mx, by - 18, 54]); if (S.fire && !S.low) { if (s.win.length) lights.push([mx - s.ax + s.door, by - 10, 30]); for (const q of s.glow) lights.push([mx - s.ax + q[0], by - s.h + q[1], q[2] * 1.2]); } }
   } else if (row === 'n' && S.ruins[key]) list.push([by, 2, () => { const s = hearthSprite('ruin', 0, S.ruins[key] % 7); if (!lot) ctx.globalAlpha = .62; ctx.drawImage(s.cv, mx - s.ax, by - s.h); ctx.globalAlpha = 1; }]);
 }
 const HNODE_LV = { log: 0, stone: 1, berry: 2, wreck: 3, ore: 4, shard: 5, bundle: 6, crystal: 7 };
@@ -34607,7 +34627,7 @@ function hearthRenderOver(al) {
   if (mid > x0 - 200 && mid < x1 + 200) hHearthGlow(ctx, nk);   // (the fire's own light on all about it: 33-firelight.js)
   hEndTint(left, top, vw, vh);   // (a blood moon reddens the night: 62-endgame.js)
   if (S.fire && mid > x0 && mid < x1) { const s = hHearthSpr(), k = hFlameK(); for (const q of s.fire) hFlame(ctx, mid - s.ax + q[0], HPLAN.fire - s.h + q[1], q[2], k); }
-  { const wk = S.fire && !S.low ? clamp(nk * 1.5, 0, 1) : 0; for (const q of shine) { if (!plain) hGlowOf(ctx, q[0], q[1], q[2], q[4] !== undefined ? q[4] * clamp(nk * 1.5, 0, 1) : wk); if (q[3]) { ctx.globalAlpha = 1; hBurnDraw(ctx, q[0], q[1], q[2]); } } ctx.globalAlpha = 1; }
+  { const wk = S.fire && !S.low ? clamp(nk * 1.5, 0, 1) : 0; for (const q of shine) { if (!plain) hGlowOf(ctx, q[0], q[1], q[2], q[4] !== undefined ? q[4] * clamp(nk * 1.5, 0, 1) : wk, q[5]); if (q[3]) { ctx.globalAlpha = 1; hBurnDraw(ctx, q[0], q[1], q[2]); } } ctx.globalAlpha = 1; }
   hVilOver(ctx); hFeelLit(ctx, al); hWitchOver(ctx, al); hComboOver(ctx, al); if (!plain) hAirOver(ctx, al);
   // what nobody of yours has seen yet lies under the fog; what glows in the old places shows through it (32, 31)
   hFogDraw(ctx, left, top, vw, vh); hWildGlow(ctx, al); hWayGlow(ctx, al);
@@ -34617,7 +34637,7 @@ function hearthRenderOver(al) {
   hOverDraw(ctx, al, x0, x1, y0, y1);
   // the frame around what is under the mouse, and what is chosen
   if (TOWN.hoverKey && TOWN.hoverKey !== TOWN.sel) { const r = hLotRect(TOWN.hoverKey); hFrame(ctx, r[0], r[1], r[2], r[3], 'rgba(255,241,168,.75)', 5); }
-  if (TOWN.sel) { const r = hLotRect(TOWN.sel), b = (performance.now() / 300 | 0) & 1; hFrame(ctx, r[0] - b, r[1] - b, r[2] + b * 2, r[3] + b * 2, '#ffd35a', 7); }
+  if (TOWN.sel) { const r = hLotRect(TOWN.sel), b = (performance.now() / 300 | 0) & 1; hFrame(ctx, r[0] - b, r[1] - b, r[2] + b * 2, r[3] + b * 2, '#ffd35a', 7); hInsideMark(ctx, TOWN.sel, r); }   // (how many are inside it: 44-windows.js)
   // (no words rise off things: what was taken and what was struck are seen, not written. The weather comes down over it
   // all: 65-weather.js)
   hWeatherDraw(ctx, left, top, vw, vh, al);
@@ -38845,6 +38865,7 @@ function hVilNear(put) {
   const S = HS; if (!S.fire) return;
   for (const p of hVilProps()) {
     if (p.board) put(p.x, p.y + 3, 22, { label: 'read the notice board', ref: 'vboard', h: 24, act: () => { hRealmOpen(0); } });
+    if (p.bell && !hRaidOn() && !hRaidBellDue()) put(p.x - 15, p.y + 1, 20, { label: HDEF.on ? 'ring the all clear' : 'ring the bell', ref: 'vbell', hold: 40, h: 30, act: () => { hBellHand(); } });   // (the bell by hand: 43-defence.js)
     if (p.stall !== undefined && hVilStallOpen(p)) { const L = HVTALK.stall[p.g & 3]; put(p.x, p.y + 4, 22, { label: 'look over the stall', ref: 'vstall' + p.stall, h: 30, act: () => { say('Stallkeeper: ' + L[floor(worldDays() * 3 + p.stall) % L.length], 'wick'); sfx('ui'); hRealmOpen(3); } }); }
   }
   for (const e of HVIL.ppl) {
@@ -44259,7 +44280,7 @@ SFX.splash = () => { noise(.2, .22, 1800, 500, .8); noise(.12, .1, 4000, 2500, 2
 function hFolkNow(f, L) {
   { const w = hSideNow(f); if (w) return w; }   // (by the fire: 56-fireside.js)
   if (f === HDEF.ringer && HDEF.toll > 0 && !HDEF.clear) return f.act === 'ring' ? 'ringing the bell' : 'running to ring the bell';   // (the bell, and the shelter: 43-defence.js)
-  if (f.shel) { const K = hKeepOpen(); return f.in ? (K ? 'sheltering in ' + hKeepNm() : 'indoors till it is quiet') : f.act === 'cower' ? 'taking cover by the fire' : K ? 'running for ' + hKeepNm() : 'running for cover'; }
+  if (f.shel) { const K = f.shk === HKEEP; return f.in ? (K ? 'sheltering in ' + hKeepNm() : 'indoors till it is quiet') : f.act === 'cower' ? 'taking cover by the fire' : K ? 'running for ' + hKeepNm() : 'running for cover'; }
   if (f.chore) return f.chore[0] === 'g' ? 'mending the ' + (f.chore === 'g-1' ? 'west' : 'east') + ' gate' : f.chore[0] === 'r' ? 'raising the ' + (f.chore === 'r-1' ? 'west' : 'east') + ' gate' : f.carry === 'water' ? 'carrying water to the fire' : f.cs === 3 ? 'throwing water on the fire' : 'fetching water for the fire';
   if (f.fetch === 1) return 'off to the store for the builders';
   if (f.fetch === 2) return 'carrying ' + f.carry + ' to the building';
@@ -44283,7 +44304,7 @@ function hFolkNow(f, L) {
 // ============================================================
 //  THE HEARTH: the town keeps itself (7-raids.js has who comes against it; 6-army.js the squads at their posts; 5-folk.js
 //  and 42-townlife.js the townsfolk and their day).
-//    the bell      a belfry on the green beside the keep. When raiders reach the town, or something that goes for
+//    the bell      a belfry on the green beside the keep (a warden may pull its rope: hBellHand). When raiders reach the town, or something that goes for
 //                  people (or a pack) is inside the walls, or a tornado comes near, it is rung (hDefTick; what counts: 94-threats.js, 65-whirlwind.js): one of the folk runs to its rope, and everyone else drops
 //                  what they are doing and makes for the keep (or indoors, while there is no keep), those out past the
 //                  lamps hurrying home first. When it is over it rings the all clear, and they go back to what they were at
@@ -44295,7 +44316,7 @@ function hFolkNow(f, L) {
 //                  road at its gate (hInterceptFoe), and back to its post when that is done
 //  None of it is saved: a town opened again is a quiet one.
 // ============================================================
-const HDEF = { w: null, on: 0, raid: 0, toll: 0, tt: 0, clear: 0, swing: 0, sw0: 36, ringer: null, foeT: -9999, wind: -9999, beat: [], looks: {} };   // (wind: when a tornado was last near the town. 65-whirlwind.js)
+const HDEF = { w: null, on: 0, raid: 0, toll: 0, tt: 0, clear: 0, swing: 0, sw0: 36, ringer: null, foeT: -9999, wind: -9999, beat: [], looks: {}, hand: 0, rooms: null };   // (wind: when a tornado was last near the town. 65-whirlwind.js)
 // the bell rings as a bell does: the hum under it, the strike note, the minor third above that makes it a bell, and the
 // rest, each a pair a breath apart so that it wavers (01-core/1-core.js strikeRing); the clapper's knock; and each stroke
 // a little harder or softer than the last. The all clear is a smaller bell
@@ -44307,10 +44328,11 @@ SFX.bellhi = () => { const v = .6 + Math.random() * .13; noise(.025, .16 * v, 34
 function hKeepOpen() { const K = HS.lots[HKEEP]; return K && K.k === 'keep' && K.lv > 0 && !K.fire ? K : null; }
 function hDefTick() {
   const S = HS, D = HDEF; if (!S) return;
-  if (D.w !== S) { D.w = S; D.on = 0; D.raid = 0; D.toll = 0; D.clear = 0; D.swing = 0; D.ringer = null; D.foeT = -9999; D.wind = -9999; D.beat = []; }
+  if (D.w !== S) { D.w = S; D.on = 0; D.raid = 0; D.toll = 0; D.clear = 0; D.swing = 0; D.ringer = null; D.foeT = -9999; D.wind = -9999; D.beat = []; D.hand = 0; D.rooms = null; }
   const raid = hRaidOn() || hRaidBellDue();   // (4.1: the bell rings once a raid is called and raid.warn.bell seconds off, wherever the warden is: 7-raids.js)
   if (!raid && TOWN.t % BALANCE_CONFIG.bell.every === 0 && hBellWant(D.on)) D.foeT = TOWN.t;   // (5.19: what goes for people on sight, or a pack; never a lone beast, nor one thing twice in a minute. 94-threats.js)
-  const on = raid || TOWN.t - D.foeT < BALANCE_CONFIG.bell.clear;   // (rung, until it has been gone a while)
+  if (D.hand > 0 && (raid || TOWN.t >= D.hand)) D.hand = 0;   // (rung by hand: for bell.hand ticks, or until it is rung again. A raid's bell is its own)
+  const on = raid || TOWN.t - D.foeT < BALANCE_CONFIG.bell.clear || D.hand > 0;   // (rung, until it has been gone a while)
   if (on && !D.on) hAlarm(raid); else if (!on && D.on) hAllClear();
   hBellTick();
 }
@@ -44332,17 +44354,27 @@ function hBellTick() {
   }
   if (D.swing > 0) D.swing--;
 }
+// (2026-12-27) the rope pulled by a warden: the alarm for bell.hand ticks (everyone is woken and takes cover), or,
+// pulled again while it rings, the all clear. A raid's bell is not to be stopped by hand. (In a friend's game it is
+// asked of the town: 98-together.js HCO_RPC)
+function hBellHand() {
+  const D = HDEF; if (!HS || !hBelfry() || hRaidOn() || hRaidBellDue()) return false;
+  if (D.on) { D.hand = 0; D.foeT = -9999; } else D.hand = TOWN.t + BALANCE_CONFIG.bell.hand;
+  return true;
+}
 function hAlarm(raid) {
-  const S = HS, D = HDEF; hBellCall(1, raid);
+  const S = HS, D = HDEF; hBellCall(1, raid); D.rooms = null; for (const f of S.folk) if (!f.shel) f.shk = null;
   // whoever is out past the lamps hurries back (not those down the mine: they are as safe there as anywhere)
   for (const f of S.folk) if (f.out > 0 && f.st !== 'shaft') f.out = min(f.out, 40 + f.seed % 80);
-  // and someone runs for the rope: whoever is nearest the belfry, and free to
+  // and someone runs for the rope: whoever is nearest the belfry, and free to (not when a warden's own hand is on it)
   const b = hBellAt();
-  if (b) { let bd = 440; for (const f of S.folk) { if (f.out || f.st === 'come' || (f.chore && f.chore[0] === 'f')) continue; const d = abs(f.x - b[0]) + abs(f.y - b[1]) * 2; if (d < bd) { bd = d; D.ringer = f; } } }
-  if (S.folk.length) hSay(raid ? 'The bell! ' + (hKeepOpen() ? 'Everyone into ' + hKeepNm() + '.' : 'Everyone indoors.') : (TOWN.t - D.wind < 120 ? 'A tornado is coming for the town.' : 'Something is inside the walls.') + ' The bell rings, and the town ' + (hKeepOpen() ? 'makes for ' + hKeepNm() + '.' : 'goes indoors.'), '#ff9a8a');
+  if (b && !(D.hand > 0)) { let bd = 440; for (const f of S.folk) { if (f.out || f.st === 'come' || (f.chore && f.chore[0] === 'f')) continue; const d = abs(f.x - b[0]) + abs(f.y - b[1]) * 2; if (d < bd) { bd = d; D.ringer = f; } } }
+  // whoever is asleep under a roof keeps their place there, before anyone who is up is sent to it
+  for (const f of S.folk) if (f.in && !f.shel && f.st === 'home' && f.hk && f !== D.ringer) hShelterStay(f, f.hk);
+  if (S.folk.length) hSay(raid ? 'The bell! Everyone under a roof' + (hKeepOpen() ? ': ' + hKeepNm() + ' first, then the houses.' : '.') : (D.hand > 0 ? 'The rope is pulled.' : TOWN.t - D.wind < 120 ? 'A tornado is coming for the town.' : 'Something is inside the walls.') + ' The bell rings, and the town takes cover' + (hKeepOpen() ? ': ' + hKeepNm() + ' first, then the houses.' : '.'), '#ff9a8a');
 }
 function hAllClear() {
-  const out = HS.folk.some(f => f.shel); hBellCall(0);
+  const out = HS.folk.some(f => f.shel); hBellCall(0); HDEF.rooms = null;
   if (out) hSay('The all clear: the town comes out, and goes back to what it was doing.', '#7ddc6f');
 }
 // the belfry, and where its ringer stands: a step out from its left post (the side away from the store's corner)
@@ -44390,11 +44422,34 @@ function hBelfryList(list, p) {
 }
 
 // ---------------- the townsfolk take cover ----------------
-// where one of them is to go: the keep (in by the side doors, round the fire), their home, or else down by the fire
+// (2026-12-27) No longer everyone into the one hall. The keep and every house take in so many each: one more than twice
+// their beds (shelter.per, shelter.more). The keep fills first (in by the side doors, round the fire); then the houses,
+// the biggest first of those away from the side the raiders come from, and after them the ones on the raiders' side,
+// the farthest from them first. Nothing that is alight takes anyone. Past all of it: down by the fire.
+// The rooms there are, in the order they fill: [{ key, cap, n: how many have been sent there }]
+function hShelterRooms() {
+  const S = HS, K = BALANCE_CONFIG.shelter, R = S.raid, sd = R && !R.two ? (R.side | 0) : 0, mid = hMid(), more = hTech('charter') ? 2 : 0, out = [];
+  for (const key in S.lots) {
+    const L = S.lots[key]; if (L.lv < 1 || L.fire || (L.k !== 'house' && L.k !== 'keep')) continue; const d = hDef(L); if (!d.beds) continue;
+    const far = sd ? (hLotAt(key)[0] - mid) * -sd : 0;
+    out.push({ key, cap: (d.beds + (L.k === 'house' ? more : 0)) * K.per + K.more, n: 0, far, safe: key === HKEEP ? 2 : !sd || far >= -K.near ? 1 : 0 });
+  }
+  out.sort((a, b) => b.safe - a.safe || (a.safe ? b.cap - a.cap : 0) || b.far - a.far || (a.key < b.key ? -1 : 1));
+  return out;
+}
+const hShelterOpen = o => { const L = HS.lots[o.key]; return !!L && L.lv > 0 && !L.fire; };
+// whoever is already under one of those roofs when the bell rings stays there, while it has room (true: they do)
+function hShelterStay(f, key) {
+  const D = HDEF; if (!D.rooms) D.rooms = hShelterRooms(); const o = D.rooms.find(q => q.key === key);
+  if (!o || o.n >= o.cap || !hShelterOpen(o)) return false; o.n++; f.shk = key; return true;
+}
+// where one of them is to go: [x, y, 1 under a roof or 0 by the fire] (f.shk: the roof they were sent to, kept while it stands)
 function hShelterAt(f, i, houses) {
-  if (hKeepOpen()) { const p = hLotStand(HKEEP, f.seed); return [p[0], p[1], 1]; }
-  const hk = f.hk && HS.lots[f.hk] && HS.lots[f.hk].lv > 0 ? f.hk : houses.length ? houses[i % houses.length] : null;
-  if (hk) { const p = hLotStand(hk, f.seed, true); return [p[0], p[1], 1]; }
+  const D = HDEF; if (!D.rooms) D.rooms = hShelterRooms();
+  let o = f.shk ? D.rooms.find(q => q.key === f.shk) : null;
+  if (o && !hShelterOpen(o)) { o.cap = 0; o = null; f.shk = null; }   // (alight, or gone: to another)
+  if (!o) { o = D.rooms.find(q => q.n < q.cap && hShelterOpen(q)) || null; if (o) { o.n++; f.shk = o.key; } }
+  if (o) { const p = hLotStand(o.key, f.seed, true); return [p[0], p[1], 1]; }
   return [hMid() + (i % 2 ? 1 : -1) * (15 + ((i * 7) % 5) * 6), HPLAN.fire + 3 + (i * 3) % 8, 0];
 }
 // while the bell has rung: true for anyone it has sent for cover (5-folk.js asks it before anything else they would do).
@@ -44403,10 +44458,11 @@ function hShelter(f, i, houses, T) {
   const D = HDEF;
   if (!D.on) { if (f.shel) hShelterEnd(f); return false; }
   if (f.st === 'come' || (f.chore && f.chore[0] === 'f') || (!f.job && T.C.some(q => q.k === 'fire' && (T.ch[q.id] | 0) < q.n))) {   // (hChore takes them to the fire)
-    if (f.shel) { f.shel = 0; f.in = 0; } return false;
+    if (f.shel) { f.shel = 0; f.in = 0; f.shk = null; } return false;
   }
   if (!f.shel) {
-    f.shel = 1; f.in = 0; f.pub = null; f.tool = null; f.wave = 0; f.cheer = 0; f.act = '';
+    const stay = !!f.in && f.st === 'home' && !!f.hk && f !== D.ringer && (f.shk === f.hk || hShelterStay(f, f.hk));   // (asleep under a roof that kept their place when the bell rang, hAlarm: woken, and they stay where they are)
+    f.shel = 1; if (!stay) { f.in = 0; f.shk = null; } f.pub = null; f.tool = null; f.wave = 0; f.cheer = 0; f.act = '';
     if (f.chore) hChoreEnd(f);
     if (f.chat) { if (f.chat.chat === f) f.chat.chat = null; f.chat = null; }
   }
@@ -44415,7 +44471,7 @@ function hShelter(f, i, houses, T) {
     if (b && D.toll > 0 && !D.clear) { f.in = 0; hGo(f, b[0], b[1]); if (hStep(f, 1.25)) { f.act = 'ring'; f.face = 1; } else f.act = 'flee'; return true; }   // (at a run)
     D.ringer = null;
   }
-  if (f.in) return true;
+  if (f.in) { const M = f.shk && HS.lots[f.shk]; if (!f.shk || (M && M.lv > 0 && !M.fire)) return true; f.in = 0; }   // (the roof over them is alight: out, and to another)
   const p = hShelterAt(f, i, houses); hGo(f, p[0], p[1]);
   if (hStep(f, .82)) { if (p[2]) f.in = 1; else { f.act = 'cower'; f.face = hMid() >= f.x ? 1 : -1; } }
   else f.act = 'flee';
@@ -44423,7 +44479,7 @@ function hShelter(f, i, houses, T) {
 }
 // the all clear: out again, and back to it (a load still in hand goes on to the store)
 function hShelterEnd(f) {
-  f.shel = 0; f.in = 0; f.act = '';
+  f.shel = 0; f.in = 0; f.act = ''; f.shk = null;
   if (f.st === 'haul') { const d = hStoreDoor(f.x); hGo(f, d[0], d[1]); return; }
   if (f.st === 'back' || f.st === 'chore' || f.st === 'come') return;
   f.st = f.job ? 'start' : 'idle'; f.t = 0; f.wait = 20 + f.seed % 120; f.ws = null; f.tool = null;
@@ -44590,6 +44646,160 @@ function hSquadDoing(q) {
   if (q.ord === 'charge') return q.sally === 2 ? ['out to meet what came up the road', 'flee'] : ['after what got inside the walls', 'flee'];
   const B = HDEF.beat[i]; if (B && B.on) return ['on watch: walking the ' + (i === 2 ? 'street' : 'way in from the gate'), 'watch'];
   return [HDEF.on || (HS.raid && HS.raid.seen) ? 'standing to, at the post' : 'at the post', null];
+}
+
+// ============================================================
+//  THE HEARTH: the right tool in every hand (wish list of 2026-12-27, batch G).
+//  The yards' people worked with what the old game had lying about: a farmer swung a stone spade over the head (a club,
+//  to look at), a sawyer sawed with an axe, and the smith, the mason and the builders shared one stone maul. Each trade
+//  has its own now, drawn here and held as any tool is (07-fighters drawRig: a picture lying along its handle, the grip
+//  at its left end):
+//    the farmer      a hoe: a long handle and a blade set across its end, brought down into the row and drawn back
+//    the sawyer      a handsaw, pushed and pulled (the log is the mill's own, on its trestles)
+//    the smith       a short iron hammer over the anvil
+//    the mason       a wooden mallet, and a chisel held to the block with the other hand
+//    the builders    a carpenter's hammer (and whoever mends a gate)
+//  The woodcutters keep their axes and the quarrymen and miners their picks. 5-folk.js asks HACT for an act before its
+//  own older ways of drawing one, so the entries below are what is drawn; in a friend's game too, since what someone is
+//  at is told by its name (98-together.js). Nothing here is saved, and nothing is a thing that can be owned or carried.
+// ============================================================
+const HHELD = {};
+function hToolLooks() {
+  const W = HPAL.wood, I = HPAL.iron;
+  HHELD.hoe = { held: spr(['hhhhhhhhhhhhM', '...........MM', '..........mMM', '..........mMM', '..........mm.'], { h: W[4], m: I[4], M: I[2] }), grip: [1, 0] };
+  HHELD.saw = { held: spr(['hh..........', 'hHmmmmmmmmm.', 'hHmmmmmmmmmm', 'hh.M.M.M.M.M'], { h: W[2], H: W[4], m: I[5], M: I[3] }), grip: [1, 2] };
+  HHELD.sledge = { held: spr(['......MMM', '......MMm', 'hhhhhhMMm', '......MMm', '......MMM'], { h: W[4], m: I[4], M: I[2] }), grip: [1, 2] };
+  HHELD.mallet = { held: spr(['.....WWWW', '.....WwwW', 'hhhhhWwwW', '.....WwwW', '.....WWWW'], { h: W[3], w: W[5], W: W[2] }), grip: [1, 2] };
+  HHELD.hammer = { held: spr(['......mM.', '......MMM', 'hhhhhhMMM', '......M..'], { h: W[4], m: I[5], M: I[3] }), grip: [1, 2] };
+}
+// the mason's block, and the chisel held to it with the off hand (the mallet comes down on its head)
+function hPropChisel(c, P) {
+  hPropBlock(c); const h = hTLHand(P, false), x = round(h[0]), y = round(h[1]);
+  c.fillStyle = HPAL.iron[4]; c.fillRect(x, y - 1, 1, 1); c.fillRect(x + 1, y, 1, 1); c.fillStyle = HPAL.iron[2]; c.fillRect(x + 2, y + 1, 1, 1);
+}
+Object.assign(HACT, {
+  // down into the row, and drawn back toward the feet: the blade is set across the handle's end, on the side of whoever holds it
+  hoe: { pose(P, t) { const u = (t % 56) / 56, d = ease.out3(min(1, u * 1.6)); P.wAng = lerp(-1.7, 1.2, d); P.armA = P.wAng * .78; P.armExt = u > .62 ? lerp(1, .78, (u - .62) / .38) : 1; P.armB = P.armA + .3; P.armBext = .85; P.lean = .22 + d * .1; P.crouch = d * 1.5; return HHELD.hoe; } },
+  // the saw goes away and comes back along its own length, the shoulder behind it
+  saw: { pose(P, t) { const s = sin(t * .22); P.wAng = .34; P.wOff = s * 2; P.armA = .62; P.armExt = .72 + s * .2; P.armB = 1.05; P.armBext = .7; P.lean = .2 + s * .05; P.crouch = 1; return HHELD.saw; } },
+  smith: { pose(P, t) { const u = (t % 52) / 52; P.wAng = lerp(-2.4, .7, ease.out3(u)); P.armA = P.wAng; P.armExt = .9; P.armB = .9; P.armBext = .7; P.lean = .2; return HHELD.sledge; }, prop: HPROP.smith },
+  chisel: { pose(P, t) { const u = (t % 26) / 26; P.wAng = lerp(-1.4, .7, ease.out3(u)); P.armA = P.wAng; P.armExt = .9; P.armB = .95; P.armBext = .78; P.lean = .2; P.crouch = 3; return HHELD.mallet; }, prop: hPropChisel },
+  build: { pose(P, t) { const u = (t % 40) / 40; P.wAng = lerp(-2.6, .9, ease.out3(u)); P.armA = P.wAng; P.armExt = 1; P.lean = .12; return HHELD.hammer; } },
+  mend: { pose(P, t) { const u = (t % 34) / 34; P.wAng = lerp(-2.5, .3, ease.out3(u)); P.armA = P.wAng; P.armExt = 1; P.lean = .1; return HHELD.hammer; } }
+});
+
+// ============================================================
+//  THE HEARTH: windows that glow, and who is indoors (wish list of 2026-12-27, batch G).
+//    the light     a window after dark was one flat amber rectangle laid over the whole of it. Now its panes are lit from
+//                  the middle of the room outward (pale at the heart, gold, then the orange of the corners), the bars
+//                  across it stay dark against the light, the wall about it takes a soft glow and the ground under a
+//                  low window a pool of it; each window wavers a little, as a room lit by fire does, and now and then
+//                  someone inside walks across it (hWinGlow: 4-street.js hGlowOf asks, for every picture that has windows)
+//    who is home   a home's windows are lit only while someone is in it: they come up as its people come in at dusk
+//                  and go down when the last is out of the door. In the dead of the night the candles are put out and
+//                  only the hearth's own glow is left in the room (each home at its own hour: windows.bed, windows.rise);
+//                  the bell wakes them, and every home with someone in it is bright again. The keep, the workshops and
+//                  the old places out in the country are lit as they always were (hWinK)
+//    indoors       who is under which roof is read from where they stand when they go in (the door they went in by, or
+//                  the keep's side doors), so a friend's game knows it as well as the town's own (hIndoors). Whatever
+//                  is chosen with a click shows the count in the corner of its frame: a home and the keep always, any
+//                  other building while there is someone in it (hInsideMark: 14-view.js asks)
+//  Numbers: BALANCE_CONFIG.windows. None of it is saved. With EFFECTS: PLAIN nothing shines, as before (14-view.js).
+// ============================================================
+const HWIN = { w: null, t: -1e9, n: {}, lit: {}, pic: new Map(), still: 0 };   // (still: nobody crosses a room, for a picture that is to be measured)
+
+// ---------------- who is indoors ----------------
+// how many of the town are inside each building: { key: count }. (Counted afresh every few ticks)
+function hIndoors() {
+  const W = HWIN, S = HS; if (!S) return {};
+  if (W.w === S && TOWN.t >= W.t && TOWN.t - W.t < 6) return W.n;
+  if (W.w !== S) { W.w = S; W.lit = {}; }
+  W.t = TOWN.t; const n = W.n = {}, D = [];
+  for (const key in S.lots) {
+    const L = S.lots[key]; if (L.lv < 1 || hKeyRow(key) !== 'n') continue; const p = hLotAt(key);
+    if (key === HKEEP) { D.push([key, p[0], p[1], 1]); continue; }
+    const s = hearthSprite(L.k, L.lv, L.seed); D.push([key, p[0] - s.ax + s.door, p[1], 0]);
+  }
+  for (const f of S.folk) {
+    if (!f.in || f.out) continue; let best = null, bd = 9;
+    for (const d of D) {
+      // (the keep's are at either side of the fire: 1-hearth.js hLotStand. Everything else: at its door)
+      const far = d[3] ? (abs(abs(f.x - d[1]) - 44.5) <= 10 && f.y >= d[2] + 2.5 && f.y <= d[2] + 9.5 ? 0 : 99) : abs(f.y - d[2] - 2) <= 3 ? abs(f.x - d[1]) : 99;
+      if (far < bd) { bd = far; best = d[0]; }
+    }
+    if (best !== null) n[best] = (n[best] | 0) + 1;
+  }
+  return n;
+}
+const hInsideN = key => hIndoors()[key] | 0;
+
+// ---------------- how brightly a building's windows are lit ----------------
+// a number of its own for each building, from its name: 0 to 1
+function hWinHash(key) { let h = 7; for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) % 9973; return hh(h, 5, 11); }
+// 0 dark to 1 bright (no key: something that is not one of the town's buildings, lit as it always was)
+function hWinK(key) {
+  const W = HWIN, S = HS, B = BALANCE_CONFIG.windows, L = key !== undefined && S ? S.lots[key] : null; if (!L) return 1;
+  const n = hIndoors()[key] | 0; let want = 1;
+  if (L.k === 'house') {
+    want = n > 0 ? 1 : 0;
+    if (want && !HDEF.on) { const c = G.clock, h = hWinHash(key), a = B.bed[0] + h * B.bed[1], b = B.rise[0] + h * B.rise[1]; if (c > a && c < b) want = B.low; }
+  }
+  const o = W.lit[key]; if (!o) { W.lit[key] = { k: want, t: TOWN.t }; return want; }
+  const dt = TOWN.t - o.t; o.t = TOWN.t; if (dt < 0 || dt > 240) o.k = want; else o.k += clamp(want - o.k, -dt * B.ease, dt * B.ease);
+  return o.k;
+}
+
+// ---------------- the light itself ----------------
+// the lit panes of a window so wide and so high, kept: pale at the heart of the room, the corners deep orange, and nothing
+// at all where the bars cross it (2-art.js K.win puts an upright one in a window five wide, a level one in one six high)
+function hWinPic(w, h) {
+  const k = w + 'x' + h; let p = HWIN.pic.get(k); if (p) return p;
+  const [cv, g] = mk(w, h), mu = w >= 5 ? w >> 1 : -1, tr = h >= 6 ? h >> 1 : -1;
+  for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
+    if (px === mu || py === tr) continue;
+    const d = 1.1 * hypot((px + .5 - w / 2) / (w / 2), (py + .5 - h * .56) / (h * .62));
+    g.fillStyle = d < .56 ? '#fff2c0' : d < .86 ? '#ffd47a' : d < 1.14 ? '#f9ad48' : '#e0872e'; g.fillRect(px, py, 1, 1);
+  }
+  HWIN.pic.set(k, cv); return cv;
+}
+// how a window wavers: slowly, and never two alike
+const hWinFlick = (T, ph) => .9 + .06 * sin(T * .043 + ph) + .04 * sin(T * .117 + ph * 2.3);
+// someone crossing the room: where their shadow lies over a window so wide at tick T, as [from, to) of its panes across,
+// or null (most of the time). ph: the window's own number, so that no two are crossed together
+function hWinShade(T, ph, w) {
+  if (w < 3) return null; const per = 900 + (floor(abs(ph) * 37) % 700), u = (T + floor(abs(ph) * 91)) % per; if (u >= 44) return null;
+  const sx = round(lerp(-2, w, u / 44)), x0 = max(0, sx), x1 = min(w, sx + 2); return x1 > x0 ? [x0, x1] : null;
+}
+// a picture's windows after dark, at (x, y) (nk: 0 by day to 1 at night; key: the town's building it is, if it is one)
+function hWinGlow(c, s, x, y, nk, key) {
+  if (!(nk > .02) || !s.win.length) return; const lit = hWinK(key), k = nk * lit; if (k < .02) return;
+  const B = BALANCE_CONFIG.windows, T = TOWN.t, foot = y + s.h;
+  for (const q of s.win) {
+    const ph = (x + q[0]) * 3.1 + q[1] * 1.7, fl = hWinFlick(T, ph);
+    c.globalAlpha = min(1, k * fl); c.drawImage(hWinPic(q[2], q[3]), x + q[0], y + q[1]);
+    // someone crosses the room: their shadow over the panes, now and then (not while the house sleeps)
+    if (lit > .7 && !HWIN.still) { const sh = hWinShade(T, ph, q[2]); if (sh) { c.globalAlpha = .5 * k; c.fillStyle = '#3a1c0a'; c.fillRect(x + q[0] + sh[0], y + q[1], sh[1] - sh[0], q[3]); } }
+  }
+  // what it throws: a soft glow on the wall about each window, and a pool on the ground under the low ones
+  const op = c.globalCompositeOperation, sm = c.imageSmoothingEnabled, gl = hGlowSpr(B.rgb); c.globalCompositeOperation = 'lighter'; c.imageSmoothingEnabled = true;
+  for (const q of s.win) {
+    const fl = hWinFlick(T, (x + q[0]) * 3.1 + q[1] * 1.7), cx = x + q[0] + q[2] / 2, cy = y + q[1] + q[3] / 2, r = max(q[2], q[3]) * B.halo[0] + B.halo[1];
+    c.globalAlpha = min(1, B.halo[2] * k * fl); c.drawImage(gl, cx - r, cy - r, r * 2, r * 2);
+    if (foot - (y + q[1] + q[3]) < B.pool[3]) { const rx = q[2] * B.pool[0] + 5, ry = B.pool[1]; c.globalAlpha = min(1, B.pool[2] * k * fl); c.drawImage(gl, cx - rx, foot + 1 - ry, rx * 2, ry * 2); }
+  }
+  c.globalCompositeOperation = op; c.imageSmoothingEnabled = sm; c.globalAlpha = 1;
+}
+
+// ---------------- the count on what is chosen ----------------
+// in the corner of the frame about a chosen building (r: its frame, 3-overhead.js hLotRect): a small figure, and how many
+// are inside. A home and the keep say it always (none is 0); anything else only while someone is in it
+function hInsideMark(c, key, r) {
+  const S = HS, L = S && S.lots[key]; if (!L || L.lv < 1 || hKeyRow(key) !== 'n') return;
+  const n = hInsideN(key); if (!n && L.k !== 'house' && L.k !== 'keep') return;
+  const s = String(n), w = textW(s) + 11, x = r[0] + r[2] - w - 1, y = r[1] + 1;
+  c.fillStyle = 'rgba(18,13,31,.84)'; c.fillRect(x, y, w, 10);
+  c.fillStyle = '#ffd98a'; c.fillRect(x + 3, y + 2, 2, 2); c.fillRect(x + 2, y + 5, 4, 3);   // (a head and shoulders)
+  drawText(c, s, x + 8, y + 1, '#fff1a8');
 }
 
 // ============================================================
@@ -59428,7 +59638,7 @@ const HCO_SKIP = new Set(['id', 'x', 'y', 'px', 'py', 'hp', 'st', 'stT', 'ang', 
   'stunOut', 'cmd', 'hid', 'fly', 'atkT', 'tgt', 'charging', 'cleave', 'rch', 'shots', 'rest', 'sitT']);
 // what the town can be asked to do by a friend, by name (each is a function of the game, and runs on the host as it does alone)
 const HCO_RPC = ['hBuildAt', 'hBuild', 'hUpgrade', 'hRaze', 'hRaiseFire', 'hClearAt', 'hPaveAt', 'hGateLay', 'hGateRaise', 'hQueueMove', 'hTrain', 'hPutOut', 'hDrill', 'hKindle', 'hOrderArmy', 'hWorkMake', 'hRamBuild', 'hCraftStudy', 'hCraftUse',
-  'hRecipeSet', 'hJoinPick', 'hJobTo', 'hJobPri', 'hJobMore', 'hJobFewer', 'hJobSend', 'hJobFreeOne', 'hJobNeed', 'hJobDraft', 'hArmyTo', 'hBucketLine', 'hPartySend', 'hPartyHome'];
+  'hRecipeSet', 'hJoinPick', 'hJobTo', 'hJobPri', 'hJobMore', 'hJobFewer', 'hJobSend', 'hJobFreeOne', 'hJobNeed', 'hJobDraft', 'hArmyTo', 'hBucketLine', 'hPartySend', 'hPartyHome', 'hBellHand'];
 // (nothing stays one member's alone to decide: what was the host's is asked of the town like the rest. 99-members.js HMEM_ASK)
 
 // ---------------- telling a unit ----------------
@@ -60728,7 +60938,7 @@ function hearthBoot() {
   // be passed over for a new one, and then dropped from the list by the new one's first save)
   if (!ACCOUNT.active) { SAVE.list = readLocalIndex(); sortWorlds(); }
 }
-hearthIcons(); hArmyLooks(); hRaidLooks(); hSiteLooks(); hWitchLooks(); hTownLifeLooks();
+hearthIcons(); hArmyLooks(); hRaidLooks(); hSiteLooks(); hWitchLooks(); hTownLifeLooks(); hToolLooks();
 hearthBoot();
 
 // ============================================================================
