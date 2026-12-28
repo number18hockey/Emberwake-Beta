@@ -148,12 +148,17 @@ t.check('the next day, its blessing mends you', lab == "ask the shrine's blessin
 # ---------------- the overlook: the palisade scouted from a cairn this side of it, with no fight ----------------
 t.js("%s.scout = 0; HS.told.scoutHome = 0" % Q)
 # (only the palisade's own garrison is asked about: a band of the roads that happens by the overlook (49-wayside.js) is sent
-# off first, and no more come while the stakes are counted)
+# off first, and no more come while the stakes are counted. Sending them off leaves dens and barrows near by quiet, and each
+# is proclaimed so in the same breath: three of those ahead of it, and the scouting's own banner would be let go (its line
+# is then news). So the scouting is given a clear stage: what it says is what is asked about; what is up and waiting is
+# told last)
 t.js("(() => { window.hWayTick = () => {}; const p = hSanctAt('overlook'); for (const o of HU.list) if (o.team !== 0 && o.site === undefined && !o.dead && Math.hypot(o.x - p.x, o.y - p.y) < 900) o.gone = true; return 1; })()")
-r = t.js("""(() => { const p = hSanctAt('overlook'), cm = hSanctCamp(), B = BALANCE_CONFIG.sanctuary.overlook, d = Math.hypot(p.x - cm.x, p.y - cm.y), u = HU.cmd; u.x = u.px = p.x; u.y = u.py = p.y + 14; u.inv = 1e6; G.bannerQ.length = 0; G.banner = null; for (let i = 0; i < 20; i++) tick(); hNearScan();
+r = t.js("""(() => { const p = hSanctAt('overlook'), cm = hSanctCamp(), B = BALANCE_CONFIG.sanctuary.overlook, d = Math.hypot(p.x - cm.x, p.y - cm.y), u = HU.cmd; u.x = u.px = p.x; u.y = u.py = p.y + 14; u.inv = 1e6; TOWN.ask = null; TOWN.place = null; TOWN.sel = null; G.bannerQ.length = 0; G.banner = null;
+  if (!window.__scoutStage) { window.__scoutStage = 1; const f0 = hSanctScouted; hSanctScouted = function () { G.bannerQ.length = 0; G.banner = null; return f0.apply(this, arguments); }; }
+  for (let i = 0; i < 20; i++) tick(); hNearScan();
   const lab = HWD.near && HWD.near.label, aw0 = hFoeAware(u, 200); pressed.KeyE = true; keys.KeyE = true; tick(); pressed.KeyE = false; for (let i = 0; i < 90 && !%s.scout; i++) tick(); keys.KeyE = false; tick();
   const K = HC.castles && HC.castles[cm.id], wall = K ? Math.round(Math.max(K.x0 - p.x, p.x - K.x1, K.yN - p.y, p.y - K.yS)) : Math.round(d - cm.r), aw = (aw0 ? 1 : 0) + (hFoeAware(u, 200) ? 1 : 0), who = HU.list.filter(q => q.team !== 0 && !q.dead && Math.hypot(q.x - u.x, q.y - u.y) < 240).map(q => [q.pk || q.kind, Math.round(Math.hypot(q.x - u.x, q.y - u.y)), q.st, q.tgt === u ? 1 : 0, q.sq && q.sq.wb ? q.sq.wb.st : '-', q.site]);
-  const B2 = [G.banner].concat(G.bannerQ).find(b => b && b.text === 'THE PALISADE, SCOUTED'); return [Math.round(d), B.at, lab, aw, %s.scout, B2 && B2.sub, hGoal().t, u.hp === u.maxhp, wall, B.wall, who]; })()""" % (Q, Q))
+  const B2 = [G.banner].concat(G.bannerQ).find(b => b && b.text === 'THE PALISADE, SCOUTED'); return [Math.round(d), B.at, lab, aw, %s.scout, B2 && B2.sub, hGoal().t, u.hp === u.maxhp, wall, B.wall, who, [G.banner && G.banner.text, G.bannerQ.map(b => b.text)]]; })()""" % (Q, Q))
 t.check('the overlook stands about overlook.at this side of the palisade (never nearer; a little further where the country is crowded), and there the stakes are counted (on coming, or on E)', r[1] - 60 <= r[0] <= r[1] + 280 and ('count the stakes' in (r[2] or '') or 'look toward' in (r[2] or '')), r)
 t.check('the palisade is scouted from it without a fight (no foe awake to the warden, on coming or after, and no blow taken); the word says how many and to come back with soldiers', r[3] == 0 and r[4] == 1 and r[7] and 'soldiers' in (r[5] or ''), r)
 t.check('the overlook stands well outside the stakes, so the men at the gate are some way off', r[8] >= r[9], r)
