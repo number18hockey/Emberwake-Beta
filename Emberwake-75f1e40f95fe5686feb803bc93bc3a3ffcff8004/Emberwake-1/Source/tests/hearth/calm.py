@@ -144,7 +144,8 @@ t.check('deer, hares and foxes are slower than before, and fall to a few blows',
 t.check('a bear of the snows lives in the cold north', t.js("!!HBEAST.pbear && HBST.pbear.hp > HBST.bear.hp"))
 
 # ---- tall grass, trodden flat, rising again
-g = t.js("""(() => { const C = HC, u = HU.cmd; let best = null, bd = 1e9; for (let j = 0; j < (C.H >> 8); j++) for (let i = 0; i < (C.W >> 8); i++) for (const q of hNatChunk(i, j)) { if (q[2] !== 0 || hFree(q[1] - 40, q[0], 5, 0)) continue; const d = Math.hypot(q[1] - u.x, q[0] - u.y); if (d < bd) { bd = d; best = q; } } return best; })()""")
+# (the nearest tuft with a clear straight walk to it from the west: nothing to be turned aside by on the way)
+g = t.js("""(() => { const C = HC, u = HU.cmd; let best = null, bd = 1e9; for (let j = 0; j < (C.H >> 8); j++) for (let i = 0; i < (C.W >> 8); i++) for (const q of hNatChunk(i, j)) { if (q[2] !== 0) continue; let clear = true; for (let dx = -40; dx <= 16 && clear; dx += 3) if (hFree(q[1] + dx, q[0], 5, 0)) clear = false; if (!clear) continue; const d = Math.hypot(q[1] - u.x, q[0] - u.y); if (d < bd) { bd = d; best = q; } } return best; })()""")
 if g:
     t.js("(" + TP + ")(%s)" % json.dumps([g[1] - 40, g[0]]))
     t.js("(() => { keys.KeyD = true; for (let i = 0; i < 40; i++) tick(); keys.KeyD = false; render(1); })()")

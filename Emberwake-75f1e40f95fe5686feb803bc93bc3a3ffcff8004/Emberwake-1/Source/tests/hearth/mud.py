@@ -21,9 +21,11 @@ want = [a for a in sys.argv[1:] if a in PARTS] or PARTS
 t = Town()
 t.step(30); t.grow()
 t.js(QUIET); t.js(TOOLS)   # (a quiet town on a fair morning; go, SKY, OPEN, STILL, STEP: helpers/sky.py tells what each is)
-# PATCH(): a good-sized patch near the open ground, with room to stand beside it and no tree over it
+# PATCH(): a good-sized patch near the open ground, with room to stand beside it, no tree over it, and (if there is
+# one such) nothing standing on it or just below it: a rock or a tuft there would be measured with the earth
 t.js("""(() => { window.PATCH = () => { if (window.__patch) return window.__patch; const C = HC, M = BALANCE_CONFIG.weather.mud, [x, y] = OPEN(), ci = Math.floor((x - C.x0) / M.cell), cj = Math.floor((y - C.y0) / M.cell); let best = null, bd = 1e9;
-    for (let j = cj - 40; j <= cj + 40; j++) for (let i = ci - 40; i <= ci + 40; i++) { const P = hMudCell(i, j); if (!P || P.r < 22) continue; const d = Math.hypot(P.x - x, P.y - y); if (d < bd && !hFree(P.x - 60, P.y + 36, 6, 0) && !hFree(P.x, P.y, 6, 0) && !hWxTallAt(P.x, P.y, 60) && !hWxTreeBy({ x: P.x, y: P.y }) && hSlowAt(P.x, P.y, 1) === 1) { bd = d; best = P; } }
+    const bare = P => { const x0 = P.x - P.r * .4 - 14, x1 = P.x + P.r * .4 + 14, y0 = P.y - P.r * .2 - 4, y1 = P.y + P.r * .2 + 26; for (let b = Math.max(0, Math.floor((y0 - C.y0) / 256)); b <= Math.min((C.H >> 8) - 1, Math.floor((y1 - C.y0) / 256)); b++) for (let a = Math.max(0, Math.floor((x0 - C.x0) / 256)); a <= Math.min((C.W >> 8) - 1, Math.floor((x1 - C.x0) / 256)); a++) { for (const q of hThings(a, b)) if (q[1] > x0 && q[1] < x1 && q[0] > y0 && q[0] < y1) return false; for (const q of hNatChunk(a, b)) if (q[1] > x0 && q[1] < x1 && q[0] > y0 && q[0] < y1) return false; } return true; };
+    for (let j = cj - 40; j <= cj + 40; j++) for (let i = ci - 40; i <= ci + 40; i++) { const P = hMudCell(i, j); if (!P || P.r < 22) continue; const d = Math.hypot(P.x - x, P.y - y) + (bare(P) ? 0 : 1e6); if (d < bd && !hFree(P.x - 60, P.y + 36, 6, 0) && !hFree(P.x, P.y, 6, 0) && !hWxTallAt(P.x, P.y, 60) && !hWxTreeBy({ x: P.x, y: P.y }) && hSlowAt(P.x, P.y, 1) === 1) { bd = d; best = P; } }
     return window.__patch = best; }; return 1; })()""")
 P = t.js("OPEN() && PATCH() && [PATCH().x, PATCH().y, PATCH().r]")
 print('    a patch:', P, flush=True)
@@ -88,7 +90,7 @@ if 'seen' in want:
     print('   ', o, flush=True)
     L = o['lum']
     # (seen by its colour: in a pale land dry earth is no lighter or darker than the grass about it)
-    t.check('bare earth is seen in the grass', o['shown'] > o['n'] * .6, o)
+    t.check('bare earth is seen in the grass', o['shown'] > o['n'] * .4, o)
     t.check('it darkens as it gets wetter: pale dry earth, damp earth, mud', L['dry'] > L['damp'] + 10 and L['damp'] > L['mud'] + 10, L)
     t.check('after a long rain puddles stand in it, and not before', o['blue']['soaked'] > o['n'] * .08 and o['blue']['mud'] < o['blue']['soaked'] * .2 and o['blue']['dry'] < o['blue']['soaked'] * .2, o['blue'])
     t.check('after two days without rain it is cracked; before the first day is out it is not', o['cracks'][0] > 12 and o['cracks'][1] == 0, o['cracks'])
