@@ -108,7 +108,7 @@ function hHurtAtWork() {
   const W = HWX, rough = (G.dn < .5 ? 1 : 0) + (W.amt > .3 && (W.k === 'storm' || W.k === 'gale' || W.k === 'hail') ? 1 : 0) + (S.hungry > 6 ? 1 : 0), k = Math.pow(B.rough, rough) * B.every / B.day * dice;
   for (const f of S.folk.slice()) {
     const L = f.job && S.lots[f.job], kind = L ? L.k : f.act === 'build' ? 'build' : ''; if (!kind || f.in || f.shel || f.hgo || f.ev || f.riot || f.st === 'come' || f.st === 'home') continue;
-    if (Math.random() >= (B.work[kind] || B.other) * k) continue;
+    if (Math.random() >= (B.work[kind] || B.other) * k * hSoulK(f, 'hardy')) continue;   // (the hardy less often: 96-souls.js)
     if (!hHurt(f)) hHurtSet(f, 'work');
     else if (rough && Math.random() < B.die) hFolkDie(f, f.n + ' has died of their hurts at ' + (L ? 'the ' + hDef(L).n.toLowerCase() : 'the building') + '.');
   }
@@ -151,6 +151,7 @@ function hHeartHit(f) {
 // an enemy's blow has landed on one of the town: hurt; or, hurt in a fight already, perhaps dead of it
 function hFoeBlow(f, u) {
   const B = HHK().hurt; if (f.hitF > TOWN.t) return; f.hitF = TOWN.t + B.gap; f.face = u.x >= f.x ? 1 : -1;
+  if (Math.random() >= hSoulK(f, 'nimble')) { hFx('dust', f.x, f.y - 2, { life: 10 }); return; }   // (the nimble slip it, as often as not: 96-souls.js)
   hFx('dust', f.x, f.y - 10, { life: 12 }); hFolkSound(f, 'thud');
   if (hHurt(f) && f.hurtBy === 'fight' && Math.random() < B.die * HHK().dice) { hFolkDie(f, f.n + (u.raid ? ' has been killed in the raid.' : ' has been killed by ' + (u.name || 'a beast') + '.')); return; }
   hHurtSet(f, 'fight');
@@ -192,7 +193,7 @@ function hFolkLeaves(f, why) {
 function hLeaveAsk() {
   const S = HS, B = HHK().leave, d = hTownDay(), dice = HHK().dice; if (!(dice > 0) || S.folk.length < B.folk || S.raid) return;
   const L = S.folk.filter(f => !f.out && !f.evil && !f.ev && !f.hgo && !hHurt(f)), n = L.length, i0 = (Math.random() * n) | 0;
-  for (let i = 0; i < n; i++) { const f = L[(i0 + i) % n], p = B.p * Math.pow(.5, max(0, d - (f.day0 || d)) / B.half) * B.mood[hMoodOf(f)] * dice; if (Math.random() < p) { hFolkLeaves(f, 'road'); return; } }
+  for (let i = 0; i < n; i++) { const f = L[(i0 + i) % n], p = B.p * Math.pow(.5, max(0, d - (f.day0 || d)) / B.half) * B.mood[hMoodOf(f)] * dice * hSoulK(f, 'steady'); if (Math.random() < p) { hFolkLeaves(f, 'road'); return; } }   // (the steady less readily: 96-souls.js)
 }
 
 // (67-fallen.js: the names in use. Whoever is given a name next is not given one of theirs)
@@ -362,7 +363,7 @@ function hEvilSeenAt(x, y, f) {
   const B = HHK().evil.seen; if (hCoLeast(x, y) < B.warden) return true; let hit = false;
   hNear(x, y, B.army, o => { if (!hit && o.team === 0 && hAlive(o) && hypot(o.x - x, o.y - y) < B.army) hit = true; }); if (hit) return true;
   for (const e of HVIL.ppl) if (e.k === 'watch' && hypot(e.x - x, e.y - y) < B.army) return true;
-  for (const o of HS.folk) if (o !== f && !o.out && !o.in && o.act !== 'sleep' && hypot(o.x - x, o.y - y) < B.folk) return true;
+  for (const o of HS.folk) if (o !== f && !o.out && !o.in && o.act !== 'sleep' && hypot(o.x - x, o.y - y) < B.folk * hSoulK(o, 'sharp')) return true;   // (the sharp from further: 96-souls.js)
   return false;
 }
 // the nearest home that is not their own, to set alight

@@ -1402,6 +1402,71 @@ const BALANCE_CONFIG = {
     }
   },
   //
+  // ---- the people's souls: the sense they have, and what makes each of them someone (16-hearth/96-souls.js) ----
+  //
+  souls: {
+    on: 1,                    // 0: none of it (the tests of other things set it so)
+    // an enemy near someone out of doors
+    flee: {
+      r: 60,                  // this near, and they run from it
+      clear: 95,              // until it is this far behind them
+      far: 120,               // and within this they will not walk toward it: bound for where it stands, they wait
+      pace: .8,               // how fast they run (the hurt at their own share of it)
+      look: 5                 // ticks between one look about them and the next
+    },
+    // how they are in themselves (96-hearts.js), seen in the street
+    gait: { low: 35, high: 78 },   // below: they trudge, and stand about with folded arms; from: they step out
+    // the one each likes best
+    friend: {
+      seek: .3,               // how often an idle stroll is to where that one stands
+      talk: 1,                // what a talk with them gives, once a day
+      lost: 6,                // what losing them costs, over what everyone feels
+      grieve: 1,              // for so many days they go and stand where it happened
+      stand: [240, 420]       // ticks they stand there, each time
+    },
+    talk: { cheerful: 1, grumbling: -1 },   // what a talk with one of that turn of mind gives, once a day
+    // a turn of mind seen in an idle moment
+    habit: { p: .4, t: [200, 420] },   // how often an idle stroll ends in it, and for how many ticks
+    hardy: .5,                // the hardy are hurt at their work this much as often
+    nimble: .5,               // an enemy's blow lands on the nimble this often
+    sharp: 1.5,               // the sharp see harm done from this much further
+    steady: .5                // the steady leave this much as readily
+  },
+  //
+  // ---- a king (16-hearth/96-throne.js. Wish list of 2026-12-27, batch G) ----
+  // A town every warden has left for long enough crowns the one who has been in it longest. From then on it rules itself.
+  //
+  king: {
+    on: 1,                    // 0: no town ever crowns one (the tests of other things set it so)
+    mins: 2,                  // minutes the town must be left, for each of its people (the soldiers counted)
+    people: 5,                // a town of fewer has no king
+    near: 160,                // a warden this near the edge of the land is at home (px)
+    warn: .5,                 // at this share of the time the town says it wonders
+    // how the king goes about his town
+    walk: {
+      pace: .34,              // his pace (px a tick)
+      keep: 1.3,              // his guards', against his, to keep up with him
+      run: 2.4,               // and everyone's when the street is cleared, or a guard has fallen far behind
+      stand: [240, 520],      // ticks he stands at each place he walks to
+      fire: .25,              // how often the next place is the fire and not a building
+      most: 3600              // a place he has not reached in so many ticks is given up
+    },
+    // what he decides, one thing each morning
+    rule: {
+      from: .1, to: .5,       // the hours of the morning he decides in (the day's clock)
+      sites: 1,               // nothing new while this many things are going up
+      beds: 1,                // beds kept free for whoever comes next: a home is raised, or a tent put up, when fewer are
+      // what a town should have one of, in this order (whatever cannot be built yet is passed over; the keep is the town's own hall, and the king's house once it stands; gate: a gate across each road, with the walls that come with the first)
+      want: ['store', 'lumber', 'farm', 'mason', 'barracks', 'keep', 'gate', 'well', 'tower', 'healer', 'tavern', 'mine', 'market', 'mill', 'sawmill', 'stoneworks', 'forge', 'council', 'range', 'apothecary', 'shrine', 'stables', 'kennel'],
+      per: { farm: 4, lumber: 8 },   // and a yard of these for every so many mouths
+      army: .34,              // soldiers, as a share of all the town's people
+      arms: ['blade', 'pike', 'bow'],   // what they are trained to, the first that can be
+      outer: ['lumber', 'farm', 'mason', 'mine', 'mill', 'tower'],   // these are put some way out from the fire, all else as near it as there is room
+      out: .55,               // how far out: a share of the way to the edge of the land
+      fell: 30                // a tile of trees in the way of a new building counts as this many pixels further off
+    }
+  },
+  //
   // ---- what a cleared den holds (16-hearth/95-dens.js, 17-sites.js hSiteLoot. Brief 5.11) ----
   //
   dens: {
@@ -30468,7 +30533,7 @@ function hFolkTick(day) {
           f.t = 0; f.wait = 140 + ((Math.random() * 300) | 0); f.shop = 0; f.sat = ''; f.seat = hSeatFree(f); const near = Math.random() < .55, stalls = hVilMarket() ? hVilProps().filter(p => p.stall !== undefined && hVilStallOpen(p)) : [];
           if (f.seat) { f.wait += 420; hGo(f, f.seat[0], f.seat[1]); }   // (a while on a seat by the fire: 56-fireside.js)
           else if (stalls.length && Math.random() < .3) { const p = fpick(stalls); f.shop = p.x; hGo(f, p.x + frand(-9, 9), p.y + 3); }
-          else hGo(f, mid + (near ? frand(-70, 70) : frand(-half + 10, half - 10)), near && Math.random() < .5 ? frand(HPLAN.fire - 4, HPLAN.n + 2) : f.lane);
+          else { hGo(f, mid + (near ? frand(-70, 70) : frand(-half + 10, half - 10)), near && Math.random() < .5 ? frand(HPLAN.fire - 4, HPLAN.n + 2) : f.lane); hSoulStroll(f); }   // (to the one they like best, or with a habit of theirs at its end: 96-souls.js)
         }
         if (hStep(f, .42)) { if (f.shop) { f.act = 'shop'; f.face = f.shop >= f.x ? 1 : -1; } else { if (f.seat) { f.act = f.sat = 'sit'; f.face = mid >= f.x ? 1 : -1; } hFolkChat(f, S); } }
         break;
@@ -30516,7 +30581,7 @@ function hFolkDraw(f, x, y, plan) {
   if (f.act === 'sleep') { hSleepDraw(f, S, x, y); f.lx = null; return; }   // (in a bedroll by the fire: 56-fireside.js)
   // (9.1: their picture is kept between frames, 13-figures.js hPicKept. Only walking, with or without a load: one of the
   // twelve pictures of a stride, kept for all who are dressed and laden alike. Else their own, held a few ticks)
-  const KK = BALANCE_CONFIG.perf.kept, wave = f.wave > 0, load = f.carry ? hCarryOf(f) || null : null, stride = plan && moving && !eat && !wave && (f.carry || !f.act);
+  const KK = BALANCE_CONFIG.perf.kept, wave = f.wave > 0, load = f.carry ? hCarryOf(f) || null : null, gait = !f.carry && !f.tool && !!f.act && !!HACT[f.act] && !!HACT[f.act].gait, stride = plan && moving && !eat && !wave && (f.carry || !f.act || gait);   // (gait: a way of walking, which goes by the stride alone: 96-souls.js)
   const slot = stride ? ((round(f.ph / TAU * KK.stride) % KK.stride) + KK.stride) % KK.stride : 0, phw = stride ? slot * TAU / KK.stride : f.ph;
   const rig = c => {
     const P = basePose(); let wp = null, off = null, held = null; P.bob = sin(t * .05) * .4; P.armA = 1.25; P.armB = 1.7;
@@ -30546,7 +30611,7 @@ function hFolkDraw(f, x, y, plan) {
   };
   let held = null;
   if (!plan) drawEnt(48, 24, 40, c => { held = rig(c); }, x, y, { ly: -10 });
-  else if (stride) held = hPicKept('w' + f.sk + '|' + tr + '|' + f.face + '|' + f.carry + (load && load === HSEEN.logs ? '2' : '') + '|' + f.tool + '|' + (lan ? 1 : 0) + (tr === 'miner' ? (TOWN.t >> 3) & 1 : ''), KK.stride, slot, 1, rig, x, y);   // (a miner's lamp flickers on his hat: 54-trades.js)
+  else if (stride) held = hPicKept('w' + f.sk + '|' + tr + '|' + f.face + '|' + f.carry + (load && load === HSEEN.logs ? '2' : '') + '|' + f.tool + '|' + (lan ? 1 : 0) + (tr === 'miner' ? (TOWN.t >> 3) & 1 : '') + (gait ? '|' + f.act : ''), KK.stride, slot, 1, rig, x, y);   // (a miner's lamp flickers on his hat: 54-trades.js)
   else { const slow = !moving && !eat && !wave && (!f.act || HSTILL.has(f.act)); held = hPicKept('f' + f.n + '|' + f.seed + '|' + f.sk, 1, 0, f.act + '|' + f.face + '|' + (moving ? 1 : 0) + '|' + f.carry + '|' + (eat ? 1 : 0) + (lan ? 1 : 0) + (wave ? 1 : 0) + '|' + ((t / (slow ? KK.slow : KK.fast)) | 0), rig, x, y); }
   f.lx = held ? x + f.face * held[0] : null; f.ly = held ? y + held[1] : null;
 }
@@ -34664,6 +34729,7 @@ function hearthRenderOver(al) {
     if (abs(TOWN.mx - fx) < 6 && TOWN.my > fy - 22 && TOWN.my < fy + 2 && !TOWN.overUi) TOWN.hoverFolk = f;
   }
   hGoneList(list, x0, x1, y0, y1, al);   // (whoever is walking away from the town, or lies where they fell: 96-hearts.js)
+  hCourtList(list, lights, x0, x1, y0, y1, al);   // (a king and his two guards: 96-throne.js)
   TOWN.hoverUnit = null;
   for (const q of HU.list) {
     const on = q.x > x0 && q.x < x1 && q.y > y0 && q.y < y1; q.onScreen = on; if (!on || q.hid) continue;   // (hid: the warden, in the keep. 64-waking.js)
@@ -34958,6 +35024,7 @@ function hNearScan() {
   if (hAtHome(u.x) && abs(u.y - 184) < 110) {
     for (const key in S.lots) { const L = S.lots[key]; if (!L.fire) continue; const r = hLotRect(key); put(r[0] + r[2] / 2, r[1] + r[3] + 4, 40, { label: 'beat out the fire', ref: L, hold: 70, h: 30, urgent: 1, act: () => { hPutOut(key, 'You'); } }, -20); }
     for (const f of S.folk) if (!f.out && !f.in) put(f.x, f.y, 15, { label: 'talk to ' + f.n, ref: f, h: 26, act: () => hFolkTalk(f) }, 6);
+    for (const f of hCourtAbout()) put(f.x, f.y, 15, { label: 'talk to ' + f.n, ref: f, h: 26, act: () => hCourtTalk(f) }, 6);   // (a king and his guards: 96-throne.js)
     // (2.13: the drill yard's door opens its card, where soldiers are trained; after everything else here)
     for (const key in S.lots) { const L = S.lots[key]; if (L.k !== 'barracks' || L.lv <= 0 || L.up) continue; const [mx, by] = hLotAt(key); put(mx, by + 4, 30, { label: 'the ' + hDef(L).n.toLowerCase() + ': train soldiers', ref: L, h: 12, act: () => { TOWN.sel = TOWN.sel === key ? null : key; sfx('ui'); } }, 4); }
     // (the forge's door opens its card at ARMS, as the copper sword's task says: what your own hands can have made there)
@@ -58529,7 +58596,7 @@ function hHurtAtWork() {
   const W = HWX, rough = (G.dn < .5 ? 1 : 0) + (W.amt > .3 && (W.k === 'storm' || W.k === 'gale' || W.k === 'hail') ? 1 : 0) + (S.hungry > 6 ? 1 : 0), k = Math.pow(B.rough, rough) * B.every / B.day * dice;
   for (const f of S.folk.slice()) {
     const L = f.job && S.lots[f.job], kind = L ? L.k : f.act === 'build' ? 'build' : ''; if (!kind || f.in || f.shel || f.hgo || f.ev || f.riot || f.st === 'come' || f.st === 'home') continue;
-    if (Math.random() >= (B.work[kind] || B.other) * k) continue;
+    if (Math.random() >= (B.work[kind] || B.other) * k * hSoulK(f, 'hardy')) continue;   // (the hardy less often: 96-souls.js)
     if (!hHurt(f)) hHurtSet(f, 'work');
     else if (rough && Math.random() < B.die) hFolkDie(f, f.n + ' has died of their hurts at ' + (L ? 'the ' + hDef(L).n.toLowerCase() : 'the building') + '.');
   }
@@ -58572,6 +58639,7 @@ function hHeartHit(f) {
 // an enemy's blow has landed on one of the town: hurt; or, hurt in a fight already, perhaps dead of it
 function hFoeBlow(f, u) {
   const B = HHK().hurt; if (f.hitF > TOWN.t) return; f.hitF = TOWN.t + B.gap; f.face = u.x >= f.x ? 1 : -1;
+  if (Math.random() >= hSoulK(f, 'nimble')) { hFx('dust', f.x, f.y - 2, { life: 10 }); return; }   // (the nimble slip it, as often as not: 96-souls.js)
   hFx('dust', f.x, f.y - 10, { life: 12 }); hFolkSound(f, 'thud');
   if (hHurt(f) && f.hurtBy === 'fight' && Math.random() < B.die * HHK().dice) { hFolkDie(f, f.n + (u.raid ? ' has been killed in the raid.' : ' has been killed by ' + (u.name || 'a beast') + '.')); return; }
   hHurtSet(f, 'fight');
@@ -58613,7 +58681,7 @@ function hFolkLeaves(f, why) {
 function hLeaveAsk() {
   const S = HS, B = HHK().leave, d = hTownDay(), dice = HHK().dice; if (!(dice > 0) || S.folk.length < B.folk || S.raid) return;
   const L = S.folk.filter(f => !f.out && !f.evil && !f.ev && !f.hgo && !hHurt(f)), n = L.length, i0 = (Math.random() * n) | 0;
-  for (let i = 0; i < n; i++) { const f = L[(i0 + i) % n], p = B.p * Math.pow(.5, max(0, d - (f.day0 || d)) / B.half) * B.mood[hMoodOf(f)] * dice; if (Math.random() < p) { hFolkLeaves(f, 'road'); return; } }
+  for (let i = 0; i < n; i++) { const f = L[(i0 + i) % n], p = B.p * Math.pow(.5, max(0, d - (f.day0 || d)) / B.half) * B.mood[hMoodOf(f)] * dice * hSoulK(f, 'steady'); if (Math.random() < p) { hFolkLeaves(f, 'road'); return; } }   // (the steady less readily: 96-souls.js)
 }
 
 // (67-fallen.js: the names in use. Whoever is given a name next is not given one of theirs)
@@ -58783,7 +58851,7 @@ function hEvilSeenAt(x, y, f) {
   const B = HHK().evil.seen; if (hCoLeast(x, y) < B.warden) return true; let hit = false;
   hNear(x, y, B.army, o => { if (!hit && o.team === 0 && hAlive(o) && hypot(o.x - x, o.y - y) < B.army) hit = true; }); if (hit) return true;
   for (const e of HVIL.ppl) if (e.k === 'watch' && hypot(e.x - x, e.y - y) < B.army) return true;
-  for (const o of HS.folk) if (o !== f && !o.out && !o.in && o.act !== 'sleep' && hypot(o.x - x, o.y - y) < B.folk) return true;
+  for (const o of HS.folk) if (o !== f && !o.out && !o.in && o.act !== 'sleep' && hypot(o.x - x, o.y - y) < B.folk * hSoulK(o, 'sharp')) return true;   // (the sharp from further: 96-souls.js)
   return false;
 }
 // the nearest home that is not their own, to set alight
@@ -58986,6 +59054,530 @@ function hSeenTick() {
   if (!HS || TOWN.t % 30 !== 17) return; const k = hTech('plough') ? 1 : 0; if (HSEEN.pl === k) return; HSEEN.pl = k;
   for (const key of [...HART.keys()]) if (key.startsWith('farm|')) HART.delete(key);
 }
+
+// ============================================================
+//  THE HEARTH: the people's souls (wish list of 2026-12-27, batch G): what makes each of the town's people someone, and
+//  the sense they have. Nothing of it is written on the screen: it is in how they move, what they do with an idle
+//  moment, whom they seek out, and what they say when spoken to.
+//    sense       an enemy near someone out of doors, and they run from it: straight from it, or along whatever stands
+//                in the way, until it is well behind them (as they do from a whirlwind: 65-whirlwind.js). Bound for
+//                somewhere it stands, they wait at a distance, turned to it, until it has gone.
+//    their step  how each is in themselves (96-hearts.js: the number nothing shows) is seen in the street: the low
+//                trudge with their heads down and stand about with their arms folded; the glad step out.
+//    friends     each likes one of the others best (by their names, so it needs no saving). With nothing to do they go
+//                and find them; a talk with them does both good; and when that one dies or leaves they take it hard,
+//                and go and stand where it happened, for a day.
+//    habits      a turn of mind (54-trades.js) is seen in an idle moment: the diligent sweep, the hardy stretch, the
+//                steady whittle, the nimble toss a pebble, the cheerful whistle, the sharp look out over the land, the
+//                gentle put crumbs down, the grumblers stand with folded arms. And it tells: the hardy are hurt less
+//                often at their work, the nimble slip an enemy's blow, the sharp see harm done from further, the steady
+//                seldom leave, and a talk with someone cheerful, or with a grumbler, rubs off.
+//    their word  spoken to (E), they say how they are: of a hurt, of a friend, of the town risen, of what the town is
+//                short of, and in the manner of their turn of mind.
+//  Numbers: BALANCE_CONFIG.souls (on: 0 and there is none of it). None of it is kept in a save: it is worked out from
+//  who is there. In a shared town it is the host's; a friend's game is told how they stand and move, as ever.
+// ============================================================
+const HSOUL = { w: null, sig: -1, fr: new Map() };
+const HSK = () => BALANCE_CONFIG.souls;
+const hSoulOn = () => HSK().on > 0;
+// what a turn of mind does to a chance of 96-hearts.js (1: nothing): k is the turn of mind it is asked for
+const hSoulK = (f, k) => hSoulOn() && hTraitOf(f) === k ? HSK()[k] : 1;
+
+// ---------------- sense: keeping clear of an enemy ----------------
+// the nearest within R that would do them harm: not the wild while it is calm, not game, not one there is a truce with
+function hSoulFoe(f, R) {
+  let best = null, bd = R;
+  hNear(f.x, f.y, R, u => { if (u.team === 0 || u.calm || u.prey || u.fly || !hAlive(u) || HU.truce[u.team]) return; const d = hypot(u.x - f.x, u.y - f.y); if (d < bd) { bd = d; best = u; } });
+  return best;
+}
+function hSoulCalm(f) { if (f.afraid) f.rt = null; f.afraid = 0; f.wary = 0; }
+// asked for each of the town each tick, before anything else they would do (5-folk.js, by way of hShelter): true while
+// they are running from an enemy, or waiting for one to be gone from where they are bound
+function hSoulFolk(f) {
+  const B = HSK().flee;
+  if (!f.afraid && !f.wary && (TOWN.t + f.seed) % B.look) return false;
+  if (!hSoulOn() || f.in || f.out || f.reel > 0 || f.ev || f === HDEF.ringer || (f.chore && f.chore[0] === 'f')) { hSoulCalm(f); return false; }
+  const u = hSoulFoe(f, B.far); if (!u) { hSoulCalm(f); return false; }
+  const dx = f.x - u.x, dy = f.y - u.y, d = hypot(dx, dy) || 1;
+  if (f.afraid && d >= B.clear) { f.afraid = 0; f.rt = null; }
+  if (!f.afraid && d >= B.r) {   // (at its edge: on with what they were at, unless that is nearer it. The bell's roof is made for all the same)
+    if (HDEF.on || f.tx === undefined || hypot(f.tx - f.x, f.ty - f.y) < 3 || hypot(f.tx - u.x, f.ty - u.y) >= d - 4) { f.wary = 0; return false; }
+    f.wary = 1; f.act = 'wary'; f.face = dx > 0 ? -1 : 1; return true;
+  }
+  f.afraid = 1; f.wary = 0; f.act = 'cower';   // (with nowhere to run they crouch where they are)
+  const sp = B.pace * hFolkPace(f) * (hHurt(f) ? HHK().hurt.pace : 1), ux = dx / d, uy = dy / d, sd = f.seed & 1 ? 1 : -1;
+  for (const [a, b] of [[1, 0], [.5, .87 * sd], [.5, -.87 * sd], [0, sd], [0, -sd]]) {
+    const X = f.x + (ux * a - uy * b) * sp, Y = f.y + (uy * a + ux * b) * sp; if (hFree(X, Y, 3, 0)) continue;
+    f.x = X; f.y = Y; if (abs(X - f.px) > .3) f.face = X > f.px ? 1 : -1; f.mv = 1; f.ph += sp * .42; f.act = 'flee'; break;
+  }
+  return true;
+}
+{ const f0 = hShelter; hShelter = function (f) { return hSoulFolk(f) || f0.apply(this, arguments); }; }
+
+// ---------------- friends ----------------
+// the roll as a number: when it changes, who likes whom best is worked out again
+function hSoulSig() { const F = HS.folk; let h = F.length; for (const f of F) { const n = f.n; for (let i = 0; i < n.length; i++) h = (Math.imul(h, 31) + n.charCodeAt(i)) >>> 0; } return h; }
+function hSoulPair(a, b) { const s = a.n < b.n ? a.n + '+' + b.n : b.n + '+' + a.n; let h = 11; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 37) + s.charCodeAt(i)) >>> 0; return h; }
+// the one of the town someone likes best (null: there is nobody else)
+function hFriendOf(f) {
+  const H = HSOUL, S = HS; if (!S || !f) return null; const sig = hSoulSig(); if (H.w !== S || H.sig !== sig) { H.w = S; H.sig = sig; H.fr = new Map(); }
+  let g = H.fr.get(f); if (g !== undefined) return g;
+  g = null; let bs = Infinity; for (const o of S.folk) { if (o === f) continue; const s = hSoulPair(f, o); if (s < bs) { bs = s; g = o; } }
+  H.fr.set(f, g); return g;
+}
+// two have fallen to talking (5-folk.js hFolkChat): what each takes from it, once a day
+function hSoulTalk(a, b) {
+  const B = HSK(), d = hTownDay();
+  for (const [x, y] of [[a, b], [b, a]]) { if (x.talkD === d) continue; x.talkD = d; const m = (B.talk[hTraitOf(y)] || 0) + (hFriendOf(x) === y ? B.friend.talk : 0); if (m) hMor(x, m); }
+}
+{ const f0 = hFolkChat; hFolkChat = function (f) { const had = f.chat, r = f0.apply(this, arguments); if (!had && f.chat && hSoulOn() && !hCoGuest()) hSoulTalk(f, f.chat); return r; }; }
+// one of the town is gone from it (96-hearts.js hFolkGone: dead, left or sent away): whoever liked them best takes it
+// hard, and for a day goes and stands where it happened
+{ const f0 = hFolkGone; hFolkGone = function (f) {
+  const on = hSoulOn() && HS && HS.folk.includes(f), who = on ? HS.folk.filter(o => o !== f && hFriendOf(o) === f) : [], x = f.x, y = f.y, r = f0.apply(this, arguments);
+  if (r && who.length) { const B = HSK().friend, mid = hMid(), half = hTownHalf() - 14, gx = clamp(x, mid - half, mid + half), gy = clamp(y, HPLAN.r0 + 2, HPLAN.r1 + 6); for (const o of who) { hMor(o, -B.lost); o.grief = { t: r2(hHeartNow() + B.grieve), n: f.n, x: gx + (o.seed % 13) - 6, y: gy + (o.seed % 5) }; } }   // (in the street, as near to it as the street comes)
+  return r;
+}; }
+
+// ---------------- an idle moment ----------------
+// what each turn of mind does with one
+const HSOUL_HABIT = { diligent: 'sweep', hardy: 'stretch', steady: 'whittle', nimble: 'toss', cheerful: 'whistle', sharp: 'gaze', gentle: 'crumbs', grumbling: 'sulk' };
+const hSoulSpan = a => a[0] + ((Math.random() * (a[1] - a[0])) | 0);
+// an idle stroll has just been chosen (5-folk.js hFolkTick): to where they grieve; or to the one they like best; or on as
+// chosen, with a habit of theirs at the end of it
+function hSoulStroll(f) {
+  f.habit = null; if (!hSoulOn() || hCoGuest()) return; const B = HSK();
+  if (f.grief) { if (f.grief.t > hHeartNow()) { hGo(f, f.grief.x, f.grief.y); f.habit = { k: 'mourn', t: hSoulSpan(B.friend.stand), x: f.tx, y: f.ty, on: 0 }; return; } f.grief = null; }
+  const g = hFriendOf(f);
+  if (g && Math.random() < B.friend.seek && g.st === 'idle' && !g.job && !g.out && !g.in && !g.chat && !g.afraid && hInWalls(g) && hypot(g.x - f.x, g.y - f.y) > 24) { hGo(f, g.x + (f.x < g.x ? -13 : 13), g.y); return; }
+  if (Math.random() < B.habit.p) { const k = HSOUL_HABIT[hTraitOf(f)]; if (k) f.habit = { k, t: hSoulSpan(B.habit.t), x: f.tx, y: f.ty, on: 0 }; }
+}
+// at it: what flies, and what is heard
+function hSoulHabit(f, H) {
+  const t = H.t;
+  if (H.k === 'whistle') { if (t % 96 === 40) { hFolkSound(f, 'whistle'); if (!fxPlain()) for (let i = 0; i < 3; i++) hFx('note', f.x + f.face * 5, f.y - 21, { life: 46 + i * 16, ph: i * 2.1, dr: f.face * (.1 + i * .07) }); } }
+  else if (H.k === 'whittle') { if (t % 22 === 0 && !fxPlain()) hFx('fleck', f.x + f.face * 6, f.y - 11, { life: 18, col: '#e0d4b8', vx: f.face * (.2 + Math.random() * .4), vy: -.2 }); }
+  else if (H.k === 'crumbs') { if (t % 30 === 0 && !fxPlain()) hFx('fleck', f.x + f.face * 8, f.y - 6, { life: 14, col: '#e8d9a8', vx: f.face * (.15 + Math.random() * .3), vy: -.1 }); }
+}
+// after the folk's own tick (and after the limp of the hurt: 96-hearts.js): the habit of whoever has come to a stop
+// where theirs was to be; and, of whoever has nothing else to show, how they are in themselves
+{ const f0 = hFolkTick; hFolkTick = function () {
+  const r = f0.apply(this, arguments), B = HSK(); if (!(B.on > 0) || !HS) return r; const W = B.gait;
+  for (const f of HS.folk) {
+    const H = f.habit;
+    if (H) {
+      if (f.st !== 'idle' || f.chat || f.afraid || f.shel || f.seat || f.shop || f.tx !== H.x || f.ty !== H.y) f.habit = null;   // (called to something else, or bound elsewhere)
+      else if (!f.mv && !f.act && !f.out && !f.in && abs(f.x - H.x) < 4 && abs(f.y - H.y) < 4) {
+        if (!H.on) { H.on = 1; f.wait = max(f.wait, f.t + H.t + 2); }   // (they stay for it, however long the walk was)
+        f.act = H.k; hSoulHabit(f, H); if (--H.t <= 0) { f.habit = null; f.t = f.wait; }
+      }
+    }
+    if (f.act || f.out || f.in || f.carry || f.tool) continue;
+    const m = hMorOf(f);
+    if (f.mv) f.act = m < W.low ? 'trudge' : m >= W.high ? 'spring' : '';
+    else if (m < W.low && f.st === 'idle' && !f.chat && !f.sat && !f.seat && !f.wave) f.act = 'sulk';
+  }
+  return r;
+}; }
+
+// ---------------- their word ----------------
+// how they are in themselves, said (low, well enough, glad); then in the manner of each turn of mind; then of a hurt, of
+// a town risen, of one who is gone, of the one they like best. {n}: that one's name
+const HSOUL_SAY = {
+  low: ['I have had better days than these, warden.', 'Nobody asks us what we think. So I will not say.', 'It is the same every day. I am tired of the same.', 'I came here for something. I forget what.'],
+  mid: ['It is a fair enough life. I have known worse.', 'We get by. Some days that is plenty.', 'The fire is warm and the roof holds. I will not complain.'],
+  high: ['It is good here, warden. I mean that.', 'I would not live anywhere else now.', 'I woke up glad today. That is new for me.'],
+  diligent: ['I like to be first at my work. It is quiet then.', 'There is always one more thing to do. Good.'],
+  hardy: ['Rain? This is not rain. I have worked in rain.', 'A little cold never hurt anyone I know.'],
+  steady: ['Slow and right beats quick and twice.', 'I do not startle. Ask anyone.'],
+  nimble: ['I could race you to the gate. I would win.', 'Quick feet have kept me whole this long.'],
+  cheerful: ['Listen: I learned a new tune. No? Later, then.', 'I cannot help it. I like it here, and it shows.'],
+  sharp: ['I see more than people think. I say less.', 'Something moved by the far lamp. A fox, I think.'],
+  gentle: ['The dog likes me. I like the dog. It is simple.', 'I put crumbs down for the birds. Do not tell the cook.'],
+  grumbling: ['My back hurts. No, the other side. Both sides.', 'It will rain. It always does when I hang washing.'],
+  hurt: ['It is my leg. I will be right again in a few days.', 'I can still work. Slowly. Do not look at me like that.'],
+  risen: ['Not today, warden. Not until something changes here.', 'We have put our tools down. You know why.'],
+  grief: ['I keep looking round for {n}. Foolish of me.', '{n} and I used to stand here of an evening.'],
+  friend: ['{n} and I get on. It makes the days shorter.', 'If you see {n}, say I was asking after them.']
+};
+// what the town is shortest of, as one of them would put it (null: nothing worth the saying)
+function hSoulNote(f) {
+  const S = HS, M = HHK().mor, H = hHeartsOf(S);
+  if (S.hungry > 6) return 'The store is empty, warden. We are hungry.';
+  const o = S.folk.find(q => q !== f && hHurt(q)); if (o && !hHealHut() && !S.army.some(a => a.u && a.u.medic > 0)) return o.n + ' is hurt, and there is nobody here to mend them. A healer would.';
+  if (S.folk.length + S.army.length >= hBeds()) return 'Every bed is taken. Nobody new will stay until there is another roof.';
+  if (H.newD && hTownDay() - H.newD >= M.stale[0]) return 'Nothing new has gone up in days. People notice that.';
+  if (hMorMean() < HSK().gait.low + 6) return 'People are not happy, warden. Something new built would help.';
+  return null;
+}
+// low, well enough or glad. (A friend's game is not told the number: there it is read from how they walk and stand)
+function hSoulBand(f) {
+  if (hCoGuest()) return f.act === 'trudge' || f.act === 'sulk' ? 'low' : f.act === 'spring' ? 'high' : 'mid';
+  const W = HSK().gait, m = hMorOf(f); return m < W.low ? 'low' : m >= W.high ? 'high' : 'mid';
+}
+// what one of them says for themselves, this third of a day (null: what their trade says, as before)
+function hSoulWord(f) {
+  const turn = f.seed + floor(worldDays() * 3), k = turn % 3, i = floor(turn / 3), band = hSoulBand(f), pick = (L, n) => L[i % L.length].replace('{n}', n || '');
+  if (k === 0) return null;
+  if (k === 1) {
+    if (hHurt(f) || (hCoGuest() && f.act === 'limp')) return pick(HSOUL_SAY.hurt);
+    if (hRevolt()) return pick(HSOUL_SAY.risen);
+    if (f.grief && f.grief.t > hHeartNow()) return pick(HSOUL_SAY.grief, f.grief.n);
+    return hSoulNote(f) || pick(HSOUL_SAY[band]);
+  }
+  if (band === 'low') return pick(HSOUL_SAY.low);
+  const g = hFriendOf(f); if (g && i % 2) return pick(HSOUL_SAY.friend, g.n);
+  return pick(HSOUL_SAY[hTraitOf(f)] || HSOUL_SAY[band]);
+}
+{ const f0 = hFolkTalk; hFolkTalk = function (f) {
+  const w = hSoulOn() ? hSoulWord(f) : null; if (!w) return f0.apply(this, arguments);
+  const said = f.n + ': ' + w; f.woke = TOWN.t + 700; say(said, 'wick'); hWornSpeak(f, said); sfx('ui'); hGoalMet(f);
+}; }
+{ const f0 = hFolkNow; hFolkNow = function (f) { return f.afraid ? 'keeping clear of danger' : f.wary ? 'waiting for it to be gone' : f0.apply(this, arguments); }; }
+
+// ---------------- how it looks, and how it sounds ----------------
+Object.assign(HACT, {
+  // an enemy between them and where they are bound: stopped short, turned to it, hands half up
+  wary: { pose(P, t) { P.crouch = 2; P.lean = -.1; P.head = -.06; P.armA = .15 + sin(t * .12) * .06; P.armB = .5; P.armExt = .7; P.armBext = .7; return null; } },
+  // low in themselves, walking: the head down, the arms hanging, hardly a swing in them (gait: a way of walking, drawn from the pictures of a stride kept for all who walk alike: 5-folk.js hFolkDraw)
+  trudge: { gait: 1, pose(P) { P.head = .34; P.lean = .16; P.armA = 1.5 + (P.armA - 1.3) * .3; P.armB = 1.56 + (P.armB - 1.6) * .3; P.bob *= .45; return null; } },
+  // glad, walking: the chin up, a spring in the step, the arms swinging
+  spring: { gait: 1, pose(P) { P.head = -.1; P.bob *= 1.7; P.armA = 1.3 + (P.armA - 1.3) * 2; P.armB = 1.6 + (P.armB - 1.6) * 1.6; return null; } },
+  // low in themselves, standing about; and a grumbler with an idle moment: arms folded, eyes on the ground
+  sulk: { pose(P) { P.armA = .92; P.armB = 1.02; P.armExt = .45; P.armBext = .45; P.head = .3; P.lean = .05; return null; } },
+  // where someone they liked was lost: the head bowed, the hands together
+  mourn: { pose(P) { P.head = .5; P.lean = .1; P.armA = 1; P.armB = 1.06; P.armExt = .5; P.armBext = .5; return null; } },
+  // the hardy: both arms up and out, one before them and one behind, and slowly back
+  stretch: { pose(P, t) { const s = sin(t * .05); P.armA = -1.05 + s * .2; P.armB = -2.15 - s * .2; P.armExt = 1; P.armBext = 1; P.lean = -.1 - s * .04; P.head = -.25; return null; } },
+  // the steady: a stick in one hand, a knife drawn down it with the other
+  whittle: { pose(P, t) { const u = (t % 22) / 22; P.armA = .72 + u * .22; P.armB = .95; P.armExt = .6; P.armBext = .58; P.head = .24; return null; }, prop: hPropWhittle },
+  // the nimble: a pebble tossed up and caught
+  toss: { pose(P, t) { const u = (t % 54) / 54, s = sin(min(1, u * 1.25) * PI); P.armA = -.2 - (u < .2 ? u * 5 : u > .8 ? (1 - u) * 5 : 1) * .5; P.armExt = .8; P.head = -.08 - s * .14; return null; }, prop: hPropPebble },
+  // the cheerful: hands behind them, rocking on their heels, whistling
+  whistle: { pose(P, t) { P.armA = 1.95; P.armB = 2.05; P.armExt = .55; P.armBext = .55; P.head = -.12 + sin(t * .1) * .05; P.bob += sin(t * .15) * .5; return null; } },
+  // the sharp: a hand to the brow, looking out
+  gaze: { pose(P, t) { P.armA = -1.3; P.armExt = .68; P.head = -.1 + sin(t * .02) * .1; P.lean = -.03; return null; } },
+  // the gentle: down on their heels, a hand held out low
+  crumbs: { pose(P, t) { P.crouch = 4.5; P.lean = .3; P.head = .22; P.armA = .6 + sin(t * .1) * .1; P.armExt = .9; P.armB = 1.2; P.armBext = .6; return null; } }
+});
+HSTILL.add('sulk'); HSTILL.add('mourn'); HLANTERN_ACT.push('trudge', 'spring');
+// a stick and the knife on it, between the two hands; a pebble over the open hand
+function hPropWhittle(c, P) { const a = hTLHand(P, true), b = hTLHand(P, false), x = round(b[0]), y = round(b[1]); c.fillStyle = '#c9a46a'; c.fillRect(x - 1, y - 4, 1, 6); c.fillStyle = '#e8e3d2'; c.fillRect(round(a[0]), round(a[1]) - 1, 2, 1); }
+function hPropPebble(c, P, t) { const h = hTLHand(P, true), u = (t % 54) / 54, z = u > .2 && u < .8 ? sin((u - .2) / .6 * PI) * 11 : 0; c.fillStyle = '#6f6a62'; c.fillRect(round(h[0]), round(h[1] - 3 - z), 2, 2); c.fillStyle = '#c9c3b6'; c.fillRect(round(h[0]), round(h[1] - 3 - z), 1, 1); }
+// a whistled note: a small mark that drifts up from them and is gone
+HFXK.note = (c, f, k, t) => { c.globalAlpha = k > .6 ? (1 - k) / .4 : min(1, t / 6); const x = round(f.x + f.dr * t + sin(t * .11 + f.ph) * 2.5), y = round(f.y - t * .22); c.fillStyle = '#fff6d8'; c.fillRect(x, y, 2, 2); c.fillRect(x + 1, y - 3, 1, 3); c.fillRect(x + 2, y - 3, 1, 1); c.globalAlpha = 1; };
+// (three notes, as someone with their hands behind them would whistle them)
+SFX.whistle = () => { tone('sine', 1320, 1480, .13, .035); tone('sine', 1570, 1570, .1, .03, .17); tone('sine', 1760, 1320, .2, .035, .31); };
+
+// ============================================================
+//  THE HEARTH: a king (wish list of 2026-12-27, batch G).
+//  A town left to itself long enough stops waiting. While every warden of it is away (further past the edge of its land
+//  than BALANCE_CONFIG.king.near), a clock runs: two minutes for each of its people, the soldiers counted. Coming home
+//  sets it back to nothing. When it runs out, by day and with no raid on, the one who has been in the town longest is
+//  crowned: he leaves the roll, puts on a crown and a red robe, and two men-at-arms take their place at his shoulders
+//  (the court: HKING.c, three who are drawn and walk as the town's people do, and are none of its hands).
+//
+//  From then on the town is his, for good (S.throne.on). Nothing in it is hostile to you: you may walk its streets, sit
+//  at its fire, bring what you carry to its store, mend, ring the bell, beat out a fire and fight for it. But whatever would
+//  change it is refused, to every member alike (HKING_NO: every way there is of building, raising, pulling down, giving
+//  work, training and ordering soldiers, and answering for the town at its gate), with one line that says why. The
+//  squads go to their posts and keep them. And the town goes on by itself (hKingRule): each morning everyone is put to
+//  work, the town is set to work out a plan it lacks (98-craft.js), and one thing is decided, in this order: a bed for
+//  whoever comes next, what a town should have (its own hall and a gate across each road among it), yards enough for
+//  its mouths, the fire, a soldier, and then whatever standing thing can be raised, the cheapest first. The fire is
+//  never left short of wood for it. Whoever waits in the street for the town's answer has it from the king (hKingGuests).
+//  A town under a king does not rise against anyone (96-hearts.js hRevoltAsk).
+//
+//  By day the king walks his town at his own pace, from one building to the next and back to the fire, and stands a
+//  while at each; at night, and while the street is cleared, he is in the keep (or the largest home) and his guards
+//  keep its door. Spoken to (E), each has a few words.
+//
+//  The game the town runs on decides all of it. A friend's game is told the kingdom with the town (S.throne is of
+//  HCO_CORE, 98-together.js) and where the three are with the rest of what lives (99-alive.js hCoLifeOut); the clock is
+//  the host's alone (kingT, of HCO_LIGHT). What a friend asks of the town is refused where the town runs, and the line
+//  comes back to them.
+// ============================================================
+const HKING = { c: [], key: '', act: 0, noT: -1e9, in: new WeakSet(), full: [] };
+const HKK = () => BALANCE_CONFIG.king;
+// k: the king, [name, look]; g: his guards; d: the day he was crowned; did: the day of his last decision; half: the town
+// has said it wonders; away: ticks the town has been left to itself (not told to a friend's game)
+function hThroneBlank() { return { on: 0, k: null, g: [], d: 0, did: 0, half: 0, away: 0 }; }
+function hThroneSave() { const T = HS.throne || hThroneBlank(); return { throne: T.on ? { on: 1, k: T.k, g: T.g, d: T.d, did: T.did, half: T.half } : { on: 0, half: T.half }, kingT: round(T.away / 60) }; }
+function hThroneLoad(S, d) {
+  const q = d && d.throne && typeof d.throne === 'object' ? d.throne : null, T = S.throne = hThroneBlank(), who = v => Array.isArray(v) && typeof v[0] === 'string' && v[0] ? [v[0].slice(0, 12), SK[v[1] | 0] ? v[1] | 0 : 20] : null;
+  if (q && q.on && who(q.k)) { T.on = 1; T.k = who(q.k); T.g = (Array.isArray(q.g) ? q.g : []).map(who).filter(Boolean).slice(0, 2); T.d = max(1, q.d | 0); T.did = q.did | 0; }
+  T.half = q && q.half ? 1 : 0; T.away = max(0, num(d && d.kingT, 0)) * 60;
+}
+{ const f0 = hearthNew; hearthNew = function () { const S = f0.apply(this, arguments); S.throne = hThroneBlank(); return S; }; }
+{ const f0 = hearthLoad; hearthLoad = function (d) { const r = f0.apply(this, arguments); if (HS) hThroneLoad(HS, d); return r; }; }
+{ const f0 = hearthSave; hearthSave = function () { const o = f0.apply(this, arguments); if (o && HS) Object.assign(o, hThroneSave()); return o; }; }
+// is the town a king's
+const hKingdom = () => !!(HS && HS.throne && HS.throne.on);
+
+// ---------------- left to itself ----------------
+// is any warden of the town at home: on its land, or within king.near of it
+function hKingNear() {
+  const R = HKK().near, at = u => !!u && hClaimGap(u.x, u.y) < R; if (at(HU.cmd)) return true;
+  if (hCoHost()) for (const P of hCoPeers()) if (at(P.cu)) return true;
+  return false;
+}
+// how long the town must be left for a king: so many minutes for each of its people (in ticks)
+const hKingNeed = () => (HS.folk.length + HS.army.length) * HKK().mins * 3600;
+function hKingAway() {
+  const S = HS, T = S.throne, B = HKK(), n = S.folk.length + S.army.length;
+  if (!(B.on > 0) || !S.fire || n < B.people || S.folk.length < 2 || hKingNear()) { T.away = 0; if (T.half) { T.half = 0; hDirty(); } return; }
+  const need = hKingNeed(); T.away++;
+  if (!T.half && T.away >= need * B.warn) { T.half = 1; hSay('The town has begun to ask whether its warden is coming back.', '#b9bdd0'); }
+  if (T.away >= need && G.dn > .3 && !S.raid && !hVilAlarm() && !hRevolt()) hCrown();
+}
+// the one who has been in the town longest is crowned, and two men-at-arms stand by him
+function hCrown() {
+  const S = HS, T = S.throne, d = hTownDay(), L = S.folk.filter(f => !f.evil && !f.ev && !f.riot); if (T.on || !L.length) return false;
+  let f = L[0]; for (const o of L) if ((o.day0 || d) < (f.day0 || d)) f = o;
+  const x = f.out ? hMid() + 18 : f.x, y = f.out ? HPLAN.fire + 10 : f.y, k = [f.n, f.sk]; if (!hFolkGone(f)) return false;
+  T.on = 1; T.k = k; T.g = []; T.d = d; T.did = d; T.half = 0; T.away = 0;
+  for (let i = 0; i < 2; i++) T.g.push([hNameNew(), 20 + ((Math.random() * 8) | 0)]);   // (hNameNew asks hNamesUsed, which has the king's name and the first guard's by now: below)
+  const C = hCourt(); if (C[0]) { C[0].x = C[0].px = C[0].tx = x; C[0].y = C[0].py = C[0].ty = y; C.slice(1).forEach((q, i) => { q.x = q.px = q.tx = x + (i ? 9 : -9); q.y = q.py = q.ty = y + 4; }); }
+  if (S.jobs) S.jobs.to = 'need'; hArmyStandDown(); hKingWork();
+  hSay('While its warden was away, the town crowned ' + k[0] + ' its king. The ruling of it is the king\'s now.', '#ffd35a', { imp: 1 }); hDirty(); return true;
+}
+// (67-fallen.js: the names in use. Nobody who comes later is given one of theirs)
+{ const f0 = hNamesUsed; hNamesUsed = function () { const u = f0.apply(this, arguments), T = HS && HS.throne; if (T && T.on && T.k) { u.add(T.k[0]); for (const q of T.g) u.add(q[0]); } return u; }; }
+
+// ---------------- the court ----------------
+// the king and his guards as they stand in this game: made from the town's record, and kept while the record names them
+function hCourt() {
+  const T = HS && HS.throne; if (!T || !T.on || !T.k) { if (HKING.c.length) { HKING.c = []; HKING.key = ''; } return HKING.c; }
+  const key = SEED + '|' + T.k.join(':') + '|' + T.g.map(q => q.join(':')).join('|'); if (key === HKING.key) return HKING.c;
+  const old = HKING.key.split('|')[0] === String(SEED) ? HKING.c : [], x = hMid() + 18, y = HPLAN.fire + 10; HKING.key = key;
+  HKING.c = [T.k, ...T.g].map((q, i) => {
+    const o = old.find(f => f.n === q[0]), f = o || hFolkNew(q[0], q[1], null); f.sk = q[1]; f.court = i ? 2 : 1; f.side = i === 1 ? -1 : 1;
+    if (!o) { f.x = f.px = f.tx = x + (i ? f.side * 9 : 0); f.y = f.py = f.ty = y + (i ? 4 : 0); f.st = 'idle'; f.go = 0; f.wt = 60; }
+    return f;
+  });
+  return HKING.c;
+}
+// where the king sleeps, and goes when the street is cleared: the keep, else the home with the most beds (null: none stands)
+function hCourtHome() {
+  const S = HS; if (S.lots[HKEEP] && S.lots[HKEEP].lv > 0 && !S.lots[HKEEP].fire) return HKEEP; let best = null, bb = 0;
+  for (const k in S.lots) { const L = S.lots[k]; if (L.k !== 'house' || L.lv < 1 || L.fire) continue; const b = hDef(L).beds | 0; if (b > bb) { bb = b; best = k; } }
+  return best;
+}
+// where he walks to next: a building of his town (one going up as soon as one that stands), or the fire
+function hCourtNext(K) {
+  const S = HS, B = HKK().walk, keys = Object.keys(S.lots).filter(k => (S.lots[k].lv > 0 || S.lots[k].up) && !S.lots[k].fire), mid = hMid();
+  if (hVilEve() || !keys.length || Math.random() < B.fire) { const sd = Math.random() < .5 ? -1 : 1; hGo(K, mid + sd * frand(16, 30), HPLAN.fire + frand(8, 13)); K.lk = -sd; return; }
+  hGoLot(K, keys[(Math.random() * keys.length) | 0]); K.lk = 0;
+}
+// one tick of the three, where the town runs
+function hCourtTick() {
+  const C = hCourt(); if (!C.length) return;
+  const B = HKK().walk, K = C[0], night = G.dn <= .3, hide = night || hVilAlarm(), home = hCourtHome(), door = home ? hHomeDoor(home) : [hMid() + 18, HPLAN.fire + 10];
+  for (const f of C) { f.px = f.x; f.py = f.y; f.t++; f.mv = 0; f.act = f.court === 1 ? 'reign' : 'ward'; }
+  const out = d => { K.in = 0; K.x = K.px = d[0]; K.y = K.py = d[1]; K.rt = null; K.go = 0; };
+  if (K.in && K.at !== home) out(HS.lots[K.at] ? hHomeDoor(K.at) : door);   // (his roof alight, or the town's hall finished in the night: out by the door he went in at, and on to the other)
+  if (hide) { K.go = 0; K.wt = 0; if (!K.in) { hGo(K, door[0], door[1]); if (hStep(K, B.pace * (night ? 1 : B.run)) && home) { K.in = 1; K.at = home; } } }
+  else {
+    if (K.in) { out(door); K.wt = 40; }
+    if (K.wt > 0) { K.wt--; if (K.lk) K.face = K.lk; }
+    else if (K.go) { if (hStep(K, B.pace) || ++K.go > B.most) { K.go = 0; K.wt = B.stand[0] + ((Math.random() * (B.stand[1] - B.stand[0])) | 0); } }   // (most: a place he cannot get to is given up)
+    else { hCourtNext(K); K.go = 1; }
+  }
+  // his guards: a step behind him as he walks, one at each shoulder; beside him where he stands; at the door while he is within
+  const atDoor = K.in || (hide && hypot(K.x - door[0], K.y - door[1]) < 24);
+  for (let i = 1; i < C.length; i++) {
+    const g = C[i], sd = g.side, tx = atDoor ? door[0] + sd * 10 : K.mv ? K.x - K.face * 8 : K.x + sd * 10, ty = atDoor ? door[1] + 3 : K.mv ? K.y + sd * 5 : K.y + 3;
+    if (hypot(tx - g.tx, ty - g.ty) > 3) hGo(g, tx, ty);
+    const d = hypot(g.x - g.tx, g.y - g.ty); if (d > 16 && (g.t + i * 20) % 40 === 0) g.rt = null;   // (fallen behind: the way to him is looked for afresh, not walked out to where he was)
+    if (d > 2) hStep(g, B.pace * (d > 36 ? B.run : B.keep)); if (!g.mv) g.face = atDoor ? sd : K.face;
+  }
+}
+// (44-windows.js: who is indoors. The king in his house is one of them: its windows are lit, and its count has him)
+{ const f0 = hIndoors; hIndoors = function () { const n = f0.apply(this, arguments), K = HKING.c[0]; if (K && K.in && hKingdom() && !HKING.in.has(n)) { const k = K.at || hCourtHome(); if (k) { HKING.in.add(n); n[k] = (n[k] | 0) + 1; } } return n; }; }
+// what a friend's game is told of them, and what it makes of it (99-alive.js hCoLifeOut, hCoLifeIn)
+function hCourtOut() { return hCourt().map(f => [round(f.x), round(f.y), (f.face > 0 ? 1 : 0) | ((f.mv & 3) << 1) | (f.in ? 8 : 0)]); }
+function hCourtIn(v) {
+  const C = hCourt(), L = Array.isArray(v) ? v : [];
+  for (let i = 0; i < C.length; i++) { const q = L[i], f = C[i]; if (!Array.isArray(q)) continue; const b = q[2] | 0; f.nx = hCoLand(q[0], HC.x0, HC.W); f.ny = hCoLand(q[1], HC.y0, HC.H); f.face = b & 1 ? 1 : -1; f.mvN = (b >> 1) & 3; f.in = b & 8 ? 1 : 0; }
+}
+function hCourtEase() {
+  for (const f of hCourt()) {
+    f.px = f.x; f.py = f.y; f.t++; f.act = f.court === 1 ? 'reign' : 'ward'; if (f.nx === undefined) continue; const dx = f.nx - f.x, dy = f.ny - f.y, d = hypot(dx, dy); if (d > 90) { f.x = f.px = f.nx; f.y = f.py = f.ny; f.mv = 0; continue; }
+    if (d > .4) { const s = min(d, max(.5, d * .2)); f.x += dx / d * s; f.y += dy / d * s; f.mv = f.mvN || 1; f.ph += .3; } else f.mv = 0;
+  }
+}
+// drawn among everything else that stands (14-view.js), with a lantern's light after dark
+function hCourtList(list, lights, x0, x1, y0, y1, al) {
+  for (const f of hCourt()) {
+    if (f.in || f.x < x0 || f.x > x1 || f.y < y0 || f.y > y1) continue; const fx = lerp(f.px, f.x, al), fy = lerp(f.py, f.y, al);
+    list.push([f.y, 2, () => hFolkDraw(f, fx, fy, true)]);
+    if (hLanternOn(f)) lights.push([fx + f.face * 4, fy - 12, BALANCE_CONFIG.village.lantern.r, BALANCE_CONFIG.firelight.lamp]);
+  }
+}
+// those of them out of doors, to be spoken to (15-warden.js hNearScan), and what each says
+const hCourtAbout = () => hCourt().filter(f => !f.in);
+const HCOURT_SAY = {
+  king: ['The town keeps itself now, warden. You are welcome at its fire.', 'You were long on the road. Somebody had to see to things.', 'Walk where you like. Only the deciding is mine now.', 'It is a good town. I mean to leave it a better one.'],
+  alarm: ['Not now, warden.'],
+  guard: ['We go where the king goes.', 'Mind the king\'s way, warden.', 'A quiet day. I like a quiet day.', 'Nothing gets to the king but through us.']
+};
+function hCourtTalk(f) {
+  const L = HCOURT_SAY[hVilAlarm() ? 'alarm' : f.court === 1 ? 'king' : 'guard'], turn = f.seed + floor(worldDays() * 3) + (f.said = (f.said | 0) + 1);
+  const said = (f.court === 1 ? 'King ' : '') + f.n + ': ' + L[turn % L.length]; say(said, 'wick'); hWornSpeak(f, said); sfx('ui');
+}
+// how they look: the king's crown and red robe, a guard's helm and the king's colours over mail; and what each is called
+{ const f0 = hTradeOf; hTradeOf = function (f) { return f.court ? (f.court === 1 ? 'king' : 'guard') : f0.apply(this, arguments); }; }
+Object.assign(HLOOK, {
+  king: { cut: 'robe', C: '#8c2030', c: '#ab3040', d: '#641624', e: '#ffd35a', b: '#c9a44a', leg: ['#8c2030', '#641624'] },
+  guard: { cut: 'tabard', C: '#8c2030', c: '#ab3040', d: '#641624', e: '#ffd35a', b: '#2a1e18', M: '#8c8b97', m: '#6d6c7a', arm: ['#8c8b97', '#6d6c7a'] }
+});
+Object.assign(HHAT, {
+  king(c) { c.fillStyle = '#c9a44a'; c.fillRect(-4, -8, 8, 2); c.fillStyle = '#ffd35a'; c.fillRect(-4, -9, 8, 1); c.fillRect(-4, -11, 1, 2); c.fillRect(-1, -12, 2, 3); c.fillRect(3, -11, 1, 2); c.fillStyle = '#fff1a8'; c.fillRect(-3, -9, 2, 1); c.fillStyle = '#d94a5a'; c.fillRect(0, -8, 1, 1); },
+  guard(c) { c.fillStyle = '#6d6c7a'; c.fillRect(-4, -7, 9, 1); c.fillStyle = '#8c8b97'; c.fillRect(-3, -9, 7, 2); c.fillStyle = '#a8a7b2'; c.fillRect(-2, -10, 5, 1); c.fillStyle = '#4b4a56'; c.fillRect(-4, -6, 1, 3); }
+});
+Object.assign(HACT, {
+  // the king: his hands behind his back, looking about him as he goes
+  reign: { gait: 1, pose(P, t) { P.armA = 2.05; P.armB = 2.25; P.armExt = .62; P.armBext = .62; P.lean = -.05; P.head = -.06 + sin(t * .017) * .1; return null; } },
+  // a guard: his spear upright in his hand
+  ward: { gait: 1, pose(P) { P.wAng = -1.62; P.armA = .62; P.armExt = .72; P.head = -.05; return IT.halberd && IT.halberd.held ? IT.halberd : IT.flint_spear; } }
+});
+HSTILL.add('reign'); HSTILL.add('ward'); HLANTERN_ACT.push('reign', 'ward');
+
+// ---------------- it is his to rule ----------------
+// every way a member has of changing the town: each is refused while it is a king's, with the reason, unless it is the
+// king's own doing (HKING.act). What a warden does with their own hands, for themselves, or in an hour of need is not
+// here: bringing what they carry to the store, their gear, their beasts and emberkin, a fire beaten out, a bucket line,
+// the bell, a blow, the peddler's bargains; nor what they bring the town from the wild, a lost blueprint for it to
+// build from (hCraftUse) and the rare things it makes something of once (hWorkMake). Nor is anything the game does of
+// itself (an offer nobody took comes back from the realm's market by hRealmTakeBack, a warden's press or none:
+// 23-realm.js hRealmMarketDay)
+const HKING_NO = ['hBuildAt', 'hBuild', 'hUpgrade', 'hRaze', 'hRaiseFire', 'hClearAt', 'hPaveAt', 'hGateLay', 'hGateRaise', 'hQueueMove', 'hTrain', 'hDrill', 'hOrderArmy', 'hRamBuild', 'hCraftStudy', 'hRecipeSet', 'hJoinPick',
+  'hJobTo', 'hJobPri', 'hJobMore', 'hJobFewer', 'hJobSend', 'hJobFreeOne', 'hJobNeed', 'hJobDraft', 'hArmyTo', 'hPartySend', 'hPartyHome', 'hResearch', 'hDismiss', 'hSquadMerge', 'hOrder', 'hRally', 'hRealmBuy', 'hRealmSell', 'hRealmPost',
+  'hRealmBid', 'hRealmCall', 'hRealmEnvoy', 'hRealmRaid', 'hWares', 'hSwear', 'hLeaveHouse', 'hTithe', 'hRivalEnvoy', 'hTermsSue', 'hTermsSend', 'hEvTakeIn', 'hEvBread', 'hEvFest', 'hEvSend', 'hConMoveTo'];
+const HKING_WORD = 'The town has a king now: the ruling of it is no longer yours.';
+// (said once in a while to whoever presses on; where the town runs for a friend, each time: it is what they are answered with)
+function hKingNo(n) { if (HCO.as || TOWN.t - HKING.noT > 90) { HKING.noT = TOWN.t; sfx('deny'); hSqNo(HKING_WORD); } return n === 'hBuildAt' ? null : false; }
+for (const n of HKING_NO) {
+  const f0 = globalThis[n]; if (typeof f0 !== 'function') { console.warn('throne: nothing called ' + n); continue; }
+  globalThis[n] = function () { return hKingdom() && !HKING.act ? hKingNo(n) : f0.apply(this, arguments); };
+}
+// a town with a king does not rise (96-hearts.js)
+{ const f0 = hRevoltAsk; hRevoltAsk = function () { if (hKingdom()) return; return f0.apply(this, arguments); }; }
+// (52-works.js: a building that waits for hands tells the warden what to do about it. It is not theirs to do any more)
+{ const f0 = hWorkWait; hWorkWait = function () { if (hKingdom()) return; return f0.apply(this, arguments); }; }
+// the fire raised by the king is seen at the fire and nowhere else: no banner, and the screen is left alone
+{ const f0 = hFireSurge; hFireSurge = function () { if (!hKingdom()) return f0.apply(this, arguments); hFx('burst', hMid(), HPLAN.fire - 8, { life: 26 }); hFx('ring', hMid(), HPLAN.fire - 4, { life: 34, r: 60, col: '#ffb04a' }); if (HU.cmd && hAtHome(HU.cmd.x)) sfx('fire', 0); }; }
+
+// ---------------- how he rules ----------------
+// everyone to work: nobody stands free or waits to be trained, and every yard asks for all the hands it can take
+function hKingWork() {
+  const S = HS; let ch = 0; for (const f of S.folk) if (f.free || f.draft) { f.free = 0; f.draft = 0; ch = 1; }
+  for (const k in S.lots) if (S.lots[k].w !== undefined) { delete S.lots[k].w; ch = 1; }
+  if (ch) { hAssign(); hDirty(); }
+}
+// whether a cost leaves the fire its wood till morning (more: and so much wood besides)
+const hKingSpare = (c, more) => !c || (!hLack(c) && (c[0] | 0) + (more || 0) <= max(0, hWoodSpare()));
+const hKingCount = kind => { let c = 0; for (const k in HS.lots) if (HS.lots[k].k === kind) c++; return c; };
+// ground that will take a kind: a home and what the town gathers about as near the fire as there is room, a yard some
+// way out (rule.outer, rule.out); trees in the way count against a place: [x, y], or null. (full: the sizes that found no
+// ground anywhere this morning. Nothing as large is looked for again till the next: a town built full, and still short of a
+// dozen kinds, would be searched from end to end for each of them in the one tick)
+function hKingSpot(kind, seed) {
+  const F = hFoot(kind, 1, seed); if (HKING.act && HKING.full.some(q => F[0] >= q[0] && F[1] >= q[1])) return null;
+  const A = hClaim(), c = BALANCE_CONFIG.build.cell, R = HKK().rule, want = R.outer.includes(kind) ? R.out : 0, L = []; let best = null, bs = 1e9;
+  for (let y = A.cy - A.ry; y <= A.cy + A.ry; y += c) for (let x = A.cx - A.rx; x <= A.cx + A.rx; x += c) L.push([abs(hypot((x - A.cx) / A.rx, (y - A.cy) / A.ry) - want) * A.rx, x, y]);
+  L.sort((a, b) => a[0] - b[0]);
+  for (const [d, x, y] of L) {
+    if (d >= bs) break; const at = hGridAt(kind, x, y, seed); if (hFreeWhy(kind, at[0], at[1], { seed })) continue;
+    const s = d + HFREE.chk.fell.length * R.fell; if (s < bs) { bs = s; best = at; }
+  }
+  if (!best && HKING.act) HKING.full.push(F);
+  return best;
+}
+function hKingPut(kind) {
+  const D = HB[kind]; if (!D || !hKingSpare(D.lv[0].c)) return false;
+  if (kind === 'keep') { if (HS.lots[HKEEP] || hKindWhy('keep') || hWhyNot(HKEEP, 'keep')) return false; hBuild(HKEEP, 'keep'); if (!HS.lots[HKEEP]) return false; }   // (the town's own hall has its one place, behind the fire: his, once it stands)
+  else { if (hKindWhy(kind)) return false; const seed = (Math.random() * 97) | 0, at = hKingSpot(kind, seed); if (!at || !hBuildAt(kind, at[0], at[1], seed)) return false; }
+  hKingSay('By the king\'s order a ' + D.lv[0].n.toLowerCase() + ' is going up.'); return true;
+}
+// the cheapest of what stands and can be raised (ok: which lots are asked)
+function hKingRaise(ok) {
+  const S = HS; let best = null, bc = 1e9;
+  for (const k in S.lots) { const L = S.lots[k], N = hNext(L); if (L.up || L.lv < 1 || !N || !ok(L) || hUpgradeWhy(k) || !hKingSpare(N.c)) continue; const c = N.c.reduce((a, b) => a + (b | 0), 0); if (c < bc) { bc = c; best = k; } }
+  if (!best) return false; const n = hDef(S.lots[best]).n.toLowerCase(); if (!hUpgrade(best)) return false;
+  hKingSay('By the king\'s order the ' + n + ' is being raised.'); return true;
+}
+// the fire a step greater, when it can be and a day of the greater fire's wood is left over besides
+function hKingFire() {
+  const S = HS, N = HFIRE[S.fire + 1]; if (!N || hFireWhy() || !hKingSpare(N.c, (1 + .5 * (S.fire + 1)) * (3 + S.fire) * hFuelK())) return false;
+  const u = UI.open, sel = TOWN.sel; if (u === 'town') UI.open = ''; TOWN.sel = null;   // (whatever a warden has open stays open: 1-hearth.js hRaiseFire shuts the town's book for a fire they raised themselves)
+  let ok = false; try { ok = hRaiseFire(); } finally { if (u === 'town' && !UI.open) UI.open = u; TOWN.sel = sel; }
+  if (ok) hKingSay('By the king\'s order the fire is raised: ' + N.n.toLowerCase() + '.'); return ok;
+}
+// a gate laid out across a road of the town, for its people to build (7-raids.js hGateLay): the road whose gate is the
+// lesser, while that is less than most (1: a road with none. The walls come with the first)
+function hKingGate(most) {
+  let sd = 0, lv = most;
+  for (const s of [-1, 1]) { const g = hGateOf(s); if (!g.up && g.lv < lv && !hGateWhy(s) && hKingSpare(HGATE[g.lv + 1].c)) { lv = g.lv; sd = s; } }
+  if (!sd || !hGateLay(sd)) return false;
+  hKingSay(lv ? 'By the king\'s order the ' + hSideW(sd) + ' gate is being made stronger.' : 'By the king\'s order a gate is going up across the ' + hSideW(sd) + ' road.'); return true;
+}
+// (told as the town's news while a warden is there to hear it; else it is in the chronicle)
+function hKingSay(text) { (hKingNear() ? hSay : hLog)(text, '#b9bdd0'); }
+// (and what he has done is not heard by a warden who is not there)
+{ const f0 = sfx; sfx = function () { if (HKING.act && !hKingNear()) return; return f0.apply(this, arguments); }; }
+// one thing decided: what it was ('' when there was nothing to do, or nothing to do it with)
+function hKingDecide() {
+  const S = HS, R = HKK().rule, n = S.folk.length + S.army.length;
+  if (n + R.beds > hBeds() && (hKingRaise(L => L.k === 'house') || hKingPut('house'))) return 'beds';
+  for (const k of R.want) if (k === 'gate' ? hKingGate(1) : !hKingCount(k) && hKingPut(k)) return k;
+  for (const k in R.per) if (hKingCount(k) * R.per[k] < n && hKingPut(k)) return k;
+  if (hKingFire()) return 'fire';
+  if (S.army.length < min(hArmyCap(), floor(n * R.army))) for (const c of R.arms) if (HCLS[c] && !hTrainWhy(c) && hKingSpare(HCLS[c].c) && hTrain(c)) return 'train';
+  if (hKingRaise(() => true) || hKingGate(HGATE.length - 1)) return 'raise';
+  return '';
+}
+// a plan for the town to work out by the fire (98-craft.js), while it is at none: the first thing on his list that it does
+// not know how to build, and that its fire could soon carry
+function hKingStudy() {
+  const S = HS, C = S.craft; if (!C || C.study || HCRAFTS.all) return false;
+  for (const k of HKK().rule.want) { const key = hCraftKey(k); if (HCRAFT[key] && !C.known[key] && hCraftFire(key) <= S.fire + 1) return hCraftStudy(key, true); }
+  return false;
+}
+// (a plan worked out under a king is his town's news, in its chronicle: no banner across a warden's screen)
+{ const f0 = hCraftLearn; hCraftLearn = function (keys, how) { if (!hKingdom() || how !== 'study') return f0.apply(this, arguments); const b = G.banner, a = HKING.act; HKING.act = 1; try { return f0.apply(this, arguments); } finally { HKING.act = a; G.banner = b; } }; }
+// whoever waits in the street for the town's answer has it from the king (57-visitors.js): a family off the burned farms is
+// given what beds there are, and the town its festival when the store can bear one. (A peddler's bargains, and a
+// stranger's, are a warden's own to strike or leave)
+function hKingGuests() {
+  const S = HS, ev = S.life && S.life.ev; if (!ev || !ev.told) return false;
+  if (ev.k === 'refugees') { const n = min(ev.n, max(0, hBeds() - S.folk.length - S.army.length)); if (n > 0) { hEvTakeIn(n); return true; } }
+  else if (ev.k === 'festival' && hKingSpare(hC(BALANCE_CONFIG.village.events.festival.cost))) { hEvFest(); return true; }
+  return false;
+}
+// (57-visitors.js says "you took them in" of whoever answered. Here it was not you)
+{ const f0 = hSay; hSay = function (t) { if (HKING.act && typeof t === 'string' && t.includes(': you took them in')) arguments[0] = t.replace(': you took them in', ': the king took them in'); return f0.apply(this, arguments); }; }
+// each morning: everyone to work, a plan to work out, and one thing decided while nothing else is going up
+function hKingRule() {
+  const S = HS, T = S.throne; T.did = hTownDay(); HKING.full.length = 0; hKingWork(); hDirty();
+  HKING.act = 1; try {
+    hKingStudy();
+    if (S.queue.filter(k => S.lots[k] && S.lots[k].up).length + (S.gate.w.up ? 1 : 0) + (S.gate.e.up ? 1 : 0) >= HKK().rule.sites) return '';
+    return hKingDecide();
+  } finally { HKING.act = 0; }
+}
+
+// ---------------- each tick ----------------
+function hKingTick() {
+  const S = HS, T = S.throne || (S.throne = hThroneBlank()), R = HKK().rule;
+  if (!T.on) { hKingAway(); return; }
+  hCourtTick();
+  if (G.dn <= .3 || S.raid || hVilAlarm()) return;
+  if (T.did !== hTownDay() && G.clock > R.from && G.clock < R.to) hKingRule();
+  if (TOWN.t % 120 === 7 && S.life && S.life.ev) { HKING.act = 1; try { hKingGuests(); } finally { HKING.act = 0; } }
+}
+function hKingGuestTick() { hCourtEase(); }
+{ const f0 = hLifeTick; hLifeTick = function () { f0.apply(this, arguments); if (!HS) return; if (hCoGuest()) hKingGuestTick(); else hKingTick(); }; }
 
 // ============================================================
 //  THE HEARTH: the map (M), and the war table one tab over (brief 6.8, 6.13).
@@ -60191,8 +60783,8 @@ function hCoWardens() {
 }
 // what the town keeps apart for each warden; what goes by its own road; what must be told at once
 const HCO_OWN = new Set(['pack', 'gear', 'drop', 'cmd', 'told', 'seen', 'orders', 'weary', 'stood']);
-const HCO_LIGHT = new Set(['stock', 'fuel', 'day', 'dayP', 'days', 'eat', 'come', 'born', 'hungry', 'nodes', 'wear', 'v']);
-const HCO_CORE = new Set(['lots', 'queue', 'folk', 'fire', 'ruins', 'cv', 'cut', 'fell', 'gate', 'lid', 'tier', 'craft', 'tech', 'land', 'witch', 'way', 'sanct', 'endg', 'post', 'mat', 'camp', 'conq', 'arms', 'jobs', 'armyTo', 'kinT', 'kinSaw', 'tl', 'hearts']);   // (kinT, kinSaw: what the fire has learned for its kin and seen of the beasts changes at a press, and is told at once: 19-emberkin.js. tl: a tree that comes down is seen to fall in every game as it does: 68-treelife.js. hearts: a town that rises, or is quiet again, is so in every game at once: it changes of a morning and when something happens to one of the people, not all the time: 96-hearts.js)
+const HCO_LIGHT = new Set(['stock', 'fuel', 'day', 'dayP', 'days', 'eat', 'come', 'born', 'hungry', 'nodes', 'wear', 'v', 'kingT']);   // (kingT: how long the town has been left to itself is the host's own count, and is told to nobody: 96-throne.js)
+const HCO_CORE = new Set(['lots', 'queue', 'folk', 'fire', 'ruins', 'cv', 'cut', 'fell', 'gate', 'lid', 'tier', 'craft', 'tech', 'land', 'witch', 'way', 'sanct', 'endg', 'post', 'mat', 'camp', 'conq', 'arms', 'jobs', 'armyTo', 'kinT', 'kinSaw', 'tl', 'hearts', 'throne']);   // (kinT, kinSaw: what the fire has learned for its kin and seen of the beasts changes at a press, and is told at once: 19-emberkin.js. tl: a tree that comes down is seen to fall in every game as it does: 68-treelife.js. hearts: a town that rises, or is quiet again, is so in every game at once: it changes of a morning and when something happens to one of the people, not all the time: 96-hearts.js. throne: a town that has a king has one in every game at once: 96-throne.js)
 const HCO_TOWNK = ['sel', 'feed', 'pops', 'report', 'repq', 'speed', 'drag', 'razeAsk', 'hoverKey', 'hoverFolk', 'hoverUnit', 'cmdv', 'snap', 'ask', 'bkey', 'tip', 'zoomD', 'log', 'place', 'box', 'need', 'needN'];
 const HCO_ST = ['idle', 'wind', 'rec', 'stun', 'roll', 'down', 'guard'];
 // what of a unit is told again and again, or is this game's own business: never part of who it is
@@ -61415,7 +62007,7 @@ Object.assign(HCO, { sky: null, shy: 0, lifeN: 0, fq: [], fqN: -1 });
 // ---------------- the host tells ----------------
 function hCoLifeOut() {
   const W = HWX, T = W.tor, D = HDEF;
-  return { w: [W.k, W.nk, r2(W.amt)], t: T ? [round(T.x), round(T.y), r2(T.s), T.p | 0] : 0, m: [round((HS.mud || 0) * 1000) / 1000, r2(HS.dry || 0)], f: max(0, HVIL.fest | 0), b: [D.on ? 1 : 0, D.raid ? 1 : 0, hVilAlarm() ? 1 : 0], q: HARMY.q.slice(0, 4).map(q => [q.n | 0, round(q.mor || 0), round(q.cx || 0), round(q.cy || 0)]), g: hGoneOut() };   // (g: whoever is walking away from the town, 96-hearts.js)
+  return { w: [W.k, W.nk, r2(W.amt)], t: T ? [round(T.x), round(T.y), r2(T.s), T.p | 0] : 0, m: [round((HS.mud || 0) * 1000) / 1000, r2(HS.dry || 0)], f: max(0, HVIL.fest | 0), b: [D.on ? 1 : 0, D.raid ? 1 : 0, hVilAlarm() ? 1 : 0], q: HARMY.q.slice(0, 4).map(q => [q.n | 0, round(q.mor || 0), round(q.cx || 0), round(q.cy || 0)]), g: hGoneOut(), c: hCourtOut() };   // (g: whoever is walking away from the town, 96-hearts.js. c: a king and his guards, 96-throne.js)
 }
 const hWxBolt0 = hWxBolt;
 hWxBolt = function (x, y) { hWxBolt0(x, y); if (hCoHost()) sendAll({ t: 'Hbolt', x: r1(x), y: r1(y) }); };
@@ -61437,6 +62029,7 @@ function hCoLifeIn(l) {
     q.ord = Q.o === 'follow' ? 'follow' : 'hold'; q.goal = null; if (Q.o === 'hold') { q.ax = Q.x; q.ay = Q.y; }
   });
   hGoneIn(l.g);   // (whoever is walking away from the town, or lies where they fell: 96-hearts.js)
+  hCourtIn(l.c);   // (where a king and his guards are: 96-throne.js)
 }
 function hCoBoltIn(m) { const x = num(m.x, NaN), y = num(m.y, NaN); if (hInCountry(x, y)) hWxBolt0(x, y); }
 // the sky, as it was last told (65-weather.js hWeatherTick asks): what comes and goes does so a little at a time

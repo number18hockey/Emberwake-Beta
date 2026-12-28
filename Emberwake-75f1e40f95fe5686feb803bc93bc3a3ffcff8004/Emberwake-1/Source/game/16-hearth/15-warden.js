@@ -174,6 +174,7 @@ function hNearScan() {
   if (hAtHome(u.x) && abs(u.y - 184) < 110) {
     for (const key in S.lots) { const L = S.lots[key]; if (!L.fire) continue; const r = hLotRect(key); put(r[0] + r[2] / 2, r[1] + r[3] + 4, 40, { label: 'beat out the fire', ref: L, hold: 70, h: 30, urgent: 1, act: () => { hPutOut(key, 'You'); } }, -20); }
     for (const f of S.folk) if (!f.out && !f.in) put(f.x, f.y, 15, { label: 'talk to ' + f.n, ref: f, h: 26, act: () => hFolkTalk(f) }, 6);
+    for (const f of hCourtAbout()) put(f.x, f.y, 15, { label: 'talk to ' + f.n, ref: f, h: 26, act: () => hCourtTalk(f) }, 6);   // (a king and his guards: 96-throne.js)
     // (2.13: the drill yard's door opens its card, where soldiers are trained; after everything else here)
     for (const key in S.lots) { const L = S.lots[key]; if (L.k !== 'barracks' || L.lv <= 0 || L.up) continue; const [mx, by] = hLotAt(key); put(mx, by + 4, 30, { label: 'the ' + hDef(L).n.toLowerCase() + ': train soldiers', ref: L, h: 12, act: () => { TOWN.sel = TOWN.sel === key ? null : key; sfx('ui'); } }, 4); }
     // (the forge's door opens its card at ARMS, as the copper sword's task says: what your own hands can have made there)

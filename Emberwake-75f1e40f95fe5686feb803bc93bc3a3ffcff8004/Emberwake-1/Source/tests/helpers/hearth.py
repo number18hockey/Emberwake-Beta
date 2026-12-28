@@ -6,7 +6,7 @@
 # device under a profile of its own (the one it was saved under, if there is one, or a new one).
 # A test makes a Town, pokes the game with js(), lets time pass with step(), says what it expects with check(),
 # and ends with done(). Every Town starts from nothing: a new browser profile, so a new town on a cold hearth.
-import json, sys
+import json, os, sys
 from playwright.sync_api import sync_playwright
 from where import HEARTH_URL, CHROME, shot
 
@@ -88,6 +88,14 @@ NO_FOX = "(() => { const B = typeof BALANCE_CONFIG !== 'undefined' && BALANCE_CO
 # follows from something done stays as it is: a blow that lands on one of them still hurts. The old value is kept for
 # the tests that are about it: hearts.py puts it back)
 NO_DICE = "(() => { const B = typeof BALANCE_CONFIG !== 'undefined' ? BALANCE_CONFIG.hearts : null; if (B && window.__heartDice === undefined) { window.__heartDice = B.dice; B.dice = 0; } return 1; })()"
+# (and the people do nothing of their own turn of mind: nobody runs from an enemy, goes to find a friend, stops for a
+# habit of theirs or walks as their heart is (16-hearth/96-souls.js). A test that says where each of them stands, or what
+# each is at, would pass or fail by it. The old value is kept: souls.py puts it back. EW_SOULS=1 in the environment
+# leaves it on for any test, to see that nothing breaks with it)
+NO_SOULS = "(() => { const B = typeof BALANCE_CONFIG !== 'undefined' ? BALANCE_CONFIG.souls : null; if (B && window.__soulsOn === undefined) { window.__soulsOn = B.on; B.on = %d; } return 1; })()" % (1 if os.environ.get('EW_SOULS') == '1' else 0)
+# (and no town crowns a king while the test's warden stands far off (16-hearth/96-throne.js): a town with one refuses
+# whatever a test then asks of it. The old value is kept: throne.py puts it back)
+NO_KING = "(() => { const B = typeof BALANCE_CONFIG !== 'undefined' ? BALANCE_CONFIG.king : null; if (B && window.__kingOn === undefined) { window.__kingOn = B.on; B.on = 0; } return 1; })()"
 # (about one world in a hundred has no room for a wolf den in its home vale. The game then means the nearest one there is
 # (93-goals.js hDenFirst; goals2.py tries that): a test that goes by the den at home gets a world with one)
 DEN_AT_HOME = "typeof HC === 'undefined' || !(HC.sites || []).length || HC.sites.some(q => q.kind === 'den' && HC.regs[q.reg].home)"
@@ -173,7 +181,7 @@ class Town:
 
     def settings(self, pg):
         """QUEST POPUPS, the point of view, the waking and the weather, as this Town was asked for them (see __init__);
-        a plain land, no fox of its own accord, and nothing of the people's hearts by chance"""
+        a plain land, no fox of its own accord, nothing of the people's hearts by chance, and nothing of their souls"""
         pg.evaluate(AUTOWAKE, bool(self.autowake))
         if self.quests:
             pg.evaluate("SETTINGS.hQuest = true")
@@ -184,6 +192,8 @@ class Town:
         pg.evaluate(PLAIN_LAND)
         pg.evaluate(NO_FOX)
         pg.evaluate(NO_DICE)
+        pg.evaluate(NO_SOULS)
+        pg.evaluate(NO_KING)
 
     def other(self, query=''):
         """A second visitor in the same browser with nothing kept from the first: a new page on the game."""

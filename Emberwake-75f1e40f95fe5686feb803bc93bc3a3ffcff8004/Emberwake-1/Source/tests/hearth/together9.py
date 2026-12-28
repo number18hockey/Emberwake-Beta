@@ -1,6 +1,6 @@
-# Together, the people's hearts (16-hearth/96-hearts.js): what a friend's page shows of how the town's people are, and what
-# a friend's own blow on one of them comes to. All of it is the host's to decide; a friend's game is told what there is to
-# see of it.
+# Together, the people's hearts and souls, and a king (16-hearth/96-hearts.js, 96-souls.js, 96-throne.js): what a friend's page shows of how the
+# town's people are, and what a friend's own blow on one of them comes to. All of it is the host's to decide; a friend's
+# game is told what there is to see of it.
 #   hurt   someone hurt at their work limps on a friend's page as on the host's, at about half the pace of whoever walks
 #          beside them, and is said to be hurt; mended, they walk as anyone does
 #   gone   someone who takes to the road is off the roll in both games, and is seen to walk out with a bundle, step by
@@ -11,14 +11,21 @@
 #          one a visitor's game asks for all the same
 #   rise   the town rises in the host's game: on a friend's page everyone is about the street with their fists up and
 #          "will not work"; a rally the friend sounds is refused, with the reason; quiet again, on both pages
+#   soul   what each of them does of their own turn of mind and heart (the helpers leave it out of every other part): on a
+#          friend's page the same one whittles, trudges, steps out, stands with folded arms, runs from an enemy and waits
+#          for it to be gone; spoken to there, the low say what the low say
+#   king   the count of a town left to itself is the host's, and runs only while every warden is away; the crowning is
+#          told to both games, the one crowned is off both rolls, and the king and his guards walk where the host has
+#          them on a friend's page; what a friend asks of the town is refused with the reason, on their own page or where
+#          the town runs; what the king decides is begun in both games; at night he is indoors on both pages
 # Two pages joined by a wire worked by hand (helpers/wire.py).
 #
-# In parts, all of them by default: python3 tests/hearth/together9.py hurt gone blow rise
+# In parts, all of them by default: python3 tests/hearth/together9.py hurt gone blow rise soul king
 import sys, json
 import os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from wire import Wire
 
-ALL = ['hurt', 'gone', 'blow', 'rise']
+ALL = ['hurt', 'gone', 'blow', 'rise', 'soul', 'king']
 PARTS = [a for a in sys.argv[1:] if a in ALL] or ALL
 bad = errs = 0
 
@@ -269,6 +276,105 @@ if 'rise' in PARTS:
     hour(w, .3, 120)
     d = [p.evaluate(SEEN) for p in (h, g)]
     w.check('quiet again in the host\'s game: on both pages nobody has their fists up, nothing says they will not work, and both are told', all(not q['risen'] and q['riot'] == 0 and 'will not work' not in q['words'] and q['said'][2] for q in d), d)
+    over(w)
+
+# ---------------------------------------------------------------- soul
+if 'soul' in PARTS:
+    w, h, g = begin()
+    for p in (h, g):
+        p.evaluate("() => { BALANCE_CONFIG.souls.on = 1; window.TOLD = []; const s0 = say; say = function (q) { TOLD.push(String(q)); return s0.apply(this, arguments); }; return 1; }")
+    # (five of them in the street: one at a habit, one low and one glad walking the same way, one low standing, one as
+    #  anyone. The rest stand apart)
+    a = h.evaluate("""() => { const F = HS.folk, m = hMid(), y = HPLAN.walk; BALANCE_CONFIG.bell.every = 1e9; for (const f of F) Object.assign(f, { cc: 1e9, mor: 60, habit: null, afraid: 0, wary: 0, free: 1 });
+      for (let i = 5; i < F.length; i++) PUT(F[i], m + 150 + i * 10, y + 16);
+      PUT(F[0], m - 160, y); F[0].habit = { k: 'whittle', t: 5000, x: F[0].x, y: F[0].y, on: 0 };
+      PUT(F[1], m - 120, y); F[1].mor = 10; hGo(F[1], m + 120, y); PUT(F[2], m - 120, y + 8); F[2].mor = 95; hGo(F[2], m + 120, y + 8);
+      PUT(F[3], m - 190, y); F[3].mor = 10; PUT(F[4], m - 220, y); return F.slice(0, 5).map(f => f.n); }""")
+    hour(w, .3, 60)
+    SEE5 = "() => HS.folk.slice(0, 5).map(f => ({ n: f.n, x: Math.round(f.x), act: f.act }))"
+    b = [p.evaluate(SEE5) for p in (h, g)]
+    print('    the host:', json.dumps(b[0]), '\n    a friend:', json.dumps(b[1]), flush=True)
+    WANT = ['whittle', 'trudge', 'spring', 'sulk', '']
+    w.check("in the host's game: one whittles, the low one trudges, the glad one steps out, the low one standing has folded arms", [q['act'] for q in b[0]] == WANT and [q['n'] for q in b[0]] == a, b[0])
+    w.check("on a friend's page each of them is at the same, where the host has them", [q['act'] for q in b[1]] == WANT and [q['n'] for q in b[1]] == a and all(near(b[0][i]['x'], b[1][i]['x'], 25) for i in range(5)), b[1])
+    put(g, b[1][0]['x'] + 20, h.evaluate("HPLAN.walk") + 30); hour(w, .3, 10)
+    w.shot(g, 'together9_souls.png')
+    # (the friend speaks to the low one, and to the one who is as anyone: the words are made on the friend's page, which is
+    #  not told how each is in themselves, and reads it from how they walk and stand. k: which third of the day's words)
+    WORD = """([i, k]) => { const f = HS.folk[i], s0 = f.seed, d3 = Math.floor(worldDays() * 3); f.seed = 3 * (Math.ceil(d3 / 3) + 2) + k - d3; TOLD.length = 0; hFolkTalk(f); f.seed = s0; const said = TOLD[0] || ''; return [said.slice(f.n.length + 2), HSOUL_SAY.low.includes(said.slice(f.n.length + 2)), said.startsWith(f.n + ': ')]; }"""
+    c = [[p.evaluate(WORD, [i, 2]) for i in (1, 3, 4)] for p in (h, g)]
+    print('    spoken to:', json.dumps(c), flush=True)
+    w.check('spoken to on either page, the low ones say what the low say, and the same words on both; the other does not', all(q[0][1] and q[0][2] and q[1][1] and not q[2][1] and q[2][2] for q in c) and c[0][0][0] == c[1][0][0] and c[0][1][0] == c[1][1][0], c)
+    # (an enemy by the last of them: they run, and then wait for it to be gone, on both pages)
+    h.evaluate("""() => { const f = HS.folk[4], u = hRaider('brute', f.x - 40, f.y, 3, 0, 2, 1, { name: 'Grim' }); u.brain = null; u.x = u.px = f.x - 40; u.y = u.py = f.y; u.maxhp = u.hp = 1e6; u.safeT = HU.t + 1e9; window.U1 = u; hGridBuild(); return 1; }""")
+    hour(w, .3, 20)
+    d = [p.evaluate("() => { const f = HS.folk[4]; return [f.act, Math.round(f.x), hFolkDoing(f)[1]]; }") for p in (h, g)]
+    hour(w, .3, 150)
+    e = [p.evaluate("() => { const f = HS.folk[4]; return [f.act, Math.round(f.x), hFolkDoing(f)[1]]; }") for p in (h, g)]
+    print('    an enemy near:', json.dumps([d, e]), flush=True)
+    w.check('an enemy 40 px from one of them: they run from it on both pages, and are said to be keeping clear of danger', all(q[0] == 'flee' and q[2] == 'keeping clear of danger' for q in d) and near(d[0][1], d[1][1], 25), d)
+    w.check('and then wait where they are, turned to it, on both pages', all(q[0] == 'wary' and q[2] == 'waiting for it to be gone' for q in e) and near(e[0][1], e[1][1], 6) and e[0][1] - d[0][1] > 20, e)
+    h.evaluate("() => { U1.gone = true; return 1; }")
+    over(w)
+
+# ---------------------------------------------------------------- king
+if 'king' in PARTS:
+    w, h, g = begin()
+    NO = 'The town has a king now: the ruling of it is no longer yours.'
+    for p in (h, g):
+        p.evaluate("() => { BALANCE_CONFIG.king.on = 1; window.LOGN = s => TOWN.log.reduce((a, e) => a + (e.text === s ? e.n || 1 : 0), 0); return 1; }")
+    far = h.evaluate("() => { const A = hClaim(); let x = A.cx; while (hClaimGap(x, A.cy) < BALANCE_CONFIG.king.near + 240) x += 4; return [x, A.cy]; }")
+    home = h.evaluate("[hMid() + 40, HPLAN.walk + 30]")
+    # (the host far away and the friend at home: nothing is counted. Both away: it is)
+    put(h, far[0], far[1]); put(g, home[0], home[1]); hour(w, .3, 60)
+    a1 = h.evaluate("[HS.throne.away, hKingNear()]")
+    put(g, far[0], far[1] + 30); hour(w, .3, 60)
+    a2 = h.evaluate("[HS.throne.away, hKingNear()]")
+    a3 = g.evaluate("[HS.throne.away, HS.throne.on]")
+    print('    left to itself:', json.dumps([a1, a2, a3]), flush=True)
+    w.check("the count is the host's: with a friend at home there is none, though the host is far away; with everyone away it runs, and is not told", a1 == [0, True] and a2[0] >= 20 and a2[1] is False and a3 == [0, 0], [a1, a2, a3])
+    # (its time is up: the one longest in the town is crowned, in the host's own tick)
+    who = h.evaluate("() => { const F = HS.folk; F.forEach((f, i) => { f.day0 = 3 + i; }); F[2].day0 = 1; HS.throne.away = hKingNeed() - 1; return [F[2].n, F.length]; }")
+    hour(w, .3, 60)
+    CROWNED = "While its warden was away, the town crowned " + who[0] + " its king. The ruling of it is the king's now."
+    SEEK = "() => ({ on: HS.throne.on, k: HS.throne.k, g: HS.throne.g, folk: HS.folk.length, has: HS.folk.some(f => f.n === " + json.dumps(who[0]) + "), court: hCourt().map(f => [f.n, f.court, hTradeOf(f)]), said: LOGN(" + json.dumps(CROWNED) + ") })"
+    b = [p.evaluate(SEEK) for p in (h, g)]
+    print('    the host:', json.dumps(b[0]), '\n    a friend:', json.dumps(b[1]), flush=True)
+    w.check("crowned in the host's game: the one longest there, off the roll, a king and two guards, and the town is told", b[0]['on'] == 1 and b[0]['k'][0] == who[0] and b[0]['folk'] == who[1] - 1 and not b[0]['has'] and [q[1:] for q in b[0]['court']] == [[1, 'king'], [2, 'guard'], [2, 'guard']] and b[0]['said'] == 1, b[0])
+    w.check("a friend's game has the same king and the same guards, the one crowned is off its roll too, and the friend was told", b[1]['on'] == 1 and b[1]['k'] == b[0]['k'] and b[1]['g'] == b[0]['g'] and b[1]['folk'] == b[0]['folk'] and not b[1]['has'] and b[1]['court'] == b[0]['court'] and b[1]['said'] == 1, b[1])
+    # (both come home: the three walk the town, and are where the host has them on the friend's page)
+    put(h, home[0], home[1]); put(g, home[0] + 20, home[1]); hour(w, .3, 240)
+    AT = "() => hCourt().map(f => [Math.round(f.x), Math.round(f.y), f.act, f.in | 0])"
+    c0 = [p.evaluate(AT) for p in (h, g)]
+    h.evaluate("() => { const K = hCourt()[0]; K.wt = 0; K.go = 1; hGo(K, K.x < hMid() ? hMid() + 150 : hMid() - 150, HPLAN.walk); return 1; }")
+    hour(w, .3, 200)
+    c = [p.evaluate(AT) for p in (h, g)]
+    print('    where they are:', json.dumps([c0, c]), flush=True)
+    w.check("on a friend's page the king and his guards are where the host has them, as they walk", all(near(c[0][i][0], c[1][i][0], 25) and near(c[0][i][1], c[1][i][1], 25) and c[1][i][2:] == c[0][i][2:] for i in range(3)) and [q[2] for q in c[1]] == ['reign', 'ward', 'ward'] and abs(c[0][0][0] - c0[0][0][0]) > 30 and abs(c[1][0][0] - c0[1][0][0]) > 30, [c0, c])
+    put(g, c[1][0][0] + 24, c[1][0][1] + 30); hour(w, .3, 10)
+    w.shot(g, 'together9_king.png')
+    # (the friend sounds the rally: asked of the town, and refused where it runs; then tries to raise a building: refused on
+    #  their own page, before anything is asked)
+    n0 = [p.evaluate("LOGN(%s)" % json.dumps(NO)) for p in (h, g)]
+    r1 = g.evaluate("hRally()"); n1 = g.evaluate("LOGN(%s)" % json.dumps(NO)); hour(w, .3, 30)
+    d1 = [h.evaluate("[HARMY.rally > 0, HARMY.q.some(q => q.rally > HU.t), LOGN(%s)]" % json.dumps(NO)), g.evaluate("LOGN(%s)" % json.dumps(NO))]
+    r2 = g.evaluate("hUpgrade(Object.keys(HS.lots).find(k => HS.lots[k].lv > 0))"); n2 = g.evaluate("LOGN(%s)" % json.dumps(NO)); hour(w, .3, 30)
+    d2 = [p.evaluate("[HS.queue.length, Object.keys(HS.lots).filter(k => HS.lots[k].up).length]") for p in (h, g)]
+    print('    asked of the town:', json.dumps([n0, r1, n1, d1, r2, n2, d2]), flush=True)
+    w.check('a rally the friend sounds is asked of the town and refused there: no squad hears it, and the reason comes back to the friend alone', n0 == [0, 0] and n1 == 0 and d1 == [[False, False, 0], 1], [n0, r1, n1, d1])
+    w.check("a building the friend would raise is refused on the friend's own page, with the reason, and nothing is begun in either game", r2 is False and n2 == 2 and d2 == [[0, 0], [0, 0]], [r2, n2, d2])
+    # (the king's own morning: one thing is begun, in both games, and both are told)
+    h.evaluate("() => { Object.assign(HS.stock, { wood: 600, stone: 600, food: 600, iron: 200 }); HS.throne.did = 0; return 1; }")
+    hour(w, .3, 60)
+    SEEB = "() => ({ up: Object.keys(HS.lots).filter(k => HS.lots[k].up).map(k => HS.lots[k].k), told: TOWN.log.filter(e => e.text.indexOf(\"By the king's order\") === 0).map(e => e.text), did: HS.throne.did, day: hTownDay() })"
+    e = [p.evaluate(SEEB) for p in (h, g)]
+    print('    his morning:', json.dumps(e), flush=True)
+    w.check("what the king decides in the morning is begun in the host's game and seen in the friend's, and both are told", len(e[0]['up']) == 1 and e[1]['up'] == e[0]['up'] and len(e[0]['told']) == 1 and e[1]['told'] == e[0]['told'] and e[0]['did'] == e[0]['day'], e)
+    # (night: he is in his house on both pages, his guards at its door)
+    hour(w, .8, 1200)
+    f = [p.evaluate("() => { const d = hHomeDoor(hCourtHome()); return hCourt().map(q => [q.in | 0, Math.round(q.x - d[0]), Math.round(q.y - d[1])]); }") for p in (h, g)]
+    print('    at night:', json.dumps(f), flush=True)
+    w.check('at night the king is indoors on both pages, and his guards stand at his door on both', all(q[0][0] == 1 and q[1][0] == 0 and q[2][0] == 0 and all(abs(q[i][1]) <= 18 and abs(q[i][2]) <= 10 for i in (1, 2)) for q in f), f)
     over(w)
 
 print('errors on the page: %d   checks that failed: %d' % (errs, bad))

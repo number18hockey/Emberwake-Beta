@@ -207,6 +207,21 @@ def gate_mending(t):
     t.pg.keyboard.down('KeyE'); t.until("HS.gate.e.hp >= HGATE[1].hp * .3", 1800, 2); t.pg.mouse.move(560, 330); t.js("for (let i = 0; i < 60; i++) render(1)"); im = shot(t); t.pg.keyboard.up('KeyE'); return im
 
 
+@picture('king', grown=True)
+def king(t):
+    # (a town its warden left for too long: it has crowned the one longest in it. The king stands by the fire on a fair
+    # morning, a guard at either side, and the warden has come home to look. The helpers leave kings out: here one is asked for)
+    on = t.js("""(() => { const S = HS, B = BALANCE_CONFIG.king, u = HU.cmd, A = hClaim(); B.on = 1; S.throne = hThroneBlank(); S.fuel = 1; S.folk.forEach((f, i) => { f.day0 = 3 + i; });
+      G.clock = .3; updateSun(); S.dayP = hDayPhase(); for (let i = 0; i < 3; i++) tick();
+      let x = A.cx; while (hClaimGap(x, A.cy) < B.near + 240) x += 4; u.x = u.px = x; u.y = u.py = A.cy; u.inv = 1e9;
+      S.throne.away = hKingNeed() - 1; tick(); tick(); return [S.throne.on, S.throne.k, S.folk.length, S.army.length]; })()""")
+    if not on[0]: raise SystemExit('hearth_king.jpg: nobody was crowned: %s' % on)
+    m, f = t.js("[hMid(), HPLAN.fire]"); t.pg.evaluate(STAND, [m + 10, f + 48, -math.pi * .75])
+    t.js("""(() => { const C = hCourt(), K = C[0], x = hMid() - 18, y = HPLAN.fire + 19; C.forEach((q, i) => { q.x = q.px = q.tx = x + (i ? q.side * 10 : 0); q.y = q.py = q.ty = y + (i ? 3 : 0); q.rt = null; q.mv = 0; q.face = 1; });
+      K.go = 0; K.wt = 1e6; K.lk = 1; G.clock = .3; updateSun(); return 1; })()""")
+    t.step(700); t.js("(() => { G.clock = .3; updateSun(); return 1; })()"); t.js(HUSH); away(t); t.step(2); print('the king:', on, t.js("hCourt().map(q => [q.n, Math.round(q.x - hMid()), Math.round(q.y - HPLAN.fire), q.act])")); return shot(t)
+
+
 @picture('cub_choice', grown=False)
 def cub_choice(t):
     t.js("(() => { HS.fire = 2; HS.fuel = .9; HS.lit = 1; HS.stock.wood = 60; HS.stock.stone = 40; G.clock = .3; return 1; })()"); t.step(30); t.js(QUIET)

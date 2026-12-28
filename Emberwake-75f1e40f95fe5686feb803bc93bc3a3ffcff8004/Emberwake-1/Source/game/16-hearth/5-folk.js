@@ -171,7 +171,7 @@ function hFolkTick(day) {
           f.t = 0; f.wait = 140 + ((Math.random() * 300) | 0); f.shop = 0; f.sat = ''; f.seat = hSeatFree(f); const near = Math.random() < .55, stalls = hVilMarket() ? hVilProps().filter(p => p.stall !== undefined && hVilStallOpen(p)) : [];
           if (f.seat) { f.wait += 420; hGo(f, f.seat[0], f.seat[1]); }   // (a while on a seat by the fire: 56-fireside.js)
           else if (stalls.length && Math.random() < .3) { const p = fpick(stalls); f.shop = p.x; hGo(f, p.x + frand(-9, 9), p.y + 3); }
-          else hGo(f, mid + (near ? frand(-70, 70) : frand(-half + 10, half - 10)), near && Math.random() < .5 ? frand(HPLAN.fire - 4, HPLAN.n + 2) : f.lane);
+          else { hGo(f, mid + (near ? frand(-70, 70) : frand(-half + 10, half - 10)), near && Math.random() < .5 ? frand(HPLAN.fire - 4, HPLAN.n + 2) : f.lane); hSoulStroll(f); }   // (to the one they like best, or with a habit of theirs at its end: 96-souls.js)
         }
         if (hStep(f, .42)) { if (f.shop) { f.act = 'shop'; f.face = f.shop >= f.x ? 1 : -1; } else { if (f.seat) { f.act = f.sat = 'sit'; f.face = mid >= f.x ? 1 : -1; } hFolkChat(f, S); } }
         break;
@@ -219,7 +219,7 @@ function hFolkDraw(f, x, y, plan) {
   if (f.act === 'sleep') { hSleepDraw(f, S, x, y); f.lx = null; return; }   // (in a bedroll by the fire: 56-fireside.js)
   // (9.1: their picture is kept between frames, 13-figures.js hPicKept. Only walking, with or without a load: one of the
   // twelve pictures of a stride, kept for all who are dressed and laden alike. Else their own, held a few ticks)
-  const KK = BALANCE_CONFIG.perf.kept, wave = f.wave > 0, load = f.carry ? hCarryOf(f) || null : null, stride = plan && moving && !eat && !wave && (f.carry || !f.act);
+  const KK = BALANCE_CONFIG.perf.kept, wave = f.wave > 0, load = f.carry ? hCarryOf(f) || null : null, gait = !f.carry && !f.tool && !!f.act && !!HACT[f.act] && !!HACT[f.act].gait, stride = plan && moving && !eat && !wave && (f.carry || !f.act || gait);   // (gait: a way of walking, which goes by the stride alone: 96-souls.js)
   const slot = stride ? ((round(f.ph / TAU * KK.stride) % KK.stride) + KK.stride) % KK.stride : 0, phw = stride ? slot * TAU / KK.stride : f.ph;
   const rig = c => {
     const P = basePose(); let wp = null, off = null, held = null; P.bob = sin(t * .05) * .4; P.armA = 1.25; P.armB = 1.7;
@@ -249,7 +249,7 @@ function hFolkDraw(f, x, y, plan) {
   };
   let held = null;
   if (!plan) drawEnt(48, 24, 40, c => { held = rig(c); }, x, y, { ly: -10 });
-  else if (stride) held = hPicKept('w' + f.sk + '|' + tr + '|' + f.face + '|' + f.carry + (load && load === HSEEN.logs ? '2' : '') + '|' + f.tool + '|' + (lan ? 1 : 0) + (tr === 'miner' ? (TOWN.t >> 3) & 1 : ''), KK.stride, slot, 1, rig, x, y);   // (a miner's lamp flickers on his hat: 54-trades.js)
+  else if (stride) held = hPicKept('w' + f.sk + '|' + tr + '|' + f.face + '|' + f.carry + (load && load === HSEEN.logs ? '2' : '') + '|' + f.tool + '|' + (lan ? 1 : 0) + (tr === 'miner' ? (TOWN.t >> 3) & 1 : '') + (gait ? '|' + f.act : ''), KK.stride, slot, 1, rig, x, y);   // (a miner's lamp flickers on his hat: 54-trades.js)
   else { const slow = !moving && !eat && !wave && (!f.act || HSTILL.has(f.act)); held = hPicKept('f' + f.n + '|' + f.seed + '|' + f.sk, 1, 0, f.act + '|' + f.face + '|' + (moving ? 1 : 0) + '|' + f.carry + '|' + (eat ? 1 : 0) + (lan ? 1 : 0) + (wave ? 1 : 0) + '|' + ((t / (slow ? KK.slow : KK.fast)) | 0), rig, x, y); }
   f.lx = held ? x + f.face * held[0] : null; f.ly = held ? y + held[1] : null;
 }

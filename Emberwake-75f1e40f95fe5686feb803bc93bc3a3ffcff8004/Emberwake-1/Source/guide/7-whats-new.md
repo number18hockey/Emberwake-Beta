@@ -2,6 +2,22 @@
 
 Newest first.
 
+## People with minds of their own, and a king if you stay away
+
+The town's people have more sense now, and more of themselves in what they do. And a town that is left alone for too long finds someone else to rule it.
+
+- **They keep clear of danger.** Someone out of doors with an enemy close by runs from it, round whatever is in the way, and comes back when it has gone. Bound for a place where an enemy stands, they stop short and wait at a distance.
+- **You can see how they are.** Someone low in themselves trudges with their head down and stands about with folded arms. Someone glad steps out. Nothing else shows it.
+- **Idle moments.** Each turn of mind has its own: the diligent sweep, the hardy stretch, the steady whittle, the nimble toss a pebble, the cheerful whistle, the sharp look out over the land, the gentle put down crumbs for the birds, and the grumblers fold their arms.
+- **And it tells.** The hardy are hurt at work half as often, the nimble are struck half as often, the sharp see harm done from further off, the steady seldom leave, and a talk with someone cheerful, or with a grumbler, rubs off.
+- **Friends, and grief.** Each of them likes one of the others best, walks over to them when there is nothing to do, and is the better for a talk with them. When that one dies or goes, they take it hard, and for a day they go and stand near where it happened.
+- **Something to say.** **E** beside one of them, and they tell you how things are: a hurt, a friend, someone they miss, what the town is short of, or a word in their own manner.
+- **A king.** Stay away from the town for two minutes for each of its people (twenty-eight minutes for a town of fourteen), and it crowns the one who has lived there longest. The king wears a crown and a red robe, and two guards walk with the king everywhere.
+- **Not yours to rule.** The town is not your enemy. You may walk in, bank what you carry, mend, lend a hand, fight for it, ring the bell and beat out fires. But building, raising, taking down, the jobs board, training, orders to the squads and every other way of changing the town are refused: *The town has a king now: the ruling of it is no longer yours.* It is for good.
+- **It goes on by itself.** Each morning the king sets everyone to work and decides one thing: a home when beds run short, then what a town should have (the keep and a gate across each road among it), yards enough to feed it, a greater fire, a soldier, and then the cheapest raise. The town's people build it. What the town has no plan for, it works out by the fire. Refugees at the gate and the town's wish for a festival have the king's answer.
+- **With friends.** The count runs only while every one of you is away, and a friend at home keeps it at nothing. The king and the guards are seen by all of you in the same place, and what any of you asks of a king's town is refused alike.
+- **What to know.** Only time in the game counts toward a king, and the count is kept in the save. Home is the town's land and 160 px past its edge; coming home sets the count back to nothing, and half way there you are told that the town is wondering. Nobody is crowned at night, in a raid, while the bell rings or while the town is risen. A town of fewer than five, or with fewer than two who are not soldiers, has no king. The king never begins anything with the wood the fire needs till morning, and builds one thing at a time. Away, you find the king's orders in the chronicle (**J**) and hear nothing. A town with a king does not rise. People run only from an enemy within 60 px, and never from a calm beast, game or anyone you have a truce with. A friend is not always a friend back. Grief lasts a day and is not kept in a save.
+
 ## People who can be hurt, lose heart, rise, leave, and once in a great while turn
 
 The town's people are not hands on a board any more. Things happen to them, and they take it one way or another. None of it is written on the screen: you see it in the street, and the chronicle tells it.

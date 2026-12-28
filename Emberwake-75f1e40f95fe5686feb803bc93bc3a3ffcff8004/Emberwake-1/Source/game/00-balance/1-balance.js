@@ -1336,6 +1336,71 @@ const BALANCE_CONFIG = {
     }
   },
   //
+  // ---- the people's souls: the sense they have, and what makes each of them someone (16-hearth/96-souls.js) ----
+  //
+  souls: {
+    on: 1,                    // 0: none of it (the tests of other things set it so)
+    // an enemy near someone out of doors
+    flee: {
+      r: 60,                  // this near, and they run from it
+      clear: 95,              // until it is this far behind them
+      far: 120,               // and within this they will not walk toward it: bound for where it stands, they wait
+      pace: .8,               // how fast they run (the hurt at their own share of it)
+      look: 5                 // ticks between one look about them and the next
+    },
+    // how they are in themselves (96-hearts.js), seen in the street
+    gait: { low: 35, high: 78 },   // below: they trudge, and stand about with folded arms; from: they step out
+    // the one each likes best
+    friend: {
+      seek: .3,               // how often an idle stroll is to where that one stands
+      talk: 1,                // what a talk with them gives, once a day
+      lost: 6,                // what losing them costs, over what everyone feels
+      grieve: 1,              // for so many days they go and stand where it happened
+      stand: [240, 420]       // ticks they stand there, each time
+    },
+    talk: { cheerful: 1, grumbling: -1 },   // what a talk with one of that turn of mind gives, once a day
+    // a turn of mind seen in an idle moment
+    habit: { p: .4, t: [200, 420] },   // how often an idle stroll ends in it, and for how many ticks
+    hardy: .5,                // the hardy are hurt at their work this much as often
+    nimble: .5,               // an enemy's blow lands on the nimble this often
+    sharp: 1.5,               // the sharp see harm done from this much further
+    steady: .5                // the steady leave this much as readily
+  },
+  //
+  // ---- a king (16-hearth/96-throne.js. Wish list of 2026-12-27, batch G) ----
+  // A town every warden has left for long enough crowns the one who has been in it longest. From then on it rules itself.
+  //
+  king: {
+    on: 1,                    // 0: no town ever crowns one (the tests of other things set it so)
+    mins: 2,                  // minutes the town must be left, for each of its people (the soldiers counted)
+    people: 5,                // a town of fewer has no king
+    near: 160,                // a warden this near the edge of the land is at home (px)
+    warn: .5,                 // at this share of the time the town says it wonders
+    // how the king goes about his town
+    walk: {
+      pace: .34,              // his pace (px a tick)
+      keep: 1.3,              // his guards', against his, to keep up with him
+      run: 2.4,               // and everyone's when the street is cleared, or a guard has fallen far behind
+      stand: [240, 520],      // ticks he stands at each place he walks to
+      fire: .25,              // how often the next place is the fire and not a building
+      most: 3600              // a place he has not reached in so many ticks is given up
+    },
+    // what he decides, one thing each morning
+    rule: {
+      from: .1, to: .5,       // the hours of the morning he decides in (the day's clock)
+      sites: 1,               // nothing new while this many things are going up
+      beds: 1,                // beds kept free for whoever comes next: a home is raised, or a tent put up, when fewer are
+      // what a town should have one of, in this order (whatever cannot be built yet is passed over; the keep is the town's own hall, and the king's house once it stands; gate: a gate across each road, with the walls that come with the first)
+      want: ['store', 'lumber', 'farm', 'mason', 'barracks', 'keep', 'gate', 'well', 'tower', 'healer', 'tavern', 'mine', 'market', 'mill', 'sawmill', 'stoneworks', 'forge', 'council', 'range', 'apothecary', 'shrine', 'stables', 'kennel'],
+      per: { farm: 4, lumber: 8 },   // and a yard of these for every so many mouths
+      army: .34,              // soldiers, as a share of all the town's people
+      arms: ['blade', 'pike', 'bow'],   // what they are trained to, the first that can be
+      outer: ['lumber', 'farm', 'mason', 'mine', 'mill', 'tower'],   // these are put some way out from the fire, all else as near it as there is room
+      out: .55,               // how far out: a share of the way to the edge of the land
+      fell: 30                // a tile of trees in the way of a new building counts as this many pixels further off
+    }
+  },
+  //
   // ---- what a cleared den holds (16-hearth/95-dens.js, 17-sites.js hSiteLoot. Brief 5.11) ----
   //
   dens: {
