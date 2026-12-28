@@ -168,7 +168,7 @@ function render(al) {
   rainSound(); hNatSound();   // (the Hearth's wind, rain and birds: 16-hearth/67-nature.js)
   const z = G.state === 'play' ? G.zoom || 1 : 1;
   if (hearthOver()) { hearthRenderOver(al); return; }   // (the Hearth: the town seen from above: 16-hearth)
-  if (hTfMenu(G.state)) { hTitleForest(); return; }   // (behind the title and its menus, a great wood going by: 16-hearth/64-title.js)
+  if (hTfMenu(G.state)) { hTitleForest(); return; }   // (behind the title and its menus, a wood seen from straight above: 16-hearth/64-title.js)
   if (z !== 1) { const s0 = VS.s, w0 = VS.vw, h0 = VS.vh; VS.s = s0 * z; VS.vw = VS.W / VS.s; VS.vh = VS.H / VS.s; G.zoomOff = [(w0 - VS.vw) / 2, (h0 - VS.vh) / 2]; try { renderView(al); } finally { VS.s = s0; VS.vw = w0; VS.vh = h0; G.zoomOff = null; } }
   else renderView(al);
 }

@@ -14,8 +14,8 @@
 //                  the fire. Either way the end of a life is a screen of its own (hCalmDeath)
 //    hSfxSwap      the game's beeps and chimes traded for quieter, more natural sounds (01-core/1-core.js sfx asks)
 //    the home page NEW TOWN's forge asks HARDCORE or UNLIMITED (10-interface/7-places.js forgeDark), and so does HOST A
-//                  WORLD with no town yet; CONTROLS and the manual are there too (10-interface/1-menus-and-hud.js
-//                  drawTitle asks hCalmTitle)
+//                  WORLD with no town yet; CONTROLS, the manual and the cog of the settings stand in a small row at its
+//                  foot (10-interface/1-menus-and-hud.js drawTitle asks hCalmTitle)
 // ============================================================
 const HCALM = { ask: '', ctl: 0, man: 0, dead: null, ic: null, drag: 0 };
 const HCALM_HUSH = new Set([HUI.dim, HUI.mute]);
@@ -86,11 +86,12 @@ function hCalmCtlRows() { return mobileDevice ? HCTL_PHONE : HCTL; }
 // ---------------- the small pictures ----------------
 function hCalmIcons() {
   if (HCALM.ic) return HCALM.ic;
-  return HCALM.ic = {
+  const big = im => { const [cv, g] = mk(im.width * 2, im.height * 2); g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, im.width * 2, im.height * 2); return cv; }, I = {   // (big: twice its size, for a phone's home page)
     cog: spr(['..g.g...', '.gGGGg..', 'gGGkGGg.', '.GkkkG..', 'gGGkGGg.', '.gGGGg..', '..g.g...'], { g: '#8b8fa3', G: '#d8d4e6', k: '#1d1a29' }),
     scroll: spr(['.pPPPPp.', 'pPllllPp', '.PPPPPP.', '.PllllP.', '.PPPPPP.', 'pPllllPp', '.pPPPPp.'], { p: '#a08158', P: '#e6d4ab', l: '#76593a' }),
     hide: spr(['........', '........', '........', 'wwwwww..', 'wwwwww..', '........'], { w: '#d8d4e6' })
   };
+  I.cog2 = big(I.cog); I.scroll2 = big(I.scroll); return HCALM.ic = I;
 }
 
 // ---------------- the corner by the map ----------------
@@ -172,13 +173,24 @@ function hCalmDead(c, uw, uh) {
 }
 
 // ---------------- the home page ----------------
-// CONTROLS and the manual's scroll, bottom left; the question a new world asks; and whichever card is open over it all
-function hCalmTitle(c, uw, uh) {
-  const I = hCalmIcons(), by = uh - 22;
-  button(c, 6, by, 72, 16, 'CONTROLS', () => { HCALM.ctl = 1; HCALM.man = 0; sfx('ui'); });
-  hManGlow(c, 82, by, 16, 16); hBtn(c, 82, by, 16, 16, '', () => { HCALM.man = 1; HCALM.ctl = 0; hManSeen(); sfx('ui'); }, { icon: I.scroll, tag: 'btn:manual' });
-  if (!HCALM.ask && !HCALM.ctl && !HCALM.man) return;
-  c.fillStyle = 'rgba(8,6,14,.6)'; c.fillRect(0, 0, uw, uh); hit(0, 0, uw, uh, () => { HCALM.ask = ''; HCALM.ctl = 0; HCALM.man = 0; sfx('ui'); });
+// the small row at its foot: how tall it is, where it stands, and how low the page's words may come over it (on a phone so
+// far from it that a finger on a word is in reach of nothing in the row: 14-main/3-touch.js touchPickAsk)
+function hCalmFoot(uh) { const h = mobileDevice ? 24 : 16, y = floor(uh) - h - 10; return { h, y, top: y - (mobileDevice ? max(8, ceil(touchReach() - h / 2) + 1) : 8) }; }
+// a card open over the page: CONTROLS, the manual, or the question a new world asks. It has the page to itself (drawTitle
+// writes none of its words meanwhile), and is shut by its x, by Escape or by a press outside it
+const hCalmCard = () => !!(HCALM.ask || HCALM.ctl || HCALM.man);
+function hCalmShut() { HCALM.ask = ''; HCALM.ctl = 0; HCALM.man = 0; sfx('ui'); }
+// CONTROLS, the manual's scroll and the cog of the settings (left: where they start; -1: in the middle), or the card that is
+// open in their place
+function hCalmTitle(c, uw, uh, left = -1) {
+  if (!hCalmCard()) {
+    const I = hCalmIcons(), { h: s, y: by } = hCalmFoot(uh), cw = textW('CONTROLS') + 16, gap = mobileDevice ? max(6, ceil(touchReach() - s / 2) + 1) : 6, bx = left >= 0 ? left : round((uw - cw - (s + gap) * 2) / 2), sx = bx + cw + gap, gx = sx + s + gap;
+    hBtn(c, bx, by, cw, s, 'CONTROLS', () => { HCALM.ctl = 1; HCALM.man = 0; sfx('ui'); });
+    hManGlow(c, sx, by, s, s); hBtn(c, sx, by, s, s, '', () => { HCALM.man = 1; HCALM.ctl = 0; hManSeen(); sfx('ui'); }, { icon: mobileDevice ? I.scroll2 : I.scroll, tag: 'btn:manual' });
+    hBtn(c, gx, by, s, s, '', () => { G.state = 'settings'; sfx('ui'); }, { icon: mobileDevice ? I.cog2 : I.cog, tag: 'btn:SETTINGS' });
+    return;
+  }
+  c.fillStyle = 'rgba(9,14,11,.36)'; c.fillRect(0, 0, uw, uh); hit(0, 0, uw, uh, hCalmShut);
   if (HCALM.ctl) { hCalmControls(c, uw, uh); return; }
   if (HCALM.man) { const w = min(uw - 16, 300); let n = 0; for (const t of hManual()) n += wrapText(t, w - 34).length; const [x, y] = hCalmFrame(c, w, 26 + n * 11 + 8, 'MANUAL', false); hBtn(c, x + w - 17, y + 6, 12, 11, 'x', () => { HCALM.man = 0; sfx('ui'); }, { tag: 'btn:close manual' }); let i = 0; for (const t of hManual()) wrapText(t, w - 34).forEach((l, j) => { const ly = y + 22 + (i++) * 11; if (!j) { c.fillStyle = HUI.br[4]; c.fillRect(x + 12, ly + 3, 3, 3); } drawText(c, l, x + 20, ly, HUI.paper); }); return; }
   // a new world hosted straight from the title: hardcore (one life) unless it is asked to be otherwise; it cannot be

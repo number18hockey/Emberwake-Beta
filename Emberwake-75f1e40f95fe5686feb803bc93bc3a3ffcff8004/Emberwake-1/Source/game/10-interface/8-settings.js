@@ -1,5 +1,5 @@
 // ============================================================
-//  THE SETTINGS: every switch on one card, opened from the home page's top right.
+//  THE SETTINGS: every switch on one card, opened by the cog at the foot of the home page.
 //  The pause panel's SETTINGS tab shows the same switches (settingRows), less the ones a match cannot change.
 // ============================================================
 // the sound switch is kept between visits, like the rest
@@ -27,9 +27,9 @@ function settingRows(A) {
   const flip = (k, a, b, after) => () => { SETTINGS[k] = SETTINGS[k] === a ? b : a; saveSettings(); if (after) after(); sfx('ui'); };
   const old = oldGameOn(), hearth = !old || (G.state === 'play' && !!WORLD.hearth), size = uiSizeOf();
   const L = [
-    { l: 'SOUND: ' + (muted ? 'OFF' : 'ON'), fn: () => { setMuted(!muted); sfx('ui'); }, hint: 'Every sound of the game, on or off.' },
+    { l: 'SOUND: ' + (muted ? 'OFF' : 'ON'), fn: () => { setMuted(!muted); sfx('ui'); } },
     // (a slider: a press along it sets it there; held and drawn along, it follows. ENTER steps it up, and round to nothing)
-    { l: 'VOLUME: ' + round(volNow() * 100) + '%', slide: volNow(), set: v => { const was = volNow(); setVolume(v); if (volNow() !== was) sfx('ui'); }, fn: () => { setVolume(volNow() >= 1 ? 0 : volNow() + BALANCE_CONFIG.settings.volStep); sfx('ui'); }, hint: 'How loud the game is. Press along the bar, or hold and draw along it.' }
+    { l: 'VOLUME: ' + round(volNow() * 100) + '%', slide: volNow(), set: v => { const was = volNow(); setVolume(v); if (volNow() !== was) sfx('ui'); }, fn: () => { setVolume(volNow() >= 1 ? 0 : volNow() + BALANCE_CONFIG.settings.volStep); sfx('ui'); } }
   ];
   // (7.4: the old side-view game's own, kept for it and shown only there)
   if (old) L.push({ l: 'ATTACK NAMES: ' + (moveNamesOn() ? 'ON' : 'OFF'), fn: () => { SETTINGS.moveNames = !moveNamesOn(); saveSettings(); if (!moveNamesOn() && G.feed) G.feed.length = 0; sfx('ui'); }, hint: 'The name of each attack as you make it, at the left of the screen.' });
@@ -38,13 +38,13 @@ function settingRows(A) {
   // hard as its host has it. The old side-view game's, in one of its worlds)
   if (!A && !(WORLD.hearth && netGuest())) L.push(G.state === 'play' && !WORLD.hearth || typeof hDiffRow !== 'function' ? { l: 'DIFFICULTY: ' + DIFF().n, fn: () => { SETTINGS.diff = SETTINGS.diff === 'easy' ? 'normal' : SETTINGS.diff === 'normal' ? 'hard' : 'easy'; saveSettings(); sfx('ui'); } } : hDiffRow());
   if (!A && old) L.push({ l: 'CRAFTING: ' + (SETTINGS.craft === 'hands' ? 'HANDS-ON' : 'SIMPLE'), fn: flip('craft', 'hands', 'simple', () => { UI.job = null; }), hint: 'HANDS-ON: a little task at each bench. SIMPLE: one click makes it.' });
-  if (!A) L.push({ l: 'TOWN MARKS: ' + hMarkMode().toUpperCase(), short: 'MARKS: ' + hMarkMode().toUpperCase(), fn: () => { const m = hMarkMode(); SETTINGS.marks = m === 'near' ? 'all' : m === 'all' ? 'off' : 'near'; saveSettings(); sfx('ui'); }, hint: 'Signs over your townsfolk: working, hauling, resting, taking cover. OFF: none. NEAR: those by you. ALL: everyone.' });   // (16-hearth/44-marks.js. Said short: it was half as long again as any other setting's line, and the one drawn small under the settings on a small phone; the guide says the rest)
-  L.push({ l: 'TEXT AND UI SIZE: ' + size.toUpperCase(), short: 'SIZE: ' + size.toUpperCase(), fn: () => { SETTINGS.uiSize = size === 'normal' ? 'large' : size === 'large' ? 'small' : 'normal'; saveSettings(); resize(); sfx('ui'); }, hint: 'How big every word and button is drawn. LARGE: bigger, and less fits on the screen. SMALL: smaller, and more fits.' });
-  L.push({ l: 'EFFECTS: ' + (SETTINGS.fx === 'plain' ? 'PLAIN' : 'FULL'), fn: flip('fx', 'plain', 'full'), hint: hearth ? 'FULL: mist and ash on the air, and a glow about lit windows. PLAIN: none of them, for a slow machine.' : 'Glow, coloured air, mist and drops on the screen. PLAIN for a slow machine.' });
-  L.push({ l: 'SCREEN MOTION: ' + (calmOn() ? 'CALM' : 'FULL'), short: 'MOTION: ' + (calmOn() ? 'CALM' : 'FULL'), fn: () => { SETTINGS.calm = !calmOn(); saveSettings(); sfx('ui'); }, hint: hearth ? 'CALM: the screen shakes less, a heavy blow does not stop the moment, and the red edge of a bad wound keeps still.' : 'CALM: less shaking, and no wobble when you feel sick.' });
+  if (!A) L.push({ l: 'TOWN MARKS: ' + hMarkMode().toUpperCase(), short: 'MARKS: ' + hMarkMode().toUpperCase(), fn: () => { const m = hMarkMode(); SETTINGS.marks = m === 'near' ? 'all' : m === 'all' ? 'off' : 'near'; saveSettings(); sfx('ui'); }, hint: 'Small signs over your people: who works, rests or hides.' });   // (16-hearth/44-marks.js. Said short: it was half as long again as any other setting's line, and the one drawn small under the settings on a small phone; the guide says the rest)
+  L.push({ l: 'TEXT AND UI SIZE: ' + size.toUpperCase(), short: 'SIZE: ' + size.toUpperCase(), fn: () => { SETTINGS.uiSize = size === 'normal' ? 'large' : size === 'large' ? 'small' : 'normal'; saveSettings(); resize(); sfx('ui'); } });
+  L.push({ l: 'EFFECTS: ' + (SETTINGS.fx === 'plain' ? 'PLAIN' : 'FULL'), fn: flip('fx', 'plain', 'full'), hint: hearth ? 'PLAIN: no mist and no glow, for a slow machine.' : 'Glow, coloured air, mist and drops on the screen. PLAIN for a slow machine.' });
+  L.push({ l: 'SCREEN MOTION: ' + (calmOn() ? 'CALM' : 'FULL'), short: 'MOTION: ' + (calmOn() ? 'CALM' : 'FULL'), fn: () => { SETTINGS.calm = !calmOn(); saveSettings(); sfx('ui'); }, hint: hearth ? 'CALM: the screen moves and shakes less.' : 'CALM: less shaking, and no wobble when you feel sick.' });
   L.push({ l: 'FPS MODE: ' + (SETTINGS.fpsMode ? 'ON' : 'OFF'), fn: () => { SETTINGS.fpsMode = !SETTINGS.fpsMode; if (SETTINGS.fpsMode && G.parts) G.parts.length = 0; saveSettings(); sfx('ui'); }, hint: hearth ? 'No sparks, mist or glow, for speed.' : 'No particles and a barer HUD, for speed.' });
   // (a town keeps the rest on a board of its own, behind the cog by the map: from the menu there is a way to it too. 16-hearth/63-calm.js)
-  if (G.state === 'play' && WORLD.hearth) L.push({ l: 'VIEW AND POPUPS', fn: () => hCalmShow('hset'), hint: 'What the cog by the map opens: point of view, field of view, quest popups, the map, a cap on frames, the weather\'s blur.' });
+  if (G.state === 'play' && WORLD.hearth) L.push({ l: 'VIEW AND POPUPS', fn: () => hCalmShow('hset'), hint: 'Point of view, field of view, quest popups, the map.' });
   return L;
 }
 // the switches as buttons, cols across, from y; returns the height (draw false only measures)
@@ -78,6 +78,7 @@ function drawSettings(c) {
   settingGrid(c, x, K.by + 1 + dy, w, L, cols, true);
   if (sc) kscrollEnd(c);
   const bw = KIT.T ? 72 : 62;
+  drawText(c, 'version ' + GAME_VERSION, x, K.footY + 5 + round((S.bh - 8) / 2), '#8b8fa3');   // (friends need the same one: it stood on the home page)
   kbutton(c, K.x + K.w - 8 - bw, K.footY + 5, bw, 'BACK', menuBack, { main: true });
 }
 Object.assign(MENU_ART, {

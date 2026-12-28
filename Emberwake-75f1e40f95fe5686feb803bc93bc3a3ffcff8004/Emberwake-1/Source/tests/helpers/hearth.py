@@ -1,6 +1,6 @@
 # Driving the Hearth (the town: game/16-hearth) in a real browser, for the tests in tests/hearth.
 # The page opens on the title, where CONTINUE opens the town kept on this device and NEW TOWN begins one: the tests do
-# what pressing it does (9.7: NEW TOWN opens FORGE A NEW WORLD, where FORGE WORLD is then pressed as it stands: a
+# what pressing it does (9.7: NEW TOWN opens a page of its own, where BEGIN (its tag is FORGE WORLD) is then pressed as it stands: a
 # Hearthkeeper's town, at the difficulty kept, on the land it rolled). Where the page stops on the account sign-in board instead (as it opened before), whose towns
 # come from a server (15-social) the tests do not have, the town is opened as the page used to open it, kept on this
 # device under a profile of its own (the one it was saved under, if there is one, or a new one).

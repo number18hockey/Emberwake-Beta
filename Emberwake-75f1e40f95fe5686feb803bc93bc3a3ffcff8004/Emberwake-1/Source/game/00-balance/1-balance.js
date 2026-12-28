@@ -1569,6 +1569,24 @@ const BALANCE_CONFIG = {
     ui: { small: 1.2, normal: 1, large: .85 },
     least: [330, 300]   // LARGE stops here: the least the menus are drawn across and down, in their own pixels (a phone held upright has 360 across at NORMAL)
   },
+  // ---- the home page: the wood seen from above (16-hearth/64-title.js) ----
+  title: {
+    across: 250,   // how many of the wood's own pixels go across the shorter side of the screen, near enough (fewer: bigger trees, coarser)
+    apart: 21,   // how far apart its trees stand, in its own pixels (the biggest crowns are 46 across, so they close over the ground: hardly any of it shows but in the clearings)
+    glide: 6,   // how fast the view drifts over it, in its own pixels a second (SCREEN MOTION: CALM keeps it still)
+    paint: 7,   // its pictures are painted at the start, this many ms of each frame, so that nothing stalls
+    wind: {
+      speed: 70,   // how fast a gust runs over the wood, in its own pixels a second
+      long: 230,   // how long a gust is, from its front to the end of its tail
+      wide: 120,   // how far apart the bends in its front are
+      still: .42,   // how much of the time no gust comes
+      pale: .8   // how plainly the leaves show their pale side where a gust passes (0: not at all)
+    },
+    day: 320,   // seconds for the light to go from morning to evening and round to morning again (it is never night)
+    leaves: 16,   // loose leaves on the wind at once (0: none)
+    birds: 24,   // every so many seconds a few birds may cross (0: never)
+    clouds: 2   // shades of clouds going over it (each is in view about half the time)
+  },
   // ---- two wardens in one town (7.6; 10-interface/8-settings.js togetherOn) ----
   together: {
     // hearth: whether the hearth game shows PLAY TOGETHER (the title's board and the pause menu's row). It was put away

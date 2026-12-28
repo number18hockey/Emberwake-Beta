@@ -1,5 +1,5 @@
 // =====================================================================
-//  HOW HARD THE COUNTRY IS (3.6): EASY, NORMAL or HARD. Chosen when a town is forged, on FORGE A NEW WORLD, which the
+//  HOW HARD THE COUNTRY IS (3.6): EASY, NORMAL or HARD. Chosen when a town is begun, on the page which the
 //  title's NEW TOWN opens (9.7: 10-interface/7-places.js forgeDark; kept in SETTINGS.hdiff for the next time); kept with
 //  the town (HS.diff, 61-modes.js); shown and changed in the pause menu's
 //  settings (10-interface/8-settings.js). Every number is BALANCE_CONFIG.difficulty, read where it bites: the health and

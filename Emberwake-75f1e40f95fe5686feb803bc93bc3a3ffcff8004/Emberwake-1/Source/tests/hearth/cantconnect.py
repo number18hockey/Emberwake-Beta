@@ -19,7 +19,7 @@ Q = ('&' if '?' in HEARTH_URL else '?') + 'together=1'
 DEAD = ['ws://127.0.0.1:%d/mqtt' % (18891 + i) for i in range(6)]   # (nothing listens there: each is refused at once)
 PORT = 18847
 CANT = "Can't reach any message board from this network: co-op won't work here."
-READY = 'Ready. Anyone with this code can come in, up to 3 friends at a time.'
+READY = 'Ready. Up to 3 friends can join.'
 # before the page's own code: where its boards are, a count of every WebSocket it makes, and a clock the test can move on
 # (performance.now, which the boards' waits are timed by)
 WATCH = """(() => { window.EW_BROKERS = %s; const W = window.WebSocket; window.EW_WS = [];

@@ -1,5 +1,5 @@
 # How the hearth is played (game/16-hearth/61-modes.js; its numbers in BALANCE_CONFIG.modes; what a great fire brings,
-# with no keeper to choose, is path.py's). Checked here: FORGE A NEW WORLD, which the title's NEW TOWN opens, offers the four ways to
+# with no keeper to choose, is path.py's). Checked here: the page that the title's NEW TOWN opens offers the four ways to
 # play, each on a card of its own with what it changes, reached by clicks alone from the pause menu's QUIT TO TITLE (9.7:
 # the test no longer sets G.state by hand); a new town begins as its way says (a Realm Builder's wood and stone), and the
 # next forge offers the hearthkeeper's way again; the Realm Builder is never raided, builds faster and burns less wood; the Nomad Coven
@@ -29,7 +29,7 @@ def forge(way=None):
 t.check('the pause menu has QUIT TO TITLE, and it goes there, the town saved first', to_title() and t.js("SAVE.list.filter(m => m && m.hearth).length") == 1, t.js("[G.state, SAVE.list.length]"))
 t.press('NEW TOWN')
 o = t.js("(() => { render(1); render(1); return [G.state, HITS.filter(h => h.tag && h.tag.startsWith('btn:way ')).map(h => h.tag), HMODE_K.map(k => hModeChanges(k))]; })()")
-t.check('NEW TOWN opens FORGE A NEW WORLD, with the four ways to play on four cards', o[0] == 'create' and sorted(o[1]) == sorted('btn:way ' + k for k in ('classic', 'realm', 'nomad', 'last')), o)
+t.check('NEW TOWN opens its page, with the four ways to play on four cards', o[0] == 'create' and sorted(o[1]) == sorted('btn:way ' + k for k in ('classic', 'realm', 'nomad', 'last')), o)
 t.check("each card says what its way changes, from the way's own numbers", o[2][1].startswith('no raids') and 'building 1.5x as fast' in o[2][1] and 'a wagon from the start' in o[2][2] and 'raids 1.4x as often' in o[2][3] and 'the fire eats 1.6x' in o[2][3] and 'a blood moon every fourth night' in o[2][3] and o[2][3].endswith('a cold day ends it'), o[2])
 t.shot('hearth_forge_ways.png')
 t.press('BACK')

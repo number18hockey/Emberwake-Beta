@@ -42,7 +42,7 @@ def pclick(name, start=False):
     return q
 t.check('the title has no button for it now: one thing less there', ptag('btn:NEW TOWN') is not None and not any(ptag(n) for n in ('btn:EASY', 'btn:NORMAL', 'btn:HARD')), [x[0] for x in pg.evaluate(TAGS)])
 pclick('btn:NEW TOWN')
-t.check('NEW TOWN opens FORGE A NEW WORLD, where how hard the new town is to be is chosen: EASY, NORMAL, HARD, NORMAL at first', pg.evaluate("G.state") == 'create' and all(ptag(n) for n in ('btn:EASY', 'btn:NORMAL', 'btn:HARD')) and pg.evaluate("hDiffNext()") == 'normal', [pg.evaluate("G.state"), [x[0] for x in pg.evaluate(TAGS)]])
+t.check('NEW TOWN opens its page, where how hard the new town is to be is chosen: EASY, NORMAL, HARD, NORMAL at first', pg.evaluate("G.state") == 'create' and all(ptag(n) for n in ('btn:EASY', 'btn:NORMAL', 'btn:HARD')) and pg.evaluate("hDiffNext()") == 'normal', [pg.evaluate("G.state"), [x[0] for x in pg.evaluate(TAGS)]])
 q = ptag('btn:HARD')
 if q:
     pg.mouse.move(q[1], q[2]); tip = pg.evaluate("(() => { render(1); return KIT.hint; })()")

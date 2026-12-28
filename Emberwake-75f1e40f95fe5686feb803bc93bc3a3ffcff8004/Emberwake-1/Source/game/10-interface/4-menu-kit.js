@@ -5,10 +5,11 @@
 // ============================================================
 //
 //  THE IDEA
-//  Every menu is a PLACE in the home page's family: the same dark cards with a coloured bar on top, an emblem and a
-//  title, the same drifting land behind, embers or other motes in the air. What makes each place its own is its
-//  accent colour, its emblem, its motes and a little diorama in the backdrop. All sizes are in "ui px" (the menus'
-//  own pixels: 640x360 on a 1280x720 screen). D means a computer (mouse and keys), T a touch screen (KIT.T).
+//  Every menu is a PLACE of one family: the same dark cards with a coloured bar on top, an emblem and a title. What makes
+//  each place its own is its accent colour and its emblem. Behind the home page and every page off it lies the wood seen
+//  from above (16-hearth/64-title.js) under one even shade: a place's motes, diorama, live, glow and place name were made
+//  for a view from the side, and are drawn out of play only behind the old game's intro. All sizes are in "ui px" (the
+//  menus' own pixels: 640x360 on a 1280x720 screen). D means a computer (mouse and keys), T a touch screen (KIT.T).
 //
 //  1. REGISTER YOUR PLACE (once, at the top level of your own file):
 //     Object.assign(MENUS, { myplace: {
@@ -65,7 +66,8 @@
 //                                          has its CLOSE pill); i: entrance order (cards fade in 40 ms apart);
 //                                          dom: the card holds an HTML box, so it appears at once
 //     kbutton(c, x, y, w, label, fn, o)    a button, KIT.bh tall (o.small: KIT.sm); o = {main, off, on, small, sub, hint,
-//                                          short, danger}; main = Enter runs it (and an ENTER keycap shows on a computer);
+//                                          short, danger, tag}; main = Enter runs it; tag = its name for keys and tests,
+//                                          where that is not 'btn:' + label;
 //                                          off = greyed, no hit, its hint says why; sub = a grey caption under it;
 //                                          short = shorter label for when the full one does not fit; returns hover
 //     kfield(c, x, y, w, key, label, ph, o)a labelled text box over FORM[key]; o = {secret, check, hint, show, toggle};
@@ -225,7 +227,7 @@ function kitGlow(r, col, a) {
   return g;
 }
 function menuHero(c, id, F) {
-  const H = F && F.hero, M = MENUS[id] || {}; if (!H || H.h < 60) return;
+  const H = F && F.hero, M = MENUS[id] || {}; if (!H || H.h < 60 || hTfMenu(G.state)) return;   // (over the wood seen from above, nothing: the wood is what is to be seen there. 16-hearth/64-title.js)
   const col = M.col || '#ffd35a', cx = round(H.x + H.w / 2), cy = round(H.y + H.h / 2) - 8;
   c.drawImage(kitGlow(60, col, .22), cx - 60, cy - 60);
   if (M.art && MENU_ART[M.art]) { c.save(); c.translate(cx - 32, cy - 40); c.scale(4, 4); MENU_ART[M.art](c, 0, 0); c.restore(); }
@@ -237,6 +239,7 @@ function menuBackdrop(c, id) {
   const M = MENUS[id] || {}, uw = VS.uw, uh = VS.uh, now = performance.now(), W = ceil(uw), H = ceil(uh), col = M.col || '#ffd35a';
   if (!M.still) titleDrift(now);
   if (G.state !== 'play' && typeof hTitleBack === 'function') hTitleBack(c, uw, uh, now);   // (7.4: what the title opens stands on the title's own wood by night, not the old side view: 16-hearth/70-title.js)
+  if (hTfMenu(G.state)) { c.fillStyle = 'rgba(9,14,11,.36)'; c.fillRect(0, 0, uw, uh); return; }   // (over the wood seen from above, one even shade and no more: what follows was made for a view from the side, and only the intro still has one)
   const k = 'bd|' + id + '|' + W + 'x' + H; let img = KIT.cache.get(k);
   if (!img) {
     const [cv2, x] = mk(W, H), g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(18,13,31,.62)'); g.addColorStop(.45, 'rgba(18,13,31,.2)'); g.addColorStop(1, 'rgba(18,13,31,.5)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -312,10 +315,10 @@ function menuMotes(c, kind, o = {}) {
 // ---------------- hits, hints, focus ----------------
 // a kit hit: on a touch screen padded 2 px across and 3 px down and up, held inside the screen
 // (two padded hits that would overlap are split halfway between the controls at the end of the frame: kitEnd)
-function khit(x, y, w, h, fn, tag, hint) {
+function khit(x, y, w, h, fn, tag, hint, say) {   // (say: what it is called in WHICH?, where its tag is not what is written on it)
   const r = [x, y, w, h];
   if (KIT.T) { const x0 = max(0, x - 2), y0 = max(0, y - 3), x1 = min(VS.uw, x + w + 2), y1 = min(VS.uh, y + h + 3); x = x0; y = y0; w = x1 - x0; h = y1 - y0; }
-  const n = HITS_NEXT.length; hit(x, y, w, h, fn, false, tag);
+  const n = HITS_NEXT.length; hit(x, y, w, h, fn, false, tag, say);
   if (HITS_NEXT.length > n) { const q = HITS_NEXT[n]; if (hint) q.hint = hint; if (KIT.T) q.r = r; }
 }
 // touch: where the padding of two neighbouring controls overlaps, each keeps the half on its own side (a control drawn
@@ -380,7 +383,7 @@ function kfootWords(c, K, s, w) {
 
 // ---------------- buttons ----------------
 function kbutton(c, x, y, w, label, fn, o = {}) {
-  const S = KIT.sizes, h = o.small ? S.sm : S.bh, acc = o.danger ? '#ff6b6b' : KIT.col, tag = 'btn:' + label, off = !!o.off;
+  const S = KIT.sizes, h = o.small ? S.sm : S.bh, acc = o.danger ? '#ff6b6b' : KIT.col, tag = o.tag || 'btn:' + label, off = !!o.off;
   const foc = kfoc(tag), hv = !off && kin(x, y, w, h), lit = hv || foc;
   let bd, fill, lc;
   if (off) { bd = '#2b2740'; fill = '#1d1a29'; lc = '#6a6485'; }
@@ -389,16 +392,13 @@ function kbutton(c, x, y, w, label, fn, o = {}) {
   else if (lit) { bd = acc; fill = '#3a3350'; lc = acc; }
   else { bd = '#4a4460'; fill = '#262234'; lc = o.danger ? '#ff9a8a' : '#fff'; }
   c.fillStyle = bd; c.fillRect(x, y, w, h); c.fillStyle = fill; c.fillRect(x + 1, y + 1, w - 2, h - 2);
-  const key = o.main && !off && !KIT.T && w >= textW(label) + 46, room = w - 8 - (key ? 37 : 0);
-  const s = textW(label) <= room ? label : o.short && textW(o.short) <= room ? o.short : fitText(label, room);
-  textC(c, s, x + (key ? (w - 37) / 2 : w / 2), y + round((h - 8) / 2), lc, 1, drawText);
-  // (the keycap is 2 px wider than ENTER's letters, so the R stays inside its border)
-  if (key) { const kx = x + w - 37, ky = y + round((h - 10) / 2); c.fillStyle = '#4a4460'; c.fillRect(kx, ky, 33, 10); c.fillStyle = '#1d1a29'; c.fillRect(kx + 1, ky + 1, 31, 8); drawText(c, 'ENTER', kx + 2, ky + 1, '#6a6485'); }
+  const room = w - 8, s = textW(label) <= room ? label : o.short && textW(o.short) <= room ? o.short : fitText(label, room);
+  textC(c, s, x + w / 2, y + round((h - 8) / 2), lc, 1, drawText);
   // (a line under a button only says why it is off)
   if (o.sub && off) drawText(c, fitText(o.sub, w), x + 1, y + h + 3, '#8b8fa3');
   if (foc) kring(c, x, y, w, h);
   if (lit) khint(o.hint); else if (off && inR(x, y, w, h) && o.hint) KIT.why = o.hint;
-  if (!off) { if (o.main) KIT.main = fn; khit(x, y, w, h, fn, tag, o.hint); kctrl({ tag, kind: 'btn', x, y, w, h, fn }); }
+  if (!off) { if (o.main) KIT.main = fn; khit(x, y, w, h, fn, tag, o.hint, o.tag ? label : ''); kctrl({ tag, kind: 'btn', x, y, w, h, fn }); }
   return hv;
 }
 function kclose(c, x, y, fn) {
@@ -665,6 +665,7 @@ function menuBack() {
   if (st === 'brlobby') { brLeave(); sfx('ui'); return; }
   if (st === 'brform' && BR.wild) { BR.wild = false; sfx('ui'); return; }
   if (st === 'join' && COOP.long) { COOP.long = false; coopLeave(); COOP.err = ''; sfx('ui'); return; }
+  if (st === 'title' && hCalmCard()) { hCalmShut(); return; }   // (CONTROLS, the manual or LIVES, open over the home page: 16-hearth/63-calm.js)
   if (st === 'title' || st === 'play' || st === 'intro' || st === 'loading') return;
   const to = MENU_PARENT[st] || 'title';
   if (st === 'wcopy') COOP.wcode = ''; if (st === 'wpaste' || st === 'wcopy') COOP.err = ''; if (st === 'worlds') G.worldNote = G.menuNote = '';

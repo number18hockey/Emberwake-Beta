@@ -2,6 +2,15 @@
 
 Newest first.
 
+## A wood from above, and a quieter home page
+
+- **The wood.** Behind the home page lies a wood seen from straight above, as a bird sees it: broad crowns in several greens, firs like dark stars, pale birches, one now and then in its autumn colours, clearings with ferns and fallen trunks. Long gusts of wind run over it, and the trees bend and show the pale side of their leaves. It is another wood each time you open the game.
+- **Fewer words.** The game's name, and what you can do: **CONTINUE**, **NEW TOWN**, **YOUR TOWNS**, **JOIN A FRIEND**, **HOST A WORLD**. At the foot a small row: **CONTROLS**, the scroll of the manual, the cog of the settings.
+- **The pages behind it** no longer say what you can see for yourself. The four ways to play have one short line each, and the button that makes the town is **BEGIN**.
+- **Escape** shuts **CONTROLS** and the manual on the home page, and each has the page to itself while it is open.
+- **A town pasted in** stands in **YOUR TOWNS** as what it is at once, with its day and the way it is played. It was listed as a world of the old game until you had played it.
+- **What to know.** The version of the game stands at the foot of the settings now. **SCREEN MOTION: CALM** keeps the wood from drifting, and **EFFECTS: PLAIN** draws a simpler one for a slow computer. Nothing in your towns has changed.
+
 ## Enemies who build, and live
 
 - **A village outside every stronghold.** The outlaws and the other wardens no longer stand behind their walls and wait for you. By each camp and each hall a village grows, a thing a day or so: a fire and a tent, a field, a stockpile, a well, then cottages, a barn, a stall. In about two weeks it is whole.

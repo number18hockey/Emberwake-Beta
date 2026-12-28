@@ -1444,15 +1444,15 @@ The realm goes on while you play: its hearths grow, raid each other, raise their
 
 ## How it is played
 
-**NEW TOWN** on the title opens **FORGE A NEW WORLD**. Its four big cards are the four ways a town can be played, each with its name, one line, and what it changes (said from the game's own numbers, so it is always true). Click one to choose it. Above them are **THE LAND**, the words the land grows from (**ROLL** gives other words, and under them stand the names of what that land is: point at one and it says what it does), and **DIFFICULTY** (see *How hard*). **FORGE WORLD** makes the town and lights its fire. Every town begun before is a **HEARTHKEEPER**'s.
+**NEW TOWN** on the title opens a page of its own. Its four big cards are the four ways a town can be played, each with its name and one line; what each of them changes is in the table below. Click one to choose it. Above them are **THE LAND**, the words the land grows from (**ROLL** gives other words, and under them stand the names of what that land is: point at one and it says what it does), and **DIFFICULTY** (see *How hard*). **BEGIN** makes the town and lights its fire. Every town begun before is a **HEARTHKEEPER**'s.
 
 **YOUR TOWNS** on the title lists every town kept here, each with its way in that way's colour, its day, how far it has come, its fire and when it was last played: **LOAD** opens one, **DELETE** throws one away (it asks first). Nothing in a row is cut short: in a narrow window the row keeps to the way and the day. In a town, the menu (**Esc**) has **QUIT TO TITLE**, which saves first, and its **THIS WORLD** tab begins with **PLAYED AS**: the town's way, its line and what it changes, over the names of its land. **THE TOWN**, **LEGACY** says it too.
 
-![FORGE A NEW WORLD: the land and its names, how hard, and the four ways to play as cards](pictures/hearth_forge.jpg)
+![A new town: the land and its names, how hard, and the four ways to play as cards](pictures/hearth_forge.jpg)
 
 | Way | What changes |
 | --- | --- |
-| **HEARTHKEEPER** | the hearth as it always was: build, be raided, push back the dark. A blood moon rises every seventh night from the sixth day (see *The long game*) |
+| **HEARTHKEEPER** | build a town, and hold it against the raids. A blood moon rises every seventh night from the sixth day (see *The long game*) |
 | **REALM BUILDER** | nobody raids you and no blood moon rises. The store begins with 80 wood, 60 stone and 40 food more, the town goes up half as fast again, the fire eats half the wood, and wanderers come sooner. Build what you like |
 | **NOMAD COVEN** | a wagon and a portable brazier from the start. The wagon follows you like a pack mule (no stables wanted) and carries 40 more; every load you gather gives one more; and the coven pitches camp out in the country (below). Raids come half as often. The store begins with 20 more food |
 | **LAST HEARTH** | survival. Raids come 40% more often and 30% bigger, the fire eats 60% more wood, the town eats a quarter more, and a blood moon rises every fourth night. Let the hearth stay cold for a whole day and it is over: all that is left is to rekindle the ember |
@@ -1551,7 +1551,7 @@ The whole of it works under a finger, held either way up.
 
 ## Settings
 
-**SETTINGS** on the title, and the **SETTINGS** tab of the menu (**Esc**, or **MENU** on a phone), hold the same eight switches. Point at one (or touch it) and it says what it does: on the title the words stand under the settings, whole, over as many lines as they need. They are remembered in this browser. In a town the menu has one button more, **VIEW AND POPUPS**: it opens the cog's board (the point of view, **QUEST POPUPS**, the map and the rest, as told near the start of this chapter).
+The cog at the foot of the home page, and the **SETTINGS** tab of the menu (**Esc**, or **MENU** on a phone), open the same eight switches. Point at one (or touch it) and it says in a few words what it does. **SOUND**, **VOLUME** and **TEXT AND UI SIZE** say nothing: you hear it, or see it, as you press them. On the home page's settings the version of the game stands at the foot of the card. They are remembered in this browser. In a town the menu has one button more, **VIEW AND POPUPS**: it opens the cog's board (the point of view, **QUEST POPUPS**, the map and the rest, as told near the start of this chapter).
 
 ![The settings: the eight switches the town reads, and the way to the cog's board](pictures/hearth_settings.jpg)
 
@@ -1560,8 +1560,8 @@ The whole of it works under a finger, held either way up.
 - **DIFFICULTY**: how hard the country is (see *How hard*). In a town it is that town's, and a change holds from then on; on the title it is the next town's.
 - **TOWN MARKS**: the small signs over your people that say what each is about (see *At a glance*). **OFF**, as the game starts: none. **NEAR**: those by you, and everyone's while you look over the whole field. **ALL**: everyone's.
 - **TEXT AND UI SIZE**: how big every word and button is drawn. **LARGE**: bigger, and less fits on the screen. **SMALL**: smaller, and more fits.
-- **EFFECTS**: **FULL**: mist and ash on the air, small birds and butterflies, and a glow about lit windows. **PLAIN**: none of them, for a slow machine.
-- **SCREEN MOTION**: **CALM** shakes the screen less, leaves out the moment's stop when a heavy blow lands, and keeps the red edge of a bad wound still.
+- **EFFECTS**: **FULL**: mist and ash on the air, small birds and butterflies, and a glow about lit windows. **PLAIN**: none of them, and a simpler wood behind the home page, for a slow machine.
+- **SCREEN MOTION**: **CALM** shakes the screen less, leaves out the moment's stop when a heavy blow lands, and keeps the red edge of a bad wound still. The wood behind the home page does not drift then, and sways less.
 - **FPS MODE**: no sparks, mist or glow, for speed.
 
 The old side-view game's own switches (**ATTACK NAMES**, **CONTROLS** and **CRAFTING**) do nothing in a town, so they are shown only while a world of that game is kept (see *The earlier game*).

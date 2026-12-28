@@ -29,10 +29,10 @@ const HMODE_D = {
 // its numbers here, so a card never says other than the town will do
 const HMODE_COL = { classic: '#ffd35a', realm: '#7ddc6f', nomad: '#8ff5e6', last: '#ff9a8a' };
 const HMODE_LINE = {
-  classic: 'the hearth as it always was: build, be raided, push back the dark',
-  realm: 'build what you like, in peace, with wood and stone to begin',
-  nomad: 'a wagon and a portable brazier: live off the land and pitch camp where you will',
-  last: 'survival: the dark comes harder, and a hearth left cold is the end'
+  classic: 'build a town, and hold it against the raids',
+  realm: 'build what you like, in peace',
+  nomad: 'a wagon and a fire: camp where you like',
+  last: 'harder raids, and a cold fire is the end'
 };
 function hModeChanges(k) {
   const M = BALANCE_CONFIG.modes[k], o = [], x = v => +v.toFixed(2) + 'x', nth = ['', '', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];

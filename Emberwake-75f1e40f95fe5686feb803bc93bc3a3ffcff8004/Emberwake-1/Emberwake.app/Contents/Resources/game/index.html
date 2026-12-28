@@ -1635,6 +1635,24 @@ const BALANCE_CONFIG = {
     ui: { small: 1.2, normal: 1, large: .85 },
     least: [330, 300]   // LARGE stops here: the least the menus are drawn across and down, in their own pixels (a phone held upright has 360 across at NORMAL)
   },
+  // ---- the home page: the wood seen from above (16-hearth/64-title.js) ----
+  title: {
+    across: 250,   // how many of the wood's own pixels go across the shorter side of the screen, near enough (fewer: bigger trees, coarser)
+    apart: 21,   // how far apart its trees stand, in its own pixels (the biggest crowns are 46 across, so they close over the ground: hardly any of it shows but in the clearings)
+    glide: 6,   // how fast the view drifts over it, in its own pixels a second (SCREEN MOTION: CALM keeps it still)
+    paint: 7,   // its pictures are painted at the start, this many ms of each frame, so that nothing stalls
+    wind: {
+      speed: 70,   // how fast a gust runs over the wood, in its own pixels a second
+      long: 230,   // how long a gust is, from its front to the end of its tail
+      wide: 120,   // how far apart the bends in its front are
+      still: .42,   // how much of the time no gust comes
+      pale: .8   // how plainly the leaves show their pale side where a gust passes (0: not at all)
+    },
+    day: 320,   // seconds for the light to go from morning to evening and round to morning again (it is never night)
+    leaves: 16,   // loose leaves on the wind at once (0: none)
+    birds: 24,   // every so many seconds a few birds may cross (0: never)
+    clouds: 2   // shades of clouds going over it (each is in view about half the time)
+  },
   // ---- two wardens in one town (7.6; 10-interface/8-settings.js togetherOn) ----
   together: {
     // hearth: whether the hearth game shows PLAY TOGETHER (the title's board and the pause menu's row). It was put away
@@ -17369,62 +17387,62 @@ function itemTip(it) {
 function fmtTime(s) { s = s | 0; const h = (s / 3600) | 0, m = ((s % 3600) / 60) | 0; return h ? `${h}h ${m}m` : `${m}m`; }
 
 // ---------------- menus ----------------
-function drawLogo(c, cy, sub) {
-  const uw = VS.uw, sc = uw > 520 ? 5 : uw > 380 ? 4 : 3, s = 'EMBERWAKE', w = textW(s, sc), x = round((uw - w) / 2);
+// (o: its size and where it starts, as the home page asks for them; else as big as the window lets it be, in the middle)
+function drawLogo(c, cy, sub, o = {}) {
+  const uw = VS.uw, sc = o.sc || (uw > 520 ? 5 : uw > 380 ? 4 : 3), s = 'EMBERWAKE', w = textW(s, sc), x = o.x === undefined ? round((uw - w) / 2) : o.x;
   textO(c, s, x, cy, '#e2542b', sc, INK); c.save(); c.beginPath(); c.rect(0, cy, uw, sc * 4); c.clip(); drawText(c, s, x, cy, '#ffd35a', sc); c.restore();
   c.save(); c.beginPath(); c.rect(0, cy, uw, sc * 2); c.clip(); drawText(c, s, x, cy, '#fff1a8', sc); c.restore();
   if (sub) textC(c, sub, uw / 2, cy + sc * 8 + 6, '#fff', 1, textO);
 }
 // ---------------- the home screen ----------------
-// A dusk view of the land with embers rising through it, and two boards: alone, with friends.
+// Behind it lies the wood seen from above (16-hearth/64-title.js). On it stand the game's name and one column of large
+// plain words, each of them a button with nothing drawn about it; the one under the pointer is lit, and a small flame
+// burns beside it. At the foot a small row: CONTROLS, the manual's scroll, the cog of the settings (16-hearth/63-calm.js
+// hCalmTitle). Nothing is explained, and nothing is said that the next page shows
 const TITLE = { pan: null, subI: 0 };
 const TITLE_SUBS = ['A FIRE BY THE ROAD', 'A TOWN GROWS AROUND IT', 'HOLD IT THROUGH THE NIGHTS', 'THE COUNTRY WAITS BEYOND'];   // (2.1: the hearth's own words, the same on every device; the old game's lines: TITLE_SUBS_OLD)
 const TITLE_SUBS_OLD = ['THREE EMBERS : GO ANYWHERE', 'SEVEN WORLDS UNDER A BROKEN RING', 'EVERY BLOW IS A CHOICE', 'DIG, BUILD, FIGHT, WAKE THE DAWN'];
 function titleScene() { G.clock = .6; updateSun(); TITLE.pan = null; }
-// the land drifts slowly by behind the boards
+// the old game's land drifts slowly by, seen from the side: only its intro still shows it (4-menu-kit.js menuBackdrop)
 function titleDrift(now) {
   if (TITLE.pan === null) TITLE.pan = { x: G.cam.x, t0: now };
   const span = min(34 * T, max(0, WW * T - VS.vw) / 2); G.cam.x = G.cam.px = camX(TITLE.pan.x + sin((now - TITLE.pan.t0) / 21000) * span);
 }
-function titleEmbers(c, uw, uh) {
-  const t = performance.now() / 1000;
-  for (let k = 0; k < 54; k++) {
-    const a = hh(k, 3, 77), b = hh(k, 9, 31), sp = 9 + a * 18, span = uh + 24, life = (t * sp + b * span * 3) % span, x = hh(k, 5, 12) * uw + sin(t * (.4 + b) + k) * (5 + 9 * b), u = life / span;
-    c.globalAlpha = (1 - u) * (.3 + .55 * b); c.fillStyle = k % 5 === 0 ? '#fff1a8' : k % 2 ? '#ff8a3d' : '#ffd35a'; const sz = k % 7 === 0 ? 2 : 1; c.fillRect(round(x), round(uh + 6 - life), sz, sz);
-  }
-  c.globalAlpha = 1;
-}
 const TITLE_ART = {
   fire(c, x, y) { const f = (performance.now() / 110) | 0; c.fillStyle = '#5a3a22'; c.fillRect(x + 2, y + 12, 12, 2); c.fillRect(x + 4, y + 10, 8, 2); c.fillStyle = '#e2542b'; c.fillRect(x + 5, y + 5 + (f & 1), 6, 6 - (f & 1)); c.fillStyle = '#ffd35a'; c.fillRect(x + 6, y + 7 + (f % 3 === 0 ? 1 : 0), 4, 4); c.fillStyle = '#fff1a8'; c.fillRect(x + 7, y + 9, 2, 2); c.fillStyle = '#ff8a3d'; c.fillRect(x + 7 + (f % 3) - 1, y + 2 + (f & 1), 1, 2); },
-  friends(c, x, y) { c.drawImage(SK[1].head, x, y + 3, 9, 9); c.drawImage(SK[0].head, x + 7, y + 1, 10, 10); c.fillStyle = '#7ddc6f'; c.fillRect(x + 3, y + 13, 11, 1); c.fillRect(x + 8, y + 12, 1, 3); },
   arena(c, x, y) { c.fillStyle = '#b9bdd0'; for (let k = 0; k < 11; k++) { c.fillRect(x + 2 + k, y + 2 + k, 2, 1); c.fillRect(x + 13 - k, y + 2 + k, 2, 1); } c.fillStyle = '#ffd35a'; c.fillRect(x + 1, y + 11, 3, 3); c.fillRect(x + 13, y + 11, 3, 3); c.fillStyle = '#e2483b'; c.fillRect(x + 7, y + 6, 3, 3); }
 };
-function titleCard(c, x, y, w, h, title, col, art, rows) {
-  c.fillStyle = INK; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.fillStyle = 'rgba(22,17,34,.88)'; c.fillRect(x, y, w, h);
-  c.fillStyle = col; c.fillRect(x, y, w, 2); c.fillStyle = '#2b2740'; c.fillRect(x, y + h - 1, w, 1); c.fillRect(x, y + 23, w, 1);
-  TITLE_ART[art](c, x + 6, y + 5); textS(c, title, x + 28, y + 9, col);
-  rows.forEach((r, i) => titleRow(c, x + 6, y + 29 + i * 22, w - 12, 18, r));
+// the town that is kept, said whole: its name, how it is played, how far it has come, when it was last played. (Worked out
+// with the page and not written on it: the town's row in YOUR TOWNS shows it)
+const TITLE_HOV = { kept: '' };
+// the flame beside the word under the pointer: two pictures of it by turns, edged with ink as the words are
+const TITLE_FLAME = [];
+function titleFlame(c, x, y) {
+  if (!TITLE_FLAME.length) for (const R of [
+    ['...o...', '...oo..', '..ooo..', '..oro..', '.oorro.', '.orrroo', 'oorryro', 'orryyro', 'orywyro', '.rywyr.', '..rrr..'],
+    ['...o...', '..oo...', '..ooo..', '..roo..', '.orroo.', 'oorrro.', 'oryrroo', 'oryyrro', 'orywyro', '.rywyr.', '..rrr..']]) {
+    const im = spr(R, { o: '#e2542b', r: '#ff8a3d', y: '#ffd35a', w: '#fff1a8' }), k = hTint(im, INK), [cv2, g] = mk(im.width + 2, im.height + 2);
+    for (const [a, b] of [[0, 1], [2, 1], [1, 0], [1, 2]]) g.drawImage(k, a, b); g.drawImage(im, 1, 1); TITLE_FLAME.push(cv2);
+  }
+  c.drawImage(TITLE_FLAME[(performance.now() / 160 | 0) & 1], x, y);
 }
-// a row of the title's boards: one button, or one with a smaller one beside it (NEW TOWN had how hard the new town is to
-// be beside it, until 9.7 moved that into the forge, 7-places.js drawCreate). Over the smaller one, what it means is said
-// under the boards (TITLE_HOV)
-const TITLE_HOV = { tip: '', col: '#b9bdd0' };
-function titleRow(c, x, y, w, h, r) {
-  const o = r[2] || {}, sd = o.side; if (!sd) { button(c, x, y, w, h, r[0], r[1], o); return; }
-  const sw = sd[2] || 56, sx = x + w - sw; button(c, x, y, w - sw - 3, h, r[0], r[1], o); button(c, sx, y, sw, h, sd[0], sd[1], { col: sd[3] });
-  if (sd[4] && inR(sx, y, sw, h)) { TITLE_HOV.tip = sd[4]; TITLE_HOV.col = sd[3] || '#b9bdd0'; }
+// one of its words (label, what it does, o: its colour, its tag where that is not its label): the whole of its row is the
+// button. It is lit under the pointer, or while a finger is on it
+function titleWord(c, x, y, w, h, [label, fn, o = {}], mid) {
+  const hv = inR(x, y, w, h) && (!mobileDevice || mouse.held), tx = mid ? round(x + (w - textW(label, 2)) / 2) : x, ty = y + round((h - 14) / 2);
+  textO(c, label, tx, ty, hv ? '#fff1a8' : o.col || '#f3ead6', 2); if (hv) titleFlame(c, tx - 14, ty);
+  hit(x, y, w, h, fn, false, o.tag || 'btn:' + label);
 }
-const titleCardH = n => 29 + n * 22 + 2;
-// the home page's SETTINGS button, at its top right
-function titleSettings(c, x, y, w) { button(c, x, y, w, 14, 'SETTINGS', () => { G.state = 'settings'; sfx('ui'); }); MENU_ART.cog(c, x - 18, y - 1); }
+// the soft shade it all stands on, so that it can be read over the leaves: from the left edge inward, or down the middle.
+// It is the same all the way down, so one line of it is painted, kept for each width, and drawn as tall as the window
+function titleShade(uw, side) {
+  const W = ceil(side ? uw * .66 : uw), k = 'title|' + (side ? 's' : 'm') + W; let v = KIT.cache.get(k); if (v) return v;
+  const [cv2, x] = mk(W, 1), g = x.createLinearGradient(0, 0, W, 0);
+  for (let i = 0; i <= 12; i++) { const u = i / 12, a = side ? .7 * (1 - smooth(u)) : .56 * smooth((1 - abs(u * 2 - 1)) * 1.7); g.addColorStop(u, 'rgba(9,14,11,' + a.toFixed(3) + ')'); }
+  x.fillStyle = g; x.fillRect(0, 0, W, 1); return kitCache(k, cv2);
+}
 function drawTitle(c) {
-  const uw = VS.uw, uh = VS.uh, now = performance.now();
-  titleDrift(now);
-  if (typeof hTitleBack === 'function') hTitleBack(c, uw, uh, now);   // (2.1: the hearth's country from above, in place of the old side view. 16-hearth/70-title.js)
-  const g = c.createLinearGradient(0, 0, 0, uh); g.addColorStop(0, 'rgba(18,13,31,.62)'); g.addColorStop(.45, 'rgba(18,13,31,.2)'); g.addColorStop(1, 'rgba(18,13,31,.5)'); c.fillStyle = g; c.fillRect(0, 0, uw, uh);
-  titleEmbers(c, uw, uh);
-  const ly = round(uh * .09); { const r = c.createRadialGradient(uw / 2, ly + 16, 4, uw / 2, ly + 16, 150); r.addColorStop(0, 'rgba(255,140,60,.26)'); r.addColorStop(1, 'rgba(255,140,60,0)'); c.fillStyle = r; c.fillRect(uw / 2 - 160, ly - 40, 320, 120); }
-  drawLogo(c, ly);   // (the name alone: no line under it. 16-hearth/63-calm.js)
+  const uw = VS.uw, uh = VS.uh, side = uw >= 430 && uw > uh;   // (side: in a wide window it all stands at the left, and the wood lies open beside it. In a narrow one, and on a phone held upright, in the middle)
   const enterHearth = () => {
     const saved = SAVE.list && SAVE.list.find(meta => meta && meta.hearth);
     if (saved) hearthOpen(saved);
@@ -17436,38 +17454,31 @@ function drawTitle(c) {
     if (!saved) { HCALM.ask = 'host'; sfx('ui'); return; }   // (no town yet: hardcore or not is asked first, and the answer comes back to titleHostWhenUp. 16-hearth/63-calm.js hCalmTitle)
     hearthOpen(saved); titleHostWhenUp();
   };
-  // (2.1: CONTINUE says where you left your town; NEW TOWN and YOUR TOWNS beside it. Without a town yet: begin, or read how.
-  // 9.7: NEW TOWN opens the forge, where the four ways to play are chosen, and how hard: 7-places.js drawCreate)
-  const savedH = SAVE.list && SAVE.list.find(meta => meta && meta.hearth), newTown = () => worldsNew();   // (how to play: the manual's scroll and CONTROLS, bottom left: hCalmTitle)
-  TITLE_HOV.tip = '';
-  // (7.6: PLAY TOGETHER was put away until a town was truly shared, and is back now that it is: togetherOn, 8-settings.js.
-  // Put away by ?together=0, HOW TO PLAY sits with the rest)
-  const tog = togetherOn();
-  const alone = savedH ? [['CONTINUE' + (savedH.day ? ': DAY ' + savedH.day : ''), enterHearth, { col: '#ffd35a' }], ['NEW TOWN', newTown], ['YOUR TOWNS', () => { G.state = 'worlds'; sfx('ui'); }]] : [['NEW TOWN', newTown, { col: '#ffd35a' }]];
-  const friends = tog ? [
+  // (CONTINUE opens the town played last; with none yet, NEW TOWN stands first. 9.7: NEW TOWN opens the forge, where the ways
+  // to play are chosen, and how hard: 7-places.js drawCreate. Friends: togetherOn, 8-settings.js, put away by ?together=0)
+  const savedH = SAVE.list && SAVE.list.find(meta => meta && meta.hearth), newTown = () => worldsNew();
+  const town = savedH ? [['CONTINUE', enterHearth, { col: '#ffd35a', tag: 'btn:CONTINUE' + (savedH.day ? ': DAY ' + savedH.day : '') }], ['NEW TOWN', newTown], ['YOUR TOWNS', () => { G.state = 'worlds'; sfx('ui'); }]] : [['NEW TOWN', newTown, { col: '#ffd35a' }]];
+  const friends = togetherOn() ? [
     ['JOIN A FRIEND', () => { G.state = 'join'; COOP.long = false; COOP.err = ''; COOP.note = ''; sfx('ui'); }],
     ['HOST A WORLD', () => { enterHearthForHosting(); sfx('ui'); }]] : [];
-  // (7.5: the town that is kept, said whole: its name, how far it has come, its day, and when it was last played. 9.7: and
-  // the way it is played, if not the hearthkeeper's, and how high its fire stands: worldMeta, 13-saving/1-saving.js)
+  // (7.5: the town that is kept, said whole. 9.7: and the way it is played, if not the hearthkeeper's, and how high its fire
+  // stands: worldMeta, 13-saving/1-saving.js)
   const tierName = savedH && (savedH.tier | 0) > 0 && typeof HTIER !== 'undefined' && HTIER[savedH.tier | 0] ? HTIER[savedH.tier | 0].n.toLowerCase() : '';
   const wayK = savedH && typeof HMODE_K !== 'undefined' && HMODE_K.includes(savedH.way) && savedH.way !== 'classic' ? savedH.way : '', fireName = savedH && (savedH.fire | 0) > 0 && typeof HFIRE !== 'undefined' && HFIRE[savedH.fire | 0] ? HFIRE[savedH.fire | 0].n.toLowerCase() : '';
-  const kept = savedH ? (savedH.name || 'your town') + (wayK ? ', ' + HMODE_N[HMODE_K.indexOf(wayK)].toLowerCase() : '') + (tierName ? ' · ' + tierName : '') + (savedH.day ? ', day ' + savedH.day : '') + (fireName ? ', fire: ' + fireName : '') + (savedH.savedAt ? ', last played ' + agoWords(savedH.savedAt) : '') : '';
-  TITLE_HOV.kept = kept;
-  if (uw >= 430) {
-    const cw = min(190, floor((uw - 28) / 2)), gap = min(12, floor((uw - cw * 2) / 3)), x0 = tog ? round((uw - cw * 2 - gap) / 2) : round((uw - cw) / 2), cy = max(ly + 62, round(uh * .39)), ch = titleCardH(max(alone.length, friends.length));
-    titleCard(c, x0, cy, cw, ch, 'HEARTH', '#ffd35a', 'fire', alone);
-    if (tog) titleCard(c, x0 + cw + gap, cy, cw, ch, 'PLAY TOGETHER', '#7ddc6f', 'friends', friends);
-    titleSettings(c, uw - 82, 6, 76);   // (drawn after the boards, so their buttons come first, as they always have)
-  } else {
-    // a narrow window: one plain column, the kept town's line over it. On a phone held upright the rows stand a fingertip
-    // apart, so a tap on one of them is never asked WHICH? (14-main/3-touch.js touchPickAsk: a finger reaches touchReach()
-    // past a row's middle, and the row next to it starts further off than that from anywhere on this one)
-    const bw = min(176, uw - 16), bx = round((uw - bw) / 2), step = mobileDevice ? max(19, ceil(touchReach() + 9) + 1) : 19; let by = max(ly + 56, round(uh * .36));
-    for (const r of [...alone, ...friends]) { titleRow(c, bx, by, bw, 16, r); by += step; }
-    button(c, bx, by, bw, 14, 'SETTINGS', () => { G.state = 'settings'; sfx('ui'); });
-  }
-  const vs = 'version ' + GAME_VERSION; textS(c, vs, uw - textW(vs) - 4, uh - 10, '#6a6485');
-  hCalmTitle(c, uw, uh);   // (CONTROLS, the manual, and a hosted world's one question: 16-hearth/63-calm.js)
+  TITLE_HOV.kept = savedH ? (savedH.name || 'your town') + (wayK ? ', ' + HMODE_N[HMODE_K.indexOf(wayK)].toLowerCase() : '') + (tierName ? ' · ' + tierName : '') + (savedH.day ? ', day ' + savedH.day : '') + (fireName ? ', fire: ' + fireName : '') + (savedH.savedAt ? ', last played ' + agoWords(savedH.savedAt) : '') : '';
+  if (hCalmCard()) { hCalmTitle(c, uw, uh); return; }   // (CONTROLS, the manual, or a hosted world's one question is open: it has the page to itself. 16-hearth/63-calm.js)
+  // where it stands: the name and the words together, a little above the middle. On a phone the words stand so far apart, and
+  // so far over the small row at the foot, that a finger on one of them never means another (14-main/3-touch.js
+  // touchPickAsk: a finger reaches touchReach() past a thing's middle). In a window too low for one column, the friends'
+  // two words stand in a second one beside it
+  const sc = [5, 4].find(s => textW('EMBERWAKE', s) <= uw - 40 && s * 7 <= uh * .2) || 3, lw = textW('EMBERWAKE', sc), lh = sc * 7, want = mobileDevice ? max(24, ceil(touchReach() + 11) + 1) : 24, most = hCalmFoot(uh).top, two = side && friends.length > 0 && most - lh - 34 < (town.length + friends.length) * want;
+  const n = two ? max(town.length, friends.length) : town.length + friends.length, gap = two || !friends.length ? 0 : 8, step = clamp(floor((most - lh - 26 - gap) / n), 15, want), h = min(22, step), free = most - lh - gap - step * n;
+  const ly = round(max(10, free * (side ? .36 : .3))), top = ly + lh + round(clamp(free * .16, 14, side ? 30 : 70)), w = min(two ? 150 : 200, uw - 24), x = side ? max(34, round(uw * .07)) : round((uw - w) / 2);
+  const shd = titleShade(uw, side); c.drawImage(shd, 0, 0, shd.width, ceil(uh)); c.drawImage(kitGlow(110, '#ff8c3c', .2), (side ? x + (lw >> 1) : round(uw / 2)) - 110, ly + (lh >> 1) - 110);   // (and the name a little warm, as if there were a fire under it)
+  drawLogo(c, ly, '', { sc, x: side ? x : undefined });
+  town.forEach((r, i) => titleWord(c, x, top + i * step, w, h, r, !side));
+  friends.forEach((r, i) => titleWord(c, two ? x + 160 : x, top + gap + (two ? i : town.length + i) * step, w, h, r, !side));
+  hCalmTitle(c, uw, uh, side ? x : -1);   // (the small row at the foot: CONTROLS, the manual, the settings)
 }
 // (9.10: PLAY TOGETHER opens, and hosting begins, once the town stands: loading a town shuts every panel, and a town
 // opened to friends whose panel is shut before any board answers is closed again (12-playing-together/2-game-codes.js
@@ -18390,10 +18401,11 @@ function drawTrinketRow(c, x, y) {
 // ============================================================
 //
 //  THE IDEA
-//  Every menu is a PLACE in the home page's family: the same dark cards with a coloured bar on top, an emblem and a
-//  title, the same drifting land behind, embers or other motes in the air. What makes each place its own is its
-//  accent colour, its emblem, its motes and a little diorama in the backdrop. All sizes are in "ui px" (the menus'
-//  own pixels: 640x360 on a 1280x720 screen). D means a computer (mouse and keys), T a touch screen (KIT.T).
+//  Every menu is a PLACE of one family: the same dark cards with a coloured bar on top, an emblem and a title. What makes
+//  each place its own is its accent colour and its emblem. Behind the home page and every page off it lies the wood seen
+//  from above (16-hearth/64-title.js) under one even shade: a place's motes, diorama, live, glow and place name were made
+//  for a view from the side, and are drawn out of play only behind the old game's intro. All sizes are in "ui px" (the
+//  menus' own pixels: 640x360 on a 1280x720 screen). D means a computer (mouse and keys), T a touch screen (KIT.T).
 //
 //  1. REGISTER YOUR PLACE (once, at the top level of your own file):
 //     Object.assign(MENUS, { myplace: {
@@ -18450,7 +18462,8 @@ function drawTrinketRow(c, x, y) {
 //                                          has its CLOSE pill); i: entrance order (cards fade in 40 ms apart);
 //                                          dom: the card holds an HTML box, so it appears at once
 //     kbutton(c, x, y, w, label, fn, o)    a button, KIT.bh tall (o.small: KIT.sm); o = {main, off, on, small, sub, hint,
-//                                          short, danger}; main = Enter runs it (and an ENTER keycap shows on a computer);
+//                                          short, danger, tag}; main = Enter runs it; tag = its name for keys and tests,
+//                                          where that is not 'btn:' + label;
 //                                          off = greyed, no hit, its hint says why; sub = a grey caption under it;
 //                                          short = shorter label for when the full one does not fit; returns hover
 //     kfield(c, x, y, w, key, label, ph, o)a labelled text box over FORM[key]; o = {secret, check, hint, show, toggle};
@@ -18610,7 +18623,7 @@ function kitGlow(r, col, a) {
   return g;
 }
 function menuHero(c, id, F) {
-  const H = F && F.hero, M = MENUS[id] || {}; if (!H || H.h < 60) return;
+  const H = F && F.hero, M = MENUS[id] || {}; if (!H || H.h < 60 || hTfMenu(G.state)) return;   // (over the wood seen from above, nothing: the wood is what is to be seen there. 16-hearth/64-title.js)
   const col = M.col || '#ffd35a', cx = round(H.x + H.w / 2), cy = round(H.y + H.h / 2) - 8;
   c.drawImage(kitGlow(60, col, .22), cx - 60, cy - 60);
   if (M.art && MENU_ART[M.art]) { c.save(); c.translate(cx - 32, cy - 40); c.scale(4, 4); MENU_ART[M.art](c, 0, 0); c.restore(); }
@@ -18622,6 +18635,7 @@ function menuBackdrop(c, id) {
   const M = MENUS[id] || {}, uw = VS.uw, uh = VS.uh, now = performance.now(), W = ceil(uw), H = ceil(uh), col = M.col || '#ffd35a';
   if (!M.still) titleDrift(now);
   if (G.state !== 'play' && typeof hTitleBack === 'function') hTitleBack(c, uw, uh, now);   // (7.4: what the title opens stands on the title's own wood by night, not the old side view: 16-hearth/70-title.js)
+  if (hTfMenu(G.state)) { c.fillStyle = 'rgba(9,14,11,.36)'; c.fillRect(0, 0, uw, uh); return; }   // (over the wood seen from above, one even shade and no more: what follows was made for a view from the side, and only the intro still has one)
   const k = 'bd|' + id + '|' + W + 'x' + H; let img = KIT.cache.get(k);
   if (!img) {
     const [cv2, x] = mk(W, H), g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(18,13,31,.62)'); g.addColorStop(.45, 'rgba(18,13,31,.2)'); g.addColorStop(1, 'rgba(18,13,31,.5)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -18697,10 +18711,10 @@ function menuMotes(c, kind, o = {}) {
 // ---------------- hits, hints, focus ----------------
 // a kit hit: on a touch screen padded 2 px across and 3 px down and up, held inside the screen
 // (two padded hits that would overlap are split halfway between the controls at the end of the frame: kitEnd)
-function khit(x, y, w, h, fn, tag, hint) {
+function khit(x, y, w, h, fn, tag, hint, say) {   // (say: what it is called in WHICH?, where its tag is not what is written on it)
   const r = [x, y, w, h];
   if (KIT.T) { const x0 = max(0, x - 2), y0 = max(0, y - 3), x1 = min(VS.uw, x + w + 2), y1 = min(VS.uh, y + h + 3); x = x0; y = y0; w = x1 - x0; h = y1 - y0; }
-  const n = HITS_NEXT.length; hit(x, y, w, h, fn, false, tag);
+  const n = HITS_NEXT.length; hit(x, y, w, h, fn, false, tag, say);
   if (HITS_NEXT.length > n) { const q = HITS_NEXT[n]; if (hint) q.hint = hint; if (KIT.T) q.r = r; }
 }
 // touch: where the padding of two neighbouring controls overlaps, each keeps the half on its own side (a control drawn
@@ -18765,7 +18779,7 @@ function kfootWords(c, K, s, w) {
 
 // ---------------- buttons ----------------
 function kbutton(c, x, y, w, label, fn, o = {}) {
-  const S = KIT.sizes, h = o.small ? S.sm : S.bh, acc = o.danger ? '#ff6b6b' : KIT.col, tag = 'btn:' + label, off = !!o.off;
+  const S = KIT.sizes, h = o.small ? S.sm : S.bh, acc = o.danger ? '#ff6b6b' : KIT.col, tag = o.tag || 'btn:' + label, off = !!o.off;
   const foc = kfoc(tag), hv = !off && kin(x, y, w, h), lit = hv || foc;
   let bd, fill, lc;
   if (off) { bd = '#2b2740'; fill = '#1d1a29'; lc = '#6a6485'; }
@@ -18774,16 +18788,13 @@ function kbutton(c, x, y, w, label, fn, o = {}) {
   else if (lit) { bd = acc; fill = '#3a3350'; lc = acc; }
   else { bd = '#4a4460'; fill = '#262234'; lc = o.danger ? '#ff9a8a' : '#fff'; }
   c.fillStyle = bd; c.fillRect(x, y, w, h); c.fillStyle = fill; c.fillRect(x + 1, y + 1, w - 2, h - 2);
-  const key = o.main && !off && !KIT.T && w >= textW(label) + 46, room = w - 8 - (key ? 37 : 0);
-  const s = textW(label) <= room ? label : o.short && textW(o.short) <= room ? o.short : fitText(label, room);
-  textC(c, s, x + (key ? (w - 37) / 2 : w / 2), y + round((h - 8) / 2), lc, 1, drawText);
-  // (the keycap is 2 px wider than ENTER's letters, so the R stays inside its border)
-  if (key) { const kx = x + w - 37, ky = y + round((h - 10) / 2); c.fillStyle = '#4a4460'; c.fillRect(kx, ky, 33, 10); c.fillStyle = '#1d1a29'; c.fillRect(kx + 1, ky + 1, 31, 8); drawText(c, 'ENTER', kx + 2, ky + 1, '#6a6485'); }
+  const room = w - 8, s = textW(label) <= room ? label : o.short && textW(o.short) <= room ? o.short : fitText(label, room);
+  textC(c, s, x + w / 2, y + round((h - 8) / 2), lc, 1, drawText);
   // (a line under a button only says why it is off)
   if (o.sub && off) drawText(c, fitText(o.sub, w), x + 1, y + h + 3, '#8b8fa3');
   if (foc) kring(c, x, y, w, h);
   if (lit) khint(o.hint); else if (off && inR(x, y, w, h) && o.hint) KIT.why = o.hint;
-  if (!off) { if (o.main) KIT.main = fn; khit(x, y, w, h, fn, tag, o.hint); kctrl({ tag, kind: 'btn', x, y, w, h, fn }); }
+  if (!off) { if (o.main) KIT.main = fn; khit(x, y, w, h, fn, tag, o.hint, o.tag ? label : ''); kctrl({ tag, kind: 'btn', x, y, w, h, fn }); }
   return hv;
 }
 function kclose(c, x, y, fn) {
@@ -19050,6 +19061,7 @@ function menuBack() {
   if (st === 'brlobby') { brLeave(); sfx('ui'); return; }
   if (st === 'brform' && BR.wild) { BR.wild = false; sfx('ui'); return; }
   if (st === 'join' && COOP.long) { COOP.long = false; coopLeave(); COOP.err = ''; sfx('ui'); return; }
+  if (st === 'title' && hCalmCard()) { hCalmShut(); return; }   // (CONTROLS, the manual or LIVES, open over the home page: 16-hearth/63-calm.js)
   if (st === 'title' || st === 'play' || st === 'intro' || st === 'loading') return;
   const to = MENU_PARENT[st] || 'title';
   if (st === 'wcopy') COOP.wcode = ''; if (st === 'wpaste' || st === 'wcopy') COOP.err = ''; if (st === 'worlds') G.worldNote = G.menuNote = '';
@@ -19929,11 +19941,10 @@ function worldSwatch(m) {
   x.fillStyle = INK; x.fillRect(0, 0, 24, 1); x.fillRect(0, 15, 24, 1); x.fillRect(0, 0, 1, 16); x.fillRect(23, 0, 1, 16);
   if (WORLDS.sw.size > 60) WORLDS.sw.clear(); WORLDS.sw.set(k, cv2); return cv2;
 }
-// (9.7: a hearth town's row says how it is played, in that way's colour, how far it has come and when it was last played;
-// an old world's says what it always did. In the row these stand as parts: its day, how far it has come and its fire on
-// one line, and where the row has not the room for all three the last give way whole, rather than one being cut; and when
-// it was last played after the way of play, on the row's last line, where there is room for it whole. All of it was one
-// line, and a town far along, 'day 40, citadel, fire: the sunhearth - last..', had it cut in every window)
+// (9.7: a hearth town's row says how it is played, in that way's colour, how far it has come and when it was last played,
+// a line each; an old world's says what it always did. Its day, how far it has come and its fire are parts of one line, and
+// where the row has not the room for all three the last give way whole, rather than one being cut. What it is called is
+// said only where it is called something else than all the others)
 const worldWayK = m => typeof HMODE_K !== 'undefined' && HMODE_K.includes(m.way) ? m.way : 'classic';
 function worldTownParts(m) {
   const t = (m.tier | 0) > 0 && typeof HTIER !== 'undefined' && HTIER[m.tier | 0] ? HTIER[m.tier | 0].n.toLowerCase() : '', f = (m.fire | 0) > 0 && typeof HFIRE !== 'undefined' && HFIRE[m.fire | 0] ? HFIRE[m.fire | 0].n.toLowerCase() : '';
@@ -19956,19 +19967,20 @@ function worldPips(c, m, x, y) {
   c.globalAlpha = ga;
 }
 function worldRow(c, i, x, y, w, h) {
-  const S = KIT.sizes, m = SAVE.list[i], narrow = menuMode() === 'narrow', sel = i === WORLDS.sel, name = String(m.name || 'World'), conf = UI.confirm === m.id;
+  const S = KIT.sizes, m = SAVE.list[i], narrow = menuMode() === 'narrow', sel = i === WORLDS.sel, name = String(m.name || 'World'), conf = UI.confirm === m.id, own = name === 'Hearthhold' ? '' : name;   // (every town is made with the name Hearthhold: it is said only of one that is called something else, as one begun again at its ember is, 'Hearthhold II', or a second copy of one that is here)
   krow(c, x, y, w, h, () => { WORLDS.sel = i; sfx('ui'); }, { sel, tag: 'row:world:' + m.id, hint: kb('Click LOAD to open ', 'LOAD opens ') + name + '.' });
   if (conf) {
     c.fillStyle = 'rgba(255,107,107,.14)'; c.fillRect(x, y, w, h); c.fillStyle = '#ff6b6b'; c.fillRect(x, y, 2, h);
-    kconfirm(c, { x: x + 2, y: y + round((h - S.bh) / 2), w: w - 2 }, 'DELETE ' + fitText(name, w - 120) + '?', () => { deleteWorld(m.id); UI.confirm = null; WORLDS.sel = clamp(WORLDS.sel, 0, max(0, SAVE.list.length - 1)); sfx('brk'); }, () => { UI.confirm = null; sfx('ui'); });
+    kconfirm(c, { x: x + 2, y: y + round((h - S.bh) / 2), w: w - 2 }, 'DELETE ' + (m.hearth && !own ? 'THIS TOWN' : fitText(name, w - 120)) + '?', () => { deleteWorld(m.id); UI.confirm = null; WORLDS.sel = clamp(WORLDS.sel, 0, max(0, SAVE.list.length - 1)); sfx('brk'); }, () => { UI.confirm = null; sfx('ui'); });
     return;
   }
   c.drawImage(worldSwatch(m), x + 6, y + 4); worldPips(c, m, x + 7, y + 22);
   const cw = KIT.T ? 48 : 40, pw = KIT.T ? 52 : 40, xw = narrow ? (KIT.T ? 30 : 18) : textW('DELETE') + 12, g = S.gap, tx = x + 36;
   const copy = () => { worldCopy(m); sfx('ui'); }, play = () => worldsPlay(m), del = () => { UI.confirm = m.id; WORLDS.sel = i; sfx('ui'); };
   if (narrow) {
-    const [kind, kc] = worldKind(m), sub = m.hearth ? kind + ', day ' + max(1, m.day | 0) + (m.sh ? ', shared' : '') : worldProg(m);
-    drawText(c, fitText(name, x + w - 6 - tx), tx, y + 4, '#fff'); drawText(c, fitText(sub, x + w - 6 - tx), tx, y + 14, m.hearth ? kc : '#8b8fa3');
+    const [kind, kc] = worldKind(m), rm = x + w - 6 - tx;
+    if (m.hearth) { drawText(c, fitText(kind, rm), tx, y + 4, kc); drawText(c, fitParts(['day ' + max(1, m.day | 0), m.sh ? 'shared' : '', own], ', ', rm), tx, y + 14, '#d8d4e6'); }
+    else { drawText(c, fitText(name, rm), tx, y + 4, '#fff'); drawText(c, fitText(worldProg(m), rm), tx, y + 14, '#8b8fa3'); }
     const by = y + h - S.bh - 4, bx = x + 6, rw = w - 12 - xw - g * 2, aw = floor(rw * .42);
     kbutton(c, bx, by, aw, 'COPY', copy, { hint: 'Copy this world as text, to move it to another computer.' });
     kbutton(c, bx + aw + g, by, rw - aw, 'LOAD', play, { main: true, hint: 'Open ' + name + '.' });
@@ -19976,9 +19988,8 @@ function worldRow(c, i, x, y, w, h) {
     return;
   }
   const bx = x + w - 6 - xw - pw - cw - g * 2, room = bx - 6 - tx, by = y + round((h - S.bh) / 2), [kind, kc] = worldKind(m);
-  const ago = m.hearth ? worldTownAgo(m) : '', kf = fitText(kind, room);
-  drawText(c, fitText(name, room), tx, y + 3, '#fff'); drawText(c, m.hearth ? fitParts(worldTownParts(m), ', ', room) : fitText(worldProg(m), room), tx, y + 13, '#8b8fa3'); drawText(c, kf, tx, y + 23, kc);
-  if (ago && kf === kind && textW(kind + ' - ' + ago) <= room) drawText(c, '- ' + ago, tx + textW(kind + ' ') + 1, y + 23, '#8b8fa3');
+  if (m.hearth) { const ago = worldTownAgo(m); drawText(c, fitParts([kind, own], ' - ', room), tx, y + 3, kc); drawText(c, fitParts(worldTownParts(m), ', ', room), tx, y + 13, '#d8d4e6'); drawText(c, textW(ago) <= room ? ago : fitText(ago.replace('last played ', ''), room), tx, y + 23, '#8b8fa3'); }   // (in a thin window only how long ago: 'just now', '4 days ago')
+  else { drawText(c, fitText(name, room), tx, y + 3, '#fff'); drawText(c, fitText(worldProg(m), room), tx, y + 13, '#8b8fa3'); drawText(c, fitText(kind, room), tx, y + 23, kc); }
   kbutton(c, bx, by, cw, 'COPY', copy, { hint: 'Copy this world as text, to move it to another computer.' });
   kbutton(c, bx + cw + g, by, pw, 'LOAD', play, { main: true, hint: 'Open ' + name + '.' });
   kbutton(c, bx + cw + pw + g * 2, by, xw, 'DELETE', del, { danger: true, short: 'X', hint: 'Delete ' + name + ' (you are asked first).' });
@@ -19996,20 +20007,18 @@ function drawWorlds(c) {
   WORLDS.sel = clamp(WORLDS.sel | 0, 0, max(0, n - 1));
   const note = G.menuNote ? { text: G.menuNote, kind: 'err' } : SAVE.note ? { text: SAVE.note, kind: 'warn' } : G.worldNote ? { text: KIT.T ? G.worldNote.replace('press P and choose', 'tap MENU and choose') : G.worldNote, kind: 'ok' } : null, cw = min(460, VS.uw - (narrow ? 12 : 24));
   const noteH = note ? wrapC(note.text, cw - 24).length * 9 + 4 : 0, F0 = menuFrame('worlds', 460, 400), heroChip = narrow && F0.hero;
-  const chipH = narrow && ACCOUNT.active ? S.sm + 6 : 0, listH = n ? n * rowH : 46;
+  const chipH = narrow && ACCOUNT.active ? S.sm + 6 : 0, listH = n ? n * rowH : 10;
   const F = menuFrame('worlds', 460, 29 + listH + 4 + noteH + foot + (heroChip ? 0 : chipH));
   menuHero(c, 'worlds', F);
-  const store = SAVE.api ? (SAVE.status === 'syncing' ? 'syncing to your Emberwake account' : 'saved to your Emberwake account') : SAVE.db ? 'saved to your connected account' : 'saved in this browser';
-  const K = kcard(c, F.x, F.y, F.w, F.h, 'worlds', 'YOUR TOWNS', { foot: true, i: 0, right: narrow ? (SAVE.api ? SAVE.status === 'syncing' ? 'SYNCING' : 'ON EMBERWAKE' : SAVE.db ? 'IN YOUR ACCOUNT' : 'IN THIS BROWSER') : (c, rx, ry) => worldsChip(c, rx, KIT.T ? ry - 2 : ry) });
+  const store = SAVE.api ? (SAVE.status === 'syncing' ? 'syncing to your Emberwake account' : 'saved to your Emberwake account') : SAVE.db ? 'saved to your connected account' : '';   // (kept in this browser, as they are unless you have an account, it goes without saying: the guide does)
+  const K = kcard(c, F.x, F.y, F.w, F.h, 'worlds', 'YOUR TOWNS', { foot: true, i: 0, right: narrow ? (SAVE.api ? SAVE.status === 'syncing' ? 'SYNCING' : 'ON EMBERWAKE' : SAVE.db ? 'IN YOUR ACCOUNT' : '') : (c, rx, ry) => worldsChip(c, rx, KIT.T ? ry - 2 : ry) });
   let top = K.by;
   if (narrow && ACCOUNT.active) {
     if (F.hero && F.hero.h >= 120) { const cy = round(F.hero.y + F.hero.h / 2) - 8 + 44; worldsChip(c, round(VS.uw / 2) + round((min(textW(ACCOUNT.active.name) + 14, 110) + S.gap + (KIT.T ? 64 : 56)) / 2), cy); }
     else { worldsChip(c, K.x + K.w - 6, top); top += S.sm + 6; }
   }
   const B = { x: K.x + 6, y: top, w: K.w - 12, h: K.footY - 4 - noteH - top };
-  if (!n) {
-    textC(c, 'No towns yet.', K.x + K.w / 2, top + 14, '#b9bdd0', 1, drawText);
-  } else WORLDS.vis = klist(c, B, n, rowH, worldRow).vis;
+  if (n) WORLDS.vis = klist(c, B, n, rowH, worldRow).vis;
   if (note) kmsg(c, K.x + 8, K.footY - noteH, K.w - 16, note);
   const fy = K.footY + 5, x = K.x + 8, g = S.gap;
   if (narrow) {
@@ -20022,7 +20031,7 @@ function drawWorlds(c) {
     kbutton(c, x, fy, nw, '+ NEW TOWN', worldsNew, { main: !n, hint: 'Forge a new world, and a town in it.' + kb(' (N)', '') });
     kbutton(c, x + nw + g, fy, nw, 'PASTE A WORLD', worldsPaste, { hint: 'Add a world copied from another game.' });
     const sx = x + nw * 2 + g * 2 + 8, room = K.x + K.w - 8 - bk - 8 - sx;
-    if (room > 40) drawText(c, fitText(store, room), sx, fy + round((S.bh - 8) / 2), '#8b8fa3');
+    if (store && room > 40) drawText(c, fitText(store, room), sx, fy + round((S.bh - 8) / 2), '#8b8fa3');
     kbutton(c, K.x + K.w - 8 - bk, fy, bk, 'BACK', menuBack, { hint: 'Back to the home page.' });
   }
   if (n && !UI.confirm) KIT.main = () => worldsPlay(SAVE.list[WORLDS.sel]);
@@ -20140,19 +20149,19 @@ function drawCreate(c) {
   menuBackdrop(c, 'create'); kview('create');
   const S = KIT.sizes, narrow = menuMode() === 'narrow', foot = S.bh + 10, W = 520, inner = menuFrame('create', W, 400).w - 16;
   const two = !narrow, lw = two ? floor((inner - 12) * .5) : inner, rw = two ? inner - 12 - lw : inner, cols = two ? 2 : 1, waysH = forgeWaysH(inner, cols);
-  const topH = two ? max(forgeLandH(lw), forgeDarkH(rw)) : forgeLandH(inner) + 6 + forgeDarkH(inner), need = topH + 8 + 12 + waysH + 2;
+  const topH = two ? max(forgeLandH(lw), forgeDarkH(rw)) : forgeLandH(inner) + 6 + forgeDarkH(inner), need = topH + 10 + waysH + 2;
   const F = menuFrame('create', W, 29 + need + 6 + foot); menuHero(c, 'create', F);
-  const K = kcard(c, F.x, F.y, F.w, F.h, 'create', 'FORGE A NEW WORLD', { foot: true, i: 0 }), x = K.x + 8, iw = K.w - 16;
+  const K = kcard(c, F.x, F.y, F.w, F.h, 'create', 'NEW TOWN', { foot: true, i: 0 }), x = K.x + 8, iw = K.w - 16;
   const B = { x: K.x + 1, y: K.by - 3, w: K.w - 2, h: K.footY - 2 - (K.by - 3) }, sc = need + 6 > B.h;
   let yy = K.by + 1 + (sc ? kscroll(c, B, need + 6, 'forge') : 0);
   if (two) { forgeLand(c, x, yy, lw); forgeDark(c, x + lw + 12, yy, iw - lw - 12); }
   else { forgeLand(c, x, yy, iw); forgeDark(c, x, yy + forgeLandH(iw) + 6, iw); }
-  yy += topH + 8; drawText(c, 'HOW IT IS PLAYED', x, yy, '#b9bdd0'); yy += 12;
+  yy += topH + 10;
   forgeWays(c, x, yy, iw, cols);
   if (sc) kscrollEnd(c);
   forgeSparks(c);
   const bk = KIT.T ? 64 : 60, way = HMODE_N[FORM.hmode | 0] || HMODE_N[0];
-  kbutton(c, K.x + 8, K.footY + 5, min(170, K.w - 24 - bk), 'FORGE WORLD', forgeGo, { main: true, hint: 'Forge it, and light the fire: ' + way.toLowerCase() + ', ' + HDIFF_N[hDiffNext()].toLowerCase() + '.' });
+  kbutton(c, K.x + 8, K.footY + 5, min(170, K.w - 24 - bk), 'BEGIN', forgeGo, { main: true, tag: 'btn:FORGE WORLD', hint: 'Forge it, and light the fire: ' + way.toLowerCase() + ', ' + HDIFF_N[hDiffNext()].toLowerCase() + '.' });
   kbutton(c, K.x + K.w - 8 - bk, K.footY + 5, bk, 'BACK', menuBack, { hint: MENU_PARENT.create === 'title' ? 'Back to the title.' : 'Back to your towns.' });
 }
 
@@ -20248,7 +20257,7 @@ Object.assign(MENUS, {
 Object.assign(MENU_ART, { fire: TITLE_ART.fire });
 
 // ============================================================
-//  THE SETTINGS: every switch on one card, opened from the home page's top right.
+//  THE SETTINGS: every switch on one card, opened by the cog at the foot of the home page.
 //  The pause panel's SETTINGS tab shows the same switches (settingRows), less the ones a match cannot change.
 // ============================================================
 // the sound switch is kept between visits, like the rest
@@ -20276,9 +20285,9 @@ function settingRows(A) {
   const flip = (k, a, b, after) => () => { SETTINGS[k] = SETTINGS[k] === a ? b : a; saveSettings(); if (after) after(); sfx('ui'); };
   const old = oldGameOn(), hearth = !old || (G.state === 'play' && !!WORLD.hearth), size = uiSizeOf();
   const L = [
-    { l: 'SOUND: ' + (muted ? 'OFF' : 'ON'), fn: () => { setMuted(!muted); sfx('ui'); }, hint: 'Every sound of the game, on or off.' },
+    { l: 'SOUND: ' + (muted ? 'OFF' : 'ON'), fn: () => { setMuted(!muted); sfx('ui'); } },
     // (a slider: a press along it sets it there; held and drawn along, it follows. ENTER steps it up, and round to nothing)
-    { l: 'VOLUME: ' + round(volNow() * 100) + '%', slide: volNow(), set: v => { const was = volNow(); setVolume(v); if (volNow() !== was) sfx('ui'); }, fn: () => { setVolume(volNow() >= 1 ? 0 : volNow() + BALANCE_CONFIG.settings.volStep); sfx('ui'); }, hint: 'How loud the game is. Press along the bar, or hold and draw along it.' }
+    { l: 'VOLUME: ' + round(volNow() * 100) + '%', slide: volNow(), set: v => { const was = volNow(); setVolume(v); if (volNow() !== was) sfx('ui'); }, fn: () => { setVolume(volNow() >= 1 ? 0 : volNow() + BALANCE_CONFIG.settings.volStep); sfx('ui'); } }
   ];
   // (7.4: the old side-view game's own, kept for it and shown only there)
   if (old) L.push({ l: 'ATTACK NAMES: ' + (moveNamesOn() ? 'ON' : 'OFF'), fn: () => { SETTINGS.moveNames = !moveNamesOn(); saveSettings(); if (!moveNamesOn() && G.feed) G.feed.length = 0; sfx('ui'); }, hint: 'The name of each attack as you make it, at the left of the screen.' });
@@ -20287,13 +20296,13 @@ function settingRows(A) {
   // hard as its host has it. The old side-view game's, in one of its worlds)
   if (!A && !(WORLD.hearth && netGuest())) L.push(G.state === 'play' && !WORLD.hearth || typeof hDiffRow !== 'function' ? { l: 'DIFFICULTY: ' + DIFF().n, fn: () => { SETTINGS.diff = SETTINGS.diff === 'easy' ? 'normal' : SETTINGS.diff === 'normal' ? 'hard' : 'easy'; saveSettings(); sfx('ui'); } } : hDiffRow());
   if (!A && old) L.push({ l: 'CRAFTING: ' + (SETTINGS.craft === 'hands' ? 'HANDS-ON' : 'SIMPLE'), fn: flip('craft', 'hands', 'simple', () => { UI.job = null; }), hint: 'HANDS-ON: a little task at each bench. SIMPLE: one click makes it.' });
-  if (!A) L.push({ l: 'TOWN MARKS: ' + hMarkMode().toUpperCase(), short: 'MARKS: ' + hMarkMode().toUpperCase(), fn: () => { const m = hMarkMode(); SETTINGS.marks = m === 'near' ? 'all' : m === 'all' ? 'off' : 'near'; saveSettings(); sfx('ui'); }, hint: 'Signs over your townsfolk: working, hauling, resting, taking cover. OFF: none. NEAR: those by you. ALL: everyone.' });   // (16-hearth/44-marks.js. Said short: it was half as long again as any other setting's line, and the one drawn small under the settings on a small phone; the guide says the rest)
-  L.push({ l: 'TEXT AND UI SIZE: ' + size.toUpperCase(), short: 'SIZE: ' + size.toUpperCase(), fn: () => { SETTINGS.uiSize = size === 'normal' ? 'large' : size === 'large' ? 'small' : 'normal'; saveSettings(); resize(); sfx('ui'); }, hint: 'How big every word and button is drawn. LARGE: bigger, and less fits on the screen. SMALL: smaller, and more fits.' });
-  L.push({ l: 'EFFECTS: ' + (SETTINGS.fx === 'plain' ? 'PLAIN' : 'FULL'), fn: flip('fx', 'plain', 'full'), hint: hearth ? 'FULL: mist and ash on the air, and a glow about lit windows. PLAIN: none of them, for a slow machine.' : 'Glow, coloured air, mist and drops on the screen. PLAIN for a slow machine.' });
-  L.push({ l: 'SCREEN MOTION: ' + (calmOn() ? 'CALM' : 'FULL'), short: 'MOTION: ' + (calmOn() ? 'CALM' : 'FULL'), fn: () => { SETTINGS.calm = !calmOn(); saveSettings(); sfx('ui'); }, hint: hearth ? 'CALM: the screen shakes less, a heavy blow does not stop the moment, and the red edge of a bad wound keeps still.' : 'CALM: less shaking, and no wobble when you feel sick.' });
+  if (!A) L.push({ l: 'TOWN MARKS: ' + hMarkMode().toUpperCase(), short: 'MARKS: ' + hMarkMode().toUpperCase(), fn: () => { const m = hMarkMode(); SETTINGS.marks = m === 'near' ? 'all' : m === 'all' ? 'off' : 'near'; saveSettings(); sfx('ui'); }, hint: 'Small signs over your people: who works, rests or hides.' });   // (16-hearth/44-marks.js. Said short: it was half as long again as any other setting's line, and the one drawn small under the settings on a small phone; the guide says the rest)
+  L.push({ l: 'TEXT AND UI SIZE: ' + size.toUpperCase(), short: 'SIZE: ' + size.toUpperCase(), fn: () => { SETTINGS.uiSize = size === 'normal' ? 'large' : size === 'large' ? 'small' : 'normal'; saveSettings(); resize(); sfx('ui'); } });
+  L.push({ l: 'EFFECTS: ' + (SETTINGS.fx === 'plain' ? 'PLAIN' : 'FULL'), fn: flip('fx', 'plain', 'full'), hint: hearth ? 'PLAIN: no mist and no glow, for a slow machine.' : 'Glow, coloured air, mist and drops on the screen. PLAIN for a slow machine.' });
+  L.push({ l: 'SCREEN MOTION: ' + (calmOn() ? 'CALM' : 'FULL'), short: 'MOTION: ' + (calmOn() ? 'CALM' : 'FULL'), fn: () => { SETTINGS.calm = !calmOn(); saveSettings(); sfx('ui'); }, hint: hearth ? 'CALM: the screen moves and shakes less.' : 'CALM: less shaking, and no wobble when you feel sick.' });
   L.push({ l: 'FPS MODE: ' + (SETTINGS.fpsMode ? 'ON' : 'OFF'), fn: () => { SETTINGS.fpsMode = !SETTINGS.fpsMode; if (SETTINGS.fpsMode && G.parts) G.parts.length = 0; saveSettings(); sfx('ui'); }, hint: hearth ? 'No sparks, mist or glow, for speed.' : 'No particles and a barer HUD, for speed.' });
   // (a town keeps the rest on a board of its own, behind the cog by the map: from the menu there is a way to it too. 16-hearth/63-calm.js)
-  if (G.state === 'play' && WORLD.hearth) L.push({ l: 'VIEW AND POPUPS', fn: () => hCalmShow('hset'), hint: 'What the cog by the map opens: point of view, field of view, quest popups, the map, a cap on frames, the weather\'s blur.' });
+  if (G.state === 'play' && WORLD.hearth) L.push({ l: 'VIEW AND POPUPS', fn: () => hCalmShow('hset'), hint: 'Point of view, field of view, quest popups, the map.' });
   return L;
 }
 // the switches as buttons, cols across, from y; returns the height (draw false only measures)
@@ -20327,6 +20336,7 @@ function drawSettings(c) {
   settingGrid(c, x, K.by + 1 + dy, w, L, cols, true);
   if (sc) kscrollEnd(c);
   const bw = KIT.T ? 72 : 62;
+  drawText(c, 'version ' + GAME_VERSION, x, K.footY + 5 + round((S.bh - 8) / 2), '#8b8fa3');   // (friends need the same one: it stood on the home page)
   kbutton(c, K.x + K.w - 8 - bw, K.footY + 5, bw, 'BACK', menuBack, { main: true });
 }
 Object.assign(MENU_ART, {
@@ -26000,7 +26010,7 @@ function drawCoopLong(c) {
   if (COOP.copied > 0 && COOP.copyFail) copyHint(c, fx, ty); else stL.forEach((l, i) => drawText(c, l, fx, ty + i * 9, COOP.err ? '#ff9a8a' : '#7ddc6f'));
   const lw = KIT.T ? 160 : 130;
   kbutton(c, K.x + K.w - 8 - lw, K.footY + 5 + round((S.bh - S.sm) / 2), lw, 'BACK TO GAME CODES', () => { COOP.long = false; COOP.err = ''; sfx('ui'); }, { small: true, short: 'GAME CODES', hint: 'Back to the short game code.' });
-  pfoot(c, K, kb('Best on the same Wi-Fi. Esc closes this.', 'Best on the same Wi-Fi.'), K.w - lw - 24);
+  pfoot(c, K, 'Best on the same Wi-Fi.', K.w - lw - 24);
 }
 // ---------------- joining from the title screen with a long invite (the second card of THE SIGNAL BEACON) ----------------
 const LONG_TXT = { one: '1  Paste the invite code your friend sent you:', two: '2  Send this reply code back to your friend:', wifi: 'Best on the same Wi-Fi; most home internet works too.', no: 'This window cannot connect to other computers. Open Emberwake.html in Chrome, Safari or Edge to play together.' };
@@ -26048,7 +26058,8 @@ async function worldPaste(text) {
   const d = o.d; d.name = String(d.name || 'World').slice(0, 24);
   if (!d.id || typeof d.id !== 'string' || SAVE.list.some(l => l.id === d.id)) { d.id = Date.now().toString(36) + ((Math.random() * 46656) | 0).toString(36); d.name = (d.name + ' (copy)').slice(0, 24); }
   d.savedAt = Date.now(); if (!LS.set('ew2.w.' + d.id, JSON.stringify(d))) { COOP.err = 'There is no room left to keep that world in this browser.'; return; }
-  const meta = { id: d.id, name: d.name, seed: d.seed, size: d.size | 0, shape: d.shape | 0, mode: d.mode ? 1 : 0, skin: d.skin | 0, e: d.e | 0, v: d.v | 0, endless: d.endless ? 1 : 0, savedAt: d.savedAt, played: d.played | 0 };
+  const meta = Object.assign({ id: d.id, name: d.name, seed: d.seed, size: d.size | 0, shape: d.shape | 0, mode: d.mode ? 1 : 0, skin: d.skin | 0, e: d.e | 0, v: d.v | 0, endless: d.endless ? 1 : 0, savedAt: d.savedAt, played: d.played | 0 },
+    d.hearth ? { hearth: 1, day: d.day | 0, tier: d.tier | 0, fire: d.fire | 0, way: String(d.way || 'classic') } : null);   // (a town is listed as a town at once, with its day, its way and its fire: 13-saving/1-saving.js worldMeta)
   SAVE.list.unshift(meta); sortWorlds(); writeLocalIndex(); G.state = 'worlds'; G.menuNote = ''; COOP.err = ''; G.worldNote = 'Added ' + d.name + '.'; sfx('quest', 0);
 }
 // ---------------- THE SCRIBE'S DESK: copying a world out as text, and pasting one in (built with the menu kit) ----------------
@@ -26081,8 +26092,8 @@ function scribeSeal(c, x, y) {
   c.globalAlpha = ga;
 }
 function scribeCopy() { copyText(COOP.wcode, 'wcode'); if (!COOP.copyFail) { SCRIBE.sealT = performance.now(); KIT.tapHint = { s: 'Copied. Send it to a friend.', t: performance.now() }; sfx('quest', 0); } }
-const SCRIBE_COPY = 'This text is the whole world: land, buildings, chests and your pack. Copy it, then in the other game (or a browser) choose WORLDS, PASTE A WORLD, and paste it there.';
-const SCRIBE_PASTE = 'Paste a world copied with COPY in another game\'s world list. It is added to your worlds; nothing here is replaced.';
+const SCRIBE_COPY = 'This text is your whole town. Copy it, and in the other game paste it under YOUR TOWNS, PASTE A WORLD.';
+const SCRIBE_PASTE = 'Paste here what COPY gave you in the other game. It is added to your towns.';
 function drawWorldCopy(c) {
   menuBackdrop(c, 'wcopy'); kview('wcopy');
   const S = KIT.sizes, w0 = min(440, VS.uw - (menuMode() === 'narrow' ? 12 : 24)), lines = wrapC(SCRIBE_COPY, w0 - 16).length, F = menuFrame('wcopy', 440, 29 + lines * 9 + 6 + 120 + 22 + S.bh + 10);
@@ -26467,14 +26478,14 @@ function drawCoopPanel(c) {
   if (COOP.long && !netGuest()) return drawCoopLong(c);
   const S = KIT.sizes, narrow = menuMode() === 'narrow', w0 = min(400, VS.uw - (narrow ? 12 : 24)), fw = w0 - 20, fr = KIT.T ? 24 : 14;
   const guest = netGuest(), hearth = !!WORLD.hearth, town = hearth && guest, friends = hearth ? [] : [...COOP.peers.values()].filter(P => P.ok && P.f), ok = netOK();   // (town: a friend in a Hearth town. Everyone there is named in one line; there is no GO TO, which moves the old game's player)
-  const L = s => wrapC(s, fw), who = 14 + friends.length * fr + 3;
+  const L = s => wrapC(s, fw), ppl = hearth ? [coopName(), ...hCoWardens().map(q => q.n)] : [], named = !hearth || ppl.length > 1, who = (named ? 14 : 0) + friends.length * fr + 3;   // (named: who is in the town is said once somebody else is)
   let body;
   const guestL = L(town ? 'Everyone here has the same say in this town.' + (SIG_WORLD_RE.test(WORLD.gcode || '') ? ' Its code is ' + sigSpaced(WORLD.gcode) + '.' : '') + (hMemKeeps() ? ' This computer keeps the town and your pack: its code opens the town at any time, with the others or without.' : ' Your pack is kept on this computer for next time.') : 'You are in ' + (COOP.hostName || 'a friend') + "'s world. Your pack is saved on this computer for next time."), noL = L('This window cannot connect to other computers. Open Emberwake.html in Chrome, Safari, Edge or Firefox to play together.');
   // (9.10) live: a board answers (the code works); dark: none has for BALANCE_CONFIG.together.giveUp ms (sigDark). The
   // button at the line's end: TRY AGAIN in the dark, else STOP HOSTING while nobody is here (as NEW CODE: one here would
   // be cut off)
   const live = ok && !guest && sigReady(), dark = ok && !guest && sigDark(performance.now()), alone = !COOP.peers.size;
-  const st = COOP.err ? [COOP.err, '#ff9a8a'] : COOP.note ? [COOP.note, '#7ddc6f'] : dark ? ["Can't reach any message board from this network: co-op won't work here.", '#ffb347'] : live ? [hearth ? 'Ready. Anyone with this code can come in, up to 3 friends at a time.' : 'Ready. Up to 3 friends can join with this code.', '#7ddc6f'] : ['Getting ready...', '#ffd35a'];
+  const st = COOP.err ? [COOP.err, '#ff9a8a'] : COOP.note ? [COOP.note, '#7ddc6f'] : dark ? ["Can't reach any message board from this network: co-op won't work here.", '#ffb347'] : live ? ['Ready. Up to 3 friends can join.', '#7ddc6f'] : ['Getting ready...', '#ffd35a'];
   const sbw = textW('STOP HOSTING') + (KIT.T ? 24 : 14), sact = dark ? ['TRY AGAIN', sigTryAgain, 'Dial the message boards again.'] : alone ? ['STOP HOSTING', coopStopHosting, 'Close your town to friends: the code stops working until PLAY TOGETHER is opened again.'] : null;
   const stL = wrapC(st[0], sact ? fw - sbw - S.gap : fw), stH = max(stL.length * 9, sact ? S.sm : 0), ch = S.sm * 2 + S.gap + 8;
   if (guest) body = who + guestL.length * 9 + 4;
@@ -26482,7 +26493,7 @@ function drawCoopPanel(c) {
   else body = who + (S.fh + 8) * (hearth ? 1 : 2) + 10 + ch + 6 + stH + 3 + (COOP.copied > 0 && COOP.copyFail ? 10 : 0);   // (your name, and the default for new friends: a row each)
   const F = menuFrame('coop', 400, 29 + body + S.bh + 10), K = pcard(c, 'coop', 0, 0, 'PLAY TOGETHER', { frame: F, foot: true, dom: true }), fx = K.x + 10, w = K.w - 20; let ty = K.by;
   // everyone here: how each is connected, and a way to go to them
-  drawText(c, fitText(hearth ? 'IN THIS TOWN: ' + [coopName(), ...hCoWardens().map(q => q.n)].join(', ') : 'IN THIS WORLD: ' + coopName() + (guest ? '' : ' (host)'), w), fx, ty, '#8ff5e6'); ty += 14;   // (a town's members are named alike: whose game it runs on is not said)
+  if (named) { drawText(c, fitText(hearth ? 'IN THIS TOWN: ' + ppl.join(', ') : 'IN THIS WORLD: ' + coopName() + (guest ? '' : ' (host)'), w), fx, ty, '#8ff5e6'); ty += 14; }   // (a town's members are named alike: whose game it runs on is not said)
   for (const P of friends) {
     const f = P.f, here = netFriends().includes(f), tag = P.ghostPeer ? 'through your host' : linkTag(P), ry = ty + round((fr - 8) / 2) - 1, gw = KIT.T ? 56 : 46;
     drawText(c, fitText(P.name + (P.id === 'h' ? ' (host)' : ''), 90), fx + 6, ry, '#e8edf2');
@@ -26525,9 +26536,9 @@ function drawCoopPanel(c) {
   if (sact) kbutton(c, fx + w - sbw, ty + round((stH - S.sm) / 2), sbw, sact[0], sact[1], { small: true, danger: sact[0] === 'STOP HOSTING', hint: sact[2] });
   ty += stH + 3;
   if (COOP.copied > 0 && COOP.copyFail) { copyHint(c, fx, ty); ty += 10; }
-  const lw = KIT.T ? 176 : 150;
-  kbutton(c, K.x + K.w - 8 - lw, K.footY + 5 + round((S.bh - S.sm) / 2), lw, 'USE LONG CODES INSTEAD', () => { COOP.long = true; COOP.err = ''; sfx('ui'); }, { small: true, short: 'LONG CODES', hint: 'No internet lookup: you swap two long codes by chat instead.' });
-  pfoot(c, K, kb('Esc closes this; your world keeps running.', 'Your world keeps running while this is open.'), K.w - lw - 24);
+  const lw = KIT.T ? 96 : 76;
+  kbutton(c, K.x + K.w - 8 - lw, K.footY + 5 + round((S.bh - S.sm) / 2), lw, 'LONG CODE', () => { COOP.long = true; COOP.err = ''; sfx('ui'); }, { small: true, tag: 'btn:USE LONG CODES INSTEAD', hint: 'No internet lookup: you swap two long codes by chat instead.' });
+  pfoot(c, K, '', K.w - lw - 24);
 }
 // ---------------- JOIN A FRIEND: THE SIGNAL BEACON (built with the menu kit, 10-interface/4-menu-kit.js) ----------------
 // Two cards: YOU (the name and look you bring) and THEIR CODE (the world's ten-letter code, a lamp lit for each letter).
@@ -26606,7 +26617,7 @@ function joinCode(c, x, y, w, h) {
     if (busy) { drawText(c, fitText(joinStage(), cw), cx, yy, '#8b8fa3'); yy += 11; }
     yy += 4;
   }
-  kbutton(c, cx, yy, min(cw, 170), 'I HAVE A LONG INVITE CODE', joinLongOpen, { small: true, short: 'A LONG INVITE CODE' }); yy += S.sm + 8;
+  kbutton(c, cx, yy, min(cw, KIT.T ? 96 : 76), 'LONG CODE', joinLongOpen, { small: true, tag: 'btn:I HAVE A LONG INVITE CODE' }); yy += S.sm + 8;
   const bk = KIT.T ? 64 : 60, fy = K.footY + 5, mw = min(150, cw - bk - S.gap);
   if (!netOK()) { } else if (!busy && !COOP.retry) kbutton(c, cx, fy, mw, 'JOIN', joinGo, { main: true, hint: 'Find their game and step in.' });
   else kbutton(c, cx, fy, mw, 'CANCEL', joinCancel, { hint: 'Stop looking for their game.' });
@@ -27462,7 +27473,7 @@ function render(al) {
   rainSound(); hNatSound();   // (the Hearth's wind, rain and birds: 16-hearth/67-nature.js)
   const z = G.state === 'play' ? G.zoom || 1 : 1;
   if (hearthOver()) { hearthRenderOver(al); return; }   // (the Hearth: the town seen from above: 16-hearth)
-  if (hTfMenu(G.state)) { hTitleForest(); return; }   // (behind the title and its menus, a great wood going by: 16-hearth/64-title.js)
+  if (hTfMenu(G.state)) { hTitleForest(); return; }   // (behind the title and its menus, a wood seen from straight above: 16-hearth/64-title.js)
   if (z !== 1) { const s0 = VS.s, w0 = VS.vw, h0 = VS.vh; VS.s = s0 * z; VS.vw = VS.W / VS.s; VS.vh = VS.H / VS.s; G.zoomOff = [(w0 - VS.vw) / 2, (h0 - VS.vh) / 2]; try { renderView(al); } finally { VS.s = s0; VS.vw = w0; VS.vh = h0; G.zoomOff = null; } }
   else renderView(al);
 }
@@ -49815,10 +49826,10 @@ const HMODE_D = {
 // its numbers here, so a card never says other than the town will do
 const HMODE_COL = { classic: '#ffd35a', realm: '#7ddc6f', nomad: '#8ff5e6', last: '#ff9a8a' };
 const HMODE_LINE = {
-  classic: 'the hearth as it always was: build, be raided, push back the dark',
-  realm: 'build what you like, in peace, with wood and stone to begin',
-  nomad: 'a wagon and a portable brazier: live off the land and pitch camp where you will',
-  last: 'survival: the dark comes harder, and a hearth left cold is the end'
+  classic: 'build a town, and hold it against the raids',
+  realm: 'build what you like, in peace',
+  nomad: 'a wagon and a fire: camp where you like',
+  last: 'harder raids, and a cold fire is the end'
 };
 function hModeChanges(k) {
   const M = BALANCE_CONFIG.modes[k], o = [], x = v => +v.toFixed(2) + 'x', nth = ['', '', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
@@ -50236,8 +50247,8 @@ function hEndSave() { const S = HS, E = S.endg, R = E.rift; return { endg: { moo
 //                  the fire. Either way the end of a life is a screen of its own (hCalmDeath)
 //    hSfxSwap      the game's beeps and chimes traded for quieter, more natural sounds (01-core/1-core.js sfx asks)
 //    the home page NEW TOWN's forge asks HARDCORE or UNLIMITED (10-interface/7-places.js forgeDark), and so does HOST A
-//                  WORLD with no town yet; CONTROLS and the manual are there too (10-interface/1-menus-and-hud.js
-//                  drawTitle asks hCalmTitle)
+//                  WORLD with no town yet; CONTROLS, the manual and the cog of the settings stand in a small row at its
+//                  foot (10-interface/1-menus-and-hud.js drawTitle asks hCalmTitle)
 // ============================================================
 const HCALM = { ask: '', ctl: 0, man: 0, dead: null, ic: null, drag: 0 };
 const HCALM_HUSH = new Set([HUI.dim, HUI.mute]);
@@ -50308,11 +50319,12 @@ function hCalmCtlRows() { return mobileDevice ? HCTL_PHONE : HCTL; }
 // ---------------- the small pictures ----------------
 function hCalmIcons() {
   if (HCALM.ic) return HCALM.ic;
-  return HCALM.ic = {
+  const big = im => { const [cv, g] = mk(im.width * 2, im.height * 2); g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, im.width * 2, im.height * 2); return cv; }, I = {   // (big: twice its size, for a phone's home page)
     cog: spr(['..g.g...', '.gGGGg..', 'gGGkGGg.', '.GkkkG..', 'gGGkGGg.', '.gGGGg..', '..g.g...'], { g: '#8b8fa3', G: '#d8d4e6', k: '#1d1a29' }),
     scroll: spr(['.pPPPPp.', 'pPllllPp', '.PPPPPP.', '.PllllP.', '.PPPPPP.', 'pPllllPp', '.pPPPPp.'], { p: '#a08158', P: '#e6d4ab', l: '#76593a' }),
     hide: spr(['........', '........', '........', 'wwwwww..', 'wwwwww..', '........'], { w: '#d8d4e6' })
   };
+  I.cog2 = big(I.cog); I.scroll2 = big(I.scroll); return HCALM.ic = I;
 }
 
 // ---------------- the corner by the map ----------------
@@ -50394,13 +50406,24 @@ function hCalmDead(c, uw, uh) {
 }
 
 // ---------------- the home page ----------------
-// CONTROLS and the manual's scroll, bottom left; the question a new world asks; and whichever card is open over it all
-function hCalmTitle(c, uw, uh) {
-  const I = hCalmIcons(), by = uh - 22;
-  button(c, 6, by, 72, 16, 'CONTROLS', () => { HCALM.ctl = 1; HCALM.man = 0; sfx('ui'); });
-  hManGlow(c, 82, by, 16, 16); hBtn(c, 82, by, 16, 16, '', () => { HCALM.man = 1; HCALM.ctl = 0; hManSeen(); sfx('ui'); }, { icon: I.scroll, tag: 'btn:manual' });
-  if (!HCALM.ask && !HCALM.ctl && !HCALM.man) return;
-  c.fillStyle = 'rgba(8,6,14,.6)'; c.fillRect(0, 0, uw, uh); hit(0, 0, uw, uh, () => { HCALM.ask = ''; HCALM.ctl = 0; HCALM.man = 0; sfx('ui'); });
+// the small row at its foot: how tall it is, where it stands, and how low the page's words may come over it (on a phone so
+// far from it that a finger on a word is in reach of nothing in the row: 14-main/3-touch.js touchPickAsk)
+function hCalmFoot(uh) { const h = mobileDevice ? 24 : 16, y = floor(uh) - h - 10; return { h, y, top: y - (mobileDevice ? max(8, ceil(touchReach() - h / 2) + 1) : 8) }; }
+// a card open over the page: CONTROLS, the manual, or the question a new world asks. It has the page to itself (drawTitle
+// writes none of its words meanwhile), and is shut by its x, by Escape or by a press outside it
+const hCalmCard = () => !!(HCALM.ask || HCALM.ctl || HCALM.man);
+function hCalmShut() { HCALM.ask = ''; HCALM.ctl = 0; HCALM.man = 0; sfx('ui'); }
+// CONTROLS, the manual's scroll and the cog of the settings (left: where they start; -1: in the middle), or the card that is
+// open in their place
+function hCalmTitle(c, uw, uh, left = -1) {
+  if (!hCalmCard()) {
+    const I = hCalmIcons(), { h: s, y: by } = hCalmFoot(uh), cw = textW('CONTROLS') + 16, gap = mobileDevice ? max(6, ceil(touchReach() - s / 2) + 1) : 6, bx = left >= 0 ? left : round((uw - cw - (s + gap) * 2) / 2), sx = bx + cw + gap, gx = sx + s + gap;
+    hBtn(c, bx, by, cw, s, 'CONTROLS', () => { HCALM.ctl = 1; HCALM.man = 0; sfx('ui'); });
+    hManGlow(c, sx, by, s, s); hBtn(c, sx, by, s, s, '', () => { HCALM.man = 1; HCALM.ctl = 0; hManSeen(); sfx('ui'); }, { icon: mobileDevice ? I.scroll2 : I.scroll, tag: 'btn:manual' });
+    hBtn(c, gx, by, s, s, '', () => { G.state = 'settings'; sfx('ui'); }, { icon: mobileDevice ? I.cog2 : I.cog, tag: 'btn:SETTINGS' });
+    return;
+  }
+  c.fillStyle = 'rgba(9,14,11,.36)'; c.fillRect(0, 0, uw, uh); hit(0, 0, uw, uh, hCalmShut);
   if (HCALM.ctl) { hCalmControls(c, uw, uh); return; }
   if (HCALM.man) { const w = min(uw - 16, 300); let n = 0; for (const t of hManual()) n += wrapText(t, w - 34).length; const [x, y] = hCalmFrame(c, w, 26 + n * 11 + 8, 'MANUAL', false); hBtn(c, x + w - 17, y + 6, 12, 11, 'x', () => { HCALM.man = 0; sfx('ui'); }, { tag: 'btn:close manual' }); let i = 0; for (const t of hManual()) wrapText(t, w - 34).forEach((l, j) => { const ly = y + 22 + (i++) * 11; if (!j) { c.fillStyle = HUI.br[4]; c.fillRect(x + 12, ly + 3, 3, 3); } drawText(c, l, x + 20, ly, HUI.paper); }); return; }
   // a new world hosted straight from the title: hardcore (one life) unless it is asked to be otherwise; it cannot be
@@ -50793,111 +50816,225 @@ function hRivalEnvoyBack(E) {
 }
 
 // ============================================================
-//  THE HEARTH: the forest behind the home page.
-//  Behind the title (and every menu off it) a great wood goes by at dusk: three depths of trees, each nearer one quicker,
-//  mist lying between them, and every so often among the nearest a tree unlike the rest: an ancient oak, a blossom tree,
-//  one in its autumn colours, a dead one, a giant redwood whose top is out of sight, a pale spirit tree with lights about
-//  it. Each tree is painted once, by code, into a small canvas (a few a frame, so nothing stalls), and kept.
+//  THE HEARTH: the wood behind the home page, seen from straight above.
+//  Behind the title (and every menu off it) lies a living wood as a bird sees it: broad crowns in several greens, firs
+//  and pines like dark stars, pale birches, now and then a tree in its autumn colours or a dead one, young trees in the
+//  clearings. The light comes from the upper left, so every crown throws a soft shade on the lower ones beside it. Long
+//  gusts of wind run over the wood: where one passes, the crowns lean one after another and show the pale side of their
+//  leaves. The shade of clouds goes over it, a few loose leaves, now and then some birds, and the light moves slowly on
+//  from morning to evening. It is another wood each time the game is opened.
+//    the pictures  one kept canvas (HTF.cv) with thirty trees and four squares of ground on it, painted from this
+//                  start's own seed a few milliseconds a frame, so nothing stalls; then the wood comes up
+//    a crown       is three pictures laid on each other: all of it with its shade, its upper half, which leans further
+//                  (so a crown bends, and does not slide), and its pale leaves, seen only while a gust is on it
+//    smooth        one of the wood's own pixels is Z pixels of the screen wide, but everything moves by single pixels of
+//                  the screen, and always stands on whole ones: so nothing jumps, and nothing shimmers either
+//    cheap         every crown is copied out of the one canvas; nothing is painted in a frame once the wood is up. With
+//                  EFFECTS: PLAIN or FPS MODE, or on a machine that cannot keep up, a crown is one picture, not three
 //  hTitleForest is drawn instead of the old world whenever no world is being played (14-main/1-main.js render).
+//  Its numbers: BALANCE_CONFIG.title.
 // ============================================================
-const HTF = { spr: new Map(), sky: null, skyK: '', made: 0 };
+const HTF = { cv: null, g: null, cloud: null, sd: 0, S: [], by: [], fy: 0, todo: [], up: -1, t: 0, ft: 1 / 60, wc: 1, ws: 0, gx: 1, gy: 1, at: 0, fr: 0, per: 0, d0: 0, L: [], key: '', slow: 0, low: false, was: 0, sure: false, k: -1, n: 0 };
+const HTF_SQ = 60, HTF_MID = 26, HTF_ROW = 4, HTF_TILE = 128;   // (the square a picture of a crown takes on the canvas, where the crown's middle is in it, how many trees to a row, and the side of a square of ground)
 const HTF_C = {
-  pine: ['#10261a', '#173322', '#20422b', '#2b5436', '#3b6a44'], leaf: ['#16301a', '#20441f', '#2d5a28', '#3d7232', '#548c3e', '#70a64c'], bark: ['#1e140e', '#2f2016', '#45301f', '#5d4229'],
-  birch: ['#8f877a', '#bdb5a5', '#e2dccd', '#f3efe4'], bleaf: ['#3f6a26', '#56842f', '#74a03c', '#98bc52'], bloom: ['#7a2f50', '#b0507a', '#d87aa4', '#f0aecb', '#fde4ef'],
-  fall: ['#5e2410', '#963816', '#c8561a', '#e8862a', '#f6bc4a'], dead: ['#2e292d', '#4a434a', '#665d66', '#8c828a'], red: ['#2e140e', '#4a2014', '#6a301c', '#8a4426'], spirit: ['#123040', '#1d4e5a', '#2a7a78', '#4fb8a8', '#9ef0dc']
+  fresh: ['#16301c', '#204423', '#2d5b2a', '#3d7433', '#54903f', '#74b04e', '#9bcc68'], deep: ['#10261c', '#173625', '#20492d', '#2c5f36', '#3e7842', '#579352', '#7bb068'], lime: ['#26351a', '#374a1f', '#4c6427', '#668131', '#859e40', '#a8ba56', '#ccd67a'],
+  fir: ['#0c1f1c', '#122d27', '#193d32', '#23513f', '#32674d', '#48805d', '#699b73'], pine: ['#11262a', '#183639', '#224a4a', '#2f605b', '#427a6d', '#5d9582', '#82b29c'], birch: ['#3b5426', '#4f6d2e', '#698b39', '#87a749', '#a7c15f', '#c6d87e', '#e3eba9'],
+  gold: ['#4d2c12', '#724214', '#9a5c1a', '#c27c24', '#df9c36', '#f1bd58', '#fbdb8e'], rust: ['#42190f', '#632615', '#8a371b', '#af4f23', '#cc6c31', '#e18d4b', '#f1b477'], dead: ['#3a3335', '#554e50', '#746c6b', '#968c87', '#b7ada3'],
+  floor: ['#18241a', '#1f2f1f', '#283b25', '#33492c', '#405a33', '#50703c'], earth: ['#2a2018', '#3b2e22', '#4f3e2d', '#66523b']
 };
-// the three depths: how fast each goes by, how far apart its trees stand, where its ground is (of the screen's height),
-// how tall its trees are, and how far the dusk has taken its colours
-const HTF_L = [
-  { sp: 9, gap: 22, base: .66, h: [40, 62], tint: [50, 44, 76], k: .74, ground: '#2a263f' },
-  { sp: 26, gap: 36, base: .77, h: [66, 104], tint: [34, 30, 50], k: .46, ground: '#1f1d2e' },
-  { sp: 64, gap: 58, base: .91, h: [124, 196], tint: [0, 0, 0], k: 0, ground: '#121a11' }
+// the trees: their colours, how they are built, how far each one's crown reaches from its middle, how supple they are
+const HTF_LOOK = [
+  ['fresh', 'leaf', [22, 19, 16, 13], 2.4], ['deep', 'leaf', [23, 20, 17, 14], 2.3], ['lime', 'leaf', [19, 16, 12], 2.6],   // (0 to 2: the broad crowns)
+  ['fir', 'star', [17, 15, 13, 11], 1.6], ['pine', 'star', [16, 14, 12], 1.7],   // (3 and 4)
+  ['birch', 'airy', [12, 11, 9], 2.8], ['gold', 'leaf', [18, 14], 2.4], ['rust', 'leaf', [15, 12], 2.4], ['dead', 'bare', [15, 12], .5], ['fresh', 'leaf', [8, 7, 6], 1.6]   // (5 birch, 6 and 7 in autumn, 8 dead, 9 young)
 ];
-// 0 pine, 1 broadleaf, 2 birch, 3 fir; and only among the nearest: 10 ancient oak, 11 blossom, 12 autumn, 13 dead, 14 redwood, 15 spirit tree
-function hTfKind(li, i) {
-  const r = hh(i, li, 42); if (li === 0) return r < .7 ? 0 : 3;
-  if (li === 2 && hh(i, 7, 44) < .11) return 10 + ((hh(i, 8, 45) * 6) | 0);
-  return r < .38 ? 0 : r < .66 ? 1 : r < .82 ? 2 : 3;
+// the light through the day: when, and its colour. Never dark
+const HTF_DAY = [[0, 255, 240, 218], [.2, 255, 255, 255], [.55, 255, 251, 238], [.76, 255, 222, 178], [.88, 238, 204, 196], [1, 255, 240, 218]];
+
+// smooth noise, 0 to 1. (per: after how many squares it comes round again. What lies on a round's edge goes by salt, what
+// lies within it by own: so the four squares of ground each join all the others)
+function hTfV(x, y, salt, own = salt, per = 1e6) {
+  const i = floor(x), j = floor(y), u = smooth(x - i), v = smooth(y - j), h = (a, b) => { a %= per; b %= per; return hh(a, b, a && b ? own : salt); };
+  return lerp(lerp(h(i, j), h(i + 1, j), u), lerp(h(i, j + 1), h(i + 1, j + 1), u), v);
 }
-// a canopy's blob, lit from the upper left
-function hTfBlob(P, bx, by, r, pal, R) {
-  const n = pal.length; for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { if (x * x + y * y * 1.15 > r * r * (.82 + R() * .3)) continue; const sh = (-x - y) / r; P(bx + x, by + y, pal[clamp(round(n / 2 - .5 + sh * 1.5 + (R() - .5) * .9), 0, n - 1)]); }
+
+// ---------------- the pictures ----------------
+function hTfBegin() {
+  const T = HTF; T.sd = (Math.random() * 1e6) | 0; const R = mulberry32(T.sd), a = (R() - .5) * 1.1 + (R() < .5 ? PI : 0);
+  T.wc = cos(a); T.ws = sin(a); T.gx = R() < .5 ? 1 : -1; T.gy = R() < .5 ? 1 : -1; T.d0 = .05 + R() * .5;   // (the way the wind goes, the way the view drifts, and how far on the day is)
+  T.S = []; T.by = HTF_LOOK.map(([pal, kind, rs, sup]) => rs.map(r => T.S.push({ pal, kind, r, sup }) - 1));
+  T.fy = ceil(T.S.length / HTF_ROW) * HTF_SQ; const m = mk(HTF_ROW * 3 * HTF_SQ, T.fy + HTF_TILE); T.cv = m[0]; T.g = m[1];
+  T.todo = [...T.S.map((s, i) => () => hTfLook(i)), ...[0, 1, 2, 3].map(k => () => hTfFloor(k)), hTfCloud];
 }
-function hTfLine(P, x0, y0, x1, y1, wd, pal) {
-  const n = ceil(max(abs(x1 - x0), abs(y1 - y0))) + 1; for (let k = 0; k <= n; k++) { const t = k / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t; for (let d = -(wd >> 1); d <= (wd - 1) >> 1; d++) P(x + d, y, pal[d < 0 ? 3 : d > 0 ? 1 : 2]); }
-}
-function hTfBranch(P, x, y, a, len, wd, depth, R, pal) {
-  const ex = x + cos(a) * len, ey = y + sin(a) * len; hTfLine(P, x, y, ex, ey, wd, pal);
-  if (depth > 0) { hTfBranch(P, ex, ey, a - .28 - R() * .42, len * (.62 + R() * .16), max(1, wd - 1), depth - 1, R, pal); hTfBranch(P, ex, ey, a + .28 + R() * .42, len * (.62 + R() * .16), max(1, wd - 1), depth - 1, R, pal); }
-}
-// one tree, painted: [canvas]. In the far depths its colours go over to the dusk's
-function hTfPaint(li, kind, sd) {
-  const L = HTF_L[li], R = mulberry32(li * 7919 + kind * 613 + sd * 97 + 5), C = HTF_C; let h = round(L.h[0] + (L.h[1] - L.h[0]) * hh(sd, kind, 46));
-  if (kind === 14) h = round(h * 1.55); if (kind === 10) h = round(h * .92);
-  const wk = { 0: .42, 1: .66, 2: .44, 3: .3, 10: 1.2, 11: .7, 12: .68, 13: .72, 14: .4, 15: .7 }[kind], w = max(8, round(h * wk));
-  const m = mk(w, h), g = m[1], img = g.createImageData(w, h), a = img.data, memo = {};
-  const P = (x, y, col) => { x = x | 0; y = y | 0; if (x < 0 || y < 0 || x >= w || y >= h) return; let c = memo[col]; if (!c) { const q = hRgb(col); c = memo[col] = L.k ? [q[0] + (L.tint[0] - q[0]) * L.k, q[1] + (L.tint[1] - q[1]) * L.k, q[2] + (L.tint[2] - q[2]) * L.k] : q; } const o = (y * w + x) * 4; a[o] = c[0]; a[o + 1] = c[1]; a[o + 2] = c[2]; a[o + 3] = 255; };
-  const cx = w >> 1;
-  const trunk = (th, tw, pal, flare) => { for (let y = h - th; y < h; y++) { const fl = flare && y > h - 6 ? round((y - h + 6) * flare / 6) : 0; for (let x = -tw - fl; x <= tw + fl; x++) P(cx + x, y, pal[x < -tw / 3 ? 3 : x > tw / 3 ? 1 : 2]); } };
-  if (kind === 0 || kind === 3 || kind === 14) {
-    // a conifer: tier under tier, each wider at its foot, lit on its left. The redwood: a great red trunk, green only high up
-    const red = kind === 14, th = round(h * (red ? .5 : .14)), ch = h - th + (red ? 4 : 0), tiers = red ? 6 : 4 + ((R() * 3) | 0), tw = max(1, round(w * (red ? .13 : .07)));
-    trunk(th + 2, tw, red ? C.red : C.bark, red ? 4 : 1);
-    if (red) for (let y = h - th; y < h; y += 2) P(cx - tw + 1 + ((R() * tw * 2) | 0), y, C.red[0]);
-    for (let y = 0; y < ch; y++) { const f = (y + 2) / ch, tt = (y * tiers / ch) % 1, hw = max(.5, f * (w / 2 - 1) * (red ? .7 + .3 * tt : .58 + .42 * tt)); for (let x = -ceil(hw); x <= ceil(hw); x++) { if (abs(x) > hw + (R() < .3 ? 1 : 0)) continue; const s = x / (hw + 1); P(cx + x, y, C.pine[clamp(round(2.6 - s * 1.6 + (tt < .22 ? -.9 : 0) + (R() - .5) * 1.1), 0, 4)]); } }
-  } else if (kind === 13) {
-    trunk(round(h * .3), max(1, round(w * .05)), C.dead, 2); hTfBranch(P, cx, h - round(h * .28), -PI / 2 + (R() - .5) * .2, h * .3, 3, 5, R, C.dead);
-  } else {
-    // a broadleaf: a trunk, its limbs, and a crown of blobs (the ancient oak low and very wide, its roots out over the ground)
-    const oak = kind === 10, birch = kind === 2, pal = birch ? C.bleaf : kind === 11 ? C.bloom : kind === 12 ? C.fall : kind === 15 ? C.spirit : C.leaf, bk = birch ? C.birch : C.bark;
-    const th = round(h * (oak ? .42 : .44)), tw = max(1, round(w * (oak ? .07 : birch ? .035 : .055))), cy0 = round(h * (oak ? .34 : .36)), n = oak ? 13 : 6 + ((R() * 4) | 0), sx = oak ? .4 : .27, rr = w * (oak ? .17 : .26);
-    trunk(th, tw, bk, oak ? 7 : 1);
-    if (birch) for (let y = h - th; y < h; y += 3 + ((R() * 3) | 0)) { const x0 = cx - tw + ((R() * 2) | 0); for (let x = 0; x < 2; x++) P(x0 + x, y, '#2a2420'); }
-    const blobs = []; for (let i = 0; i < n; i++) { const an = R() * TAU, d = sqrt(R()); blobs.push([cx + cos(an) * w * sx * d, cy0 + sin(an) * h * (oak ? .13 : .17) * d, rr * (.55 + R() * .45)]); }
-    for (const b of blobs) hTfLine(P, cx, h - th + 2, b[0], b[1] + b[2] * .3, max(1, tw - 1), bk);
-    blobs.sort((p, q) => p[1] - q[1]); for (const b of blobs) hTfBlob(P, b[0], b[1], b[2], pal, R);
-    if (kind === 11) for (let k = 0; k < 14; k++) P(cx - w * .45 + R() * w * .9, h - 1 - R() * 3, C.bloom[3 + (k & 1)]);   // (petals fallen under it)
-    if (oak) for (let k = 0; k < 10; k++) P(cx - tw + ((R() * tw * 2) | 0), h - th + ((R() * th) | 0), '#3d5a2a');   // (moss)
+// what a tree is made of, before it has a colour: for each pixel of its square how high it stands (0: nothing there) and
+// how light it is, 0 to 1. Here a broad crown: clumps of leaves about its middle, each lit on its upper left. (airy: a
+// birch, whose clumps are small and let the ground through)
+function hTfCrown(s, R, salt) {
+  const Q = HTF_SQ, M = HTF_MID, hi = new Float32Array(Q * Q), v = new Float32Array(Q * Q), r = s.r, airy = s.kind === 'airy', n = airy ? 11 : 8 + round(r * .4), b = r * .78, a0 = R() * TAU, leaf = (x, y) => hh((x + (y & 1)) >> 1, y, salt);
+  for (let i = 0; i < n; i++) {
+    const a = a0 + i * 2.4, d = r * .66 * sqrt((i + .3) / n), q = r * (airy ? .25 + R() * .1 : .3 + R() * .13), cx = cos(a) * d, cy = sin(a) * d, cz = r * .85 * sqrt(1 - d * d / (r * r));
+    for (let y = ceil(cy - q); y <= cy + q; y++) for (let x = ceil(cx - q); x <= cx + q; x++) {
+      const dx = x - cx, dy = y - cy, d2 = dx * dx + dy * dy, e = q - (leaf(x, y) < .3 ? 1.3 : 0); if (d2 >= e * e) continue;
+      const up = sqrt(q * q - d2), h = cz + up * .7, o = (y + M) * Q + x + M; if (h > hi[o]) { hi[o] = h; v[o] = (up * .57 - dx * .54 - dy * .62) / q; }
+    }
   }
-  g.putImageData(img, 0, 0); return m[0];
+  for (let y = -M; y < Q - M; y++) for (let x = -M; x < Q - M; x++) {
+    const o = (y + M) * Q + x + M, l = leaf(x, y), d2 = x * x + y * y; if (!hi[o] && !airy && d2 < b * b) { hi[o] = sqrt(b * b - d2) * .5 + 1; v[o] = -.1; }   // (between the clumps, the dark inside of the crown)
+    if (airy && l < .14) hi[o] = 0; if (hi[o]) v[o] = clamp(.1 + .56 * v[o] + .23 * hi[o] / r + (l - .5) * .24, 0, .999);
+  }
+  return [hi, v];
 }
-function hTfSpr(li, kind, sd) {
-  const key = li * 1000 + kind * 10 + sd; let s = HTF.spr.get(key); if (s) return s; if (HTF.made++ >= 6) return null;
-  s = hTfPaint(li, kind, sd); HTF.spr.set(key, s); return s;
+// a fir or a pine: rings of branches about the tip, the short ones on top, each branch a feather of needles
+function hTfStar(s, R, salt) {
+  const Q = HTF_SQ, M = HTF_MID, hi = new Float32Array(Q * Q), v = new Float32Array(Q * Q), r = s.r, W = [];
+  for (let i = 0; i < 5; i++) W.push([r * (.28 + .72 * (i + 1) / 5), 6 + i, R() * TAU]);
+  for (let y = -M; y < Q - M; y++) for (let x = -M; x < Q - M; x++) {
+    const d = hypot(x, y); if (d > r + 1) continue; const an = atan2(y, x), o = (y + M) * Q + x + M;
+    if (d < 1.5) { hi[o] = r * 1.2; v[o] = .97; continue; }
+    for (let i = 0; i < 5; i++) {
+      const [len, n, a0] = W[i], st = TAU / n, b = round((an - a0) / st), ba = a0 + b * st, da = an - ba, u = d * cos(da) / len, p = d * sin(da), nd = hh(round(u * len), ((b % n) + n) % n + i * 11, salt); if (u >= 1 || abs(p) > (1 - u) * r * .15 + .5 + (nd < .5 ? .8 : 0)) continue;
+      const lit = -cos(ba) * .66 - sin(ba) * .75, side = (p > 0 ? 1 : -1) * (sin(ba) * .66 - cos(ba) * .75); hi[o] = r * (1.1 - i * .19) + 1; v[o] = clamp(.4 + lit * .2 + side * .12 - i * .05 + (abs(p) < .6 ? .12 : 0) + (nd - .5) * .2, 0, .999); break;
+    }
+  }
+  return [hi, v];
 }
-// the sky at dusk, its stars and the moon (made once for a size of screen)
-function hTfSky(w, h) {
-  const k = w + 'x' + h; if (HTF.sky && HTF.skyK === k) return HTF.sky; HTF.skyK = k;
-  const m = mk(w, h), g = m[1], gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0f0b1d'); gr.addColorStop(.38, '#241b3a'); gr.addColorStop(.56, '#4a2e4c'); gr.addColorStop(.67, '#8a4636'); gr.addColorStop(.75, '#b8663a'); gr.addColorStop(1, '#3a2230');
-  g.fillStyle = gr; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < w * h / 260; i++) { const x = (hh(i, 1, 51) * w) | 0, y = (hh(i, 2, 51) * h * .45) | 0; g.globalAlpha = .25 + hh(i, 3, 51) * .6 * (1 - y / (h * .45)); g.fillStyle = hh(i, 4, 51) < .15 ? '#ffe9c4' : '#dfe4ff'; g.fillRect(x, y, 1, 1); }
-  g.globalAlpha = 1; const mx = round(w * .78), my = round(h * .17), mr = max(5, round(h * .04)), rg = g.createRadialGradient(mx, my, mr, mx, my, mr * 5); rg.addColorStop(0, 'rgba(255,236,210,.22)'); rg.addColorStop(1, 'rgba(255,236,210,0)'); g.fillStyle = rg; g.fillRect(mx - mr * 5, my - mr * 5, mr * 10, mr * 10);
-  for (let y = -mr; y <= mr; y++) for (let x = -mr; x <= mr; x++) { const d = x * x + y * y; if (d > mr * mr) continue; g.fillStyle = (x + 2) * (x + 2) + (y - 1) * (y - 1) > mr * mr * .9 ? '#e8dcc4' : hh(x, y, 52) < .08 ? '#d8ccb4' : '#f6ecd8'; g.fillRect(mx + x, my + y, 1, 1); }
-  HTF.sky = m[0]; return HTF.sky;
+// a dead tree: bare limbs, forking twice
+function hTfBare(s, R) {
+  const Q = HTF_SQ, M = HTF_MID, hi = new Float32Array(Q * Q), v = new Float32Array(Q * Q);
+  const dot = (x, y, w) => { const o = (round(y) + M) * Q + round(x) + M; if (o >= 0 && o < Q * Q && w > v[o]) { v[o] = w; hi[o] = 6; } };
+  const limb = (x, y, a, len, w, deep) => {
+    for (let k = 0; k <= len; k++) { const px = x + cos(a) * k, py = y + sin(a) * k; dot(px, py, .78); if (w > 1) { dot(px + 1, py, .5); dot(px, py + 1, .42); dot(px + 1, py + 1, .2); } else dot(px + .8, py + .6, .22); }
+    const ex = x + cos(a) * len, ey = y + sin(a) * len; if (deep) for (const sd of [-1, 1]) limb(ex, ey, a + sd * (.35 + R() * .4), len * (.55 + R() * .2), w - 1, deep - 1);
+  };
+  const n = 5 + ((R() * 3) | 0), a0 = R() * TAU; for (let i = 0; i < n; i++) limb(0, 0, a0 + (i + R() * .5) / n * TAU, s.r * (.4 + R() * .12), 2, 2);
+  return [hi, v];
 }
+// one tree in its colours, as its three pictures: all of it, and round it the shade it throws to the lower right; its
+// upper half; its pale leaves. Of each only the box that has something in it is kept in mind: [where, its size, and
+// where it stands from the crown's middle]
+function hTfLook(i) {
+  const T = HTF, s = T.S[i], Q = HTF_SQ, M = HTF_MID, R = mulberry32(T.sd + i * 7919), salt = T.sd % 9973 + i * 31, [hi, v] = s.kind === 'star' ? hTfStar(s, R, salt) : s.kind === 'bare' ? hTfBare(s, R) : hTfCrown(s, R, salt);
+  const pal = HTF_C[s.pal].map(hRgb), n = pal.length, img = T.g.createImageData(Q * 3, Q), A = img.data, half = max(...hi) * .56, deep = 2 + round(s.r * .3), box = [0, 1, 2].map(() => [Q, Q, -1, -1]);
+  const on = (x, y) => x >= 0 && y >= 0 && x < Q && y < Q && hi[y * Q + x] > 0, put = (k, x, y, c, a) => { const o = (y * Q * 3 + k * Q + x) * 4, b = box[k]; A[o] = c[0]; A[o + 1] = c[1]; A[o + 2] = c[2]; A[o + 3] = a; b[0] = min(b[0], x); b[1] = min(b[1], y); b[2] = max(b[2], x); b[3] = max(b[3], y); }, SH = [9, 15, 14];
+  for (let y = 0; y < Q; y++) for (let x = 0; x < Q; x++) {
+    const o = y * Q + x;
+    if (hi[o] > 0) {
+      const c = pal[floor(v[o] * n)]; put(0, x, y, c, 255); if (s.kind === 'bare') continue;
+      if (hi[o] > half) { put(1, x, y, c, 255); if (v[o] > .46 && hh(x, y, salt + 5) < .55) put(2, x, y, c.map((q, j) => lerp(q, [236, 240, 200][j], .6)), 255); }
+      else if (x && y && hi[o - Q - 1] > half) put(1, x, y, SH, 80);
+    } else {
+      let a = 0; for (let k = 1; k <= deep && !a; k++) if (on(x - round(k * .8), y - k)) a = ceil((1 - k / (deep + 2)) * 5) / 5 * .5;
+      if (!a && (on(x + 1, y) || on(x - 1, y) || on(x, y + 1) || on(x, y - 1))) a = .4;
+      if (a) put(0, x, y, SH, round(a * 255));
+    }
+  }
+  const ox = (i % HTF_ROW) * 3 * Q, oy = floor(i / HTF_ROW) * Q; T.g.putImageData(img, ox, oy);
+  [s.a, s.b, s.c] = box.map((b, k) => b[2] < 0 ? null : [ox + k * Q + b[0], oy + b[1], b[2] - b[0] + 1, b[3] - b[1] + 1, b[0] - M, b[1] - M]);
+}
+// a square of the ground: moss, old leaves and bare earth, a few ferns; on one a stump, on another a fallen trunk
+function hTfFloor(k) {
+  const T = HTF, N = HTF_TILE, R = mulberry32(T.sd + 90 + k), img = T.g.createImageData(N, N), A = img.data, F = HTF_C.floor.map(hRgb), E = HTF_C.earth.map(hRgb), s = T.sd % 9973;
+  const put = (x, y, c) => { x = round(x); y = round(y); if (x < 0 || y < 0 || x >= N || y >= N) return; const o = (y * N + x) * 4; A[o] = c[0]; A[o + 1] = c[1]; A[o + 2] = c[2]; A[o + 3] = 255; };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const big = hTfV(x / N * 5, y / N * 5, s, s + k * 7 + 1, 5), fine = hTfV(x / N * 19, y / N * 19, s + 2, s + k * 7 + 3, 19), v = clamp(big * .4 + fine * .4 + (hh(x >> 1, y, s + k) - .5) * .3 + .08, 0, .999);
+    put(x, y, big + fine * .3 < .42 ? E[floor(v * 4)] : F[floor(v * 6)]);
+  }
+  const spot = () => [18 + R() * (N - 36), 18 + R() * (N - 36)], G = HTF_C.fresh.map(hRgb), D = HTF_C.dead.map(hRgb), W = [[158, 122, 80], [126, 94, 60]], Y = [...HTF_C.gold, ...HTF_C.rust].map(hRgb);
+  for (let q = 0; q < 40; q++) { const [x, y] = spot(); put(x, y, Y[1 + ((R() * 4) | 0) + (R() < .5 ? 7 : 0)]); }   // (leaves that have fallen)
+  for (let q = 0; q < 7; q++) { const [x, y] = spot(), a0 = R() * TAU; for (let f = 0; f < 6; f++) { const a = a0 + f / 6 * TAU + R() * .4, L = 3 + R() * 3; for (let d = 1; d <= L; d++) { put(x + cos(a) * d + 1, y + sin(a) * d + 1, F[0]); put(x + cos(a) * d, y + sin(a) * d, G[d > L - 1 ? 5 : 3 + (d & 1)]); } } }
+  if (k === 0) { const [x, y] = spot(); for (let b = -6; b <= 7; b++) for (let a = -6; a <= 7; a++) { const d = hypot(a, b); if (d < 5) put(x + a, y + b, d > 4 ? E[1] : W[floor(d) & 1]); else if (hypot(a - 2, b - 2) < 5) put(x + a, y + b, F[0]); } }
+  if (k === 1) { const [x, y] = [N / 2, N / 2], a = R() * PI, ux = cos(a), uy = sin(a); for (let d = -15; d <= 15; d += .5) for (let w = -2; w <= 4; w += .5) { const px = x + ux * d - uy * w, py = y + uy * d + ux * w; put(px, py, w > 2 ? F[0] : hh(round(px), round(py), s) < .22 ? G[3] : D[clamp(3 - floor((w + 2) * .8), 0, 3)]); } }
+  T.g.putImageData(img, k * N, T.fy);
+}
+// a cloud's shade: soft, with no edge to be seen
+function hTfCloud() {
+  const [cv, g] = mk(96, 64), R = mulberry32(HTF.sd + 77);
+  for (let i = 0; i < 9; i++) { const x = 26 + R() * 44, y = 22 + R() * 20, r = 13 + R() * 8, q = g.createRadialGradient(x, y, 1, x, y, r); q.addColorStop(0, 'rgba(8,16,20,.1)'); q.addColorStop(1, 'rgba(8,16,20,0)'); g.fillStyle = q; g.fillRect(0, 0, 96, 64); }
+  HTF.cloud = cv;
+}
+
+// ---------------- the wood ----------------
+// the tree that stands at one place of the wood, or none: there are clearings, with birches at their edges and young
+// trees in them, and stands of firs and pines among the broad crowns
+function hTfTree(i, j) {
+  const T = HTF, ap = BALANCE_CONFIG.title.apart, q = k => hh(i, j, T.sd + k), open = hTfV(i / 3.2, j / 3.2, T.sd + 1), stand = hTfV(i / 5, j / 5, T.sd + 3), r = q(2); let k;
+  if (open > .86) { if (r > .3) return null; k = 9; } else if (open > .8 && r < .5) k = 5; else if (r > .982) k = 8; else if (r > .945) k = r > .964 ? 6 : 7;
+  else if (stand > .6 && q(4) < .85) k = q(5) < .6 ? 3 : 4; else k = q(4) < .46 ? 0 : q(4) < .8 ? 1 : 2;
+  const s = T.S[T.by[k][floor(q(6) * T.by[k].length)]];
+  return { s, k, x: round((i + (j & 1) * .5 + (q(7) - .5) * .7) * ap), y: round((j + (q(8) - .5) * .7) * ap * .9), z: s.r + q(9) * 4, f: clamp(9 / (s.r + 6), .35, .8) * TAU, p: q(10) * TAU };
+}
+// those in view, the low ones first (looked for again only when another row of them comes in)
+function hTfSee(x, y, w, h) {
+  const T = HTF, a = BALANCE_CONFIG.title.apart, i0 = floor((x - 44) / a) - 1, i1 = floor((x + w + 44) / a) + 1, j0 = floor((y - 44) / a / .9), j1 = floor((y + h + 44) / a / .9) + 1, key = [i0, i1, j0, j1].join(); if (T.key === key) return T.L;
+  T.key = key; T.L = []; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = hTfTree(i, j); if (q) T.L.push(q); }
+  return T.L.sort((p, q) => p.z - q.z);
+}
+// how hard the wind blows at a spot of the wood at a moment, 0 to 1: gusts one behind another, each with a sharp bent
+// front and a long tail, and quiet between them
+function hTfGust(x, y, t) {
+  const T = HTF, B = BALANCE_CONFIG.title.wind, s = x * T.wc + y * T.ws, q = y * T.wc - x * T.ws, u = (s - t * B.speed) / B.long + hTfV(q / B.wide, 5, T.sd), i = floor(u), f = u - i, a = hh(i, 3, T.sd); if (a < B.still) return 0;
+  return smooth((1 - f) / .16) * smooth(f / .84) * (.4 + .6 * (a - B.still) / (1 - B.still)) * (.45 + .55 * hTfV(q / 60, i * 7, T.sd + 9));
+}
+// all of it, W x H pixels of the screen, Z of them to one of the wood's own. t: seconds
+function hTfWood(c, W, H, Z, t) {
+  const T = HTF, B = BALANCE_CONFIG.title, low = T.low || fxPlain(), calm = calmOn(), N = HTF_TILE * Z, m = 40 * Z, sw = (calm ? .5 : 1) * Z, want = 1 / (B.glide * Z * T.ft);
+  if (abs(want - T.per) > .8) T.per = max(1, round(want)); if (!calm && ++T.fr >= T.per) { T.fr = 0; T.at++; }   // (the view drifts one pixel of the screen every so many frames: even steps, each the smallest there is)
+  const X = T.gx * T.at, Y = T.gy * (T.at >> 1);
+  const put = (p, x, y) => { c.drawImage(T.cv, p[0], p[1], p[2], p[3], x + p[4] * Z, y + p[5] * Z, p[2] * Z, p[3] * Z); T.n++; }; T.n = 0;
+  for (let j = floor(Y / N); j * N < Y + H; j++) for (let i = floor(X / N); i * N < X + W; i++) c.drawImage(T.cv, floor(hh(i, j, T.sd) * 4) * HTF_TILE, T.fy, HTF_TILE, HTF_TILE, i * N - X, j * N - Y, N, N);
+  for (const q of hTfSee(X / Z, Y / Z, W / Z, H / Z)) {
+    const x = q.x * Z - X, y = q.y * Z - Y, s = q.s; if (x < -m || y < -m || x > W + m || y > H + m) continue;
+    const g = hTfGust(q.x, q.y, t), g2 = hTfGust(q.x, q.y, t - .45), a = (.2 + g + sin(t * q.f + q.p) * (.2 + g2 * .45)) * s.sup * sw, b = sin(t * q.f * .81 + q.p * 1.9) * (.16 + g2 * .3) * s.sup * sw, dx = a * T.wc - b * T.ws, dy = a * T.ws + b * T.wc;   // (it leans with the gust, and swings along and across it, the harder the harder it blew a moment ago)
+    if (low || !s.b) { put(s.a, x + round(dx * .7), y + round(dy * .7)); continue; }
+    put(s.a, x + round(dx * .34), y + round(dy * .34)); put(s.b, x + round(dx), y + round(dy));
+    const l = min(1, (g - .2) * 1.5) * B.wind.pale; if (l > .04 && s.c) { c.globalAlpha = l; put(s.c, x + round(dx), y + round(dy)); c.globalAlpha = 1; }
+  }
+  hTfLeaves(c, W, H, Z, t); T.k = T.k < 0 ? +!low : clamp(T.k + (low ? -1 : 1) / 60, 0, 1); if (!T.k) return;   // (how much there is of the clouds, the birds and the light of the hour: where the wood turns plainer they fade over a second, and do not go out at once)
+  c.imageSmoothingEnabled = true; c.globalAlpha = T.k;
+  for (let i = 0; i < B.clouds; i++) { const s = (2.6 + hh(i, 1, 71)) * Z, w = 96 * s, h = 64 * s, v = (9 + i * 2.5) * Z * t, P = W + w * 1.6, Q = H + h * 1.6, at = (a, p) => ((a % p) + p) % p; c.drawImage(T.cloud, at(hh(i, 2, T.sd) * P + v * T.wc - X, P) - w, at(hh(i, 3, T.sd) * Q + v * T.ws - Y, Q) - h, w, h); }
+  c.imageSmoothingEnabled = false; hTfBirds(c, W, H, Z, t); c.globalAlpha = 1;
+  const d = (T.d0 + t / B.day) % 1, i = max(1, HTF_DAY.findIndex(q => q[0] > d)), p = HTF_DAY[i - 1], q = HTF_DAY[i], u = (d - p[0]) / (q[0] - p[0]); c.globalCompositeOperation = 'multiply'; c.fillStyle = rgb([1, 2, 3].map(j => lerp(255, lerp(p[j], q[j], u), T.k))); c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over';
+}
+// loose leaves, going with the wind and swinging across it
+function hTfLeaves(c, W, H, Z, t) {
+  const T = HTF, C = [HTF_C.gold[4], HTF_C.lime[5], HTF_C.rust[4], HTF_C.fresh[6]];
+  for (let m = 0; m < BALANCE_CONFIG.title.leaves; m++) {
+    const per = 6 + hh(m, 1, 61) * 5, u = t / per + hh(m, 2, 61), k = floor(u), f = u - k, r = q => hh(m, k, 62 + q), s = (f - .5) * per * (26 + hh(m, 3, 61) * 22) * Z, side = sin(f * per * (1.6 + r(3)) + m) * 7 * Z;
+    c.globalAlpha = min(1, f * 6, (1 - f) * 6); c.fillStyle = C[floor(r(4) * 4)]; c.fillRect(round(r(1) * W + s * T.wc - side * T.ws), round(r(2) * H + s * T.ws + side * T.wc), sin(t * 5 + m * 2) > 0 ? 2 * Z : Z, Z);
+  }
+  c.globalAlpha = 1;
+}
+// a few birds, high over it, their shadows running on the crowns (their pictures: 67-nature.js hBirdSpr)
+function hTfBirds(c, W, H, Z, t) {
+  const per = BALANCE_CONFIG.title.birds, k = floor(t / per), R = q => hh(k, q, HTF.sd + 40); if (!per || R(1) > .7) return;
+  const d = floor(R(2) * 16), ux = cos(d / 16 * TAU), uy = sin(d / 16 * TAU), half = hypot(W, H) / 2 + 80 * Z, go = (t - k * per) * (56 + R(3) * 20) * Z - half, off = (R(4) - .5) * min(W, H) * .6; if (go > half) return;
+  for (let m = 0, n = 2 + floor(R(6) * 5); m < n; m++) {
+    const b = (m + 1) >> 1, sd = m & 1 ? 1 : -1, u = go - (b * 14 + hh(m, k, 41) * 6) * Z, v = off + (sd * b * 12 + sin(t * 1.1 + m * 2) * 3) * Z, x = round(W / 2 + ux * u - uy * v), y = round(H / 2 + uy * u + ux * v), w = sin(t * 10 + m * 1.7), f = sin(t * .9 + m * 2.1) > .35 || w > .45 ? 0 : w < -.45 ? 2 : 1, s = hBirdSpr(d, f, floor(R(5) * 8));
+    c.globalAlpha = .3 * HTF.k; c.drawImage(hTint(s, '#08120c'), x - Z, y + 2 * Z, 23 * Z, 23 * Z); c.globalAlpha = HTF.k; c.drawImage(s, x - 11 * Z, y - 11 * Z, 23 * Z, 23 * Z);
+  }
+}
+
+// ---------------- the frame ----------------
 // the screens that are menus (the title, and those reached from it: 10-interface drawUI). Everything else (playing, a
 // world's opening, a death) shows the world itself
 function hTfMenu(st) { return st === 'title' || st === 'settings' || st === 'shop' || st === 'accounts' || st === 'howto' || st === 'worlds' || st === 'create' || st === 'ring' || st === 'brform' || st === 'bropen' || st === 'brlobby' || st === 'join' || st === 'wcopy' || st === 'wpaste' || st === 'loading'; }
+// can this machine keep up? (dt: how long the last frame took, seconds.) Ninety slow frames more than quick ones, and the
+// wood is drawn the plainer way. If that comes no quicker, it was not the wood that was slow (a browser may hold a page to
+// 30 frames a second, to spare a battery): then it is the whole wood again. Either way that is settled for this visit
+function hTfPace(dt) {
+  const T = HTF; if (T.sure || dt >= .5 || fxPlain()) return;
+  if (!T.was) { T.slow = dt > 1.6 / (hFpsCap() || 60) ? T.slow + 1 : max(0, T.slow - 1); if (T.slow > 90) { T.low = true; T.was = T.ft; T.slow = 0; } }
+  else if (++T.slow > 120) { T.sure = true; T.low = T.ft < T.was * .8 || T.ft > .04; }
+}
 function hTitleForest() {
-  const W = VS.W, H = VS.H, Z = max(2, round(H / 230)), w = ceil(W / Z), h = ceil(H / Z), t = performance.now() / 1000, c = ctx;
-  c.setTransform(Z, 0, 0, Z, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = false;
-  c.drawImage(hTfSky(w, h), 0, 0);
-  // shafts of the last light, leaning in from the left, breathing
-  for (let k = 0; k < 4; k++) { const x = w * (.08 + k * .17) + sin(t * .2 + k) * 6, a = .035 + .02 * sin(t * .5 + k * 1.7); c.fillStyle = `rgba(255,196,140,${a.toFixed(3)})`; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 18 + k * 4, 0); c.lineTo(x + 70 + k * 10, h * .8); c.lineTo(x + 40 + k * 8, h * .8); c.closePath(); c.fill(); }
-  HTF.made = 0; const spirits = [];
-  for (let li = 0; li < 3; li++) {
-    const L = HTF_L[li], off = t * L.sp, by = round(h * L.base), i0 = floor((off - 170) / L.gap), i1 = floor((off + w + 170) / L.gap);
-    c.fillStyle = L.ground; c.fillRect(0, by - 2, w, h - by + 2);
-    for (let i = i0; i <= i1; i++) {
-      const r1 = hh(i, li, 41), x = round(i * L.gap + (r1 - .5) * L.gap * .7 - off), kind = hTfKind(li, i), s = hTfSpr(li, kind, (hh(i, li, 43) * 6) | 0); if (!s) continue;
-      c.drawImage(s, x - (s.width >> 1), by + round(r1 * 3) - s.height); if (kind === 15) spirits.push([x, by - s.height * .55, s.width]);
-    }
-    // (mist lying at the foot of the far trees, and of the middle ones)
-    if (li < 2) { const fg = c.createLinearGradient(0, by - 34, 0, by + 4); fg.addColorStop(0, 'rgba(70,58,96,0)'); fg.addColorStop(1, li ? 'rgba(46,38,66,.5)' : 'rgba(74,62,100,.6)'); c.fillStyle = fg; c.fillRect(0, by - 34, w, 38); }
-  }
-  // the near ground's grass, going by with the nearest trees
-  { const L = HTF_L[2], by = round(h * L.base), off = t * L.sp * 1.15; for (let i = floor(off / 5) - 1; i < (off + w) / 5 + 1; i++) { const x = round(i * 5 - off + hh(i, 1, 47) * 4), hgt = 2 + ((hh(i, 2, 47) * 5) | 0); c.fillStyle = hh(i, 3, 47) < .5 ? '#2a4422' : '#3a5a2a'; c.fillRect(x, by - hgt + 1, 1, hgt); if (hh(i, 4, 47) < .06) { c.fillStyle = '#c9b8e8'; c.fillRect(x, by - hgt, 1, 1); } } }
-  for (const s of spirits) for (let k = 0; k < 9; k++) { const a = t * (.6 + k * .07) + k * 2.1, r = s[2] * (.25 + .2 * sin(t + k)), x = s[0] + cos(a) * r, y = s[1] + sin(a * 1.3) * r * .6; c.globalAlpha = .5 + .5 * sin(t * 2 + k); c.fillStyle = k & 1 ? '#9ef0dc' : '#e0fff6'; c.fillRect(round(x), round(y), 1, 1); }
+  const T = HTF, B = BALANCE_CONFIG.title, W = VS.W, H = VS.H, Z = max(2, round(min(W, H) / B.across)), t = lastT / 1000, dt = t - T.t, c = ctx; T.t = t;   // (lastT: when this frame was begun, 14-main/1-main.js: evenly spaced, which the clock is not)
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = false;
+  if (!T.cv) hTfBegin();
+  if (T.todo.length) { const t0 = performance.now(); while (T.todo.length && performance.now() - t0 < B.paint) T.todo.shift()(); if (!T.todo.length) T.up = t; }
+  T.ft = lerp(T.ft, clamp(dt, .005, .05), .04);   // (how long a frame lasts here, about)
+  if (T.up >= 0 && G.state !== 'loading') hTfPace(dt);
+  if (T.up >= 0) hTfWood(c, W, H, Z, t);
+  const veil = T.up < 0 ? 1 : 1 - smooth((t - T.up) / .8); if (veil > 0) { c.globalAlpha = veil; c.fillStyle = HTF_C.floor[1]; c.fillRect(0, 0, W, H); }   // (it comes up out of the dark of its own floor)
   c.globalAlpha = 1; c.setTransform(1, 0, 0, 1, 0, 0);
   menuUi(); c.setTransform(VS.ui, 0, 0, VS.ui, 0, 0); mouse.ux = mouse.x / VS.ui; mouse.uy = mouse.y / VS.ui;
   drawUI(c);
@@ -53901,7 +54038,7 @@ function hTitlePaint(w, h) {
   return cv;
 }
 function hTitleBack(c, uw, uh, now) {
-  if (hTfMenu(G.state)) return;   // (the great wood going by stands behind the title and its menus now, drawn under them: 64-title.js hTitleForest)
+  if (hTfMenu(G.state)) return;   // (a wood seen from straight above lies behind the title and its menus now, drawn under them: 64-title.js hTitleForest)
   if (!HTITLE.cv || HTITLE.w !== uw || HTITLE.h !== uh) { HTITLE.cv = hTitlePaint(uw, uh); HTITLE.w = uw; HTITLE.h = uh; }
   const dx = round(60 + sin(now / 23000) * 56); c.drawImage(HTITLE.cv, dx, 0, uw, uh, 0, 0, uw, uh);
   // the fire itself, burning
@@ -54145,7 +54282,7 @@ function hMendNow() {
 function hMendLine() { const M = hMendNow(); if (!M) return null; return { s: M.why + (M.r > 0 ? ' +' + (M.r >= 10 ? round(M.r) : r1(M.r)) + '/s' : ''), col: M.col }; }
 
 // =====================================================================
-//  HOW HARD THE COUNTRY IS (3.6): EASY, NORMAL or HARD. Chosen when a town is forged, on FORGE A NEW WORLD, which the
+//  HOW HARD THE COUNTRY IS (3.6): EASY, NORMAL or HARD. Chosen when a town is begun, on the page which the
 //  title's NEW TOWN opens (9.7: 10-interface/7-places.js forgeDark; kept in SETTINGS.hdiff for the next time); kept with
 //  the town (HS.diff, 61-modes.js); shown and changed in the pause menu's
 //  settings (10-interface/8-settings.js). Every number is BALANCE_CONFIG.difficulty, read where it bites: the health and

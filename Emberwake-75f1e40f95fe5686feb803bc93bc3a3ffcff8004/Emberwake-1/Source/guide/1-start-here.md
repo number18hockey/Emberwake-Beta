@@ -37,7 +37,7 @@ It plays in the browser of a phone or a tablet too. Touch controls appear by the
 
 ## Your town
 
-There is nothing to sign in to. The game opens on its home page, a great wood going by: **CONTINUE** opens your town, and **NEW TOWN** forges a new one (it asks whether it is **HARDCORE**, one life, or has **UNLIMITED** lives). **CONTROLS** shows the keys, a word for each, and the scroll beside it is a short manual. The game saves your town by itself in the browser you play in (or in the app). The app and each browser keep their own town.
+There is nothing to sign in to. The game opens on its home page, over a living wood seen as a bird sees it, another one each time. **NEW TOWN** begins a town (it asks whether it is **HARDCORE**, one life, or has **UNLIMITED** lives). Once there is one, **CONTINUE** opens the town you played last, and **YOUR TOWNS** lists them all. **JOIN A FRIEND** and **HOST A WORLD** are for playing together. In the small row at the foot, **CONTROLS** shows the keys, a word for each, the scroll is a short manual, and the cog opens the settings. The game saves your town by itself in the browser you play in (or in the app). The app and each browser keep their own town.
 
 ## The game as it was
 
@@ -61,4 +61,4 @@ Saves stay on the computer you play on, with the account that made them. The app
 
 To take a world from the app to a browser, or to another computer, choose **COPY** next to the world in your world list. On the other side, choose **PASTE A WORLD**.
 
-> Everyone you play with needs this same version of the game. When you get a new version, send your friends the new Emberwake.html (or the app) too.
+> Everyone you play with needs this same version of the game. When you get a new version, send your friends the new Emberwake.html (or the app) too. The version you have stands at the foot of the settings.

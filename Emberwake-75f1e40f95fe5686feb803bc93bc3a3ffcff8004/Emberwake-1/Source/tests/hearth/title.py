@@ -1,8 +1,8 @@
-# The home screen (2.1): the hearth's own words under the logo, the same on every device; a HEARTH board with NEW TOWN
-# for a new visitor, and CONTINUE (the day), NEW TOWN and YOUR TOWNS once a town is kept, with the town's name under it;
-# CONTROLS and the manual's scroll beside them (there is no HOW TO PLAY: kept plain, 63-calm.js); a great wood going by
-# behind it (64-title.js); the page's own flame in the tab. And in the town no dock of buttons, at any stage: each page
-# opens by its key (B T K J, M the map).
+# The home screen: the game's name and a few large words, each of them a button: NEW TOWN for a new visitor; CONTINUE, NEW
+# TOWN and YOUR TOWNS once a town is kept; JOIN A FRIEND and HOST A WORLD; at the foot CONTROLS, the manual's scroll and the
+# cog of the settings (there is no HOW TO PLAY: kept plain, 63-calm.js). Behind them a wood seen from straight above
+# (64-title.js; more of it, and of the page at every size: startpage.py); the page's own flame in the tab. And in the town no
+# dock of buttons, at any stage: each page opens by its key (B T K J, M the map).
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from hearth import Town, ON_TITLE, load_again, open_town
@@ -13,9 +13,9 @@ t.check('the page carries its own flame as its icon', t.js("!!document.querySele
 t.js("G.dirty = true; saveWorld(true)"); t.pg.wait_for_timeout(600)
 load_again(t.pg); t.pg.wait_for_function(ON_TITLE, timeout=60000); t.js("render(1); render(1)")
 tags = t.js("HITS.filter(h => h.tag).map(h => h.tag)")
-t.check('with a town kept, the HEARTH board offers CONTINUE with the day, NEW TOWN and YOUR TOWNS', any(x.startswith('btn:CONTINUE: DAY') for x in tags) and 'btn:NEW TOWN' in tags and 'btn:YOUR TOWNS' in tags, tags)
-# (a town is truly shared now: PLAY TOGETHER is on the title, JOIN A FRIEND and HOST A WORLD on a board of their own)
-t.check('PLAY TOGETHER is on the title of the hearth game: JOIN A FRIEND, HOST A WORLD, and CONTROLS and the manual with them, no HOW TO PLAY', 'btn:JOIN A FRIEND' in tags and 'btn:HOST A WORLD' in tags and 'btn:CONTROLS' in tags and 'btn:manual' in tags and 'btn:HOW TO PLAY' not in tags, tags)
+t.check('with a town kept, the page offers CONTINUE (its tag has the day), NEW TOWN and YOUR TOWNS', any(x.startswith('btn:CONTINUE: DAY') for x in tags) and 'btn:NEW TOWN' in tags and 'btn:YOUR TOWNS' in tags, tags)
+# (a town is truly shared now: JOIN A FRIEND and HOST A WORLD are on the title, a little under the rest)
+t.check('JOIN A FRIEND and HOST A WORLD are on the title of the hearth game, and CONTROLS and the manual with them, no HOW TO PLAY', 'btn:JOIN A FRIEND' in tags and 'btn:HOST A WORLD' in tags and 'btn:CONTROLS' in tags and 'btn:manual' in tags and 'btn:HOW TO PLAY' not in tags, tags)
 # (7.5: the title says which town is kept: its name, its day, and when it was last played)
 kept = t.js("TITLE_HOV.kept")
 t.check('the title names the town that is kept, its day, and when it was last played', kept.startswith('Hearthhold') and ', day ' in kept and 'last played just now' in kept, kept)
@@ -26,8 +26,8 @@ t.js("SAVE.list.find(m => m.hearth).savedAt = Date.now() - 4 * 86400000; render(
 t.check('and hours and days the same way', 'last played 3 h ago' in h3 and 'last played 4 days ago' in t.js("TITLE_HOV.kept"), [h3, t.js("TITLE_HOV.kept")])
 subs = t.js("TITLE_SUBS")
 t.check('the words under the logo are the hearth\'s, not the old game\'s', subs[0] == 'A FIRE BY THE ROAD' and all('EMBERS' not in s for s in subs), subs)
-t.js("render(1); render(1); render(1)")
-t.check('a great wood goes by behind the boards (its sky made, its trees painted)', t.js("!!HTF.sky && HTF.spr.size >= 6 && hTfMenu(G.state)"), t.js("[!!HTF.sky, HTF.spr.size, G.state]"))
+t.js("for (let i = 0; i < 900 && HTF.up < 0; i++) render(1)"); t.pg.wait_for_timeout(900); t.js("render(1)")   # (its pictures are painted a few milliseconds a frame, and then it comes up)
+t.check('a wood seen from straight above lies behind the words: its trees are painted, and hundreds of them stand in view', t.js("HTF.up >= 0 && !HTF.todo.length && HTF.S.length === 30 && HTF.L.length > 200 && hTfMenu(G.state)"), t.js("[HTF.up, HTF.todo.length, HTF.S.length, HTF.L.length, G.state]"))
 t.shot('hearth_title_kept.png')
 # a new visitor's title: nothing kept
 pg2 = t.b.new_context(viewport={'width': 1280, 'height': 720}).new_page()
@@ -41,7 +41,7 @@ pg3 = t.b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, ha
 pg3.on('pageerror', lambda e: t.errs.append('PAGEERROR ' + str(e)))
 pg3.goto(HEARTH_URL); pg3.wait_for_function(ON_TITLE, timeout=60000); pg3.evaluate("render(1); render(1)")
 tags3 = pg3.evaluate("HITS.filter(h => h.tag).map(h => h.tag)")
-t.check('on a phone the same board, in one column, the same words under the logo', 'btn:NEW TOWN' in tags3 and 'btn:CONTROLS' in tags3 and 'btn:JOIN A FRIEND' in tags3 and 'btn:HOST A WORLD' in tags3 and pg3.evaluate("TITLE_SUBS[0]") == 'A FIRE BY THE ROAD', tags3)
+t.check('on a phone the same words, in one column', 'btn:NEW TOWN' in tags3 and 'btn:CONTROLS' in tags3 and 'btn:JOIN A FRIEND' in tags3 and 'btn:HOST A WORLD' in tags3 and pg3.evaluate("TITLE_SUBS[0]") == 'A FIRE BY THE ROAD', tags3)
 # (and its CONTROLS name what a phone has: the thumb's buttons, each with its word. Not W A S D and SHIFT, which it has not)
 ctl3 = pg3.evaluate("""() => { const b = HITS.find(r => r.tag === 'btn:CONTROLS'); if (!b || !b.fn) return null; b.fn(); const seen = [], d = drawText, s = textS;
   drawText = function (c, q) { seen.push(String(q)); return d.apply(this, arguments); }; textS = function (c, q) { seen.push(String(q)); return s.apply(this, arguments); };
@@ -52,7 +52,7 @@ pg4 = t.b.new_context(viewport={'width': 1280, 'height': 720}).new_page()
 pg4.on('pageerror', lambda e: t.errs.append('PAGEERROR ' + str(e)))
 pg4.goto(HEARTH_URL + ('&' if '?' in HEARTH_URL else '?') + 'together=0'); pg4.wait_for_function(ON_TITLE, timeout=60000); pg4.evaluate("render(1); render(1)")
 tags4 = pg4.evaluate("HITS.filter(h => h.tag).map(h => h.tag)")
-t.check('with ?together=0 on the address the PLAY TOGETHER board is put away, and CONTROLS sits with the rest', 'btn:JOIN A FRIEND' not in tags4 and 'btn:HOST A WORLD' not in tags4 and 'btn:CONTROLS' in tags4, tags4)
+t.check('with ?together=0 on the address JOIN A FRIEND and HOST A WORLD are put away, and CONTROLS stays', 'btn:JOIN A FRIEND' not in tags4 and 'btn:HOST A WORLD' not in tags4 and 'btn:CONTROLS' in tags4, tags4)
 pg4.close()
 pg3.screenshot(path=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'screenshots', 'hearth_title_phone.png'))
 # (a town whose save cannot be read: said, on YOUR TOWNS, and nothing is written over it. It opened as a new town without a

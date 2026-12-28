@@ -55,7 +55,7 @@ Touch controls appear by themselves, whichever way up you hold it. With a mouse 
 
 In a town, see *The Hearth: Settings*: the town shows the switches it reads, and **ATTACK NAMES**, **CONTROLS** and **CRAFTING** (below) are shown only while a world of this earlier game is kept.
 
-**SETTINGS** at the top right of the home page holds every switch, and the menu (**Esc**) has the same ones under its **SETTINGS** tab (less difficulty and crafting in a match).
+The cog at the foot of the home page opens every switch, and the menu (**Esc**) has the same ones under its **SETTINGS** tab (less difficulty and crafting in a match).
 
 - **Sound: ON** (the default). **O** switches it while you play too. It is remembered.
 - **Attack names: ON** (the default): the name of each attack you land shows at the left of the screen. Turn it **OFF** to fight without them.

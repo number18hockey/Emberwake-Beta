@@ -285,7 +285,7 @@ def rift_card(t):
 # ---------------- the page before the town ----------------
 @picture('forge')
 def forge(t):
-    t.pg.goto(HEARTH_URL); t.pg.wait_for_function(ON_TITLE, timeout=60000); t.js("G.manual = true; for (let i = 0; i < 30; i++) render(1); 0")
+    t.pg.goto(HEARTH_URL); t.pg.wait_for_function(ON_TITLE, timeout=60000); t.js("G.manual = true; for (let i = 0; i < 900 && HTF.up < 0; i++) render(1); 0"); t.pg.wait_for_timeout(900)   # (the wood behind it painted, and come up)
     q = [q for q in t.tags() if q[0] == 'btn:NEW TOWN'][-1]; t.pg.mouse.click(q[1], q[2]); t.js("for (let i = 0; i < 30; i++) { tick(); render(1); }"); away(t); return shot(t)
 
 

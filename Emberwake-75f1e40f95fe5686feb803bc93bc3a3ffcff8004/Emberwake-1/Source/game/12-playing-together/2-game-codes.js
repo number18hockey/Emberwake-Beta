@@ -339,14 +339,14 @@ function drawCoopPanel(c) {
   if (COOP.long && !netGuest()) return drawCoopLong(c);
   const S = KIT.sizes, narrow = menuMode() === 'narrow', w0 = min(400, VS.uw - (narrow ? 12 : 24)), fw = w0 - 20, fr = KIT.T ? 24 : 14;
   const guest = netGuest(), hearth = !!WORLD.hearth, town = hearth && guest, friends = hearth ? [] : [...COOP.peers.values()].filter(P => P.ok && P.f), ok = netOK();   // (town: a friend in a Hearth town. Everyone there is named in one line; there is no GO TO, which moves the old game's player)
-  const L = s => wrapC(s, fw), who = 14 + friends.length * fr + 3;
+  const L = s => wrapC(s, fw), ppl = hearth ? [coopName(), ...hCoWardens().map(q => q.n)] : [], named = !hearth || ppl.length > 1, who = (named ? 14 : 0) + friends.length * fr + 3;   // (named: who is in the town is said once somebody else is)
   let body;
   const guestL = L(town ? 'Everyone here has the same say in this town.' + (SIG_WORLD_RE.test(WORLD.gcode || '') ? ' Its code is ' + sigSpaced(WORLD.gcode) + '.' : '') + (hMemKeeps() ? ' This computer keeps the town and your pack: its code opens the town at any time, with the others or without.' : ' Your pack is kept on this computer for next time.') : 'You are in ' + (COOP.hostName || 'a friend') + "'s world. Your pack is saved on this computer for next time."), noL = L('This window cannot connect to other computers. Open Emberwake.html in Chrome, Safari, Edge or Firefox to play together.');
   // (9.10) live: a board answers (the code works); dark: none has for BALANCE_CONFIG.together.giveUp ms (sigDark). The
   // button at the line's end: TRY AGAIN in the dark, else STOP HOSTING while nobody is here (as NEW CODE: one here would
   // be cut off)
   const live = ok && !guest && sigReady(), dark = ok && !guest && sigDark(performance.now()), alone = !COOP.peers.size;
-  const st = COOP.err ? [COOP.err, '#ff9a8a'] : COOP.note ? [COOP.note, '#7ddc6f'] : dark ? ["Can't reach any message board from this network: co-op won't work here.", '#ffb347'] : live ? [hearth ? 'Ready. Anyone with this code can come in, up to 3 friends at a time.' : 'Ready. Up to 3 friends can join with this code.', '#7ddc6f'] : ['Getting ready...', '#ffd35a'];
+  const st = COOP.err ? [COOP.err, '#ff9a8a'] : COOP.note ? [COOP.note, '#7ddc6f'] : dark ? ["Can't reach any message board from this network: co-op won't work here.", '#ffb347'] : live ? ['Ready. Up to 3 friends can join.', '#7ddc6f'] : ['Getting ready...', '#ffd35a'];
   const sbw = textW('STOP HOSTING') + (KIT.T ? 24 : 14), sact = dark ? ['TRY AGAIN', sigTryAgain, 'Dial the message boards again.'] : alone ? ['STOP HOSTING', coopStopHosting, 'Close your town to friends: the code stops working until PLAY TOGETHER is opened again.'] : null;
   const stL = wrapC(st[0], sact ? fw - sbw - S.gap : fw), stH = max(stL.length * 9, sact ? S.sm : 0), ch = S.sm * 2 + S.gap + 8;
   if (guest) body = who + guestL.length * 9 + 4;
@@ -354,7 +354,7 @@ function drawCoopPanel(c) {
   else body = who + (S.fh + 8) * (hearth ? 1 : 2) + 10 + ch + 6 + stH + 3 + (COOP.copied > 0 && COOP.copyFail ? 10 : 0);   // (your name, and the default for new friends: a row each)
   const F = menuFrame('coop', 400, 29 + body + S.bh + 10), K = pcard(c, 'coop', 0, 0, 'PLAY TOGETHER', { frame: F, foot: true, dom: true }), fx = K.x + 10, w = K.w - 20; let ty = K.by;
   // everyone here: how each is connected, and a way to go to them
-  drawText(c, fitText(hearth ? 'IN THIS TOWN: ' + [coopName(), ...hCoWardens().map(q => q.n)].join(', ') : 'IN THIS WORLD: ' + coopName() + (guest ? '' : ' (host)'), w), fx, ty, '#8ff5e6'); ty += 14;   // (a town's members are named alike: whose game it runs on is not said)
+  if (named) { drawText(c, fitText(hearth ? 'IN THIS TOWN: ' + ppl.join(', ') : 'IN THIS WORLD: ' + coopName() + (guest ? '' : ' (host)'), w), fx, ty, '#8ff5e6'); ty += 14; }   // (a town's members are named alike: whose game it runs on is not said)
   for (const P of friends) {
     const f = P.f, here = netFriends().includes(f), tag = P.ghostPeer ? 'through your host' : linkTag(P), ry = ty + round((fr - 8) / 2) - 1, gw = KIT.T ? 56 : 46;
     drawText(c, fitText(P.name + (P.id === 'h' ? ' (host)' : ''), 90), fx + 6, ry, '#e8edf2');
@@ -397,9 +397,9 @@ function drawCoopPanel(c) {
   if (sact) kbutton(c, fx + w - sbw, ty + round((stH - S.sm) / 2), sbw, sact[0], sact[1], { small: true, danger: sact[0] === 'STOP HOSTING', hint: sact[2] });
   ty += stH + 3;
   if (COOP.copied > 0 && COOP.copyFail) { copyHint(c, fx, ty); ty += 10; }
-  const lw = KIT.T ? 176 : 150;
-  kbutton(c, K.x + K.w - 8 - lw, K.footY + 5 + round((S.bh - S.sm) / 2), lw, 'USE LONG CODES INSTEAD', () => { COOP.long = true; COOP.err = ''; sfx('ui'); }, { small: true, short: 'LONG CODES', hint: 'No internet lookup: you swap two long codes by chat instead.' });
-  pfoot(c, K, kb('Esc closes this; your world keeps running.', 'Your world keeps running while this is open.'), K.w - lw - 24);
+  const lw = KIT.T ? 96 : 76;
+  kbutton(c, K.x + K.w - 8 - lw, K.footY + 5 + round((S.bh - S.sm) / 2), lw, 'LONG CODE', () => { COOP.long = true; COOP.err = ''; sfx('ui'); }, { small: true, tag: 'btn:USE LONG CODES INSTEAD', hint: 'No internet lookup: you swap two long codes by chat instead.' });
+  pfoot(c, K, '', K.w - lw - 24);
 }
 // ---------------- JOIN A FRIEND: THE SIGNAL BEACON (built with the menu kit, 10-interface/4-menu-kit.js) ----------------
 // Two cards: YOU (the name and look you bring) and THEIR CODE (the world's ten-letter code, a lamp lit for each letter).
@@ -478,7 +478,7 @@ function joinCode(c, x, y, w, h) {
     if (busy) { drawText(c, fitText(joinStage(), cw), cx, yy, '#8b8fa3'); yy += 11; }
     yy += 4;
   }
-  kbutton(c, cx, yy, min(cw, 170), 'I HAVE A LONG INVITE CODE', joinLongOpen, { small: true, short: 'A LONG INVITE CODE' }); yy += S.sm + 8;
+  kbutton(c, cx, yy, min(cw, KIT.T ? 96 : 76), 'LONG CODE', joinLongOpen, { small: true, tag: 'btn:I HAVE A LONG INVITE CODE' }); yy += S.sm + 8;
   const bk = KIT.T ? 64 : 60, fy = K.footY + 5, mw = min(150, cw - bk - S.gap);
   if (!netOK()) { } else if (!busy && !COOP.retry) kbutton(c, cx, fy, mw, 'JOIN', joinGo, { main: true, hint: 'Find their game and step in.' });
   else kbutton(c, cx, fy, mw, 'CANCEL', joinCancel, { hint: 'Stop looking for their game.' });

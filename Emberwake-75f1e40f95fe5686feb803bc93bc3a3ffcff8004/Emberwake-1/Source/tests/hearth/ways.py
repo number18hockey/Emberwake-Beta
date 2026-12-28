@@ -1,5 +1,5 @@
 # The four ways to play, from the title (9.7). From a fresh browser, by clicks alone: each of HEARTHKEEPER, REALM BUILDER,
-# NOMAD COVEN and LAST HEARTH is begun from the title's NEW TOWN, on FORGE A NEW WORLD's four cards, and FORGE WORLD; the
+# NOMAD COVEN and LAST HEARTH is begun from the title's NEW TOWN, on its page's four cards, and BEGIN; the
 # pause menu's THIS WORLD says how the town is played (PLAYED AS, and what that changes), and its QUIT TO TITLE goes back
 # to the title, the town saved first. Then YOUR TOWNS lists every town, each with its way and its day, LOAD and DELETE:
 # LOAD opens the town it says, and DELETE asks first, then takes the town off the list.
@@ -35,7 +35,7 @@ for i, (k, N) in enumerate(WAYS):
     if i == 0:
         cards = pg.evaluate(DRAWN); joined = ' '.join(cards)
         said = pg.evaluate("HMODE_K.map(k => [HMODE_LINE[k], hModeChanges(k)])")
-        t.check('FORGE A NEW WORLD shows the four ways, each with its one line, and not what it changes in numbers (left to finding out: 7-places.js; the Last Hearth\'s, as the game keeps it: raids 1.4x as often, the fire eats 1.6x, a blood moon every fourth night, a cold day ends it)',
+        t.check('NEW TOWN shows the four ways, each with its one line, and not what it changes in numbers (left to finding out: 7-places.js; the Last Hearth\'s, as the game keeps it: raids 1.4x as often, the fire eats 1.6x, a blood moon every fourth night, a cold day ends it)',
                 all(n in cards for _, n in WAYS) and all(a in joined for a, b in said) and not any(b in joined for a, b in said) and 'a blood moon every fourth night' in said[3][1] and said[3][1].endswith('a cold day ends it'), [said, [s for s in cards if s.isupper()][:20]])
         pg.mouse.move(5, 5); pg.evaluate("render(1)"); pg.screenshot(path=shot('hearth_forge.png'))
     steps += [pclick('btn:way ' + k), pg.evaluate("FORM.hmode") == i, pclick('btn:FORGE WORLD')]

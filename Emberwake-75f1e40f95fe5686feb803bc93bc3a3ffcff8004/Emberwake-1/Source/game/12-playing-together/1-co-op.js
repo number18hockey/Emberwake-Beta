@@ -836,7 +836,7 @@ function drawCoopLong(c) {
   if (COOP.copied > 0 && COOP.copyFail) copyHint(c, fx, ty); else stL.forEach((l, i) => drawText(c, l, fx, ty + i * 9, COOP.err ? '#ff9a8a' : '#7ddc6f'));
   const lw = KIT.T ? 160 : 130;
   kbutton(c, K.x + K.w - 8 - lw, K.footY + 5 + round((S.bh - S.sm) / 2), lw, 'BACK TO GAME CODES', () => { COOP.long = false; COOP.err = ''; sfx('ui'); }, { small: true, short: 'GAME CODES', hint: 'Back to the short game code.' });
-  pfoot(c, K, kb('Best on the same Wi-Fi. Esc closes this.', 'Best on the same Wi-Fi.'), K.w - lw - 24);
+  pfoot(c, K, 'Best on the same Wi-Fi.', K.w - lw - 24);
 }
 // ---------------- joining from the title screen with a long invite (the second card of THE SIGNAL BEACON) ----------------
 const LONG_TXT = { one: '1  Paste the invite code your friend sent you:', two: '2  Send this reply code back to your friend:', wifi: 'Best on the same Wi-Fi; most home internet works too.', no: 'This window cannot connect to other computers. Open Emberwake.html in Chrome, Safari or Edge to play together.' };
@@ -884,7 +884,8 @@ async function worldPaste(text) {
   const d = o.d; d.name = String(d.name || 'World').slice(0, 24);
   if (!d.id || typeof d.id !== 'string' || SAVE.list.some(l => l.id === d.id)) { d.id = Date.now().toString(36) + ((Math.random() * 46656) | 0).toString(36); d.name = (d.name + ' (copy)').slice(0, 24); }
   d.savedAt = Date.now(); if (!LS.set('ew2.w.' + d.id, JSON.stringify(d))) { COOP.err = 'There is no room left to keep that world in this browser.'; return; }
-  const meta = { id: d.id, name: d.name, seed: d.seed, size: d.size | 0, shape: d.shape | 0, mode: d.mode ? 1 : 0, skin: d.skin | 0, e: d.e | 0, v: d.v | 0, endless: d.endless ? 1 : 0, savedAt: d.savedAt, played: d.played | 0 };
+  const meta = Object.assign({ id: d.id, name: d.name, seed: d.seed, size: d.size | 0, shape: d.shape | 0, mode: d.mode ? 1 : 0, skin: d.skin | 0, e: d.e | 0, v: d.v | 0, endless: d.endless ? 1 : 0, savedAt: d.savedAt, played: d.played | 0 },
+    d.hearth ? { hearth: 1, day: d.day | 0, tier: d.tier | 0, fire: d.fire | 0, way: String(d.way || 'classic') } : null);   // (a town is listed as a town at once, with its day, its way and its fire: 13-saving/1-saving.js worldMeta)
   SAVE.list.unshift(meta); sortWorlds(); writeLocalIndex(); G.state = 'worlds'; G.menuNote = ''; COOP.err = ''; G.worldNote = 'Added ' + d.name + '.'; sfx('quest', 0);
 }
 // ---------------- THE SCRIBE'S DESK: copying a world out as text, and pasting one in (built with the menu kit) ----------------
@@ -917,8 +918,8 @@ function scribeSeal(c, x, y) {
   c.globalAlpha = ga;
 }
 function scribeCopy() { copyText(COOP.wcode, 'wcode'); if (!COOP.copyFail) { SCRIBE.sealT = performance.now(); KIT.tapHint = { s: 'Copied. Send it to a friend.', t: performance.now() }; sfx('quest', 0); } }
-const SCRIBE_COPY = 'This text is the whole world: land, buildings, chests and your pack. Copy it, then in the other game (or a browser) choose WORLDS, PASTE A WORLD, and paste it there.';
-const SCRIBE_PASTE = 'Paste a world copied with COPY in another game\'s world list. It is added to your worlds; nothing here is replaced.';
+const SCRIBE_COPY = 'This text is your whole town. Copy it, and in the other game paste it under YOUR TOWNS, PASTE A WORLD.';
+const SCRIBE_PASTE = 'Paste here what COPY gave you in the other game. It is added to your towns.';
 function drawWorldCopy(c) {
   menuBackdrop(c, 'wcopy'); kview('wcopy');
   const S = KIT.sizes, w0 = min(440, VS.uw - (menuMode() === 'narrow' ? 12 : 24)), lines = wrapC(SCRIBE_COPY, w0 - 16).length, F = menuFrame('wcopy', 440, 29 + lines * 9 + 6 + 120 + 22 + S.bh + 10);

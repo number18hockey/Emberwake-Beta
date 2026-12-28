@@ -35,11 +35,11 @@ rows = names()
 WANT = ['SOUND', 'VOLUME', 'DIFFICULTY', 'TOWN MARKS', 'TEXT AND UI SIZE', 'EFFECTS', 'SCREEN MOTION', 'FPS MODE']
 t.check('the hearth game shows its eight switches', all(w in rows for w in WANT), rows)
 t.check('and none of the old game\'s own: no CONTROLS, CRAFTING or ATTACK NAMES', not any(w in rows for w in ('CONTROLS', 'CRAFTING', 'ATTACK NAMES')), rows)
-# every switch says what it does when the pointer is on it
-hints = {}
+# a switch says what it does when the pointer is on it, but for three that show it as they are pressed: those say nothing
+SHOWN, hints = ('SOUND', 'VOLUME', 'TEXT AND UI SIZE'), {}
 for w in WANT:
     q = at(w); t.pg.mouse.move(q[1], q[2]); t.js("KIT.why = ''; render(1); render(1)"); hints[w] = t.js("KIT.why")
-t.check('every switch says what it does under the pointer', all(len(hints[w] or '') > 12 for w in WANT), hints)
+t.check('every switch says what it does under the pointer, but the three that show it themselves', all((len(hints[w] or '') > 12) == (w not in SHOWN) for w in WANT), hints)
 
 # (what the cog by the map holds, QUEST POPUPS among them, is found from here too: one button, and it says what is there)
 q = at('VIEW AND POPUPS') if 'VIEW AND POPUPS' in rows else None
@@ -126,7 +126,7 @@ t.check('SETTINGS on the title opens the card', t.js("G.state") == 'settings', t
 rows = names()
 t.check('the same eight switches, and none of the old game\'s, with only a town kept', all(w in rows for w in WANT) and not any(w in rows for w in ('CONTROLS', 'CRAFTING', 'ATTACK NAMES')), rows)
 back = t.js("(() => { const _b = window.hTitleBack; let n = 0; window.hTitleBack = function () { n++; return _b.apply(this, arguments); }; try { render(1); } finally { window.hTitleBack = _b; } return n; })()")
-t.check('it stands on the title\'s own wood by night, not the old side view', back >= 1, back)
+t.check('it stands on the title\'s own wood, not the old side view', back >= 1, back)
 t.shot('hearth_settings.png')
 # (don't delete the original: with one of the old game's worlds kept, its own switches are shown again)
 t.js("SAVE.list.push({ id: 'old1', name: 'An old world', seed: 'x', size: 1, shape: 0, mode: 0, savedAt: 1 }); render(1); render(1)")

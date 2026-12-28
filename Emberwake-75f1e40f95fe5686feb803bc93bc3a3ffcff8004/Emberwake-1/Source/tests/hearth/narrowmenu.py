@@ -124,7 +124,9 @@ def said(t, phone):
     found, n = [], 0
     for name, x, y in [q for q in t.tags() if q[0].startswith('btn:') and q[0] != 'btn:BACK']:
         t.pg.mouse.move(x, y); stand(t); t.js("__K.cards.length = 0; 0"); o = t.js("__tidy()"); s = t.js(SAID); n += 1
-        if not s['want']: found.append([name, 'nothing to say of it']); continue
+        if not s['want']:
+            if not name.startswith(('btn:SOUND', 'btn:VOLUME', 'btn:TEXT AND UI SIZE')): found.append([name, 'nothing to say of it'])   # (those three show what they do as they are pressed)
+            continue
         if s['got'] != s['want'] or s['off'] or o: found.append([name, 'said: ' + s['got'][-60:], 'for: ' + s['want'][-40:], s['off'][:1], o[:1]])
     t.pg.mouse.move(2, 2)
     return found, n
