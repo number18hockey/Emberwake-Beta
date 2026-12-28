@@ -206,7 +206,7 @@ const BALANCE_CONFIG = {
     // the captain: hp times as hard to kill (by the kind of place), its stages (at these parts of its health), how it
     // rages in the last, and its great blows: how often (ticks), the wind-up, the reach, the harm and the rest
     captain: {
-      hp: { fort: 1.8, castle: 2.8, fortress: 3.4 },
+      hp: { fort: 1.65, castle: 2.6, fortress: 3.15 },   // (a twelfth less than it was: by the time they meet, the warden's blade has lost some of its edge)
       stages: [.66, .33],
       rage: { fast: .8, dm: 1.2, spd: 1.1, often: .6 },
       cleave: { every: 240, wind: 44, r: 44, arc: 1, dmg: 24, kb: 4 },
@@ -1655,12 +1655,53 @@ const BALANCE_CONFIG = {
     seed: { every: 22, air: 60, share: .25, take: .06, most: 60 },
     chop: { loads: 8 }   // loads of wood in a felled trunk: the woodcutters cut that many out of it before they fell another
   },
+  // ---- the edge on the warden's blade, and the weight of all they have on them (16-hearth/96-arms.js) ----
+  arms: {
+    edge: {
+      blows: [0, 240, 320, 420],   // landed blows until a sharp blade is blunt: a club (none to lose), copper, iron, steel
+      wall: 2,      // a blow on a gate or a wall takes as much off it as this many
+      blunt: .6,    // blunt, it does this much of the harm it did sharp; half-way there, still nine tenths (little is lost at first, more and more toward the end)
+      hold: 90      // ticks E is held at a forge's door to whet it
+    },
+    load: {         // what things weigh. A piece of each good of the pack:
+      res: { wood: 1, stone: 1.4, food: .6, iron: 1.6, ember: .5, ore: 1.6, planks: 1, blocks: 1.6, steel: 1.8, crystal: .8, relics: 2 },
+      w: [3, 4, 5, 6], a: [0, 5, 12, 18], sh: 5, t: [1, 2, 2, 2],   // the weapon and the armour, by which of them it is; a shield; the tools
+      salve: .3, pot: 1, lad: 3,   // each salve, fire pot and ladder
+      free: 8,      // so much is not felt at all (a club, flint tools, a few salves)
+      slow: .004,   // and each one past that takes this much off the warden's pace (a pack of 30 wood: some 10 in a hundred)...
+      least: .55    // ...which is never less than this much of what it is with empty hands
+    }
+  },
+  // ---- the villages outside the outlaws' camps and the other wardens' halls (16-hearth/96-hamlets.js) ----
+  hamlet: {
+    first: { camp: 1.6, hold: 1 },   // the day each one's first step is begun (some a little later), by what it stands beside
+    every: { camp: 1, hold: .9 },    // and how many days there are from one step to the next (a camp's has twelve, a hall's fifteen)
+    from: .03, to: .55,   // of its day, when a step is begun and when it stands: a morning and an afternoon of work
+    near: 1500,     // a warden within this of a stronghold: its village is laid out, and stands...
+    alive: 700,     // ...and within this of its fire, its people are about
+    reach: 420,     // how far from the stronghold's walls it may spread...
+    wall: 44,       // ...kept this far from them, for whoever comes with ladders...
+    back: 104,      // ...and this far behind them, where the towers would hide it
+    way: 110, front: 240,   // the way up to the gate is left open: this wide to each side of it, and this far out
+    sleep: [0, 1, 2, 3], most: 8,   // how many live in a tent, a cottage, a townhouse; and in one village at most
+    parts: 14,      // a day's work falls into so many parts, and each person is at something else in the next
+    pace: .5, run: .95,   // how fast they walk about their work, and run in
+    scare: 100, sneak: 45,   // somebody of yours this near one of them, and no peace between you: they run in. Creeping, this near
+    hide: 600,      // and how many ticks it must be quiet again before they come out
+    wave: 60,       // at peace, or under your banner: this near them, they wave
+    hoard: .08,     // how much more there is in the stronghold's stores for each step of its village that is done...
+    gate: .025,     // ...and how much more its outer gate stands
+    // the men of its yard between fights: how far from their fire they sit or stand, how many ticks each stays in one place,
+    // and how many of them sit
+    yard: { r: [15, 36], stay: [700, 2400], sit: .6 }
+  },
   // ---- a foot caught on a rock (16-hearth/67-sway.js) ----
   trip: {
     ticks: 30,      // how long a stumble lasts (half a second), slowed all the while
     again: 100,     // ticks before the next one can happen
     aim: .55,       // how straight on to the rock they must be going (1: dead on; 0: any way that is not away from it)
     dmg: [4, 16],   // what it costs: carrying nothing, and laden with all they can wear and carry (never the last of them)
+    full: 64,       // ...the weight past what is not felt (arms.load) from which they are as laden as that
     lurch: 1.2,     // pixels a tick they are thrown forward, for the first of it
     breath: 6,      // breath it knocks out of them
     tilt: .42       // how far over they pitch, in radians

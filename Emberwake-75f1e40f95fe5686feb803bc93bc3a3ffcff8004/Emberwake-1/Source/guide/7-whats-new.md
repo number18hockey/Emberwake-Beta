@@ -2,6 +2,22 @@
 
 Newest first.
 
+## Enemies who build, and live
+
+- **A village outside every stronghold.** The outlaws and the other wardens no longer stand behind their walls and wait for you. By each camp and each hall a village grows, a thing a day or so: a fire and a tent, a field, a stockpile, a well, then cottages, a barn, a stall. In about two weeks it is whole.
+- **People in it.** They hoe, chop, fetch water, mend, trade and talk by day, sit round their fire of an evening, and sleep indoors with a light in the window. They do not fight and cannot be hurt. When one of yours comes near they run in and bar the door; under a truce, or your own banner, they wave.
+- **It counts.** Each thing they build makes their stores fuller and their gate stouter, so a stronghold is richer and harder the longer it is let alone.
+- **The garrison sits down.** With nobody about, the men of the yard rest round their fire while one of them watches. All are up at the first sign of you.
+- **With friends.** Everyone sees the same village and the same people at the same work.
+- **What to know.** Worlds you have already get their villages too, as far built as their day. A place you have taken keeps its village, and it goes on growing.
+
+## A blade that dulls, and a load that weighs
+
+- **Your sword loses its edge.** Every blow that lands makes it a little duller, a blow on a gate or a wall twice as much, and a dull blade does less: hardly less at first, six tenths when it is quite blunt, after a few days of fighting. Copper dulls soonest, steel last. Nothing on the screen tells you. At any forge's door, hold **E** for a second and a half to sharpen it.
+- **Everything has a weight.** What is in your pack, what you wear and what is in your hands slow you down, the more the slower. Stone and iron are heavier than wood, food is lighter, and plate is no summer coat. What a pack mule carries is not on your back.
+- **With friends.** Each of you has your own blade to look after, and your own load.
+- **What to know.** A club has no edge to lose. Soldiers keep their own blades sharp and walk as they did. You never go slower than a little over half your pace, whatever you load on.
+
 ## Soldiers who die for good, leaders at their head, and harder raids
 
 War costs more now, and your soldiers have more sense in it.

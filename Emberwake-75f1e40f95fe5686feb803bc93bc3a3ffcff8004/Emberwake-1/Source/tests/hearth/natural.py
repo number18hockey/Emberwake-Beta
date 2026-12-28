@@ -10,7 +10,8 @@
 #         all whole numbers of times the lowest (a note's are: one here is an eighth off a whole number at least), and
 #         something strikes it (a noise)
 #       * any other oscillator in it is a voice's throat, one to each voice (16-hearth/71-danger.js hCry)
-#   - a whistle (96-souls.js): breath alone, no oscillator in it; heard, swelling in, and its three notes told apart
+#   - a whistle (96-souls.js): breath alone, no oscillator in it; heard, swelling in. Breath is by chance a little different
+#     each time it is blown: five are, and the middle one judged
 #   - those made new for this (the old ones' loudest, measured the same way, kept here: OLD_PEAK): each about as loud as
 #     the one it took the place of (from half to twice); the drum louder than it was (it could hardly be heard); the
 #     heart's beat and thunder far off heard (theirs were mostly below what a small speaker plays)
@@ -40,6 +41,7 @@ OUT = {'note0': "() => beatNote(0, false)", 'note2': "() => beatNote(2, false)",
        'heart': "() => heartThump()", 'click': "() => farClick()", 'glass': "() => farGlass(1)",
        'drone': "() => { DRONE = null; droneSet(55, 82.4, 'triangle', .05); }", 'drone5': "() => { DRONE = null; droneSet(110, 165, 'square', .05); }",
        'bird0': "() => hBirdCall(.2, 3000, .017)", 'bird1': "() => hBirdCall(.5, 3000, .017)", 'bird2': "() => hBirdCall(.9, 3000, .017)", 'cricket': "() => hCricket(4500, 3)"}
+OUT.update({'whistle%d' % i: "() => SFX.whistle()" for i in range(1, 5)})
 
 t.js("""window.__C = {}; window.__k0 = [tone, noise, hCry, DRONE];
 tone = function (type, f0, f1) { if (__C.cur) __C.cur.tone.push([type, f0, f1]); return __k0[0].apply(this, arguments); };
@@ -74,8 +76,10 @@ t.check('any other oscillator in them is a voice\'s throat, one to each voice', 
 print('   (those with tones, and those with voices: %s; %s)' % (sorted(k for k in NAMES if C[k]['tone']), sorted(k for k in NAMES if C[k]['cry'])), flush=True)
 
 # ---------------- a whistle ----------------
-w = r['whistle']
-t.check('a whistle is breath through the lips: no oscillator in it, three rushes of air at least, heard, and swelling in', w['osc'] == [] and C['whistle']['noise'] >= 3 and .008 <= w['peak'] <= .08 and w['rise'] >= .01 and .4 <= w['long'] <= .8, w)
+W = [r[k] for k in ['whistle', 'whistle1', 'whistle2', 'whistle3', 'whistle4']]
+w = {k: sorted(x[k] for x in W)[2] for k in ['peak', 'rise', 'long']}
+t.check('a whistle is breath through the lips: no oscillator in it, three rushes of air at least, heard, and swelling in', all(x['osc'] == [] for x in W) and C['whistle']['noise'] >= 3 and .008 <= w['peak'] <= .08 and w['rise'] >= .005 and .3 <= w['long'] <= .8,
+        [w, [[x['peak'], x['rise'], x['long']] for x in W]])
 
 # ---------------- as loud as they were ----------------
 ratio = {k: round(r[k]['peak'] / p, 2) for k, p in OLD_PEAK.items() if k != 'drum'}

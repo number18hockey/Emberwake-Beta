@@ -84,7 +84,7 @@ t.check('the config has the queue\'s numbers (a banner stands bannerMin before a
 # ---------------- the town and the fort ----------------
 # (a bloomery in the town, the warden a day-5 one: a copper sword, leather, a shield; nothing taken yet)
 t.js(LOT + "('-1s', 'forge', 1)")
-t.js("HS.conq = hConqBlank(); HCONQ.regs = null; Object.assign(HS.gear, { w: 1, a: 1, sh: 1, salve: 5, pots: 0, lad: 0 }); HS.arms.w = 0; HWD.gkey = ''; hCmdGear(); 0")
+t.js("HS.conq = hConqBlank(); HCONQ.regs = null; Object.assign(HS.gear, { w: 1, e: 1, a: 1, sh: 1, salve: 5, pots: 0, lad: 0 }); HS.arms.w = 0; HWD.gkey = ''; hCmdGear(); 0")
 pick = t.js(MAKE + '(50)'); t.step(4)
 FID = pick.get('fort')
 t.check('the country has an outlaws\' fort (seed 50)', FID is not None, pick)

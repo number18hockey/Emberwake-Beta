@@ -118,7 +118,7 @@ SETUP = """((def) => { const S = HS, M = BALANCE_CONFIG.moon; CLEAR(); S.fire = 
   else { delete S.lots['3n']; delete S.lots['-3n']; }
   S.lots['-1n'] = { k: 'barracks', lv: 2, up: 0, b: 0, seed: 5, acc: 0 }; S.lots['-2n'] = { k: 'house', lv: 2, up: 0, b: 0, seed: 5, acc: 0 }; S.lots['2n'] = { k: 'house', lv: 2, up: 0, b: 0, seed: 5, acc: 0 }; S.lots['1n'] = { k: 'store', lv: 2, up: 0, b: 0, seed: 5, acc: 0 };
   Object.assign(S.stock, { wood: 200, stone: 150, food: 120 });
-  S.weary = 0; S.gear.w = 2; S.gear.a = 2; S.gear.sh = 1; HWD.gkey = ''; hCmdGear(); const c = HU.cmd; c.hp = c.maxhp; c.stam = 100; c.x = c.px = hMid(); c.y = c.py = HPLAN.fire + 30;
+  S.weary = 0; S.gear.w = 2; S.gear.e = 1; S.gear.a = 2; S.gear.sh = 1; HWD.gkey = ''; hCmdGear(); const c = HU.cmd; c.hp = c.maxhp; c.stam = 100; c.x = c.px = hMid(); c.y = c.py = HPLAN.fire + 30;
   if (c.st === 'down' || HWD.fall > 0) { c.st = 'idle'; c.tgt = c.path = c.dash = null; c.guard = c.flee = 0; HWD.wait = 0; HWD.act = null; } HWD.fall = 0; HWD.fade = 0; HWD.in = null; c.hid = 0;   // (on their feet: a night that ended with the warden down leaves them lying there otherwise)
   S.endg.moon = 0; S.endg.moonDay = 0; S.day = M.first; S.dayP = undefined; G.clock = M.from - .004; for (let i = 0; i < 5; i++) tick();
   window.__mx = 0; window.__bn = []; let n = 0; while (!S.endg.moon && n < 4000) { tick(); n++; }

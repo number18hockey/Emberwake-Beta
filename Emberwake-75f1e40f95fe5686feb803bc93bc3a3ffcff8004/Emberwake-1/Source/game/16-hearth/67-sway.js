@@ -84,14 +84,14 @@ function hSwayTick() {
 // ---------------- the stumble ----------------
 // a rock to catch a foot on: a boulder, a heap of stones, a crag
 const hRockT = t => t[2] === 'tree' ? t[3] === 4 : t[2] === 'wild' && (t[3] === 6 || t[3] === 7);
-// how heavily laden the warden is, 0 to 1: what they wear, what is in their hand and on their arm, what is on their back
-function hTripLoad() { const g = HS.gear; return clamp((g.a | 0) / 3 * .4 + (g.w | 0) / 3 * .15 + (g.sh ? .1 : 0) + clamp(hPackN() / max(1, hPackCap()), 0, 1) * .35, 0, 1); }
+// how heavily laden the warden is, 0 to 1, by the weight of all they have on them (96-arms.js)
+const hTripLoad = () => clamp(hWeightFelt() / BALANCE_CONFIG.trip.full, 0, 1);
 // the warden, running, comes straight on to a rock (BALANCE_CONFIG.trip). Walking, they step over it; so does everyone else
 function hTripTick() {
   const W = HSWAY, u = HU.cmd, B = BALANCE_CONFIG.trip, C = HC; if (!u || !C.k) return;
   if (u.trip && (HU.t - u.trip.t >= B.ticks || u.dead)) u.trip = null;
   if (u.trip || u.dead || u.hid || u.ghost || HSWIM.in || HSWIM.k > 0 || u.st !== 'idle' || u.dash || HU.t < W.tripT || !(u.pace > 1.1)) return;
-  const vx = u.x - u.px, vy = u.y - u.py, sp = hypot(vx, vy); if (sp < u.spd * .9) return;   // (at a run, and getting somewhere)
+  const vx = u.x - u.px, vy = u.y - u.py, sp = hypot(vx, vy); if (sp < u.spd * .9 * hWeightK()) return;   // (at a run, and getting somewhere)
   const cx = floor((u.x - C.x0) / 256), cy = floor((u.y - C.y0) / 256); if (cx < 0 || cy < 0 || cx >= C.W >> 8 || cy >= C.H >> 8) return;
   // (a rock lies on the ground from its foot back a little way: about as far as it is half wide)
   const on = (x, y, hw) => { const dx = x - u.x, dy = y - 2 - u.y; if (abs(dx) > hw || abs(dy) > 3.5) return false; const d = hypot(dx, dy); return d < 2.5 || (vx * dx + vy * dy) / (sp * d) >= B.aim; };

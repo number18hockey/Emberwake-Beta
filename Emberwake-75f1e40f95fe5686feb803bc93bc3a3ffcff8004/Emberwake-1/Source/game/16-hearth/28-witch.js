@@ -139,7 +139,7 @@ function hWitchTick() {
   if (HU.t % 15 === 0) hBossLook();
 }
 // the biggest thing in view that is not yours and means harm: its name and its wounds go across the top (34-grimoire.js)
-function hBossLook() { const c = HU.cmd; let b = null, bd = 360; if (c) for (const u of HU.list) if (u.boss && hAlive(u) && !u.calm && u.team !== 0) { const d = hDist(u, c); if (d < bd) { bd = d; b = u; } } HWITCH.boss = b; }
+function hBossLook() { const c = HU.cmd; let b = null, bd = 360; if (c) for (const u of HU.list) if (u.boss && hAlive(u) && !u.calm && u.team !== 0 && !HU.truce[u.team]) { const d = hDist(u, c); if (d < bd) { bd = d; b = u; } } HWITCH.boss = b; }
 
 // ---------------- casting ----------------
 // Z X C V (the tick reads them, in 15-warden.js; a press on a slot comes here too)

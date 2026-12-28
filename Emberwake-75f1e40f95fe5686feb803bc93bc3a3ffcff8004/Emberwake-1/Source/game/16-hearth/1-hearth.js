@@ -15,7 +15,7 @@
 //                 rx which of its works a workshop is set to (the forge: iron or steel) }
 //    HS.tech, HS.res, HS.deeds, HS.renown    what the council has learned and is learning, the deeds done (21-economy.js)
 //    HS.folk    the people: { n name, sk look, job (a lot key) or null, ... where they are and what they are doing }
-//    HS.gear    what you carry: { w weapon, a armour, sh shield, salve, pots, lad ladders }     HS.land   what is known of each place (17-sites.js)
+//    HS.gear    what you carry: { w weapon, a armour, sh shield, salve, pots, lad ladders, e its edge }     HS.land   what is known of each place (17-sites.js)
 //  A lot is 72 pixels wide; lot i has its middle 14 + (|i| - 1) * 9 tiles from the fire.
 //    hearthStep   one tick of a Hearth world (the old game's tick stands aside)      hearthTick   the town's part of it
 // ============================================================
@@ -228,7 +228,7 @@ function hearthNew() {
   for (const i of [...HLOTS.filter(i => abs(i) <= 6), -7, 7]) if (R() < .55) ruins[i + 'n'] = 1 + ((R() * 90) | 0);   // (the first twelve as they always were)
   for (const r of HRES) stock[r] = 0;
   return { v: 3, cv: BALANCE_CONFIG.world.now, fire: 0, fuel: 0, low: 0, stock, lots: {}, queue: [], ruins, cut: [], burnt: [], fell: [], wear: null, lid: 0, fellB: 0, folk: [], come: 0, eat: 0, hungry: 0, days: 0, day: 0, dayP: undefined, weary: 0, told: {},
-    pack: hPackBlank(), gear: { w: 0, a: 0, sh: 0, salve: 1, pots: 0, t: 0, lad: 0 }, ram: null, nodes: {}, land: {}, seen: {}, drop: null, cmd: null, ...hArmyBlank(), ...hRaidBlank(), ...hBeastBlank(), ...hMissionBlank(), ...hEconBlank(), ...hWorksBlank(), realm: null, witch: hWitchBlank(), sanct: hSanctBlank(), way: hWayBlank(), conq: hConqBlank(), ...hTierBlank(), life: hLifeBlank(), ...hExploreBlank(), ...hModesBlank(), ...hEndBlank(), ...hCraftBlank(), ...hHeartsBlank() };   // (hCraftBlank: the plans the town knows, 98-craft.js)
+    pack: hPackBlank(), gear: { w: 0, a: 0, sh: 0, salve: 1, pots: 0, t: 0, lad: 0, e: 1 }, ram: null, nodes: {}, land: {}, seen: {}, drop: null, cmd: null, ...hArmyBlank(), ...hRaidBlank(), ...hBeastBlank(), ...hMissionBlank(), ...hEconBlank(), ...hWorksBlank(), realm: null, witch: hWitchBlank(), sanct: hSanctBlank(), way: hWayBlank(), conq: hConqBlank(), ...hTierBlank(), life: hLifeBlank(), ...hExploreBlank(), ...hModesBlank(), ...hEndBlank(), ...hCraftBlank(), ...hHeartsBlank() };   // (hCraftBlank: the plans the town knows, 98-craft.js)
 }
 function hearthLoad(d) {
   hFeelReset();
@@ -261,7 +261,7 @@ function hearthLoad(d) {
   S.weary = max(0, d.weary | 0);
   // the warden's own: the pack, what is carried and worn, where they stood
   if (d.pack && typeof d.pack === 'object') for (const r of HRES) S.pack[r] = max(0, d.pack[r] | 0);
-  if (d.gear && typeof d.gear === 'object') { const g = d.gear; S.gear = { w: clamp(g.w | 0, 0, HGEAR_W.length - 1), a: clamp(g.a | 0, 0, HGEAR_A.length - 1), sh: g.sh ? 1 : 0, salve: clamp(g.salve | 0, 0, 9), pots: clamp(g.pots | 0, 0, 9), t: clamp(g.t | 0, 0, HTOOL.length - 1), lad: clamp(g.lad | 0, 0, 9) }; }
+  if (d.gear && typeof d.gear === 'object') S.gear = hGearLoad(d.gear);
   S.ram = hRamLoad(d.ram);   // (4.7: your ram, where it was left: 86-siege-tools.js. None in a town from before)
   // (the third mark kept too: a thing the town grew over was cleared for the store once, and a save read back must not pay it out again)
   if (d.nodes && typeof d.nodes === 'object') for (const k in d.nodes) if (Array.isArray(d.nodes[k])) S.nodes[k] = d.nodes[k][2] ? [d.nodes[k][0] | 0, num(d.nodes[k][1], 0), 1] : [d.nodes[k][0] | 0, num(d.nodes[k][1], 0)];

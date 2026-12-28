@@ -272,7 +272,7 @@ const BALANCE_CONFIG = {
     // the captain: hp times as hard to kill (by the kind of place), its stages (at these parts of its health), how it
     // rages in the last, and its great blows: how often (ticks), the wind-up, the reach, the harm and the rest
     captain: {
-      hp: { fort: 1.8, castle: 2.8, fortress: 3.4 },
+      hp: { fort: 1.65, castle: 2.6, fortress: 3.15 },   // (a twelfth less than it was: by the time they meet, the warden's blade has lost some of its edge)
       stages: [.66, .33],
       rage: { fast: .8, dm: 1.2, spd: 1.1, often: .6 },
       cleave: { every: 240, wind: 44, r: 44, arc: 1, dmg: 24, kb: 4 },
@@ -1721,12 +1721,53 @@ const BALANCE_CONFIG = {
     seed: { every: 22, air: 60, share: .25, take: .06, most: 60 },
     chop: { loads: 8 }   // loads of wood in a felled trunk: the woodcutters cut that many out of it before they fell another
   },
+  // ---- the edge on the warden's blade, and the weight of all they have on them (16-hearth/96-arms.js) ----
+  arms: {
+    edge: {
+      blows: [0, 240, 320, 420],   // landed blows until a sharp blade is blunt: a club (none to lose), copper, iron, steel
+      wall: 2,      // a blow on a gate or a wall takes as much off it as this many
+      blunt: .6,    // blunt, it does this much of the harm it did sharp; half-way there, still nine tenths (little is lost at first, more and more toward the end)
+      hold: 90      // ticks E is held at a forge's door to whet it
+    },
+    load: {         // what things weigh. A piece of each good of the pack:
+      res: { wood: 1, stone: 1.4, food: .6, iron: 1.6, ember: .5, ore: 1.6, planks: 1, blocks: 1.6, steel: 1.8, crystal: .8, relics: 2 },
+      w: [3, 4, 5, 6], a: [0, 5, 12, 18], sh: 5, t: [1, 2, 2, 2],   // the weapon and the armour, by which of them it is; a shield; the tools
+      salve: .3, pot: 1, lad: 3,   // each salve, fire pot and ladder
+      free: 8,      // so much is not felt at all (a club, flint tools, a few salves)
+      slow: .004,   // and each one past that takes this much off the warden's pace (a pack of 30 wood: some 10 in a hundred)...
+      least: .55    // ...which is never less than this much of what it is with empty hands
+    }
+  },
+  // ---- the villages outside the outlaws' camps and the other wardens' halls (16-hearth/96-hamlets.js) ----
+  hamlet: {
+    first: { camp: 1.6, hold: 1 },   // the day each one's first step is begun (some a little later), by what it stands beside
+    every: { camp: 1, hold: .9 },    // and how many days there are from one step to the next (a camp's has twelve, a hall's fifteen)
+    from: .03, to: .55,   // of its day, when a step is begun and when it stands: a morning and an afternoon of work
+    near: 1500,     // a warden within this of a stronghold: its village is laid out, and stands...
+    alive: 700,     // ...and within this of its fire, its people are about
+    reach: 420,     // how far from the stronghold's walls it may spread...
+    wall: 44,       // ...kept this far from them, for whoever comes with ladders...
+    back: 104,      // ...and this far behind them, where the towers would hide it
+    way: 110, front: 240,   // the way up to the gate is left open: this wide to each side of it, and this far out
+    sleep: [0, 1, 2, 3], most: 8,   // how many live in a tent, a cottage, a townhouse; and in one village at most
+    parts: 14,      // a day's work falls into so many parts, and each person is at something else in the next
+    pace: .5, run: .95,   // how fast they walk about their work, and run in
+    scare: 100, sneak: 45,   // somebody of yours this near one of them, and no peace between you: they run in. Creeping, this near
+    hide: 600,      // and how many ticks it must be quiet again before they come out
+    wave: 60,       // at peace, or under your banner: this near them, they wave
+    hoard: .08,     // how much more there is in the stronghold's stores for each step of its village that is done...
+    gate: .025,     // ...and how much more its outer gate stands
+    // the men of its yard between fights: how far from their fire they sit or stand, how many ticks each stays in one place,
+    // and how many of them sit
+    yard: { r: [15, 36], stay: [700, 2400], sit: .6 }
+  },
   // ---- a foot caught on a rock (16-hearth/67-sway.js) ----
   trip: {
     ticks: 30,      // how long a stumble lasts (half a second), slowed all the while
     again: 100,     // ticks before the next one can happen
     aim: .55,       // how straight on to the rock they must be going (1: dead on; 0: any way that is not away from it)
     dmg: [4, 16],   // what it costs: carrying nothing, and laden with all they can wear and carry (never the last of them)
+    full: 64,       // ...the weight past what is not felt (arms.load) from which they are as laden as that
     lurch: 1.2,     // pixels a tick they are thrown forward, for the first of it
     breath: 6,      // breath it knocks out of them
     tilt: .42       // how far over they pitch, in radians
@@ -29194,7 +29235,7 @@ window.addEventListener('load', () => { onlineStart(); }, { once: true });
 //                 rx which of its works a workshop is set to (the forge: iron or steel) }
 //    HS.tech, HS.res, HS.deeds, HS.renown    what the council has learned and is learning, the deeds done (21-economy.js)
 //    HS.folk    the people: { n name, sk look, job (a lot key) or null, ... where they are and what they are doing }
-//    HS.gear    what you carry: { w weapon, a armour, sh shield, salve, pots, lad ladders }     HS.land   what is known of each place (17-sites.js)
+//    HS.gear    what you carry: { w weapon, a armour, sh shield, salve, pots, lad ladders, e its edge }     HS.land   what is known of each place (17-sites.js)
 //  A lot is 72 pixels wide; lot i has its middle 14 + (|i| - 1) * 9 tiles from the fire.
 //    hearthStep   one tick of a Hearth world (the old game's tick stands aside)      hearthTick   the town's part of it
 // ============================================================
@@ -29407,7 +29448,7 @@ function hearthNew() {
   for (const i of [...HLOTS.filter(i => abs(i) <= 6), -7, 7]) if (R() < .55) ruins[i + 'n'] = 1 + ((R() * 90) | 0);   // (the first twelve as they always were)
   for (const r of HRES) stock[r] = 0;
   return { v: 3, cv: BALANCE_CONFIG.world.now, fire: 0, fuel: 0, low: 0, stock, lots: {}, queue: [], ruins, cut: [], burnt: [], fell: [], wear: null, lid: 0, fellB: 0, folk: [], come: 0, eat: 0, hungry: 0, days: 0, day: 0, dayP: undefined, weary: 0, told: {},
-    pack: hPackBlank(), gear: { w: 0, a: 0, sh: 0, salve: 1, pots: 0, t: 0, lad: 0 }, ram: null, nodes: {}, land: {}, seen: {}, drop: null, cmd: null, ...hArmyBlank(), ...hRaidBlank(), ...hBeastBlank(), ...hMissionBlank(), ...hEconBlank(), ...hWorksBlank(), realm: null, witch: hWitchBlank(), sanct: hSanctBlank(), way: hWayBlank(), conq: hConqBlank(), ...hTierBlank(), life: hLifeBlank(), ...hExploreBlank(), ...hModesBlank(), ...hEndBlank(), ...hCraftBlank(), ...hHeartsBlank() };   // (hCraftBlank: the plans the town knows, 98-craft.js)
+    pack: hPackBlank(), gear: { w: 0, a: 0, sh: 0, salve: 1, pots: 0, t: 0, lad: 0, e: 1 }, ram: null, nodes: {}, land: {}, seen: {}, drop: null, cmd: null, ...hArmyBlank(), ...hRaidBlank(), ...hBeastBlank(), ...hMissionBlank(), ...hEconBlank(), ...hWorksBlank(), realm: null, witch: hWitchBlank(), sanct: hSanctBlank(), way: hWayBlank(), conq: hConqBlank(), ...hTierBlank(), life: hLifeBlank(), ...hExploreBlank(), ...hModesBlank(), ...hEndBlank(), ...hCraftBlank(), ...hHeartsBlank() };   // (hCraftBlank: the plans the town knows, 98-craft.js)
 }
 function hearthLoad(d) {
   hFeelReset();
@@ -29440,7 +29481,7 @@ function hearthLoad(d) {
   S.weary = max(0, d.weary | 0);
   // the warden's own: the pack, what is carried and worn, where they stood
   if (d.pack && typeof d.pack === 'object') for (const r of HRES) S.pack[r] = max(0, d.pack[r] | 0);
-  if (d.gear && typeof d.gear === 'object') { const g = d.gear; S.gear = { w: clamp(g.w | 0, 0, HGEAR_W.length - 1), a: clamp(g.a | 0, 0, HGEAR_A.length - 1), sh: g.sh ? 1 : 0, salve: clamp(g.salve | 0, 0, 9), pots: clamp(g.pots | 0, 0, 9), t: clamp(g.t | 0, 0, HTOOL.length - 1), lad: clamp(g.lad | 0, 0, 9) }; }
+  if (d.gear && typeof d.gear === 'object') S.gear = hGearLoad(d.gear);
   S.ram = hRamLoad(d.ram);   // (4.7: your ram, where it was left: 86-siege-tools.js. None in a town from before)
   // (the third mark kept too: a thing the town grew over was cleared for the store once, and a save read back must not pay it out again)
   if (d.nodes && typeof d.nodes === 'object') for (const k in d.nodes) if (Array.isArray(d.nodes[k])) S.nodes[k] = d.nodes[k][2] ? [d.nodes[k][0] | 0, num(d.nodes[k][1], 0), 1] : [d.nodes[k][0] | 0, num(d.nodes[k][1], 0)];
@@ -33158,7 +33199,7 @@ function hCardFire(c, x, y, w, h) {
 function hArmsList() {
   const g = HS.gear, fl = hForgeArms(), out = [], W = HGEAR_W[g.w + 1], A = HGEAR_A[g.a + 1], Tl = HTOOL[(g.t | 0) + 1], lack = c => hLackSay(c), SC = BALANCE_CONFIG.work.secs, at = (a, i) => a[min(max(0, i), a.length - 1)];
   const fw = n => fl < n ? max(1, n - hSpoilMetal()) : 0, why = (n, c, o) => fw(n) ? hNmNeed('forge', fw(n)) : o || lack(c), K0 = HKIT[HGEAR_W[g.w].kit];   // (the smiths of a stronghold taken teach a metal past the forge's own: 53-conquest.js)
-  if (W) { const K1 = HKIT[W.kit]; out.push({ n: W.n, now: HGEAR_W[g.w].n, ic: HUI_IC.sword, c: W.c, lv: fw(W.forge), why: why(W.forge, W.c), d: 'a blow ' + round(K0.dmg * HGEAR_W[g.w].dm) + ' → ' + round(K1.dmg * W.dm) + '; a swing ' + (K0.wind + K0.rec) + ' → ' + (K1.wind + K1.rec) + ' ticks', secs: at(SC.gear, g.w), go: () => { g.w++; } }); }
+  if (W) { const K1 = HKIT[W.kit]; out.push({ n: W.n, now: HGEAR_W[g.w].n, ic: HUI_IC.sword, c: W.c, lv: fw(W.forge), why: why(W.forge, W.c), d: 'a blow ' + round(K0.dmg * HGEAR_W[g.w].dm) + ' → ' + round(K1.dmg * W.dm) + '; a swing ' + (K0.wind + K0.rec) + ' → ' + (K1.wind + K1.rec) + ' ticks', secs: at(SC.gear, g.w), go: () => { g.w++; g.e = 1; } }); }
   if (A) out.push({ n: A.n, now: HGEAR_A[g.a].n, ic: HUI_IC.heart, c: A.c, lv: fw(A.forge), why: why(A.forge, A.c), d: 'stops ' + round(A.arm * 100) + '% of every blow (now ' + round(HGEAR_A[g.a].arm * 100) + '%)', secs: at(SC.gear, g.a), go: () => { g.a++; } });
   if (!g.sh) out.push({ n: HGEAR_S.n, ic: HUI_IC.heart, c: HGEAR_S.c, lv: fw(HGEAR_S.forge), why: why(HGEAR_S.forge, HGEAR_S.c), d: 'your guard holds longer, and stops arrows', secs: SC.shield, go: () => { g.sh = 1; } });
   out.push({ n: HGEAR_POT.n, ic: HUI_IC.fire, c: HGEAR_POT.c, lv: fw(HGEAR_POT.forge), why: why(HGEAR_POT.forge, HGEAR_POT.c, g.pots >= hPotMax() ? 'you carry all you can' : ''), d: 'thrown where you look: it burns whoever stands there. you carry ' + g.pots + ' of ' + hPotMax(), secs: SC.pot, go: () => { g.pots = min(hPotMax(), g.pots + hTreePotN()); } });
@@ -34112,7 +34153,7 @@ function hUnitTick(u) {
 function hCrowded(u, o) { const C = BALANCE_CONFIG.view.crowd, a = u.tgt, b = o.tgt; return !!(a && b && !a.dead && !b.dead && hypot(u.x - a.x, u.y - a.y) < C.near && hypot(o.x - b.x, o.y - b.y) < C.near); }
 function hMove(u) {
   let vx = 0, vy = 0, want = 0; const K = u.st === 'stun' ? 0 : u.st === 'wind' ? (u.lung ? 0 : .25) : u.st === 'rec' ? .45 : u.st === 'roll' || u.st === 'guard' ? 0 : 1;
-  if (u.mx !== null && K) { const dx = u.mx - u.x, dy = u.my - u.y, d = hypot(dx, dy); if (d > .6) { const sp = min(d, u.spd * u.pace * hTreePaceK(u) * K * (u.lame > HU.t ? .55 : 1) * (u.limp && u.hp < u.maxhp * BALANCE_CONFIG.beasts.limp.at ? BALANCE_CONFIG.beasts.limp.pace : 1) * (u.haste > HU.t ? 1.22 : 1) * (u.team === 0 && HWAY.kept ? hWayPace(u) : 1) * (u.fly ? 1 : hWxPaceOf(u) / hSlowOf(u))); vx = dx / d * sp; vy = dy / d * sp; want = sp; } }
+  if (u.mx !== null && K) { const dx = u.mx - u.x, dy = u.my - u.y, d = hypot(dx, dy); if (d > .6) { const sp = min(d, u.spd * u.pace * hTreePaceK(u) * K * (u.lame > HU.t ? .55 : 1) * (u.limp && u.hp < u.maxhp * BALANCE_CONFIG.beasts.limp.at ? BALANCE_CONFIG.beasts.limp.pace : 1) * (u.haste > HU.t ? 1.22 : 1) * (u.team === 0 && HWAY.kept ? hWayPace(u) : 1) * (u === HU.cmd ? hWeightK() : 1) * (u.fly ? 1 : hWxPaceOf(u) / hSlowOf(u))); vx = dx / d * sp; vy = dy / d * sp; want = sp; } }
   if (u.dash) { vx += u.dash[0]; vy += u.dash[1]; if (--u.dash[2] <= 0) u.dash = null; }
   // bodies do not pass through one another
   if (!u.ghost) hNear(u.x, u.y, 14, o => {
@@ -34225,10 +34266,10 @@ function hStrike(u) {
     if (o !== u.atkT && !hHostile(u, o, d) && !(u === HU.cmd && o.team !== 0)) return;
     let da = atan2(o.y - u.y, o.x - u.x) - a; da = atan2(sin(da), cos(da)); if (abs(da) > K.arc + (d < 8 ? .6 : 0)) return; hits.push([abs(da) + d * .02 - (o === u.atkT ? 2 : 0), o]);
   });
-  hits.sort((p, q) => p[0] - q[0]); const n = K.cleave ? (u.whirl ? 5 : 3) : u.cleave || 1; let any = false;
-  for (let i = 0; i < min(n, hits.length); i++) { hHit(u, hits[i][1], K.dmg * u.dm * (u.hitMul || 1), { kit: K }); any = true; }
+  hits.sort((p, q) => p[0] - q[0]); const n = K.cleave ? (u.whirl ? 5 : 3) : u.cleave || 1, me = u === HU.cmd, dm = K.dmg * u.dm * (me ? hEdgeK() : 1); let any = false;   // (the edge on the warden's blade: 96-arms.js)
+  for (let i = 0; i < min(n, hits.length); i++) { hHit(u, hits[i][1], dm * (u.hitMul || 1), { kit: K }); any = true; } if (any && me) hEdgeWear(1);
   // a gate, a wall, a door: whatever stands in the way can be hacked at
-  if (onlineCanBuild() && !any && u.hack && hBlockNear(u, u.hack, reach + 4)) { hHackBlock(u, u.hack, K.dmg * u.dm * (K.heavy ? 1.6 : 1)); any = true; }
+  if (onlineCanBuild() && !any && u.hack && hBlockNear(u, u.hack, reach + 4)) { hHackBlock(u, u.hack, dm * (K.heavy ? 1.6 : 1)); any = true; if (me) hEdgeWear(BALANCE_CONFIG.arms.edge.wall); }
   if (onlineCanBuild() && K.burn && u.burnKey && typeof hSetFire === 'function') { const r = hLotRect(u.burnKey); if (r && u.x > r[0] - 14 && u.x < r[0] + r[2] + 14 && abs(u.y - (r[1] + r[3])) < 26) hSetFire(u.burnKey); }
   u.hitMul = 0; u.charging = 0; if (u.onStrike) u.onStrike(u, any);
 }
@@ -34859,6 +34900,8 @@ const HWD = { near: null, act: null, danger: 0, hot: 0, fade: 0, fall: 0, combo:
 const HGEAR_W = [{ n: 'A CLUB', kit: 'club', it: 'wood_club', dm: 1 }, { n: 'COPPER SWORD', kit: 'sword', it: 'copper_shortsword', dm: 1.15, c: [0, 0, 6], forge: 1 }, { n: 'IRON SWORD', kit: 'sword', it: 'iron_sword', dm: 1.5, c: [0, 0, 18], forge: 2 }, { n: 'STEEL SWORD', kit: 'sword', it: 'steel_sword', dm: 1.9, c: hC({ iron: 10, steel: 14 }), forge: 3 }];
 const HGEAR_A = [{ n: 'NO ARMOUR', arm: 0 }, { n: 'LEATHER', arm: .15, c: [10, 0, 2], forge: 1 }, { n: 'MAIL', arm: .3, c: [0, 0, 20], forge: 2 }, { n: 'PLATE', arm: .42, c: hC({ iron: 12, steel: 20 }), forge: 3 }];
 const HGEAR_S = { n: 'A SHIELD', c: [10, 0, 4], forge: 1 }, HGEAR_SALVE = { n: 'SALVE', c: [1, 0, 0, 0], food: 4 }, HGEAR_POT = { n: 'FIRE POT', c: [2, 0, 0, 2], forge: BALANCE_CONFIG.siege.pot.forge };   // (4.7: the bloomery makes them)
+// what is carried and worn, as a save has it, made safe (the town's own: 1-hearth.js; a friend's kit: 98-together.js). e: the edge on the blade, 1 sharp to 0 blunt (96-arms.js)
+const hGearLoad = g => ({ w: clamp(g.w | 0, 0, HGEAR_W.length - 1), a: clamp(g.a | 0, 0, HGEAR_A.length - 1), sh: g.sh ? 1 : 0, salve: clamp(g.salve | 0, 0, 9), pots: clamp(g.pots | 0, 0, 9), t: clamp(g.t | 0, 0, HTOOL.length - 1), lad: clamp(g.lad | 0, 0, 9), e: clamp(num(g.e, 1), 0, 1) });
 // what lies about to be gathered: res, how much a load is, how many loads, ticks for a load, days until it is there again (0: never)
 const HNODE = {
   log: { res: 'wood', per: 4, of: 3, t: 44, lab: 'cut wood', snd: 'chop', back: 3 }, stone: { res: 'stone', per: 3, of: 3, t: 52, lab: 'break stone', snd: 'mine', back: 4 },
@@ -35018,7 +35061,7 @@ function hNearScan() {
     // (2.13: the drill yard's door opens its card, where soldiers are trained; after everything else here)
     for (const key in S.lots) { const L = S.lots[key]; if (L.k !== 'barracks' || L.lv <= 0 || L.up) continue; const [mx, by] = hLotAt(key); put(mx, by + 4, 30, { label: 'the ' + hDef(L).n.toLowerCase() + ': train soldiers', ref: L, h: 12, act: () => { TOWN.sel = TOWN.sel === key ? null : key; sfx('ui'); } }, 4); }
     // (the forge's door opens its card at ARMS, as the copper sword's task says: what your own hands can have made there)
-    for (const key in S.lots) { const L = S.lots[key]; if (L.k !== 'forge' || L.lv <= 0 || L.up) continue; const [mx, by] = hLotAt(key); put(mx, by + 4, 30, { label: 'the ' + hDef(L).n.toLowerCase() + ': arms and tools', ref: L, h: 12, act: () => { if (TOWN.sel === key) TOWN.sel = null; else { TOWN.sel = key; TOWN.razeAsk = null; HCARD.ftab = 1; } sfx('ui'); } }, 4); }
+    for (const key in S.lots) { const L = S.lots[key]; if (L.k !== 'forge' || L.lv <= 0 || L.up) continue; const [mx, by] = hLotAt(key); const open = () => { if (TOWN.sel === key) TOWN.sel = null; else { TOWN.sel = key; TOWN.razeAsk = null; HCARD.ftab = 1; } sfx('ui'); }; put(mx, by + 4, 30, Object.assign({ label: 'the ' + hDef(L).n.toLowerCase() + ': arms and tools', ref: L, h: 12, act: open }, hWhetAt(open)), 4); }   // (held, E whets the blade in hand: 96-arms.js)
     hVilNear(put); hLifeNear(put);   // (a dog to pat, whoever has come up the road: 55-homes.js)
     if (!S.fire) put(hMid(), HPLAN.fire + 2, 26, { label: S.stock.wood + S.pack.wood >= 6 ? 'strike the spark' : 'the hearth is cold: it wants 6 wood', no: S.stock.wood + S.pack.wood < 6, ref: 'hearth', h: 30, act: () => { hBank(true); hRaiseFire(); } });
     else hHearthNear(put);   // (press: its card, or your load into the store. hold, at night: rest until dawn. Never the road: 8.12. 69-first-hour.js)
@@ -35087,7 +35130,7 @@ function hWardenTick() {
   const canInteract = canBuild || canGather && !!HWD.near?.gather;
   if (canInteract && free && (pressed[HKEY.use] || pressed.KeyF)) hInteract();
   if (!canInteract) HWD.act = null;
-  const A = HWD.act; if (A) { if (!E || !free || u.st !== 'idle' || !HWD.near || HWD.near.ref !== A.n || !(canBuild || canGather && HWD.near.gather)) { if (!E && free && A.press && A.t < 12 && u.st === 'idle') hWhyTry(A.press, HWD.near); else if (!E && free && !A.press && A.t < A.of && u.st === 'idle') hHoldHint(A); HWD.act = null; } else if (++A.t >= A.of) { const again = hWhyTry(HWD.near.held || HWD.near.act, HWD.near); HWD.act = null; hNearScan(); if (again && HWD.near && HWD.near.hold) HWD.act = { n: HWD.near.ref, t: 0, of: HWD.near.hold }; } else if (A.t % 22 === 11 && u.onScreen) { sfx('step', 30); u.flash = 0; if (A.n && A.n.k) hFeelStrike(A.n); } }
+  const A = HWD.act; if (A) { if (!E || !free || u.st !== 'idle' || !HWD.near || HWD.near.ref !== A.n || !(canBuild || canGather && HWD.near.gather)) { if (!E && free && A.press && A.t < 12 && u.st === 'idle') hWhyTry(A.press, HWD.near); else if (!E && free && !A.press && A.t < A.of && u.st === 'idle') hHoldHint(A); HWD.act = null; } else if (++A.t >= A.of) { const again = hWhyTry(HWD.near.held || HWD.near.act, HWD.near); HWD.act = null; hNearScan(); if (again && HWD.near && HWD.near.hold) HWD.act = { n: HWD.near.ref, t: 0, of: HWD.near.hold }; } else if (A.t % 22 === 11 && u.onScreen) { sfx(HWD.near.snd || 'step', 30); u.flash = 0; if (A.n && A.n.k) hFeelStrike(A.n); } }
   // home: what is on your back goes into the store when you come by the fire or a store's door (6.7: putT, and for a
   // moment E at the hearth opens its card and nothing more: 69-first-hour.js hHearthNear)
   if (home && canGather && hPackN() && HU.t - HWD.bankT > 90) { const d = hStoreDoor(u.x); if (hypot(u.x - hMid(), u.y - (HPLAN.fire + 4)) < BALANCE_CONFIG.gather.drop || hypot(u.x - d[0], u.y - d[1]) < BALANCE_CONFIG.gather.door) { HWD.bankT = HU.t; if (hBank(false)) { HWD.putT = HU.t; hNearScan(); } } }
@@ -39864,7 +39907,7 @@ function hWitchTick() {
   if (HU.t % 15 === 0) hBossLook();
 }
 // the biggest thing in view that is not yours and means harm: its name and its wounds go across the top (34-grimoire.js)
-function hBossLook() { const c = HU.cmd; let b = null, bd = 360; if (c) for (const u of HU.list) if (u.boss && hAlive(u) && !u.calm && u.team !== 0) { const d = hDist(u, c); if (d < bd) { bd = d; b = u; } } HWITCH.boss = b; }
+function hBossLook() { const c = HU.cmd; let b = null, bd = 360; if (c) for (const u of HU.list) if (u.boss && hAlive(u) && !u.calm && u.team !== 0 && !HU.truce[u.team]) { const d = hDist(u, c); if (d < bd) { bd = d; b = u; } } HWITCH.boss = b; }
 
 // ---------------- casting ----------------
 // Z X C V (the tick reads them, in 15-warden.js; a press on a slot comes here too)
@@ -43956,7 +43999,7 @@ function hCastleGateHp(s, K, inner) { const L = hLandOf(s), v = inner ? L.gi : L
 const hGateK = (u, wood) => { const kit = u ? u.kit : 'fist'; return u && u.ram ? (wood ? 1 : BALANCE_CONFIG.siege.ram.stone) : kit === 'axe' || kit === 'maul' ? (wood ? 1 : .7) : kit === 'club' || kit === 'gore' ? (wood ? .7 : .45) : kit === 'torch' ? (wood ? 2 : .15) : wood ? .45 : .2; };
 function hCastleGateHurt(b, dmg, u) {
   const s = HC.sites[b.cz], K = s && hCastleOf(s); if (!K) return; const L = hLandOf(s), inner = !!b.inner, wood = HCT[K.tier].timber, k = hGateK(u, wood);
-  const full = inner ? HCT_IN : K.ghp, was = hCastleGateHp(s, K, inner); if (was <= 0) return; const now = max(0, was - dmg * k * hTreeRamK(u) / full);   // (siege craft: 46-trees.js)
+  const full = inner ? HCT_IN : K.ghp * hHamGateK(s), was = hCastleGateHp(s, K, inner); if (was <= 0) return; const now = max(0, was - dmg * k * hTreeRamK(u) / full);   // (siege craft: 46-trees.js)
   if (inner) L.gi = now; else L.g = now; L.gd = hTownDay(); b.flash = 5; b.hitT = HU.t; G.dirty = true; hCastleAlarm(s, u, 1);   // (gd: the day it was last struck. Let be a while after: hCastleMend)
   if (u === HU.cmd && !HS.told.cgate) { HS.told.cgate = 1; hNarrate(wood ? 'A gate of logs: an axe goes through it fastest, and a torch burns it. Your soldiers hack at a shut gate of their own accord.' : 'Stone, and oak bound with iron: a sword hardly marks it. Axes and mauls break a gate; your soldiers hack at it of their own accord, under the bows on its towers.', () => hCastleGateHp(s, K, inner) > 0); }   /* (6.15: only while that gate still stands) */
   if (now <= 0) { b.open = true; sfx('brk', 0); G.shake = max(G.shake, 4); hFx('burst', (b.x0 + b.x1) / 2, b.y0, { life: 22 }); hSay((inner ? 'The inner gate of ' : 'The gate of ') + hSiteName(s) + ' is broken through!', '#ffd35a', { imp: 1 }); hGateFall(s, K, inner); }   // (4.7: their captain shouts, and the yard comes out: 86-siege-tools.js)
@@ -52823,14 +52866,14 @@ function hSwayTick() {
 // ---------------- the stumble ----------------
 // a rock to catch a foot on: a boulder, a heap of stones, a crag
 const hRockT = t => t[2] === 'tree' ? t[3] === 4 : t[2] === 'wild' && (t[3] === 6 || t[3] === 7);
-// how heavily laden the warden is, 0 to 1: what they wear, what is in their hand and on their arm, what is on their back
-function hTripLoad() { const g = HS.gear; return clamp((g.a | 0) / 3 * .4 + (g.w | 0) / 3 * .15 + (g.sh ? .1 : 0) + clamp(hPackN() / max(1, hPackCap()), 0, 1) * .35, 0, 1); }
+// how heavily laden the warden is, 0 to 1, by the weight of all they have on them (96-arms.js)
+const hTripLoad = () => clamp(hWeightFelt() / BALANCE_CONFIG.trip.full, 0, 1);
 // the warden, running, comes straight on to a rock (BALANCE_CONFIG.trip). Walking, they step over it; so does everyone else
 function hTripTick() {
   const W = HSWAY, u = HU.cmd, B = BALANCE_CONFIG.trip, C = HC; if (!u || !C.k) return;
   if (u.trip && (HU.t - u.trip.t >= B.ticks || u.dead)) u.trip = null;
   if (u.trip || u.dead || u.hid || u.ghost || HSWIM.in || HSWIM.k > 0 || u.st !== 'idle' || u.dash || HU.t < W.tripT || !(u.pace > 1.1)) return;
-  const vx = u.x - u.px, vy = u.y - u.py, sp = hypot(vx, vy); if (sp < u.spd * .9) return;   // (at a run, and getting somewhere)
+  const vx = u.x - u.px, vy = u.y - u.py, sp = hypot(vx, vy); if (sp < u.spd * .9 * hWeightK()) return;   // (at a run, and getting somewhere)
   const cx = floor((u.x - C.x0) / 256), cy = floor((u.y - C.y0) / 256); if (cx < 0 || cy < 0 || cx >= C.W >> 8 || cy >= C.H >> 8) return;
   // (a rock lies on the ground from its foot back a little way: about as far as it is half wide)
   const on = (x, y, hw) => { const dx = x - u.x, dy = y - 2 - u.y; if (abs(dx) > hw || abs(dy) > 3.5) return false; const d = hypot(dx, dy); return d < 2.5 || (vx * dx + vy * dy) / (sp * d) >= B.aim; };
@@ -58389,6 +58432,329 @@ function hDensTick() {
   delete S.told.cubWait; G.dirty = true; hSay('The kennel is ready: ' + HBK[kind].young + ' at ' + hSiteName(s) + ' can come home now (' + HBK[kind].food + ' food from your pack).', '#9bcc68');
 }
 
+// ============================================================================
+//  ARMS, AND WHAT THEY WEIGH. The edge on the blade in the warden's hand, and the weight of all they have on them.
+//  Neither is ever said or shown in the game, and nothing looks different for it: the manual tells of both.
+//    the edge    every blow of a blade that lands takes a little off it, and hacking at a gate or a wall takes more; the
+//                harder the metal, the less. The harm it does falls slowly at first and faster toward the end; blunt, it
+//                does arms.edge.blunt of what it did sharp. E held at the door of a forge whets it (a press there opens the forge's card: 15-warden.js). A club has no edge to lose; new
+//                from the forge a blade is sharp. HS.gear.e: 1 sharp, 0 blunt
+//    the weight  all that is in the pack, worn or in hand weighs something, and what of it is past arms.load.free takes a
+//                little off the warden's pace (12-units.js hMove), down to a least; and the more of it, the worse a foot
+//                caught on a rock (67-sway.js). What a mule at heel carries is not on their back
+//  Each player's blade and load are their own (98-together.js keeps their kit). Numbers: BALANCE_CONFIG.arms.
+// ============================================================================
+const HARMK = () => BALANCE_CONFIG.arms;
+// how much of its harm the blade in hand does, as it is now
+function hEdgeK() { const E = HARMK().edge, g = HS.gear, d = 1 - g.e; return E.blows[g.w] ? 1 - (1 - E.blunt) * d * d : 1; }
+// a blow of it has landed (worth n of them)
+function hEdgeWear(n) { const g = HS.gear, of = HARMK().edge.blows[g.w]; if (!of || g.e <= 0) return; g.e = max(0, round((g.e - n / of) * 1e4) / 1e4); G.dirty = true; }
+// whetted, at a forge's door
+function hWhet() { HS.gear.e = 1; sfx('whet', 0); G.dirty = true; return false; }
+// what E is for at a forge's door besides its card, with a blade in hand: held, it whets it
+const hWhetAt = open => HARMK().edge.blows[HS.gear.w] ? { press: open, held: hWhet, hold: HARMK().edge.hold, holdW: 'sharpen your blade', snd: 'whet' } : null;
+
+// how heavy all that they have on them is
+function hWeight() {
+  const L = HARMK().load, g = HS.gear, ex = hExtraCarry(); let w = 0, n = 0; for (const r of HRES) { const k = HS.pack[r]; if (k > 0) { n += k; w += k * L.res[r]; } }
+  if (ex > 0 && n > 0) w *= max(0, n - ex) / n;
+  return w + L.w[g.w] + L.a[g.a] + (g.sh ? L.sh : 0) + L.t[g.t | 0] + (g.salve | 0) * L.salve + (g.pots | 0) * L.pot + (g.lad | 0) * L.lad;
+}
+const hWeightFelt = () => max(0, hWeight() - HARMK().load.free);
+const hWeightK = () => max(HARMK().load.least, 1 - HARMK().load.slow * hWeightFelt());   // (so much of their pace is left them)
+
+// (one stroke of a whetstone along a blade: grit on steel, running up as it nears the point. Heard at each stroke while E is held)
+Object.assign(SFX, {
+  whet() { const k = .92 + Math.random() * .16; noise(.3, .085, 2300 * k, 5600 * k, 2.4, 'bandpass', 0, .07); noise(.24, .04, 900 * k, 1700 * k, 1.1, 'bandpass', .02, .06); }
+});
+
+// ============================================================================
+//  HAMLETS: the villages outside the outlaws' camps and the other wardens' halls. Nobody lives behind a wall for ever: from
+//  the first days of a world people settle by each stronghold, and what they have there grows from one morning to the next as
+//  a town does. A fire and a hide tent, a field, a stockpile, a well; then cottages where the tents were, a barn, a stall;
+//  and by a warden's hall, a townhouse.
+//    when    a village is a matter of time alone (hHamNow): nothing of it is kept in a save, an old world has its villages the
+//            day it is opened, and everyone who plays in a world sees the same ones. A step is begun in the morning and stands
+//            by the evening, its people at work on it. A place that falls stays as it was that day, its people gone and its
+//            fires out, till somebody lives there again; under your banner it goes on
+//    where   worked out from the country alone (hHamPlan), the first time a warden comes near: on open ground by the walls,
+//            clear of the way to the gate, of roads and water and of every other place; things set about a fire as they come,
+//            in no order, and none in front of another; the wood cut back round them, the ground trodden bare between
+//    who     they are no fighters, and nothing can hurt them. What each is at is a matter of the village, the person and the
+//            hour (hHamWork): the field, the woodpile, the well, whatever is being built, the pot, a word with a neighbour;
+//            of an evening they are round their fire, and at night indoors. When someone of yours comes near in anger, or the
+//            horn is up behind the wall, they run in and stay in; at peace, or under your banner, they wave. Each game walks
+//            them for itself, to the same places
+//    what    the stronghold is the better for it: a little more in its stores and a little more gate for each step done
+//            (hamlet.hoard, hamlet.gate)
+//  Its garrison is made of people too: between fights the men of the yard sit about their fire or stand by it, one of them
+//  keeping the watch, and all are at their posts the moment somebody is seen or the horn goes (hHamYard).
+//  Numbers: BALANCE_CONFIG.hamlet.
+// ============================================================================
+const HHMK = () => BALANCE_CONFIG.hamlet;
+// V: the villages met so far, each by the id of its stronghold. sig: what stands of them all (the town's own look at what has
+// been built reads it: hBlockKey). now, nowT: the day as last read, and when. key, k: the country they stand in
+const HHAM = { key: '', k: null, V: {}, sig: '', now: 0, nowT: 0 };
+
+// ---------------- what comes, step by step ----------------
+// each step: the thing, and which picture of it (its level). The fire comes with the first tent
+const HHAM_STEPS = {
+  camp: ['o1 a1', 'f1', 'b1', 's1', 'w1', 'a2', 'g1', 'c1', 'b2', 's2', 'm1', 'c2'],
+  hold: ['o1 a1', 'f1', 'b1', 'w1', 's1', 'a2', 'g1', 'b2', 'c1', 's2', 'm1', 'c2', 'a3', 'f3', 'd2']
+};
+// each thing: its kind, how far from the fire it may stand (least, most), how deep its ground is behind its foot
+const HHAM_T = {
+  o: ['cookfire', 0, 0, 6], a: ['house', 54, 104, 20], b: ['house', 54, 122, 20], c: ['house', 64, 180, 20], d: ['house', 70, 168, 20], f: ['farm', 84, 176, 20], g: ['farm', 84, 196, 20],
+  s: ['store', 66, 170, 16], w: ['well', 46, 100, 9], m: ['stall', 52, 170, 6]
+};
+// how wide and how high each picture is, level by level (2-art.js, 25-village.js: tests/hearth/hamlets.py holds them to it)
+const HHAM_Z = { cookfire: [[22, 19]], house: [[38, 26], [50, 46], [54, 66]], farm: [[64, 20], [64, 20], [64, 23]], store: [[48, 26], [60, 52]], well: [[24, 30]], stall: [[36, 32]] };
+const hHamKind = s => s.kind === 'hold' ? 'hold' : 'camp';
+const hHamList0 = kind => HHAM_STEPS[kind].map(t => t.split(' ').map(q => [q[0], +q[1]]));
+
+// ---------------- the time ----------------
+// the day, and how far through it. Never a step back: at dawn a friend's clock can turn a moment before their day does
+function hHamClock() {
+  const H = HHAM, now = hTownDay() + hDayPhase(); if (now < H.now && now > H.now - 1.2 && abs(TOWN.t - H.nowT) < 900) return H.now;
+  H.now = now; H.nowT = TOWN.t; return now;
+}
+// the same as a village has it: it stopped on the day the place fell
+function hHamNow(s) { const L = HS.land[s.id], now = hHamClock(); return L && L.c && !L.own ? now - max(0, worldDays() - L.c) : now; }
+const hHamFirst = s => HHMK().first[hHamKind(s)] + hh(s.id, s.seed & 4095, 5) * HHMK().every[hHamKind(s)];
+const hHamDay = (s, j) => floor(hHamFirst(s) + j * HHMK().every[hHamKind(s)]);   // (the day its j-th step is begun)
+const hHamStep = (s, j, now) => { const M = HHMK(); return clamp((now - hHamDay(s, j) - M.from) / (M.to - M.from), 0, 1); };   // (how far it has got: 0 not begun, 1 it stands)
+// a thing as it is then: [the level that stands (0: none), the one going up (0: none), how far that has got]
+function hHamAt(s, T, now) { let lv = 0; for (const [j, l] of T.L) { const b = hHamStep(s, j, now); if (b <= 0) break; if (b < 1) return [lv, l, b]; lv = l; } return [lv, 0, 0]; }
+// how many of its steps are done, by the time alone, whether or not anybody has seen the village; and what that is worth
+function hHamDone(s) { const now = hHamNow(s); let n = 0; for (let j = 0; j < HHAM_STEPS[hHamKind(s)].length; j++) if (hHamStep(s, j, now) >= 1) n++; return n; }
+const hHamGateK = s => 1 + HHMK().gate * hHamDone(s);
+{ const f0 = hCastleHoard; hCastleHoard = function (s) { const q = f0.apply(this, arguments), k = 1 + HHMK().hoard * hHamDone(s); for (const r in q) if (q[r] > 0) q[r] = round(q[r] * k); return q; }; }
+
+// ---------------- where it stands ----------------
+// another country, or the same one made afresh: nobody has been met yet
+function hHamFresh() { const H = HHAM, C = HC; if (H.k === C.k && H.key === C.key) return; H.key = C.key; H.k = C.k; H.V = {}; H.sig = ''; H.now = 0; }
+// the ground round a stronghold by squares of 8, read from the country alone and never from what changes in play, so that a
+// village comes out the same in every game. As a function: how much of a box may be built on (1: all of it)
+function hHamGround(s, K) {
+  const C = HC, M = HHMK(), c = 8, tw = C.tw, i0 = max(3, floor((K.x0 - M.reach - C.x0) / 16)), i1 = min(tw - 3, ceil((K.x1 + M.reach - C.x0) / 16)), j0 = max(3, floor((K.yN - M.reach - C.y0) / 16)), j1 = min(C.th - 3, ceil((K.yS + M.reach - C.y0) / 16));
+  const x0 = C.x0 + i0 * 16, y0 = C.y0 + j0 * 16, w = (i1 - i0) * 2, h = (j1 - j0) * 2, W = w + 1, F = new Uint8Array(w * h), A = new Int32Array(W * (h + 1));
+  const shut = (ax, ay, bx, by, t) => { for (let j = max(0, floor((ay - y0) / c)); j < min(h, ceil((by - y0) / c)); j++) for (let i = max(0, floor((ax - x0) / c)); i < min(w, ceil((bx - x0) / c)); i++) if (!t || t(x0 + i * c + 4, y0 + j * c + 4)) F[j * w + i] = 0; };
+  const ring = (L, m, r) => { for (const q of L || []) { const R = (r || q.r || 30) + m; if (q !== s && q.x > x0 - R && q.x < x0 + w * c + R && q.y > y0 - R && q.y < y0 + h * c + R) shut(q.x - R, q.y - R, q.x + R, q.y + R, (x, y) => (x - q.x) * (x - q.x) + (y - q.y) * (y - q.y) < R * R); } };
+  for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
+    const o = j * tw + i, k = C.k[o]; if (k !== HK.grass && k !== HK.wood || !C.ok[o]) continue; let crag = 0; for (let q = 1; q < 5; q++) if (C.k[min(o + q * tw, C.k.length - 1)] === HK.rock) crag = 1; if (crag) continue;   // (a crag in front of it would hide it)
+    const g = ((j - j0) * w + (i - i0)) * 2, n = c / 2; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const lx = i * 16 + a * c + n, ly = j * 16 + b * c + n; if (hMapAt(C.rd, lx, ly) >= 156 && hMapAt(C.wt, lx, ly) >= 170 && !(C.tr0 && hMapAt(C.tr0, lx, ly) < 150)) F[g + b * w + a] = 1; }
+  }
+  shut(K.x0 - M.wall, K.yN - M.back, K.x1 + M.wall, K.yS + M.wall); shut(K.gate.x - M.way, K.yS, K.gate.x + M.way, K.yS + M.front);   // (the walls, with the ground their towers would hide; the way up to the gate)
+  ring(C.sites, 30); ring(C.wild, 24); ring(C.sanct && C.sanct.list, 24); ring(C.way && C.way.stones, 40); ring(C.way && C.way.spots, 40); ring(C.nodes.filter(n => !n.cz), 0, 24);
+  for (const Q of Object.values(C.castles)) if (Q !== K) shut(Q.x0 - 60, Q.yN - 120, Q.x1 + 60, Q.yS + 130);
+  for (let j = 0; j < h; j++) for (let i = 0, run = 0; i < w; i++) { run += F[j * w + i]; A[(j + 1) * W + i + 1] = A[j * W + i + 1] + run; }
+  return (ax, ay, bx, by) => { const a = floor((ax - x0) / c), b = floor((ay - y0) / c), d = ceil((bx - x0) / c), e = ceil((by - y0) / c); return a < 0 || b < 0 || d > w || e > h ? 0 : (A[e * W + d] - A[b * W + d] - A[e * W + a] + A[b * W + a]) / ((d - a) * (e - b)); };
+}
+// a village laid out: its fire where there is most room beside the walls, then each thing as it will come, further and further
+// out until a spot is found for it: its own ground good, the ring round the fire left open, and no picture in front of
+// another (where two are one behind the other, the nearer one's top is below the further one's foot). What finds no room is
+// left out, and its step with it
+function hHamPlan(s, K) {
+  const kind = hHamKind(s), M = HHMK(), V = { id: s.id, kind, seed: ((s.seed | 0) * 31 + s.id * 977) & 0xfffff, x: 0, y: 0, T: [], S: [], sig: '', box: [0, 0, 0, 0], who: {}, work: null, n: -1, scare: 0, on: 0, gone: 0, cv: null };
+  const R = mulberry32((SEED ^ 0x48414d4c ^ (s.id * 7919)) | 0), G = hHamGround(s, K), cy = (K.yN + K.yS) / 2, hy = (K.yS - K.yN) / 2, steps = hHamList0(kind); let best = null, bs = .3;
+  for (let a = 0; a < 24; a++) for (const f of [0, 40, 90, 150]) {
+    const an = (a + R() * .8) / 24 * TAU, more = R() * .1 - (sin(an) < -.5 ? .15 : 0) - f / 600, x = round(K.x + cos(an) * (K.H + M.wall + 90 + f)), y = round(cy + sin(an) * (hy + M.wall + 72 + f)); if (G(x - 44, y - 28, x + 44, y + 34) < 1) continue;
+    const q = G(x - 144, y - 112, x + 144, y + 112) + more; if (q > bs) { bs = q; best = [x, y]; }
+  }
+  if (!best) return V; const [gx, gy] = best; V.x = gx; V.y = gy;
+  const fits = (x, y, w, h, d) => {
+    if (G(x - w / 2 - 5, y - d - 4, x + w / 2 + 5, y + 10) < 1 || x - w / 2 < gx + 38 && x + w / 2 > gx - 38 && y - h < gy + 26 && y > gy - 20) return false;
+    for (const q of V.T) { if (q.n === 'o' || abs(x - q.x) >= (w + q.w) / 2 + 10) continue; if ((y > q.y ? y - h : q.y - q.h) < min(y, q.y) + 8) return false; } return true;
+  };
+  const top = new Map(); for (const st of steps) for (const [n, lv] of st) top.set(n, max(top.get(n) | 0, lv));
+  for (const [n, lv] of top) {
+    const [k, r0, r1, d] = HHAM_T[n], Z = HHAM_Z[k].slice(0, lv), w = max(...Z.map(q => q[0])), h = max(...Z.map(q => q[1])); let at = n === 'o' ? best : null;
+    for (let t = 0; t < 110 && !at; t++) { const an = R() * TAU, r = r0 + (r1 - r0) * (t / 110 * .75 + R() * .25), x = round(gx + cos(an) * r), y = round(gy + sin(an) * r * .8 + h * .3); if (fits(x, y, w, h, d)) at = [x, y]; }
+    if (at) V.T.push({ i: V.T.length, n, k, x: at[0], y: at[1], w, h, d, seed: 1 + ((R() * 4) | 0), L: [], no: 0, cut: 0 });
+  }
+  let j = 0; for (const st of steps) { let any = 0; for (const [n, lv] of st) { const T = V.T.find(q => q.n === n); if (T) { T.L.push([j, lv]); any = 1; } } j += any; }
+  const B = V.box = [min(gx - 60, K.gate.x - 24), min(gy - 40, K.yS + 10), max(gx + 60, K.gate.x + 24), max(gy + 40, K.yS + 60)]; for (const T of V.T) { B[0] = min(B[0], T.x - T.w / 2 - 20); B[1] = min(B[1], T.y - T.h - 6); B[2] = max(B[2], T.x + T.w / 2 + 20); B[3] = max(B[3], T.y + 20); } V.box = B.map(round);
+  return V;
+}
+const hHamUp = (V, T) => { const q = V.S[T.i]; return !!q && !T.no && (q[0] > 0 || q[1] > 0); };   // (whether anything of it is there)
+// what stands of a village now. A thing whose spot has come to lie on your own land is not raised
+function hHamLook(V) {
+  const s = HC.sites[V.id], L = HS.land[V.id], now = hHamNow(s); let sig = ''; V.gone = L && L.c && !L.own ? 1 : 0;
+  for (const T of V.T) { T.no = hOnClaim(T.x, T.y, 24) ? 1 : 0; V.S[T.i] = T.no ? [0, 0, 0] : hHamAt(s, T, now); const up = hHamUp(V, T); sig += up ? 1 : 0; if (up && !T.cut) { T.cut = 1; hHamClear(T); hHamAway(T); } }
+  if (sig !== V.sig) { V.sig = sig; V.cv = null; }
+}
+// the ground a thing keeps clear: its own, and a strip before it, so that no tree hides its door
+const hHamYardOf = T => [T.x - T.w / 2 - 9, T.y - T.d - 4, T.x + T.w / 2 + 9, T.y + (T.k === 'farm' ? 6 : 30)];
+// the wood cut back where it comes to stand
+function hHamClear(T) {
+  const C = HC, b = hHamYardOf(T), i0 = max(0, (floor(b[0]) - C.x0) >> 4), i1 = min(C.tw - 1, (ceil(b[2]) - C.x0) >> 4), j0 = max(0, (floor(b[1]) - C.y0) >> 4), j1 = min(C.th - 1, (ceil(b[3]) - C.y0) >> 4);
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const o = j * C.tw + i; if (C.k[o] === HK.wood) { C.k[o] = HK.grass; hTileRedo(o); } }
+}
+// (whoever stood on the spot steps out in front of it)
+function hHamAway(T) { if (T.k === 'farm') return; for (const u of HU.list) if (!u.dead && !u.pup && abs(u.x - T.x) < T.w / 2 + 2 && u.y > T.y - T.d - 6 && u.y < T.y + 5) { u.y = u.py = T.y + 8; u.path = null; } }
+{ const f0 = hBlockKey; hBlockKey = function () { hHamFresh(); return f0.apply(this, arguments) + HHAM.sig; }; }
+{ const f0 = hSiteBlocks; hSiteBlocks = function () { f0.apply(this, arguments); hHamFresh(); for (const id in HHAM.V) { const V = HHAM.V[id]; for (const T of V.T) if (T.k !== 'farm' && hHamUp(V, T)) hBlock(T.x - T.w / 2 + 4, T.y - T.d, T.x + T.w / 2 - 4, T.y - 1, { ham: 1 }); } }; }
+{ const f0 = hUnderSet; hUnderSet = function (boxes) { const L = boxes.slice(); for (const id in HHAM.V) { const V = HHAM.V[id]; for (const T of V.T) if (hHamUp(V, T)) L.push(T.n === 'o' ? [V.x - 46, V.y - 28, V.x + 46, V.y + 34] : hHamYardOf(T)); } return f0.call(this, L); }; }   // (nothing grows there)
+
+// ---------------- who lives there ----------------
+// (their coats, by who they are: 54-trades.js)
+const HHAM_TR = ['farmer', 'woodcutter', 'innkeeper', 'farmer', 'quarryman', 'herbalist', 'sawyer', 'farmer', 'miner', 'mason'];
+{ const f0 = hTradeOf; hTradeOf = function (f) { return f.ham ? f.tr : f0.apply(this, arguments); }; }
+function hHamWho(V, id, T) {
+  const a = V.who[id]; if (a) { a.T = T; return a; } const K = HC.castles[V.id], x = T ? T.x : K.gate.x, y = T ? T.y + 4 : K.yS + 12, sd = V.seed + id * 37;
+  return V.who[id] = { ham: 1, id, n: '', sk: 20 + sd % 8, seed: 600000 + V.id * 1024 + id, tr: HHAM_TR[(V.id + id * 3) % HHAM_TR.length], T, x, y, px: x, py: y, tx: x, ty: y, face: 1, ph: 0, mv: 0, mvN: 0, t: sd % 900, act: '', carry: null, tool: null, job: null, out: 0, in: 1, wt: 0, wave: 0, wv: 0, paw: 1, lag: hh(V.id, id, 3) };
+}
+const hHamDoor = (V, f) => { const T = f.T; if (!T) { const K = HC.castles[V.id]; return [K.gate.x + (f.id & 1 ? 9 : -9), K.yS + 12]; } const sp = hearthSprite(T.k, max(1, V.S[T.i] ? V.S[T.i][0] : 1), T.seed); return [T.x - sp.ax + sp.door, T.y + 4]; };
+// what each is at in the n-th part of the time, in three turns: [x, y, what they do there, which way they face, what they
+// carry to it]. A matter of the village and the hour alone, so that every game sees the same person at the same work. Who
+// lives there is as it was at dawn (a tent sleeps one, a cottage two, a townhouse three); before there is a roof at all,
+// two come out of the gate each morning to raise the first. Whoever is building builds; the rest share out what there is
+function hHamWork(V, n) {
+  const s = HC.sites[V.id], M = HHMK(), t0 = n / M.parts, at = t => V.T.map(T => T.no ? [0, 0, 0] : hHamAt(s, T, t)), S = at(t0), S0 = at(floor(t0) + .001), P = [];
+  for (const T of V.T) if (T.k === 'house') for (let q = 0; q < M.sleep[S0[T.i][0]] && P.length < M.most; q++) P.push(hHamWho(V, T.i * 4 + q, T));
+  if (!P.length && S.some(q => q[1] > 0)) for (const q of [0, 1]) P.push(hHamWho(V, 900 + q, null));
+  const L = P.map(() => null), J = [], R = mulberry32((V.seed * 131 + n * 7919) | 0), of = k => V.T.filter(T => T.k === k && S[T.i][0] > 0), same = q => [q, q, q], add = (w, legs) => J.push([w, legs, 0]);
+  const T = V.T.find(q => S[q.i][1] > 0);
+  if (T) {
+    const pile = of('store')[0], fx = pile ? pile.x + 6 : V.x + 16, fy = pile ? pile.y + 5 : V.y + 12;
+    for (const i of [0, 1]) { if (!P[i]) continue; const sd = i ? 1 : -1, q = T.k === 'farm' ? [T.x + sd * 16, T.y - 2, 'hoe', -sd] : [T.x + sd * (T.w / 2 - 6), T.y + 3, 'build', -sd]; L[i] = (n + i) % 3 ? same(q) : [q, [fx + i * 11, fy, '', -1], q.concat('wood')]; }
+  }
+  for (const q of of('farm')) for (const sd of [-1, 1]) add(4, () => [[q.x + sd * 23, q.y - 4, 'hoe', -sd], [q.x + sd * 14, q.y - 8, 'tend', -sd], [q.x + sd * 6, q.y - 3, 'hoe', sd]]);
+  for (const q of of('store')) { const p = [q.x - (S[q.i][0] > 1 ? 38 : 32), q.y + 1, 'chop', 1]; add(3, d => [p, p, [d[0] + 8, d[1] + 2, '', -1, 'wood']]); }
+  for (const q of of('well')) add(3, d => [[q.x + 15, q.y + 1, 'fill', -1], [d[0] + 9, d[1] + 2, 'sweep', -1, 'water'], [d[0] + 9, d[1] + 2, 'sweep', -1]]);
+  for (const q of of('stall')) { add(6, () => same([q.x + 4, q.y - 8, 'trade', -1])); add(2, d => [[q.x - 7, q.y + 6, 'shop', 1], [q.x - 7, q.y + 6, 'shop', 1], [d[0] + 8, d[1] + 2, '', -1, 'bundle']]); }
+  if (of('cookfire').length) { add(3, () => same([V.x - 12, V.y + 2, 'stir', 1])); add(1, () => same([V.x + 28, V.y + 8.5, 'sit', -1])); add(1, () => same([V.x - 28, V.y + 8.5, 'whittle', 1])); }
+  add(2.5, null); add(1, d => same([d[0] + 10, d[1] + 3, 'gaze', 1])); if (of('house').some(q => S[q.i][0] > 1)) { const q = of('house').find(z => S[z.i][0] > 1); add(1.5, () => same([q.x + HHAM_Z.house[S[q.i][0] - 1][0] / 2 - 5, q.y + 2, 'mend', -1])); }
+  P.forEach((f, i) => {
+    if (L[i]) return; const F = J.filter(j => !j[2]), d = hHamDoor(V, f); let r = R() * F.reduce((a, j) => a + j[0], 0), j = F[F.length - 1]; for (const q of F) { r -= q[0]; if (r <= 0) { j = q; break; } }
+    if (!j) { L[i] = same([d[0] - 9, d[1] + 3, 'gaze', -1]); return; } j[2] = 1; if (j[1]) { L[i] = j[1](d); return; }
+    const m = P.findIndex((g, k) => k > i && !L[k]); if (m < 0) { L[i] = same([d[0] - 9, d[1] + 3, 'stretch', 1]); return; }   // (a word with a neighbour: it takes two)
+    L[i] = same([d[0] + 9, d[1] + 5, 'chat', 1]); L[m] = same([d[0] + 22, d[1] + 6, 'chat', -1]);
+  });
+  return { P, L };
+}
+// round the fire of an evening: a place for each (the logs first), and another the next day
+const HHAM_EVE = [[-28, 8.5, 'sit'], [28, 8.5, 'sit'], [-18, -3, 'warm'], [18, -3, 'warm'], [0, 21, 'tell'], [-15, 17, 'rest'], [44, 2, 'drink'], [-44, 1, 'chat']];
+// where someone should be now
+function hHamTo(V, i, now) {
+  const f = V.work.P[i], M = HHMK(); if (hVilEve()) { const q = HHAM_EVE[(i + floor(now)) % min(V.work.P.length, HHAM_EVE.length)]; return [V.x + q[0], V.y + q[1], q[2], q[0] < 0 ? 1 : -1]; }
+  return V.work.L[i][clamp(floor((now * M.parts - V.n) * 3 - f.lag * .5), 0, 2)];
+}
+function hHamPeace(s) { const L = HS.land[s.id]; return !!(L && L.own) || !!HU.truce[hCastleTeam(s)]; }
+// whether to be afraid: somebody of yours near one of them (creeping, much nearer), and no peace; or the horn up behind the
+// wall. Once they are, they stay in for as long as anyone of yours is about the village at all, and a while longer
+function hHamScan(V, by) {
+  const s = HC.sites[V.id], M = HHMK(), S = HSITE.live[V.id]; if (V.scare > 0) V.scare -= by; if (hHamPeace(s)) { V.scare = 0; return; }
+  if (S && S.alarm) { V.scare = M.hide; return; }
+  for (const u of HU.list) {
+    if (u.team !== 0 || !hAlive(u) || u.hid || u.x < V.box[0] - M.scare || u.x > V.box[2] + M.scare || u.y < V.box[1] - M.scare || u.y > V.box[3] + M.scare) continue; const r = u.sneak ? M.sneak : M.scare;
+    if (V.scare > 0 || V.work.P.some(f => !f.in && hypot(f.x - u.x, f.y - u.y) < r)) { V.scare = M.hide; return; }
+  }
+}
+// one tick of them
+function hHamFolk(V, now) {
+  const M = HHMK(), n = floor(now * M.parts), night = G.dn <= .3, c = HU.cmd; if (V.gone) { V.work = null; V.n = -1; V.on = 0; return; }
+  if (V.n !== n || !V.work) { V.work = hHamWork(V, n); V.n = n; } const P = V.work.P, wake = !V.on; V.on = 1; if (wake) V.scare = 0;
+  if (TOWN.t % 12 === 0) hHamScan(V, 12); const hide = night || V.scare > 0, calm = !V.scare && c && hHamPeace(HC.sites[V.id]);
+  for (let i = 0; i < P.length; i++) {
+    const f = P[i]; f.px = f.x; f.py = f.y; f.t++; f.mv = 0; f.act = ''; if (f.wave > 0) f.wave--;
+    if (wake) { f.rt = null; f.carry = null; f.wt = 0; const d = hHamDoor(V, f), q = night ? d : hHamTo(V, i, now); f.in = night ? 1 : 0; f.x = f.px = q[0]; f.y = f.py = q[1]; }   // (come upon: at what they would be at)
+    if (hide) { f.wt = 30 + round(f.lag * 260); if (f.in) continue; const d = hHamDoor(V, f); f.carry = null; hGo(f, d[0], d[1]); if (hRoute(f, V.scare > 0 ? M.run : M.pace) !== false) f.in = 1; else if (V.scare > 0) f.act = 'flee'; continue; }
+    if (f.in) { if (f.wt > 0) { f.wt--; continue; } const d = hHamDoor(V, f); f.in = 0; f.x = f.px = d[0]; f.y = f.py = d[1]; f.rt = null; }
+    if (calm && f.wave <= 0 && f.wv < TOWN.t && hypot(c.x - f.x, c.y - f.y) < M.wave) { f.wave = 60; f.wv = TOWN.t + 1800 + round(f.lag * 1800); f.face = c.x >= f.x ? 1 : -1; }
+    if (f.wave > 0) continue;
+    const q = hHamTo(V, i, now); hGo(f, q[0], q[1]); f.carry = q[4] && hypot(f.x - q[0], f.y - q[1]) > 3 ? q[4] : null;
+    if (hRoute(f, M.pace) !== false) { f.carry = null; f.act = q[2]; f.face = q[3]; hWorkBeat(f); }
+  }
+}
+// each tick (67-nature.js hNatureTick: in every game, a friend's too): the ones near are laid out, looked at, and lived in
+function hHamTick() {
+  const H = HHAM, C = HC, M = HHMK(); if (!HS || !C.k || !C.castles || !HFREE.ck) return; hHamFresh(); if (hCoGuest()) HFREE.rt = max(HFREE.rt | 0, BALANCE_CONFIG.route.perTick);   // (the ways looked for in a tick: the town's own look at its land, which fills it again, is the host's)
+  const now = hHamClock();
+  if (TOWN.t % 10 === 0) {
+    let made = 0, sig = ''; for (const id in C.castles) { const K = C.castles[id]; if (!H.V[id] && !made && hCoLeast(K.x, K.y) < M.near) { H.V[id] = hHamPlan(C.sites[id], K); hHamLook(H.V[id]); made = 1; } }
+    if (TOWN.t % 60 === 0) for (const id in H.V) hHamLook(H.V[id]);
+    if (!made) { for (const id in H.V) if (H.V[id].sig.includes('1')) sig += '|' + id + ':' + H.V[id].sig; H.sig = sig; }   // (all those near met before the ground is read again for them)
+  }
+  for (const id in H.V) { const V = H.V[id]; if (!V.T.length) continue; if (hCoLeast(V.x, V.y) < M.alive) hHamFolk(V, now); else if (V.on) V.on = 0; }
+}
+{ const f0 = hNatureTick; hNatureTick = function () { f0.apply(this, arguments); hHamTick(); }; }
+
+// ---------------- how it looks ----------------
+// the ground trodden bare: about the fire, before each door, the ways between, and one round to the gate; ragged at its
+// edges, with grass coming up through it. One picture, made again when something more stands
+function hHamEarth(V) {
+  if (V.cv) return V.cv; const C = HC, K = C.castles[V.id], [bx, by, ex, ey] = V.box, w = ex - bx, h = ey - by, [cv, g] = mk(w, h), img = g.createImageData(w, h), a = img.data, sd = V.seed & 2047, D = HPAL.dirt.map(hRGB), Lf = hRGB(HPAL.leaf[2]), St = hRGB(HPAL.thatch[3]);
+  const mix = (p, q, k) => p.map((v, i) => round(v + (q[i] - v) * k)), ER = [mix(D[2], D[3], .5), D[3], mix(D[3], D[4], .4), mix(D[3], D[4], .8)];
+  const dry = (x, y) => { const k = hKindAt(x, y), lx = x - C.x0, ly = y - C.y0; return (k === HK.grass || k === HK.wood) && hMapAt(C.wt, lx, ly) > 155 && hMapAt(C.rd, lx, ly) > 128; };
+  const spot = (cx, cy, rx, ry, rag) => {
+    for (let y = max(0, floor(cy - ry - by)); y < min(h, cy + ry - by); y++) for (let x = max(0, floor(cx - rx - bx)); x < min(w, cx + rx - bx); x++) {
+      const X = x + bx, Y = y + by, dx = (X + .5 - cx) / rx, dy = (Y + .5 - cy) / ry, r = dx * dx + dy * dy + (hh(X >> 2, Y >> 2, sd) - .5) * rag; if (r > 1) continue;
+      const n = hh(X >> 1, Y >> 1, sd + 3), m = hh(X, Y, sd + 4); if (r > .68 && n < .5) continue; const c = m < .02 ? St : r > .78 && m < .4 ? Lf : ER[(n * 3.9) | 0], o = (y * w + x) * 4; a[o] = c[0]; a[o + 1] = c[1]; a[o + 2] = c[2]; a[o + 3] = 255;
+    }
+  };
+  const way = P => { for (let i = 1; i < P.length; i++) { const [px, py] = P[i - 1], [qx, qy] = P[i], d = hypot(qx - px, qy - py) || 1, n = ceil(d / 3), b = (hh(round(px + qx), round(py + qy), sd + 9) - .5) * min(36, d * .34); for (let k = 0; k <= n; k++) { const t = k / n, z = sin(t * PI) * b, x = lerp(px, qx, t) - (qy - py) / d * z, y = lerp(py, qy, t) + (qx - px) / d * z; if (dry(x, y)) spot(x, y, 5, 3.4, .9); } } };
+  const o = [V.x, V.y + 6], sx = V.x < K.x ? K.x0 - 24 : K.x1 + 24, P = [o]; if (V.y < K.yN) P.push([sx, K.yN - 10]); if (V.y < K.yS + 24 && abs(V.x - K.x) < K.H + 24 || V.y < K.yS + 24) P.push([sx, K.yS + 30]); P.push([K.gate.x, K.yS + 40]); way(P);
+  for (const T of V.T) { if (T.n === 'o' || !hHamUp(V, T)) continue; const q = T.k === 'house' ? hHamDoor(V, { T }) : [T.x, T.y + 4]; way([o, q]); if (T.k !== 'farm') spot(q[0], q[1] + 1, T.k === 'house' ? 13 : T.w / 2 + 2, 6, .6); }
+  spot(V.x, V.y + 4, 42, 24, .45); g.putImageData(img, 0, 0); return V.cv = cv;
+}
+{ const f0 = hConGround; hConGround = function (c) {
+  f0.apply(this, arguments); const l = TOWN.vl, t = TOWN.vt, r = l + TOWN.vw, b = t + TOWN.vh;
+  for (const id in HHAM.V) { const V = HHAM.V[id]; if (V.sig.includes('1') && V.box[0] < r && V.box[2] > l && V.box[1] < b && V.box[3] > t) c.drawImage(hHamEarth(V), V.box[0], V.box[1]); }
+}; }
+// what of them is in view, among everything else that stands (14-view.js)
+function hHamList(list, lights, shine, x0, x1, y0, y1) {
+  for (const id in HHAM.V) {
+    const V = HHAM.V[id]; if (!V.sig.includes('1') || V.box[2] < x0 || V.box[0] > x1 || V.box[3] < y0 || V.box[1] - 20 > y1) continue; const s = HC.sites[id], now = hHamNow(s), live = !V.gone, home = {}, P = V.on && V.work ? V.work.P : [];
+    for (const f of P) if (f.in && f.T) home[f.T.i] = 1;
+    // (a building is seen whole, whoever is near it; one of the fighters behind it faintly through it, as through a wall: 74-sight.js)
+    const put = (y, x, s) => list.push([y, 2, () => { ctx.drawImage(s.cv, x - s.ax, y - s.h); HSIGHT.tall.push([x - s.ax, y - s.h, s.cv.width, s.h, y, 1]); }]);
+    const seen = T => T.x + T.w / 2 > x0 && T.x - T.w / 2 < x1 && T.y > y0 && T.y - T.h < y1, tend = live && P.some(f => !f.in && f.act === 'trade');
+    for (const T of V.T) {
+      if (!hHamUp(V, T) || !seen(T)) continue; const [lv, up, b] = hHamAt(s, T, now);
+      if (up) { list.push([T.y, 2, () => hHamRaise(ctx, T, lv, up, b)]); if (!lv) continue; } else if (!lv) continue;
+      const pl = T.k === 'cookfire' ? (live ? 1 : 0) : T.k === 'stall' ? (T.seed & 3) * 2 + (tend ? 1 : 0) : lv, sp = hearthSprite(T.k, pl, T.seed); if (!up) put(T.y, T.x, sp);
+      if (T.n === 'o') { for (const sd of [-1, 1]) list.push([V.y + 8, 0, [V.y + 8, V.x + sd * 28, 'logseat', sd > 0 && live ? 1 : 0, 0]]); if (live) { list.push([T.y + .5, 2, () => { for (const q of sp.fire) hFlame(ctx, T.x - sp.ax + q[0], T.y - sp.h + q[1], q[2], .9); }]); lights.push([T.x, T.y - 5, 58]); } continue; }
+      if (T.k !== 'house' || !live) continue;
+      if (lv > 1 && sp.smoke.length) list.push([T.y + .1, 2, () => { for (const q of sp.smoke) hSmoke(ctx, T.x - sp.ax + q[0], T.y - sp.h + q[1]); }]);
+      if (home[T.i]) { const X = T.x - sp.ax, Y = T.y - sp.h; shine.push([sp, X, Y, 0, 1]); lights.push([X + sp.door, T.y - 8, sp.win.length ? 32 : 24]); for (const q of sp.glow) lights.push([X + q[0], Y + q[1], q[2] * 1.2]); }   // (somebody is in: 44-windows.js lights the town's the same way)
+    }
+    for (const f of P) { if (f.in || f.x < x0 || f.x > x1 || f.y < y0 || f.y > y1) continue; const fx = lerp(f.px, f.x, TOWN.al), fy = lerp(f.py, f.y, TOWN.al); list.push([f.y, 2, () => hFolkDraw(f, fx, fy, true)]); if (hLanternOn(f)) lights.push([fx + f.face * 4, fy - 12, BALANCE_CONFIG.village.lantern.r, BALANCE_CONFIG.firelight.lamp]); }
+  }
+}
+{ const f0 = hSitesList; hSitesList = function (list, lights, shine, x0, x1, y0, y1) { f0.apply(this, arguments); hHamList(list, lights, shine, x0, x1, y0, y1); }; }
+// a thing going up: a field dug from one end to the other; a building on its footings and in its frame, as the town's are
+// (59-construct.js); one being raised, the old one behind its scaffold
+function hHamRaise(c, T, lv, up, b) {
+  const old = lv ? hearthSprite(T.k, lv, T.seed) : null, sp = hearthSprite(T.k, up, T.seed); if (old) c.drawImage(old.cv, T.x - old.ax, T.y - old.h);
+  if (T.k === 'farm') { const w = max(4, round(sp.w * b)); c.drawImage(sp.cv, 0, 0, w, sp.h, T.x - sp.ax, T.y - sp.h, w, sp.h); return; }
+  if (T.k === 'cookfire') { if (b > .2) c.drawImage(sp.cv, T.x - sp.ax, T.y - sp.h); return; }
+  if (old) hScaffold(c, T.x - old.ax, T.y, old.w, old.h, b); else hConStageDraw(c, { k: 'house', lv: 0, b, seed: T.seed }, sp, T.x, T.y);
+}
+
+// ---------------- the garrison between fights ----------------
+// the men of the yard with nobody to fight: the first of them keeps the watch at their post; the others go and sit about
+// their fire, or stand by it, now and then getting up for another place. (u.hy: the place each has; u.sat: down on the
+// ground there, told to a friend's game)
+function hHamSeat(q, K, u) {
+  const M = HHMK().yard, took = q.units.filter(o => o !== u && o.hy).map(o => o.hy), stay = M.stay[0] + round(Math.random() * (M.stay[1] - M.stay[0]));
+  for (let t = 0; t < 16; t++) {
+    const a = Math.random() * TAU, r = M.r[0] + Math.random() * (M.r[1] - M.r[0]), x = K.fire[0] + cos(a) * r, y = K.fire[1] + 3 + sin(a) * r * .62;
+    if (!hCastleIn(K, x, y) || hFree(x, y, 5, q.team) || took.some(o => hypot(o.x - x, o.y - y) < 14) || !hOpenLine(u.x, u.y, x, y, q.team) || !hOpenLine(q.ax, q.ay, x, y, q.team)) continue; return { x, y, sit: Math.random() < M.sit ? 1 : 0, t: stay };
+  }
+  return { x: u.sx, y: u.sy, sit: 0, t: 200 };
+}
+function hHamYard(q) {
+  const W = q.wb, V = HSITE.live[q.cz], K = HC.castles && HC.castles[q.cz]; if (!V || !K || !K.fire) return; const rest = W.st === 'guard' && !q.fn && !q.goal && !V.alarm;
+  q.units.forEach((u, i) => {
+    if (!rest || !i || u.flee > 0 || u.tgt || u.st !== 'idle') { if (u.sat) u.sat = 0; if (!rest) u.hy = null; return; }
+    let Y = u.hy; if (!Y || --Y.t <= 0) Y = u.hy = hHamSeat(q, K, u); const d = hypot(Y.x - u.x, Y.y - u.y), at = d < 5, k = at ? 1 : min(1, 12 / d), sat = at && Y.sit ? 1 : 0;
+    u.sx = u.x + (Y.x - u.x) * k; u.sy = u.y + (Y.y - u.y) * k; u.sa = atan2(K.fire[1] - Y.y, K.fire[0] - Y.x); if ((u.sat | 0) !== sat) u.sat = sat;   // (a slot a step ahead of them: they stroll to it)
+  });
+}
+{ const f0 = hSlots; hSlots = function (q) { f0.apply(this, arguments); if (q.cz !== undefined && q.wb && q.wb.role === 'yard') hHamYard(q); }; }
+{ const f0 = hFrameOf; hFrameOf = function (u) { const p = f0.apply(this, arguments); return u.sat && p[0] === 'i' && u.look && u.look.man ? ['q', ((HU.t + u.id * 7) >> 6) & 1] : p; }; }   // (13-figures.js: the pose of a warden who has sat down by the fire)
+
 // ============================================================
 //  THE HEARTH: the people's hearts (wish list of 2026-12-27, batch G).
 //  What each of the town's people carries that no card says: how they are in themselves, whether they are hurt, how long
@@ -61061,7 +61427,7 @@ function hCoGuestBegin() {
   G.oldNote = false; G.regrewNote = false; if (G.banner && G.banner.text === 'THE LAND HAS CHANGED') G.banner = null; if (Array.isArray(G.bannerQ)) for (let i = G.bannerQ.length - 1; i >= 0; i--) if (G.bannerQ[i] && G.bannerQ[i].text === 'THE LAND HAS CHANGED') G.bannerQ.splice(i, 1);
   const S = HS, u = HU.cmd; let sv = null; try { sv = JSON.parse(LS.get(hCoKitKey()) || LS.get(hCoKitOld()) || 'null'); } catch (e) { } if (!sv || typeof sv !== 'object') sv = null; sv = hMemKitPick(sv);   // (or what was yours in your own copy of the town, where that is the later: 99-members.js)
   S.pack = hPackBlank(); if (sv && sv.pack) for (const r of HRES) S.pack[r] = max(0, sv.pack[r] | 0);
-  { const g = sv && sv.gear && typeof sv.gear === 'object' ? sv.gear : { salve: 2 }; S.gear = { w: clamp(g.w | 0, 0, HGEAR_W.length - 1), a: clamp(g.a | 0, 0, HGEAR_A.length - 1), sh: g.sh ? 1 : 0, salve: clamp(g.salve | 0, 0, 9), pots: clamp(g.pots | 0, 0, 9), t: clamp(g.t | 0, 0, HTOOL.length - 1), lad: clamp(g.lad | 0, 0, 9) }; }
+  S.gear = hGearLoad(sv && sv.gear && typeof sv.gear === 'object' ? sv.gear : { salve: 2 });
   S.drop = null; if (sv && sv.drop && isFinite(sv.drop.x) && isFinite(sv.drop.y) && sv.drop.pack) { S.drop = { x: +sv.drop.x, y: +sv.drop.y, k: 'bundle', seed: 0, pack: hPackBlank() }; for (const r of HRES) S.drop.pack[r] = max(0, sv.drop.pack[r] | 0); }
   S.told = Object.assign({}, S.told, sv && sv.told && typeof sv.told === 'object' ? sv.told : null);   // (the hints the host has had are not said again to you)
   if (sv && sv.seen && typeof sv.seen === 'object') for (const k in sv.seen) S.seen[k] = 1;

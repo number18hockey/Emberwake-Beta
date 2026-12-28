@@ -83,7 +83,7 @@ SETUP = """(([id, w, a, sh, fire]) => { const s = HC.sites[id], K = HC.castles[i
   for (const u of V.units) if (u !== cap) u.gone = true; V.res.length = 0; if (!V.tw) { V.tw = K.towers.map(() => ({ down: 1 })); V.gw = K.gate.bows.map(() => ({ down: 1 })); } for (const T of V.tw.concat(V.gw)) T.down = 1; L.bf = 1; L.bd = 255; L.g = 0; if (K.inner) L.gi = 0;
   for (const u of HU.list) if (u.team !== 0 && u !== cap && u !== c) u.gone = true;
   cap.fast = 0; cap.hp = cap.maxhp; cap.st = 'idle'; cap.setp = 0; cap.calm = 0; cap.mor = 100;
-  HS.weary = 0; HS.gear.w = w; HS.gear.a = a; HS.gear.sh = sh; HS.fire = fire; HWD.gkey = ''; hCmdGear(); c.x = c.px = cap.x; c.y = c.py = cap.y + 60; c.hp = c.maxhp; c.stam = 100; c.st = 'idle'; c.inv = 0; HWD.fall = 0; TOWN.snap = 1; window.__cap = cap;
+  HS.weary = 0; HS.gear.w = w; HS.gear.e = 1; HS.gear.a = a; HS.gear.sh = sh; HS.fire = fire; HWD.gkey = ''; hCmdGear(); c.x = c.px = cap.x; c.y = c.py = cap.y + 60; c.hp = c.maxhp; c.stam = 100; c.st = 'idle'; c.inv = 0; HWD.fall = 0; TOWN.snap = 1; window.__cap = cap;
   for (let i = 0; i < 5; i++) tick(); return [c.maxhp, cap.maxhp, +cap.dm.toFixed(3)]; })"""
 DAY5 = [1, 1, 1, 3]   # a copper sword, leather, a shield, the fire at three
 # (each fight's dice are set from its number, the same for every difficulty: fight i on HARD starts as fight i on NORMAL

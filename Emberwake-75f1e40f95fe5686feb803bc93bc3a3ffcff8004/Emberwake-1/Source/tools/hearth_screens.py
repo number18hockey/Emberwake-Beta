@@ -222,6 +222,24 @@ def king(t):
     t.step(700); t.js("(() => { G.clock = .3; updateSun(); return 1; })()"); t.js(HUSH); away(t); t.step(2); print('the king:', on, t.js("hCourt().map(q => [q.n, Math.round(q.x - hMid()), Math.round(q.y - HPLAN.fire), q.act])")); return shot(t)
 
 
+@picture('hamlet', grown=True)
+def hamlet(t):
+    # (the village outside another warden's hall, or outside an outlaws' camp where that one is the larger, on an evening of
+    # its third week: everyone round the fire. There is a truce, so nobody runs in from the warden who has come to look)
+    v = t.js("""(() => { const S = HS; S.day = 16; G.clock = .49; updateSun(); hHamFresh(); hHamPeace = () => true; for (const r of S.rivals) hTruce(r, 9); let best = null, n = 0;
+      for (const id in HC.castles) { const s = HC.sites[id], V = HHAM.V[id] = hHamPlan(s, HC.castles[id]), k = V.T.length + (s.kind === 'hold' ? .5 : 0); if (k > n) { n = k; best = V; } } if (!best) return null; hFogRegion(HC.regs[HC.sites[best.id].reg]); return [best.id, best.x, best.y, best.T.length]; })()""")
+    if not v: raise SystemExit('hearth_hamlet.jpg: no village')
+    # (whoever else is about is sent away, but not the hall's own men: with none of them left the place would have fallen, and its village with it)
+    GONE = "(id => { const S = HSITE.live[id], own = new Set(S ? S.units : []); for (const u of HU.list) if (u.team !== 0 && !own.has(u)) u.gone = true; return 1; })(%d)" % v[0]
+    # (the warden stands where nothing is in front of them, a little below the fire)
+    SPOT = """(id => { const V = HHAM.V[id], t = Math.PI; for (let r = 60; r < 150; r += 6) for (const a of [.32, .68, .18, .82, .5]) { const x = V.x + Math.cos(a * t) * r, y = V.y + 8 + Math.sin(a * t) * r * .7;
+      if (!hFree(x, y, 9, 0) && V.T.every(T => Math.abs(x - T.x) > T.w / 2 + 16 || y > T.y + 8 || y < T.y - T.h - 6)) return [x, y, Math.atan2(V.y - y, V.x - x)]; } return [V.x, V.y + 60, -t / 2]; })(%d)""" % v[0]
+    t.pg.evaluate(STAND, t.js(SPOT))
+    for _ in range(14): t.step(30); t.js(GONE)
+    t.js("(() => { G.clock = .52; updateSun(); return 1; })()"); t.pg.evaluate(STAND, t.js(SPOT)); t.js(HUSH); away(t); t.js(GONE); t.step(16); t.js(HUSH); t.js("render(1)")
+    print('the village:', v, t.js("(id => HHAM.V[id].work.P.map(f => [f.act, f.in]))(%d)" % v[0])); return shot(t)
+
+
 @picture('cub_choice', grown=False)
 def cub_choice(t):
     t.js("(() => { HS.fire = 2; HS.fuel = .9; HS.lit = 1; HS.stock.wood = 60; HS.stock.stone = 40; G.clock = .3; return 1; })()"); t.step(30); t.js(QUIET)

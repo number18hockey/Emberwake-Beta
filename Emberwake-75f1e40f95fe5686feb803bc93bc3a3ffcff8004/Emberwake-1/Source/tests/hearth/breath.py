@@ -25,7 +25,7 @@ SPOT = """(() => { const ok = (x, y, w) => { for (let dx = -w; dx <= w; dx += 40
   for (const w of [260, 200, 160]) for (let k = 0; k < 600; k++) for (const d of [1, -1]) for (const y of [300, 420, 200, 520]) { const x = hMid() + d * (hTownHalf() + 400 + k * 9); if (ok(x, y, w)) return [x, y]; } return null; })()"""
 sp = t.js(SPOT)
 t.check('an open stretch of country', bool(sp), sp)
-SET = """(([x, y, w, sh]) => { for (const u of HU.list) if (u.team !== 0 && u !== HU.cmd) u.gone = true; HS.gear.w = w; HS.gear.a = 0; HS.gear.sh = sh; HWD.gkey = ''; hCmdGear();
+SET = """(([x, y, w, sh]) => { for (const u of HU.list) if (u.team !== 0 && u !== HU.cmd) u.gone = true; HS.gear.w = w; HS.gear.e = 1; HS.gear.a = 0; HS.gear.sh = sh; HWD.gkey = ''; hCmdGear();
   const c = HU.cmd; c.x = c.px = x; c.y = c.py = y; c.hp = c.maxhp; c.stam = 100; c.st = 'idle'; c.inv = 0; c.guard = 0; HWD.fall = 0; c.ang = 0; c.aim = 0; mouse.l = mouse.r = mouse.lp = mouse.rp = false; TOWN.snap = 1;
   for (let i = 0; i < 5; i++) tick(); return [c.maxhp, !!c.wsh]; })"""
 # (the real mouse, as a player moves it: over a point of the world, or of the picture's own frame)

@@ -166,12 +166,12 @@ GEO = t.js("""(id => { const K = HC.castles[id]; return { gx: K.gate.x, yS: K.yS
 gx, yS = GEO['gx'], GEO['yS']
 print('fort', FID, json.dumps(GEO), flush=True)
 # the fort as it was before anyone came (and, army: the brief's fair army, four trained soldiers in two squads, the warden
-# geared as a day-5 warden is: a copper sword, leather, a shield), the warden some way below its gate
+# geared as a day-5 warden is: a copper sword, sharp, leather, a shield), the warden some way below its gate
 RESET = """(([id, army]) => { const s = HC.sites[id], K = HC.castles[id], c = HU.cmd, L = hLandOf(s);
   if (HSITE.live[id]) hSiteDespawn(s); L.m = undefined; L.n = -1; L.c = 0; L.own = 0; L.g = 1; delete L.gi; delete L.ch; delete L.gd; L.bd = L.by = 0; L.bf = 0; L.lt = 0;
   for (const a of HS.army) if (a.u) a.u.gone = true; HS.army = [];
   if (army) ['blade', 'blade', 'pike', 'pike'].forEach((cl, i) => HS.army.push({ id: HS.aid = (HS.aid | 0) + 1, n: 'Man' + i, sk: i, c: cl, xp: 0, hp: 1, sq: i >> 1, tr: 0, k: 0, w: 0, u: null, aw: 0, day: 1, raids: 0 }));
-  HS.weary = 0; Object.assign(HS.gear, { w: 1, a: 1, sh: 1, salve: 5, pots: 2, lad: 3 }); HS.fire = 3; HWD.gkey = ''; hCmdGear(); c.hp = c.maxhp; c.stam = 100; c.st = 'idle'; c.inv = 0; HWD.fall = 0;
+  HS.weary = 0; Object.assign(HS.gear, { w: 1, e: 1, a: 1, sh: 1, salve: 5, pots: 2, lad: 3 }); HS.fire = 3; HWD.gkey = ''; hCmdGear(); c.hp = c.maxhp; c.stam = 100; c.st = 'idle'; c.inv = 0; HWD.fall = 0;
   c.x = c.px = K.gate.x; c.y = c.py = K.yS + 330; c.path = null; c.mx = null; TOWN.snap = 1; HS.ram = null; if (HSR.u) HSR.u.gone = true; HSR.u = null;
   for (let i = 0; i < 5; i++) tick(); for (const a of HS.army) if (a.u) { a.u.x = a.u.px = c.x + (Math.random() - .5) * 40; a.u.y = a.u.py = c.y + 30; a.u.hp = a.u.maxhp; }
   if (HS.army.length) { HARMY.sel = 15; hOrder('follow'); } return [HS.army.length, !!HSITE.live[id]]; })"""
