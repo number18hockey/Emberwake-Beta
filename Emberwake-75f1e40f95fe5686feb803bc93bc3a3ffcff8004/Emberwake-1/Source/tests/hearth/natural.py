@@ -10,6 +10,7 @@
 #         all whole numbers of times the lowest (a note's are: one here is an eighth off a whole number at least), and
 #         something strikes it (a noise)
 #       * any other oscillator in it is a voice's throat, one to each voice (16-hearth/71-danger.js hCry)
+#   - a whistle (96-souls.js): breath alone, no oscillator in it; heard, swelling in, and its three notes told apart
 #   - those made new for this (the old ones' loudest, measured the same way, kept here: OLD_PEAK): each about as loud as
 #     the one it took the place of (from half to twice); the drum louder than it was (it could hardly be heard); the
 #     heart's beat and thunder far off heard (theirs were mostly below what a small speaker plays)
@@ -71,6 +72,10 @@ t.check('each with tones in it rings as a struck thing does: three or more, not 
 bad = {k: [r[k]['osc'], len(C[k]['tone']), C[k]['cry']] for k in NAMES if sorted(r[k]['osc']) != sorted(['sine'] * len(C[k]['tone']) + ['sawtooth'] * C[k]['cry'])}
 t.check('any other oscillator in them is a voice\'s throat, one to each voice', not bad, bad)
 print('   (those with tones, and those with voices: %s; %s)' % (sorted(k for k in NAMES if C[k]['tone']), sorted(k for k in NAMES if C[k]['cry'])), flush=True)
+
+# ---------------- a whistle ----------------
+w = r['whistle']
+t.check('a whistle is breath through the lips: no oscillator in it, three rushes of air at least, heard, and swelling in', w['osc'] == [] and C['whistle']['noise'] >= 3 and .008 <= w['peak'] <= .08 and w['rise'] >= .01 and .4 <= w['long'] <= .8, w)
 
 # ---------------- as loud as they were ----------------
 ratio = {k: round(r[k]['peak'] / p, 2) for k, p in OLD_PEAK.items() if k != 'drum'}
