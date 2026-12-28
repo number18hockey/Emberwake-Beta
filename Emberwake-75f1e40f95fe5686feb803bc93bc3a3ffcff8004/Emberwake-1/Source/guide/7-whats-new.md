@@ -2,6 +2,22 @@
 
 Newest first.
 
+## People who can be hurt, lose heart, rise, leave, and once in a great while turn
+
+The town's people are not hands on a board any more. Things happen to them, and they take it one way or another. None of it is written on the screen: you see it in the street, and the chronicle tells it.
+
+- **Work can hurt.** Someone is hurt at their work now and then, down the mine and with the axe most of all. They limp, go at half their pace and do half their work.
+- **Healing.** By day the hurt walk to the healer's hut, or to one of your medics if one is nearer, and come away well. Left alone a hurt takes three days to mend; under one where there are herb beds.
+- **Raiders hurt them too.** An enemy's blow lands on whoever of the town is in its way, and an enemy with nobody left to fight strikes at whoever stands near. Twice hurt in a fight, they may die. Nobody under a roof is touched, so ring the bell.
+- **A heart you cannot see.** Each of them carries a hidden number. A good home, a full store and a town where new things get finished keep it up. Deaths, lost raids, hunger and a town standing still wear it down.
+- **Do not hit them.** A blow of yours on one of your own people sends them reeling, and they and everyone who saw it think the less of you. A second soon after hurts them. It never kills.
+- **The town can rise.** Leave them low, or build nothing for about a week, and one morning nobody works: they run about the street with their fists up, and your soldiers walk to their posts and take no order. Finish something new (a lantern will do), raise the fire, hold a festival or beat a raid, and it is over at once. Left alone it lasts a day and a half.
+- **Some leave.** Now and then someone packs a bundle and walks out by the road, the newcomers and the badly housed soonest. Far fewer go than come. Nobody vanishes: follow one and they walk on until they are in among trees; turn back and they are gone once out of sight.
+- **One who means harm.** Very rarely (0.14% for each of them, four times a day) one of your people turns against the town. Nothing shows it. When nobody is near they take from the store, so that your wood or stone drops for no reason you can see, break at a building going up, trample a field, or set a house alight by night. Should anyone see them at it, they are sent away for good and what they took comes back. If raiders reach the street first, they join them.
+- **With friends.** Everyone sees the same person limp, the same one walk away, and the same town in the street with its fists up. A blow from any member counts as yours would.
+- **What to know.** Morale is never shown. Nobody is hurt at work at night, in a raid or while the town is risen, and a death at work comes only to someone already hurt who goes on working in rough conditions (dusk, a storm, an empty store). A town of fewer than five does not rise, and nobody leaves it of their own accord (hunger still drives people out); in one of fewer than four nobody turns. Only one of them is ever turned at a time. A town does not rise twice within three days. The night watch keeps its beat through a rising. Nobody new takes the name of one of the last eight who went or died. With **QUEST POPUPS** off, the news of all this is in the chronicle (**J**).
+
+
 ## Homes that glow, the right tools, and a bell you can ring
 
 The town after dark looks lived in now, and its people look like what they are.

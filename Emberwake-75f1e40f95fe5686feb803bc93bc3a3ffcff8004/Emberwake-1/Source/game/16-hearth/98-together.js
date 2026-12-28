@@ -54,7 +54,7 @@ function hCoWardens() {
 // what the town keeps apart for each warden; what goes by its own road; what must be told at once
 const HCO_OWN = new Set(['pack', 'gear', 'drop', 'cmd', 'told', 'seen', 'orders', 'weary', 'stood']);
 const HCO_LIGHT = new Set(['stock', 'fuel', 'day', 'dayP', 'days', 'eat', 'come', 'born', 'hungry', 'nodes', 'wear', 'v']);
-const HCO_CORE = new Set(['lots', 'queue', 'folk', 'fire', 'ruins', 'cv', 'cut', 'fell', 'gate', 'lid', 'tier', 'craft', 'tech', 'land', 'witch', 'way', 'sanct', 'endg', 'post', 'mat', 'camp', 'conq', 'arms', 'jobs', 'armyTo', 'kinT', 'kinSaw', 'tl']);   // (kinT, kinSaw: what the fire has learned for its kin and seen of the beasts changes at a press, and is told at once: 19-emberkin.js. tl: a tree that comes down is seen to fall in every game as it does: 68-treelife.js)
+const HCO_CORE = new Set(['lots', 'queue', 'folk', 'fire', 'ruins', 'cv', 'cut', 'fell', 'gate', 'lid', 'tier', 'craft', 'tech', 'land', 'witch', 'way', 'sanct', 'endg', 'post', 'mat', 'camp', 'conq', 'arms', 'jobs', 'armyTo', 'kinT', 'kinSaw', 'tl', 'hearts']);   // (kinT, kinSaw: what the fire has learned for its kin and seen of the beasts changes at a press, and is told at once: 19-emberkin.js. tl: a tree that comes down is seen to fall in every game as it does: 68-treelife.js. hearts: a town that rises, or is quiet again, is so in every game at once: it changes of a morning and when something happens to one of the people, not all the time: 96-hearts.js)
 const HCO_TOWNK = ['sel', 'feed', 'pops', 'report', 'repq', 'speed', 'drag', 'razeAsk', 'hoverKey', 'hoverFolk', 'hoverUnit', 'cmdv', 'snap', 'ask', 'bkey', 'tip', 'zoomD', 'log', 'place', 'box', 'need', 'needN'];
 const HCO_ST = ['idle', 'wind', 'rec', 'stun', 'roll', 'down', 'guard'];
 // what of a unit is told again and again, or is this game's own business: never part of who it is
@@ -63,7 +63,7 @@ const HCO_SKIP = new Set(['id', 'x', 'y', 'px', 'py', 'hp', 'st', 'stT', 'ang', 
   'stunOut', 'cmd', 'hid', 'fly', 'atkT', 'tgt', 'charging', 'cleave', 'rch', 'shots', 'rest', 'sitT']);
 // what the town can be asked to do by a friend, by name (each is a function of the game, and runs on the host as it does alone)
 const HCO_RPC = ['hBuildAt', 'hBuild', 'hUpgrade', 'hRaze', 'hRaiseFire', 'hClearAt', 'hPaveAt', 'hGateLay', 'hGateRaise', 'hQueueMove', 'hTrain', 'hPutOut', 'hDrill', 'hKindle', 'hOrderArmy', 'hWorkMake', 'hRamBuild', 'hCraftStudy', 'hCraftUse',
-  'hRecipeSet', 'hJoinPick', 'hJobTo', 'hJobPri', 'hJobMore', 'hJobFewer', 'hJobSend', 'hJobFreeOne', 'hJobNeed', 'hJobDraft', 'hArmyTo', 'hBucketLine', 'hPartySend', 'hPartyHome', 'hBellHand'];
+  'hRecipeSet', 'hJoinPick', 'hJobTo', 'hJobPri', 'hJobMore', 'hJobFewer', 'hJobSend', 'hJobFreeOne', 'hJobNeed', 'hJobDraft', 'hArmyTo', 'hBucketLine', 'hPartySend', 'hPartyHome', 'hBellHand', 'hHeartHit'];
 // (nothing stays one member's alone to decide: what was the host's is asked of the town like the rest. 99-members.js HMEM_ASK)
 
 // ---------------- telling a unit ----------------
@@ -513,6 +513,7 @@ function hCoArgs(P, f, a) {
     case 'hJobPri': return lot(a[0]) && side(a[1]) ? [a[0], a[1]] : null;
     case 'hJobMore': case 'hJobFewer': return lot(a[0]) ? [a[0]] : null;
     case 'hJobSend': case 'hJobFreeOne': case 'hJobNeed': case 'hJobDraft': { const w = S.folk.find(q => q.n === a[0]); return w && (f !== 'hJobSend' || lot(a[1])) ? [w, a[1]] : null; }
+    case 'hHeartHit': { const w = S.folk.find(q => q.n === a[0]); return w ? [w] : null; }   // (a blow on one of the town: 96-hearts.js)
   }
   return [];
 }
@@ -522,7 +523,7 @@ function hCoRpcIn(P, m) {
   const run = m.f === 'hOrderArmy' ? () => { const had = !!hOrderOf(a[0]); f(a[0]); return !!hOrderOf(a[0]) !== had; } : () => f.apply(null, a), o = a ? hCoFor(P, null, run, 'rpc') : null;
   if (!o || o.r === false || o.r === null || o.r === 0) { hCoSendTown(P, hearthSave(), true); hCoSendLight(P); sendTo(P, { t: 'Hack', q, no: 1, w: o ? o.w.slice(0, 2) : [] }); return; }   // (it could not be done here: the friend's game is put right from the whole town)
   for (const l of o.w) { hSay0(l[0], l[1] || undefined); for (const Q of hCoPeers()) if (Q !== P) sendTo(Q, { t: 'Hsay', l: [[l[0], l[1], 0]] }); }
-  hCoTellAll(); sendTo(P, { t: 'Hack', q, no: 0, w: m.f === 'hOrderArmy' || hMemFar(m.f) ? o.w.slice(0, 2) : [] });
+  hCoTellAll(); sendTo(P, { t: 'Hack', q, no: 0, w: m.f === 'hOrderArmy' || m.f === 'hHeartHit' || hMemFar(m.f) ? o.w.slice(0, 2) : [] });   // (hHeartHit: their own game did nothing of it, and said nothing: 96-hearts.js)
 }
 function hCoStkIn(P, m) {
   P.ack = max(P.ack | 0, m.q | 0); if (P.permission === 'spectator') return; const S = HS, cap = hCap(), D = m.d && typeof m.d === 'object' ? m.d : {}, B = m.g && typeof m.g === 'object' && S.witch ? m.g : {};

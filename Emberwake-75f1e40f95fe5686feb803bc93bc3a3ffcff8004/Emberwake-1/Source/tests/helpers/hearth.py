@@ -82,6 +82,12 @@ PLAIN_LAND = "WT = {}; WT_KEYS = []; 0"
 # of those would pass or fail by the hour. Its chance is kept, for the tests that are about it: wildlife.py puts it
 # back, and together7.py brings the fox by hand)
 NO_FOX = "(() => { const B = typeof BALANCE_CONFIG !== 'undefined' && BALANCE_CONFIG.wildlife ? BALANCE_CONFIG.wildlife.fox : null; if (B && window.__foxChance === undefined) { window.__foxChance = B.chance; B.chance = 0; } return 1; })()"
+# (and nothing of the people's hearts comes by chance: work hurts nobody, nobody takes to the road of a morning, nobody
+# turns against the town, and the town does not rise (16-hearth/96-hearts.js: every chance there is multiplied by
+# hearts.dice). A test that counts the town's people, or says what each is at, would pass or fail by the dice. What
+# follows from something done stays as it is: a blow that lands on one of them still hurts. The old value is kept for
+# the tests that are about it: hearts.py puts it back)
+NO_DICE = "(() => { const B = typeof BALANCE_CONFIG !== 'undefined' ? BALANCE_CONFIG.hearts : null; if (B && window.__heartDice === undefined) { window.__heartDice = B.dice; B.dice = 0; } return 1; })()"
 # (about one world in a hundred has no room for a wolf den in its home vale. The game then means the nearest one there is
 # (93-goals.js hDenFirst; goals2.py tries that): a test that goes by the den at home gets a world with one)
 DEN_AT_HOME = "typeof HC === 'undefined' || !(HC.sites || []).length || HC.sites.some(q => q.kind === 'den' && HC.regs[q.reg].home)"
@@ -167,7 +173,7 @@ class Town:
 
     def settings(self, pg):
         """QUEST POPUPS, the point of view, the waking and the weather, as this Town was asked for them (see __init__);
-        a plain land, and no fox of its own accord"""
+        a plain land, no fox of its own accord, and nothing of the people's hearts by chance"""
         pg.evaluate(AUTOWAKE, bool(self.autowake))
         if self.quests:
             pg.evaluate("SETTINGS.hQuest = true")
@@ -177,6 +183,7 @@ class Town:
             pg.evaluate(CLEAR_SKIES)
         pg.evaluate(PLAIN_LAND)
         pg.evaluate(NO_FOX)
+        pg.evaluate(NO_DICE)
 
     def other(self, query=''):
         """A second visitor in the same browser with nothing kept from the first: a new page on the game."""

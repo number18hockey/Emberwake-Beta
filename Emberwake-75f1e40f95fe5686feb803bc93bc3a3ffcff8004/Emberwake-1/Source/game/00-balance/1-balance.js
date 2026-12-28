@@ -1018,7 +1018,7 @@ const BALANCE_CONFIG = {
   twists: {
     from: 2, p: .55,   // once the town has stood this many raids, and has a wall, this share of the raids the director sends bring a twist (never the same twice running)
     ram: { speed: .4, every: 180, share: .08, burn: 110, crew: 2, reach: 34 },   // a ram: its pace; a blow at the gate every so many ticks, each this share of the gate's whole; ticks of E at it to set it alight; the men who push it; how near you must stand to set it alight
-    grab: { n: 2, far: 900, short: 40, pace: .62, folk: 5, reach: 12, at: 900, most: 1500 },   // snatchers: how many; how far down the road past the gate they must get with someone (or as near it as the ground lets them); how far short of that their way out stops, wherever the nearest ground lies; the carrier's pace (laden: the warden runs about 1.9, so a chase is a fair one); only from a town of more than `folk` people; how near they must get to take someone; they slip in at the far gate once the band is this near its own; ticks they look before they give it up
+    grab: { n: 2, far: 900, short: 40, pace: .62, folk: 5, reach: 12, at: 900, most: 1500, out: 16 },   // snatchers: how many; how far down the road past the gate they must get with someone (or as near it as the ground lets them); how far short of that their way out stops, wherever the nearest ground lies; the carrier's pace (laden: the warden runs about 1.9, so a chase is a fair one); only from a town of more than `folk` people; how near they must get to take someone; they slip in at the far gate once the band is this near its own; ticks they look before they give it up; within this of their way out they are out (two bodies do not share a spot)
     site: { n: 3, hold: 1800, r: 150, see: 1500, near: 420 },   // a band sent at a holding outside the walls: how many; ticks they must stand at it with none of yours near to take it; how near counts; how near the watch has word of them; how near the warden must come to meet them on the road
     duel: { at: 640, yield: .25, stand: 230, take: .33, far: 900, meet: 160, ask: 600, wait: 1800 }   // a champion's challenge: the band halts this far from the gate; a fighter yields at this share of their health; where the champion waits (past the gate); what losing costs (this share of the food and wood); a warden further than this from the champion, once met, has walked away from it; how near to him the fight begins; ticks the challenge waits for a free moment to be asked; ticks he waits for you before the band comes on
   },
@@ -1268,6 +1268,72 @@ const BALANCE_CONFIG = {
     bed: [.70, .09],          // the hour a home's candles are put out, and how much later by the home: the hearth's own glow is left in the room
     rise: [.905, .05],        // the hour they are lit again before dawn, and how much later by the home
     low: .4                   // how bright a home is in between
+  },
+  //
+  // ---- the people's hearts: who is hurt, how they are in themselves, and what comes of it (16-hearth/96-hearts.js) ----
+  //
+  hearts: {
+    dice: 1,                  // every chance below is multiplied by this (0: nothing here comes by chance. The tests of other things set it so)
+    // how they are in themselves: 0 to 100, never shown
+    mor: {
+      start: 60,              // someone new
+      base: [42, 55, 70, 85], // where it settles, by how they live: glum, settled, content, happy (55-homes.js)
+      pull: .4,               // how far toward that it moves each morning
+      stale: [5, 4, 30],      // nothing new in the town for more than so many days: so much off for each day more, and at most this
+      hungry: 15,             // off, while there is nothing to eat
+      hit: 25, saw: 6, sawR: 80,   // struck by a warden; everyone who saw it, and within how many pixels that is
+      death: 8,               // one of the town dead: everyone
+      soldier: 3, soldiers: 15,   // a soldier dead in a raid: everyone, and at most for one raid
+      hurt: 10, mates: 2,     // hurt: the one, and those of the same yard
+      won: 6, sacked: 15, hid: 12, lost: 6, paid: 4,   // a raid beaten (up); the hearth sacked, let through from hiding, gone with what they came for, paid to go (down)
+      built: 4, fest: 10,     // something finished; a festival
+      after: 20               // when a rising is over
+    },
+    hurt: {
+      every: 600,             // how often work is asked whether it has hurt someone, in ticks
+      day: 21600,             // the ticks of work in a day (the chances below are for a whole day at it)
+      work: { mine: .04, lumber: .035, mason: .03, stoneworks: .03, sawmill: .03, forge: .03, build: .025, farm: .012 },   // by the yard they work at
+      other: .006,            // any other work
+      rough: 1.6,             // times this for each of: the dusk, a storm (or a gale, or hail), an empty store
+      days: 3,                // how long they are hurt, left alone
+      herbs: .25,             // times this while the town has its herb beds
+      pace: .55,              // how fast they walk, hurt
+      yard: .5,               // how much of their work they do
+      hut: 1500,              // ticks under the healer's roof to be well
+      medic: 2400, medicR: 14, medicAt: [80, 160],   // ticks beside one of the army's medics, and how near that is; how far outside the walls a medic may stand and still be gone to (a squad's post is at a gate), and how far once someone is on their way to them
+      reel: 26,               // ticks someone stands reeling from a warden's blow
+      again: 600,             // a second blow from a warden within this hurts them
+      gap: 120,               // an enemy's blows on one of them count once in so many ticks
+      die: .5                 // hurt in a fight and struck again (or hurt again at rough work): how likely they die of it
+    },
+    revolt: {
+      folk: 5,                // none in a town of fewer
+      low: 38, lowK: .02,     // the town's mean morale under this: so much chance a morning for each point under
+      stale: [6, .04, .4],    // nothing new for more than so many days: so much chance a morning for each day more, and at most this
+      most: .6,               // at most, all told
+      days: 1.5,              // how long it lasts if nothing ends it
+      rest: 3                 // days after one before another can come
+    },
+    leave: {
+      folk: 5,                // nobody leaves a town of fewer
+      p: .04, half: 4,        // a newcomer's chance each morning; halved for every so many days they have stayed
+      mood: [2, 1, .6, .3],   // times this by how they live (glum to happy)
+      pace: .5,               // how fast they walk away
+      far: 260, seen: 520,    // this far past the land they are gone once among trees, or once no warden is within so many pixels
+      fade: 40,               // ticks to go from sight
+      lie: 420                // ticks one who has died lies where they fell
+    },
+    evil: {
+      folk: 4,                // nobody turns in a town of fewer
+      p: .0014, asks: 4,      // the chance for each of the town, and how many times a day it is asked (one at a time)
+      deed: [9000, 23000],    // ticks between one deed and the next
+      take: 480,              // ticks a deed takes
+      w: { steal: 5, wreck: 2, torch: 2 },   // how often each is chosen
+      steal: [.08, 3, 30],    // what is taken of one kind of goods: the share of it, at least, at most
+      wreck: .25,             // how much of a building going up is undone
+      crop: 3,                // how much of a field's crop is lost
+      seen: { warden: 120, army: 80, folk: 64 }   // how near each must be to see it
+    }
   },
   //
   // ---- what a cleared den holds (16-hearth/95-dens.js, 17-sites.js hSiteLoot. Brief 5.11) ----

@@ -21,7 +21,7 @@ Object.assign(HCO, { sky: null, shy: 0, lifeN: 0, fq: [], fqN: -1 });
 // ---------------- the host tells ----------------
 function hCoLifeOut() {
   const W = HWX, T = W.tor, D = HDEF;
-  return { w: [W.k, W.nk, r2(W.amt)], t: T ? [round(T.x), round(T.y), r2(T.s), T.p | 0] : 0, m: [round((HS.mud || 0) * 1000) / 1000, r2(HS.dry || 0)], f: max(0, HVIL.fest | 0), b: [D.on ? 1 : 0, D.raid ? 1 : 0, hVilAlarm() ? 1 : 0], q: HARMY.q.slice(0, 4).map(q => [q.n | 0, round(q.mor || 0), round(q.cx || 0), round(q.cy || 0)]) };
+  return { w: [W.k, W.nk, r2(W.amt)], t: T ? [round(T.x), round(T.y), r2(T.s), T.p | 0] : 0, m: [round((HS.mud || 0) * 1000) / 1000, r2(HS.dry || 0)], f: max(0, HVIL.fest | 0), b: [D.on ? 1 : 0, D.raid ? 1 : 0, hVilAlarm() ? 1 : 0], q: HARMY.q.slice(0, 4).map(q => [q.n | 0, round(q.mor || 0), round(q.cx || 0), round(q.cy || 0)]), g: hGoneOut() };   // (g: whoever is walking away from the town, 96-hearts.js)
 }
 const hWxBolt0 = hWxBolt;
 hWxBolt = function (x, y) { hWxBolt0(x, y); if (hCoHost()) sendAll({ t: 'Hbolt', x: r1(x), y: r1(y) }); };
@@ -42,6 +42,7 @@ function hCoLifeIn(l) {
     const q = HARMY.q[i], Q = HS.sq[i]; if (!q || !Q || !Array.isArray(t)) return; q.n = clamp(num(t[0], 0) | 0, 0, 99); q.mor = clamp(num(t[1], 60), 0, 100); q.cx = hCoLand(t[2], C.x0, C.W); q.cy = hCoLand(t[3], C.y0, C.H);
     q.ord = Q.o === 'follow' ? 'follow' : 'hold'; q.goal = null; if (Q.o === 'hold') { q.ax = Q.x; q.ay = Q.y; }
   });
+  hGoneIn(l.g);   // (whoever is walking away from the town, or lies where they fell: 96-hearts.js)
 }
 function hCoBoltIn(m) { const x = num(m.x, NaN), y = num(m.y, NaN); if (hInCountry(x, y)) hWxBolt0(x, y); }
 // the sky, as it was last told (65-weather.js hWeatherTick asks): what comes and goes does so a little at a time

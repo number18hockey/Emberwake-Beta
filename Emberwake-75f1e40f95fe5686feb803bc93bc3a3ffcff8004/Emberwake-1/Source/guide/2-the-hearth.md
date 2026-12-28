@@ -255,14 +255,14 @@ Over the one going up you see a faint plan of what it will be, the cord and stak
 | **WATCHTOWER**: platform, watchtower, stone tower, ballista tower | a campfire | an archer up high. A raid is seen sooner, you are told what is in it, and whatever comes near is shot at |
 | **KENNEL**: kennel, beast yard, menagerie, beastmasters' lodge | a campfire (a great fire for the yard, a beacon for the menagerie, the undying fire for the lodge) | pens for 2, 4, 6 or 8 beasts (see *Beasts*) |
 | **STONEWORKS**: masons' bench, stoneworks, cutting yard | a great fire | dresses stone into blocks |
-| **HEALER** (one): healer's hut, infirmary, house of mending | a great fire | the wounded are carried here: more of them live, and they are abed half as long |
+| **HEALER** (one): healer's hut, infirmary, house of mending | a great fire | the wounded are carried here: more of them live, and they are abed half as long. The town's own hurt come to its door by day, and go out mended |
 | **TAVERN** (one): tavern, inn, feast hall | a great fire | wanderers come twice as often (and more often at each level), and soldiers keep their nerve |
 | **COUNCIL HALL** (one): moot hall, council hall, guildhall, high seat | a great fire | the town's best minds: see *The council* |
 | **LONGHOUSE** (one, behind the fire): longhouse, great hall, stone keep, castle keep. The town speaks of it by what it is now: *the longhouse*, *the great hall* | a campfire (a great fire for the hall, a high beacon for the stone keep, the crown of embers for the castle) | the town's own hall: beds for 3, 5, 7 or 10, and room for 100, 300, 600 or 1000 more of each thing. From a stone keep, a bowman on its roof shoots at whatever comes in reach |
 | **WINDMILL** (one): post mill, windmill & granary, great mill | a great fire | every field gives a tenth more (a fifth, then three tenths), and the town eats a tenth less (a fifth, then a quarter) |
 | **MARKET** (one): market stalls, market square, market hall | a great fire | its traders sell what you have plenty of for what you are short of: wood for stone, stone for wood; food for ore from the square, planks for iron in the hall. Choose the trade on its card |
 | **ARCHERY RANGE** (one): archery butts, archery range, longbow yard | a great fire | your archers, and the bowmen on the towers, a stone keep and the gatehouses, hit a tenth harder (a fifth, then three tenths) and reach half that much further |
-| **APOTHECARY** (one): herb garden, apothecary, stillroom | a great fire | salves take half the food, each mends more, and you carry one more at each level. From the apothecary on, a salve is made for you every morning you are short of one |
+| **APOTHECARY** (one): herb garden, apothecary, stillroom | a great fire | salves take half the food, each mends more, and you carry one more at each level. From the apothecary on, a salve is made for you every morning you are short of one. Whoever of the town is hurt mends by themselves in a quarter of the time |
 | **STABLES** (one): paddock, stables, horse yard | a great fire | parties sent from the war table ride out and home a fifth quicker (a third, then twice as quick) |
 
 ![A stone keep behind the fire, and the walls of a high beacon behind it](pictures/hearth_keep.jpg)
@@ -428,7 +428,8 @@ Wanderers come to a fire that burns well, if there is a free bed and something t
 - A person's row has their name, a small square in the colour of their mood, and what they are doing just now. Point at it and it says what they are like, and how content they are and why (*gentle by nature, and content: a well near*). **E** beside one of them in the street talks to them.
 - **TOWN > BUILDINGS** lists every building, the hearth too; a click opens its card. A field's crops, the ground in front of the drill yard, and a press just off a building's edge all open its card, and the view holds still while the pointer is on a building.
 - **K** has the soldiers, the beasts and the fallen.
-- With nothing to eat, hungry hands work at half the pace, and in the end somebody leaves.
+- With nothing to eat, hungry hands work at half the pace, and in the end somebody takes a bundle and walks out by the road.
+- They can be hurt, they can lose heart, and now and then one leaves: *Hurt, heart and trouble*, below.
 - Most work is done by daylight. After dark the builders work on by lamplight, the smiths at the forge's orders and the recruits at the drill by torchlight; everyone else goes home (*The town at work*, below).
 
 ![The jobs board in TOWN > PEOPLE: each yard, its hands, and MOVE, FREE, DRAFT and the eye on each row](pictures/hearth_people_board.jpg)
@@ -504,6 +505,21 @@ None of this changes what the town makes, and none of it is saved. It is there s
 ![A broken gate mending at dusk: the bar over it, and the warden's hands at it](pictures/hearth_gate_mending.jpg)
 
 ![The bell rung: the ringer at the rope, and the town making for the keep](pictures/hearth_bell.jpg)
+
+### Hurt, heart and trouble
+
+Nothing on the screen says any of this. The street shows it, and the chronicle tells what happened.
+
+- **Work can hurt.** Now and then someone is hurt at their work: down the mine and with the axe most often, at the saw, the stone and the forge a little less, building less again, and in the field least. It is likelier at dusk, in a storm and on an empty store. The chronicle says who and where (*Ada has been hurt at the mine.*).
+- **Hurt.** They limp, walk at about half their pace and do half their work, so their yard makes less. Left alone it mends in three days; in under one in a town with an apothecary, for its herb beds.
+- **Mending.** By day the hurt take themselves to be mended. They go in at the door of the healer's hut and come out well in under half a minute; or, where one of your medics is nearer (in the town, or with a squad at its gate), they sit down beside the medic for a little longer. The medic walks to meet them and stays by them until it is done, unless a soldier needs the medic more, an enemy is near, or the squad is following you, charging or falling back. Nobody goes at night, in a raid, or while the town is risen.
+- **Enemies strike at them.** A blow meant for a soldier hurts whoever of the town stands in its way, and an enemy with nobody left to fight strikes at whoever stands near, out of doors. One blow hurts. Someone hurt in a fight already and struck again may die of it. Under a roof nobody is touched: that is what the bell is for.
+- **They can die.** Of an enemy's second blow, or of being hurt again at rough work (dusk, a storm, an empty store) before the first hurt has mended. The chronicle says so, they lie where they fell for a little while, and the whole town takes it hard.
+- **How they are in themselves.** Each of them carries a number that nothing shows. Every morning it moves toward where their life puts it: a happy home high, a glum one low (*Home, supper and lanterns*, above), and lower for an empty store and for a town where nothing new has been finished in days. A building finished, the fire raised, a festival and a raid beaten lift it at once. A death, a soldier fallen in a raid, a raid lost, bought off or hidden from, and a hurt of their own lower it.
+- **Your own blows.** Strike one of your people and they reel. They think much the less of you for it, and so does everyone near enough to see. A second blow soon after hurts them, as work would. Your blows never kill them, and a swing that lands on an enemy does not count.
+- **The town rises.** A town of five or more whose people are low in themselves, or where nothing new has been finished for about a week, may rise one morning. Nobody works. By day they run about the street with their fists in the air; at night they go home. Your squads walk to their posts and take no order (*The town has risen: the soldiers will not hear you.*). It ends the moment something new is finished (a lantern will do), the fire is raised, a festival is held or a raid is beaten; left alone it wears itself out in a day and a half. After it the town is in better heart for a while, and does not rise again for three days.
+- **Some leave.** Of a morning, now and then, someone takes to the road again: the newer they are and the worse they live, the likelier. Far fewer go than come. Of their own accord nobody goes from a town of fewer than five, and nobody who is hurt. They are off the roll at once, and walk out with a bundle on their back, on and on. Follow one, and they keep walking until they are in among trees; turn back, and they are gone once nobody can see them. Nobody vanishes where they stand. Whoever leaves for want of food goes the same way, and so does anyone sent away. Nobody new is given the name of one of the last few who went.
+- **One who means harm.** Very rarely (0.14% for each of them, four times a day, in a town of four or more, and never two at once) one of your people turns against the town. Nothing shows it. A few times a day, when nobody is near, they take from the store (the count simply drops), break part of a building that is going up, trample a field, or at night set a house alight. Should anyone see them at it (you, a soldier, the watch, anyone awake out of doors), they are caught: what they took goes back to the store, and they are sent away for good, walking out like anyone who leaves. If raiders get into the street first, they go over to them and fight in their colours.
 
 ### At a glance
 
@@ -643,7 +659,7 @@ With nobody idle, **take one from:** under the arms lists the yards that can giv
 | **BOW** | an archer. Stands well back, shoots those without shields first, and gives ground to a blade |
 | **AXE** | a two-handed axe: slow, and it goes through shields, gates and anything big. Needs a real barracks, not a drill yard |
 | **SCOUT** | light and quick. Runs down archers and the routed, sees further, and is not seen in a wood until close |
-| **MEDIC** | carries bandages more than a cudgel. Keeps to the back, binds whoever is worst hurt, and gets the fallen up before it is too late. Sent out from the war table, fewer are left behind. Needs a real barracks and a **healer** in the town |
+| **MEDIC** | carries bandages more than a cudgel. Keeps to the back, binds whoever is worst hurt, and gets the fallen up before it is too late. Sent out from the war table, fewer are left behind. By day the town's own hurt come and sit by one, and are mended. Needs a real barracks and a **healer** in the town |
 
 Your soldiers stand in three **squads**: **I**, **II** and **III** (the soldiers' roll, **K**, moves someone from one to another). Beasts you keep in the pack are a fourth, **PK**. Each squad's row at the bottom left shows a pip for every soldier, a thin bar for the squad's heart, and under its banner four small marks for its drill. Point at the row and it says what they are about (*SQUAD I: at the west gate*). Left to themselves, squads stand at their **posts** in the town: the west gate, the east gate, and by the fire. They go to whichever road a raid comes by, and to any fight within about 250 px of their post, in a raid or out of one, and come back after it. Out on the road they go no further than about 360 px from their post.
 
@@ -717,6 +733,8 @@ A soldier who fights earns a rank: **RECRUIT**, **SOLDIER**, **VETERAN**, **CHAM
 - **STRIKE THAT ONE**: everyone goes for the enemy that was under the mouse. Mark a captain, or the one with the axe at your gate.
 - **RALLY**: your own voice. Those running turn round, and the badly hurt stand up. It can be called again after a while.
 - **FORMATION**: how they stand (see below).
+
+While the town is risen (*Hurt, heart and trouble*, above) the squads keep to their posts, and no order or rally is heard.
 
 Before you let go, **1**, **2** and **3** choose one squad, **4** the pack and **0** everyone, so one squad can hold the road while another goes round.
 

@@ -103,6 +103,7 @@ function hearthRenderOver(al) {
     if (hLanternOn(f)) lights.push([fx + f.face * 4, fy - 12, BALANCE_CONFIG.village.lantern.r, F.lamp]);   // (a lantern in hand after dark: 55-homes.js)
     if (abs(TOWN.mx - fx) < 6 && TOWN.my > fy - 22 && TOWN.my < fy + 2 && !TOWN.overUi) TOWN.hoverFolk = f;
   }
+  hGoneList(list, x0, x1, y0, y1, al);   // (whoever is walking away from the town, or lies where they fell: 96-hearts.js)
   TOWN.hoverUnit = null;
   for (const q of HU.list) {
     const on = q.x > x0 && q.x < x1 && q.y > y0 && q.y < y1; q.onScreen = on; if (!on || q.hid) continue;   // (hid: the warden, in the keep. 64-waking.js)
