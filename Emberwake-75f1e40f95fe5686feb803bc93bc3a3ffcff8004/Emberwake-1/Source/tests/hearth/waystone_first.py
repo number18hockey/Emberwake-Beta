@@ -34,6 +34,13 @@ lab = t.js("HWD.near && [HWD.near.label, !!HWD.near.grey, HWD.near.hold, HWD.nea
 own = bool(lab) and lab[1] and 'the waystone: wants' in lab[0] and lab[2] == 0
 t.check('short of wood, the stone\'s prompt is grey, names what it wants, and holds nothing (or is said so, grey, under the prompt of a thing in reach that can be done)', own or (bool(lab) and not lab[1] and 'the waystone: wants' in lab[3] and lab[4]), lab)
 t.js("HS.pack.wood = 6; hNearScan()")
+# (whatever else lies in reach of the stone has the key first: a bush is picked bare, a wreck searched out, until the
+# stone is what is offered. Then the stone)
+for _ in range(8):
+    lab = t.js("hNearScan(); HWD.near ? String(HWD.near.label) : ''")
+    if not lab or 'waystone' in lab: break
+    t.pg.evaluate(HOLD, 400); t.step(5)
+t.js("HS.pack.wood = 6; hNearScan()")
 t.pg.evaluate(HOLD, 400); t.step(5)
 lit = t.js("(() => { const s = HC.way.stones.find(q => q.id === %r); return !!(s && HS.way && HS.way.lit && HS.way.lit[s.reg]); })()" % s[2])
 t.check('held, it lights; the goal of the first waystone is met on day 1', lit, [lit, t.js("HS.way && JSON.stringify(HS.way).slice(0, 120)")])

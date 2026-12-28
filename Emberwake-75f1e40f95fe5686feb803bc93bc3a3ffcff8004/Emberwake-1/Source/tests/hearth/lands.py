@@ -126,7 +126,8 @@ if 'life' in PARTS:
     a = t.js("""(() => { const out = []; for (const tr of [[], ['shields']]) { __of(...tr); const L = [], n0 = HU.list.length; hOutlaws(hMid() + 3000, 200, 6, 1, L); out.push(L.map(u => u.rcls).sort().join(' ')); HU.list.length = n0; const s = HC.sites.find(q => q.kind === 'camp' && !hCastleOf(q)); if (s) out.push(hSiteComp(s).filter(k => k === 'brute').length, hSiteComp(s).length); } __of(); return out; })()""")
     n = len(a) // 2
     t.check('SHIELD-BEARERS: outlaws who would carry a club carry a shield', 'brute' in a[0] and 'brute' not in a[n] and a[n].count('shield') == a[0].count('brute') and len(a[n].split()) == len(a[0].split()) and (n < 3 or (a[1] > 0 and a[n + 1] == 0 and a[n + 2] == a[2])), a)
-    a = t.js("""(() => { const c = HU.cmd, one = (k, ...tr) => { __of(...tr); for (const r in HS.pack) HS.pack[r] = 0; const n0 = HU.list.length, u = hBeastUnit(k, c.x + 40, c.y, 1, { onDie: hWildDie }); hWildDie(u, c); HU.list.length = n0; const f = HS.pack.food; HS.pack.food = 0; return [f, u.look.k]; }; const r = ['hare', 'stag', 'boar'].map(k => [one(k), one(k, 'elder')]); __of(); return r; })()""")
+    # (a kill with the warden by keeps its meat on it until it is taken, 68-wildlife.js: it is taken, and counted)
+    a = t.js("""(() => { const c = HU.cmd, one = (k, ...tr) => { __of(...tr); for (const r in HS.pack) HS.pack[r] = 0; const n0 = HU.list.length, u = hBeastUnit(k, c.x + 40, c.y, 1, { onDie: hWildDie }); hWildDie(u, c); hCarcTake(u); HU.list.length = n0; const f = HS.pack.food; HS.pack.food = 0; return [f, u.look.k]; }; const r = ['hare', 'stag', 'boar'].map(k => [one(k), one(k, 'elder')]); __of(); return r; })()""")
     t.check('ELDER BEASTS: more meat on every beast, and they are bigger to look at', all(q[1][0] == q[0][0] + 1 and q[1][1] > q[0][1] for q in a), a)
     over(t)
 
