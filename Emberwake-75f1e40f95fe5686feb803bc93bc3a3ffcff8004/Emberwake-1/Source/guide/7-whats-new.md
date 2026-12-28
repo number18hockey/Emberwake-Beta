@@ -2,6 +2,23 @@
 
 Newest first.
 
+## A land that lives: swaying woods, trees that fall and grow, more beasts, and a fox at the hen-yard
+
+The country is not a painted backdrop any more. It moves, it grows, and it goes about its own business.
+
+- **Everything sways.** Grass, flowers, bushes and trees sway in the wind, gently in a light air and hard in a gale. Grass you have trodden flat sways as it rises again.
+- **Bushes and flowers.** Bushes come small and large, of several kinds, and flowers in many more colours and sizes. Walk through a bush and it shakes and rustles; it is not flattened. The trees of a wood rustle as you push through them.
+- **Mind the rocks.** Run straight on to a rock and you stumble. You keep your feet, but it costs a little life and half a second's pace, and more the more you carry: 4 with empty hands, up to 16 in full armour with a full pack.
+- **Birds.** A flock is one bird alone, a few in a line, or a swarm of two dozen, of eight kinds and colours. It flies on until it is out of sight, however far you follow.
+- **Trees fall.** Now and then a tree near you creaks and comes down, more often in a hard wind and then the way the wind blows. It lies by its stump and rots away. The stump puts out a sprout, then a sapling, a young tree, and in about four days the tree it was.
+- **Leaves and seeds.** Leaves drift down off the trees, and winged seeds that turn as they fall. A seed that lands on open grass where nothing stands may take, and a new tree grows there.
+- **Woodcutters fell real trees.** They go out with their axes. The tree they are at comes down, away from them, and they cut it up where it lies, a load at a time, before they fell the next. A tree felled to make room for a building is seen to fall, too.
+- **More beasts, by the land.** Moose and their cows, white foxes and white hares in the snow. Squirrels in the woods, up the nearest tree once they have got clear of you. Wild goats on the crags and the moors, otters in the fens, badgers after dark.
+- **Meat is taken with E.** A beast brought down while you are near lies where it fell with its meat on it. Hold **E** beside it to take the meat: 1 from a hare, 4 from a doe, 5 from a stag or a boar, 8 from a moose, 9 from a bear. Deer leave meat now, like the rest.
+- **The fox at the hen-yard.** Now and then, while you are at home and all is quiet, a fox comes for a field nobody is at, most often after dark. It runs through the crop, snatches a hen and makes off with it in its mouth. It runs the moment anyone comes near, hen or no hen.
+- **With friends.** A tree that falls, falls in every game, and the fox is seen by all. A kill's meat goes into the pack of whoever holds E at it.
+- **What to know.** Nothing sways and no leaves fall with **EFFECTS: PLAIN** or **FPS MODE** (trees still fall and grow). Only your own warden stumbles, only at a run, and never for the last of a life; walking on to a rock, or rolling over it, costs nothing. No tree comes down in the town, at an old place or in the sanctuary's grove, and a withered tree stands as it is. Meat left lying is lost after two minutes, and a kill with no warden near sends its meat to the store as before. The fox costs the store 2 food; the crop stands again within the day, and the hen is back the day after. A friend on an older copy of the game cannot come in: both need this one.
+
 ## Weather that comes light or heavy, a tornado like a pillar, and mud
 
 The sky does more now, and no two spells of weather are alike.

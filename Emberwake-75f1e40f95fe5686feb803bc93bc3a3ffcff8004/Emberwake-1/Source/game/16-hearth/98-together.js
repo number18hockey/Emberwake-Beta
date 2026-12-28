@@ -54,7 +54,7 @@ function hCoWardens() {
 // what the town keeps apart for each warden; what goes by its own road; what must be told at once
 const HCO_OWN = new Set(['pack', 'gear', 'drop', 'cmd', 'told', 'seen', 'orders', 'weary', 'stood']);
 const HCO_LIGHT = new Set(['stock', 'fuel', 'day', 'dayP', 'days', 'eat', 'come', 'born', 'hungry', 'nodes', 'wear', 'v']);
-const HCO_CORE = new Set(['lots', 'queue', 'folk', 'fire', 'ruins', 'cv', 'cut', 'fell', 'gate', 'lid', 'tier', 'craft', 'tech', 'land', 'witch', 'way', 'sanct', 'endg', 'post', 'mat', 'camp', 'conq', 'arms', 'jobs', 'armyTo', 'kinT', 'kinSaw']);   // (kinT, kinSaw: what the fire has learned for its kin and seen of the beasts changes at a press, and is told at once: 19-emberkin.js)
+const HCO_CORE = new Set(['lots', 'queue', 'folk', 'fire', 'ruins', 'cv', 'cut', 'fell', 'gate', 'lid', 'tier', 'craft', 'tech', 'land', 'witch', 'way', 'sanct', 'endg', 'post', 'mat', 'camp', 'conq', 'arms', 'jobs', 'armyTo', 'kinT', 'kinSaw', 'tl']);   // (kinT, kinSaw: what the fire has learned for its kin and seen of the beasts changes at a press, and is told at once: 19-emberkin.js. tl: a tree that comes down is seen to fall in every game as it does: 68-treelife.js)
 const HCO_TOWNK = ['sel', 'feed', 'pops', 'report', 'repq', 'speed', 'drag', 'razeAsk', 'hoverKey', 'hoverFolk', 'hoverUnit', 'cmdv', 'snap', 'ask', 'bkey', 'tip', 'zoomD', 'log', 'place', 'box', 'need', 'needN'];
 const HCO_ST = ['idle', 'wind', 'rec', 'stun', 'roll', 'down', 'guard'];
 // what of a unit is told again and again, or is this game's own business: never part of who it is

@@ -77,6 +77,11 @@ CLEAR_SKIES = "(() => { if (typeof hWxPick === 'function' && !window.__wxp) { wi
 # load, wolves in bigger packs, the dark sooner on your scent: BALANCE_CONFIG.flow.trait). A test that counts such things in a
 # world of any seed would pass or fail by the deal. lands.py and plain.py set the traits they test)
 PLAIN_LAND = "WT = {}; WT_KEYS = []; 0"
+# (and no fox comes for the hens of itself. On most nights with a warden at home one does (16-hearth/68-wildlife.js): it
+# takes a hen and a little of the store's food, lays a field flat and sets the dogs barking, and a test that counts any
+# of those would pass or fail by the hour. Its chance is kept, for the tests that are about it: wildlife.py puts it
+# back, and together7.py brings the fox by hand)
+NO_FOX = "(() => { const B = typeof BALANCE_CONFIG !== 'undefined' && BALANCE_CONFIG.wildlife ? BALANCE_CONFIG.wildlife.fox : null; if (B && window.__foxChance === undefined) { window.__foxChance = B.chance; B.chance = 0; } return 1; })()"
 # (about one world in a hundred has no room for a wolf den in its home vale. The game then means the nearest one there is
 # (93-goals.js hDenFirst; goals2.py tries that): a test that goes by the den at home gets a world with one)
 DEN_AT_HOME = "typeof HC === 'undefined' || !(HC.sites || []).length || HC.sites.some(q => q.kind === 'den' && HC.regs[q.reg].home)"
@@ -161,7 +166,8 @@ class Town:
         self.settings(self.pg)
 
     def settings(self, pg):
-        """QUEST POPUPS, the point of view, the waking and the weather, as this Town was asked for them (see __init__)"""
+        """QUEST POPUPS, the point of view, the waking and the weather, as this Town was asked for them (see __init__);
+        a plain land, and no fox of its own accord"""
         pg.evaluate(AUTOWAKE, bool(self.autowake))
         if self.quests:
             pg.evaluate("SETTINGS.hQuest = true")
@@ -170,6 +176,7 @@ class Town:
         if not self.weather:
             pg.evaluate(CLEAR_SKIES)
         pg.evaluate(PLAIN_LAND)
+        pg.evaluate(NO_FOX)
 
     def other(self, query=''):
         """A second visitor in the same browser with nothing kept from the first: a new page on the game."""

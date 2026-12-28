@@ -58,8 +58,8 @@ function hCanopyA(t, s) {
 }
 // a tall thing as it is drawn: faded where it should be, and noted, so that whoever it stands in front of is seen through it
 function hSightTall(c, t, s) {
-  const a = hCanopyA(t, s), X = t[1] - s.ax, Y = t[0] - s.h;
-  if (a < .995) { c.globalAlpha = a; c.drawImage(s.cv, X, Y); c.globalAlpha = 1; } else c.drawImage(s.cv, X, Y);
+  const a = hCanopyA(t, s), X = t[1] - s.ax, Y = t[0] - s.h, n = hSwayNow(t);   // (leaning as the wind has it: 67-sway.js)
+  if (a < .995) { c.globalAlpha = a; hSwayPut(c, s.cv, X, Y, n); c.globalAlpha = 1; } else hSwayPut(c, s.cv, X, Y, n);
   HSIGHT.tall.push([X, Y, s.cv.width, s.h, t[0], a]);
 }
 

@@ -24,8 +24,10 @@ const COOP = { role: null, me: '', seq: 1, pid: 0, peers: new Map(), pend: null,
 // each gift goes by a number of its own. An older game would not answer, and every gift to it would come back.
 // It went up to 15 when the Hearth's country was made square: an older game would lay out another land under the same town.
 // It went up to 16 when everyone in a Hearth town came to stand equal in it: a squad's orders, the market and the war table are
-// asked of the town by any of them, each keeps a copy of the town, and a world's code is ten letters; an older game knows none of it)
-const NETV = 16, MAXG = 3;
+// asked of the town by any of them, each keeps a copy of the town, and a world's code is ten letters; an older game knows none of it.
+// It went up to 17 when the country's trees came to fall and grow again, and beasts came that an older game has no picture of
+// (16-hearth/68-treelife.js, 68-wildlife.js): it would show another wood, and nothing where a moose stands)
+const NETV = 17, MAXG = 3;
 const netOn = () => !!COOP.role, netHost = () => COOP.role === 'host', netGuest = () => COOP.role === 'guest';
 // someone is actually here with you (the world should not stop for menus then)
 const netLive = () => netGuest() ? !!COOP.joined : netHost() && [...COOP.peers.values()].some(P => P.ok);

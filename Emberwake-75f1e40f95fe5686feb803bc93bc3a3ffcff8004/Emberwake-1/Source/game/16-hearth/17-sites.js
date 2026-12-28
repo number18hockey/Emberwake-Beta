@@ -352,7 +352,7 @@ function hAmbTick() {
   const a = Math.random() * TAU, d = 400 + Math.random() * 130, x = wd.x + cos(a) * d, y = wd.y + sin(a) * d * .68;   // (round one of the wardens, when a friend is here: 99-abroad.js)
   if (hCoLeast(x, y) < 250 || !hInCountry(x, y, 50) || hFree(x, y, 6, 1) || (abs(x - hMid()) < hTownHalf() + 170 && y > 30 && y < 340) || HC.sites.some(s => hypot(s.x - x, s.y - y) < s.r + 60) || hInCastle(x, y, 90)) return;
   if (typeof hWaySafe === 'function' && hWaySafe(x, y)) return;   // (nothing comes up out of the dark near a lit waystone: 49-wayside.js)
-  const R = hRegAt(x, y), day = G.dn > .3, r = Math.random(), b = R.bio, deep = R.ring >= 2 || b === 'ash', L = A.amb, cold = hColdAt(x, y) > .5, prey = (k, n) => { for (let i = 0; i < n; i++) L.push(hBeastUnit(k, x + (i - (k === 'doe' ? 1.5 : 0)) * 27, y + (i & 1) * 10, 1, { calm: 1, brain: hPreyBrain, onDie: hWildDie })); };
+  const R = hRegAt(x, y), day = G.dn > .3, r = Math.random(), b = R.bio, deep = R.ring >= 2 || b === 'ash', L = A.amb, cold = hColdAt(x, y) > .5, prey = (k, n) => { const q = hGameKind(k, x, y, b, cold, day, r); for (let i = 0; i < n; i++) L.push(hBeastUnit(q, x + (i - (k === 'doe' ? 1.5 : 0)) * 27, y + (i & 1) * 10, 1, { calm: 1, brain: HGAME_BRAIN[q] || hPreyBrain, onDie: hWildDie, name: HGAME_NAME[q] || 'a ' + q })); };   // (which of the game it is goes by the land: 68-wildlife.js)
   if (hConqCalm(R)) { if (day && r < .5 && b !== 'ash') prey(r < .25 ? 'hare' : 'doe', 1); return; }   // (a region you have taken: the dark has pulled back from it, and the game comes back. 53-conquest.js)
   if (day && r >= .64 && Math.random() >= hTraitK('day')) return;   // (QUIET DAYS: what would hurt you turns up less by day. 90-flow.js)
   if (day) {

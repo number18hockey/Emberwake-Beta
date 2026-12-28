@@ -125,6 +125,12 @@ function hBeastRig(c, B, f, k, tint) {
   else if (B.ear === 3) { c.beginPath(); c.ellipse(hx - B.hr * .5, hy - B.hr * .9, 1.7, 1.7, 0, 0, 6.283); c.fill(); }
   else if (B.ear) { c.beginPath(); c.moveTo(hx - B.hr * .9, hy - B.hr * .5); c.lineTo(hx - B.hr * .5, hy - B.hr - B.ear - 1); c.lineTo(hx + .3, hy - B.hr * .7); c.fill(); }
   if (B.antler) { const ax = hx - 1, ay = hy - B.hr; seg(c, ax, ay, ax - 2, ay - 7, 1.2, C[3]); seg(c, ax - 1, ay - 4, ax + 3, ay - 7, 1.2, C[3]); seg(c, ax - 2, ay - 6, ax - 5, ay - 8, 1.1, C[3]); seg(c, ax + 1, ay - 2, ax + 4, ay - 3, 1.1, C[3]); }
+  // (68-wildlife.js: a moose's broad antlers; a goat's horns, swept back, and its beard; a badger's striped face; a hen in a fox's mouth, in its own colour)
+  if (B.palm) { const ax = hx - 1, ay = hy - B.hr; c.fillStyle = C[3]; c.beginPath(); c.moveTo(ax, ay + 1); c.lineTo(ax - 5, ay - 2); c.lineTo(ax - 7, ay - 6); c.lineTo(ax - 4, ay - 4.5); c.lineTo(ax - 3, ay - 8); c.lineTo(ax - 1, ay - 4.5); c.lineTo(ax + 1, ay - 8); c.lineTo(ax + 2.5, ay - 4); c.lineTo(ax + 5, ay - 6.5); c.lineTo(ax + 4.5, ay - 1.5); c.fill(); }
+  if (B.horn) { const ax = hx - .5, ay = hy - B.hr + .5; seg(c, ax, ay, ax - 2.5, ay - 4.5, 1.3, C[3]); seg(c, ax - 2.5, ay - 4.5, ax - 5.5, ay - 4, 1.2, C[3]); }
+  if (B.beard) { c.fillStyle = C[3]; c.fillRect(hx + B.hr * .5, hy + B.hr * .7, 1.2, 2.4); }
+  if (B.stripe) { c.fillStyle = C[3]; c.fillRect(hx - B.hr * .6, hy - B.hr * .85, B.sn + B.hr * 1.2, 1); c.fillRect(hx + B.hr * .1, hy + B.hr * .35, B.sn + B.hr * .4, .9); }
+  if (B.hold) { const mx = hx + B.sn + B.hr * .6, my = hy + B.hr * .5; c.fillStyle = tint || '#f4efe6'; c.beginPath(); c.ellipse(mx + .5, my + 1.8, 2.8, 2.2, 0, 0, 6.283); c.fill(); c.fillRect(mx + 2, my + 3, 1.4, 2.6); c.fillStyle = '#d9532f'; c.fillRect(mx + 2, my + 5.4, 1.4, 1.1); c.fillStyle = '#e8a23c'; c.fillRect(mx - 1.6, my + 3.6, 1, 2.2); c.fillRect(mx, my + 3.8, 1, 1.8); }
   c.restore();
 }
 // a bird, seen from above with its wings out
@@ -173,10 +179,12 @@ function hUnitDraw(c, u, x, y, ghost) {
   if (!u.dead && !ghost) { c.fillStyle = 'rgba(10,7,20,.26)'; const w = u.fly ? 4 : round(u.r * 1.2 * (L.man ? 1 : 1.5)); c.fillRect(X - w, round(y) - 1, w * 2 + 1, 2); c.fillRect(X - w + 1, round(y) - 2, w * 2 - 1, 4); }
   if (u.slung && !u.dead && !ghost) hSlungDraw(c, u, X, Y);   // (one of yours, carried off: 78-twists.js)
   const cr = u.crouch && !u.dead ? hCrouchK(u) : 0;   // (a beast about to dart: low and wide, 71-danger.js)
+  const tp = u.trip && !u.dead && !u.fly ? hTripTilt(u) : 0;   // (a foot caught on a rock: pitched forward, and coming upright again. 67-sway.js)
   if (u.fly) { c.save(); c.translate(X, Y); c.rotate(u.dang === undefined ? u.ang : u.dang); c.drawImage(s.cv, -s.ox, -s.oy); c.restore(); }
+  else if (tp) { c.save(); c.translate(X, Y); c.rotate(tp); if (u.face < 0) c.scale(-1, 1); c.drawImage(s.cv, -s.ox, -s.oy); c.restore(); }
   else if (u.face < 0 || cr) { c.save(); c.translate(X, Y); c.scale((u.face < 0 ? -1 : 1) * (1 + cr * .12), 1 - cr * .26); c.drawImage(s.cv, -s.ox, -s.oy); c.restore(); }
   else c.drawImage(s.cv, X - s.ox, Y - s.oy);
-  if (u === HU.cmd && !ghost && !u.dead && fr[0] !== 'q' && fr[0] !== 'z') hPackFrameDraw(c, u, X, Y);   // (5.9: PACK FRAMES, on your back: 96-seen.js)
+  if (u === HU.cmd && !ghost && !u.dead && fr[0] !== 'q' && fr[0] !== 'z') { if (tp) { c.save(); c.translate(X, Y); c.rotate(tp); c.translate(-X, -Y); hPackFrameDraw(c, u, X, Y); c.restore(); } else hPackFrameDraw(c, u, X, Y); }   // (5.9: PACK FRAMES, on your back: 96-seen.js)
   // over a veteran a silver chevron, over a champion two of gold (a soldier's rank, seen from across the field)
   if (u.ins && !u.dead && u.st !== 'down' && !ghost) {
     const ty = Y - s.oy - 3, col = u.ins > 1 ? '#ffd35a' : '#d8dce8', n = u.ins > 1 ? 2 : 1; c.fillStyle = 'rgba(14,11,20,.55)'; c.fillRect(X - 3, ty - 2 - (n - 1) * 3, 7, 4 + (n - 1) * 3);

@@ -113,16 +113,17 @@ function hearthRenderOver(al) {
   hWitchLights(lights, x0, x1, y0, y1);   // (fire on the ground, spells in the air, lanterns carried: 28-witch.js)
   list.sort((a, b) => a[0] - b[0]);
   hStripsMark(list, x0, x1, y0, y1);   // (7.7: a quiet band of the country's trees and stones is one picture, not a hundred: 98-strips.js)
+  HSWAY.cur = undefined;
   for (let li = 0, pi = 0, P = HSTRIP.plans[0]; li < list.length; li++) {
-    if (P && li === P.i) hStripOpen(ctx, P);   // (a band drawn in part: the strip either side, and a clip about the middle)
+    if (P && li === P.i) { hStripOpen(ctx, P); HSWAY.cur = P.S.sw; }   // (a band drawn in part: the strip either side, and a clip about the middle; what is drawn there one by one leans as the strip was painted: 67-sway.js)
     const e = list[li], k = e[1];
     if (k === 5) { } else if (k === 4) hStripDraw(ctx, e[2]);
-    else if (k === 0) { const t = e[2], s = hearthSprite(t[2], t[3], t[4]); if (s.h > 18) hSightTall(ctx, t, s); else ctx.drawImage(s.cv, t[1] - s.ax, t[0] - s.h); }   // (a tree's top fades about the warden, a fight and the pointer: 74-sight.js)
+    else if (k === 0) { const t = e[2], s = hearthSprite(t[2], t[3], t[4]); if (s.h > 18) hSightTall(ctx, t, s); else hSwayPut(ctx, s.cv, t[1] - s.ax, t[0] - s.h, hSwayNow(t)); }   // (a tree's top fades about the warden, a fight and the pointer: 74-sight.js)
     else if (k === 1) { const q = e[2]; hUnitDraw(ctx, q, lerp(q.px, q.x, al), lerp(q.py, q.y, al)); }
-    else if (k === 3) { const n = e[2], s = hearthSprite('node', hNodeLook(n), n.seed | 0); ctx.drawImage(s.cv, n.x - s.ax, n.y - s.h); }   // (no glint over what can be gathered: it is seen for what it is. A bush picked bare: 67-nature.js)
+    else if (k === 3) { const n = e[2], s = hearthSprite('node', hNodeLook(n), n.seed | 0); hSwayPut(ctx, s.cv, n.x - s.ax, n.y - s.h, n.k === 'berry' ? hSwayAt(n.x, n.y, .42) : 0); }   // (no glint over what can be gathered: it is seen for what it is. A bush picked bare: 67-nature.js)
     else if (k === 6) hNatDraw(ctx, e[2]);   // (a tuft of grass: 67-nature.js)
     else e[2]();
-    if (P && li === P.j - 1) { hStripShut(ctx); P = HSTRIP.plans[++pi]; }
+    if (P && li === P.j - 1) { hStripShut(ctx); HSWAY.cur = undefined; P = HSTRIP.plans[++pi]; }
   }
   // whoever stands behind a tree or a wall is still seen through it, faintly, in their own colours (74-sight.js)
   hSightThrough(ctx, list, al);

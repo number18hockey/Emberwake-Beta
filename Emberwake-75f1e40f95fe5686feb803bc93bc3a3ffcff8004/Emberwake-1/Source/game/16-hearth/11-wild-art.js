@@ -46,7 +46,14 @@ HDRAW.wild = function (K, lv, o) {
     const n = ri(0, 2); if (n) K.atop(() => { for (let k = 0; k < 4 + n * 3; k++) px(ri(1, K.W - 2), ri(1, max(2, K.H >> 1)), n === 1 ? Li : L[2]); }); return;
   }
   if (lv === 7) { HDRAW.tree(K, 4, o); return; }
-  if (lv === 8) { K.begin(9, 7); const F = ['#ffd35a', '#f4efe6', '#e88bd0', '#8fc0ff'][ri(0, 3)]; for (let x = 0; x < 9; x += 1 + (R() < .5 ? 1 : 0)) { const h = ri(2, 5); rc(x, 7 - h, 1, h, L[R() < .5 ? 3 : 4]); if (R() < .45) px(x, 6 - h, F); } return; }
+  if (lv === 8) {   // flowers: a few thin stems in bloom, as they always were; a clump of great blooms; one tall spike of bells; or a low mat of them. Of a dozen colours, some clumps of two
+    const FL = ['#ffd35a', '#f4efe6', '#e88bd0', '#8fc0ff', '#ff9a3c', '#b98cf0', '#5f7de8', '#e0407a', '#fff2a8', '#f06a4a', '#7fd4e8', '#d9534f'], F = FL[ri(0, 11)], F2 = R() < .3 ? FL[ri(0, 11)] : F, v = ri(0, 9);
+    if (v < 4) { K.begin(9, 7); for (let x = 0; x < 9; x += 1 + (R() < .5 ? 1 : 0)) { const h = ri(2, 5); rc(x, 7 - h, 1, h, L[R() < .5 ? 3 : 4]); if (R() < .45) px(x, 6 - h, R() < .5 ? F : F2); } }
+    else if (v < 7) { K.begin(13, 10); for (let k = 0; k < 4; k++) { const x = k * 3 + ri(0, 1), h = ri(3, 6), col = k & 1 ? F2 : F; rc(x + 1, 10 - h, 1, h, L[3]); if (R() < .5) px(x + (R() < .5 ? 0 : 2), 10 - ri(1, max(1, h - 2)), L[4]); px(x, 9 - h, col); px(x + 2, 9 - h, col); px(x + 1, 8 - h, col); px(x + 1, 10 - h, col); px(x + 1, 9 - h, col === '#ffd35a' || col === '#fff2a8' ? '#c9853f' : '#e8c440'); } }
+    else if (v < 9) { const h = 11 + ri(0, 3); K.begin(5, h); rc(2, 3, 1, h - 3, L[3]); px(1, h - 2, L[4]); px(3, h - 4, L[4]); for (let y = 1; y < h - 5; y += 2) { px(y & 2 ? 1 : 3, y + 1, F); px(2, y, F2); px(y & 2 ? 3 : 1, y, F); } px(2, 0, F); }
+    else { K.begin(13, 4); for (let x = 0; x < 13; x++) { if (R() < .75) px(x, 3, L[R() < .5 ? 2 : 3]); if (R() < .5) px(x, 2, R() < .6 ? F : F2); if (R() < .2) px(x, 1, F2); } }
+    return;
+  }
   if (lv === 9) { K.begin(11, 5); const B = ['#8d8778', '#c9c3b0', '#e8e3d2']; K.line(1, 3, 8, 2, B[1]); px(0, 2, B[2]); px(0, 4, B[2]); px(9, 1, B[2]); px(9, 3, B[2]); rc(3, 0, 3, 2, B[1]); px(4, 1, '#2a2630'); px(6, 4, B[0]); px(2, 4, B[0]); return; }
   if (lv === 10) { const w = 12 + ri(0, 3), P = R() < .5 ? ['', '#3d5a2c', '#587a36', '#7a9a48', '#9ab85e'] : ['', '#4a3a5c', '#6a4c7c', '#8a629a', '#a880b4'], F = P[1] === '#3d5a2c' ? '#ffd35a' : '#d9a8e8'; K.begin(w, 9); hBlob(K, 4, 5, 4, P, 1.5); hBlob(K, w - 5, 5, 4, P, 1.5); hBlob(K, w >> 1, 4, 4, P, 1.3); for (let k = 0; k < 6; k++) { const X = ri(1, w - 2), Y = ri(1, 5); K.atop(() => px(X, Y, F)); } return; }
   // ---- the deep wood's own (10-country.js sets them out by how far into a wood a tile lies: the young at its edge, the

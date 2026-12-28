@@ -1457,7 +1457,9 @@ const BALANCE_CONFIG = {
     // unit: how far each side of where it stands a figure is taken to reach (and twice its own radius more); big: a figure
     // of a greater radius than this has its whole band drawn one by one. most: a stretch to be drawn one by one that is
     // wider than this share of the view has the whole band drawn so
-    strip: { on: true, h: 32, pad: 192, make: 3, least: 4, keep: 600, unit: 48, big: 12, most: .7 },
+    // sway: how many strips the wind has moved on from may be painted again in one frame (a phone: one), the longest
+    // waiting first; step: ticks between one lean of a band's trees and its next (16-hearth/67-sway.js)
+    strip: { on: true, h: 32, pad: 192, make: 3, least: 4, keep: 600, unit: 48, big: 12, most: .7, sway: 2, step: 12 },
     // p95: the most a frame's drawing may take, in milliseconds, for 19 frames in 20 at 1280x720 (the suite measures it)
     p95: 20,
     lights: 72,   // the most lights cut out of the night in one frame: past it, those furthest from the middle of the view wait
@@ -1472,6 +1474,42 @@ const BALANCE_CONFIG = {
     ground: { keep: 120, phone: 72, rows: 72, slice: 12, ms: 2.5 },
     kept: { fast: 4, slow: 16, stride: 12, most: 1800, keep: 1300 },
     fx: 160   // the most sparks, puffs and flashes alive at once (it was 160, written into hFx)
+  },
+  // ---- more of the wild (16-hearth/68-wildlife.js) ----
+  wildlife: {
+    // a kill's meat lies on it for keep ticks; E held for hold ticks takes it, from within reach; a kill with no warden
+    // within far of it goes straight to the store, as it always did
+    meat: { keep: 7200, hold: 24, reach: 22, far: 320 },
+    // the fox at the hen-yard: looked for every so many ticks while a warden is at home, with this chance (night: so many
+    // times as likely after dark: on about four nights in five that a warden is at home), and it comes to a field that nobody is at; not again
+    // for rest days; from when it is at it, it runs if anyone comes within scare; its pace coming, and at a run; how many
+    // times it goes through the crop; a hen is missed for back ticks; the crop lies flat for marks ticks; food lost to it
+    fox: { every: 300, chance: .015, night: 2.5, rest: 1, scare: 46, pace: [.85, 1.3], passes: 3, back: 36000, marks: 30000, food: 2 }
+  },
+  // ---- the trees' lives (16-hearth/68-treelife.js) ----
+  treelife: {
+    // how long each stage lasts, in days: the trunk lying (the woodcutters cut it up sooner), the stump, the sprout, the
+    // sapling, the young tree; then it is the tree it was
+    days: { down: .5, stump: .6, sprout: .6, sapling: .9, young: 1.1 },
+    // a tree comes down of itself: tried every so many ticks, with this chance in still air (about one in three minutes),
+    // wind times as often again in the hardest blow; within r across and down of a warden, never nearer than near; and
+    // the fall takes ticks
+    fall: { every: 300, chance: .028, wind: 5, r: [300, 170], near: 26, ticks: 50 },
+    most: 240,   // tiles with a life kept at most
+    // a leaf or a seed is let fall in view every so many ticks (oftener in a wind), at most air of them at once; this
+    // share of them are seeds; the chance a seed on open grass takes; trees from seed at most
+    seed: { every: 22, air: 60, share: .25, take: .06, most: 60 },
+    chop: { loads: 8 }   // loads of wood in a felled trunk: the woodcutters cut that many out of it before they fell another
+  },
+  // ---- a foot caught on a rock (16-hearth/67-sway.js) ----
+  trip: {
+    ticks: 30,      // how long a stumble lasts (half a second), slowed all the while
+    again: 100,     // ticks before the next one can happen
+    aim: .55,       // how straight on to the rock they must be going (1: dead on; 0: any way that is not away from it)
+    dmg: [4, 16],   // what it costs: carrying nothing, and laden with all they can wear and carry (never the last of them)
+    lurch: 1.2,     // pixels a tick they are thrown forward, for the first of it
+    breath: 6,      // breath it knocks out of them
+    tilt: .42       // how far over they pitch, in radians
   },
   // ---- water: wading and swimming (16-hearth/66-lands.js; how deep it is: 10-country.js hDepthAt) ----
   water: {

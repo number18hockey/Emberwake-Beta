@@ -69,6 +69,8 @@ function hTinyUp(b, dx, dy, put) {
   const d = hypot(dx, dy) || 1, sp = frand(1.3, 1.9); b.st = 'up'; b.t = 0; b.x0 = b.x; b.y0 = b.y; b.again = put && Math.random() < BALANCE_CONFIG.tiny.again ? 1 : 0;
   b.vx = -dx / d * sp + frand(-.3, .3); b.vy = -dy / d * sp * .5 - frand(.1, .4); b.vz = frand(1, 1.4); b.face = b.vx < 0 ? -1 : 1;
 }
+// (whether one on the wing is still in the picture)
+const hTinySeen = b => { const x = b.x, y = b.y - b.z; return x > TOWN.vl - 24 && x < TOWN.vl + TOWN.vw + 24 && y > TOWN.vt - 24 && y < TOWN.vt + TOWN.vh + 24; };
 // somewhere further on for one put up: on the way it is going, clear of everyone, in sight
 function hTinyOn(b) {
   const B = BALANCE_CONFIG.tiny, a = atan2(b.vy, b.vx);
@@ -84,7 +86,9 @@ function hTinyFly(b, u) {
   }
   if (b.st === 'up') {
     if (b.again && b.t === 26 && hTinyOn(b)) return true;
-    b.x += b.vx; b.y += b.vy; b.z += b.vz; b.vz = max(.35, b.vz * .985); b.a = clamp((96 - b.t) / 30, 0, 1); return b.t < 96;
+    // (it flies on until it is out of sight, and the faster the longer it is followed: it was there one moment and gone the next)
+    b.x += b.vx; b.y += b.vy; b.z += b.vz; b.vz = max(.35, b.vz * .985); if (b.t > 96 && hypot(b.vx, b.vy) < 4) { b.vx *= 1.012; b.vy *= 1.012; }
+    return b.t < 1500 && (b.t < 40 || hTinySeen(b));
   }
   // down: a hop now and then, a peck between (hTinyGround), and an eye on everyone
   if (b.hopT) { const p = 1 - --b.hopT / 6; b.x = lerp(b.sx, b.tx, p); b.y = lerp(b.sy, b.ty, p); b.z = sin(p * PI) * 2; }

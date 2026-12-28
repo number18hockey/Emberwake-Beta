@@ -1,13 +1,15 @@
 # What the tests of the sky and the ground share (hearth/weather.py, hearth/whirlwind.py, hearth/mud.py): a quiet town, and
 # a few things to ask the page for. Use: t.js(QUIET); t.js(TOOLS)
-# a quiet town on a fair morning, in a land with no traits of its own; nobody comes, nothing prowls.
+# a quiet town on a fair morning, in a land with no traits of its own; nobody comes, nothing prowls, no tree comes down of
+# itself and no leaf falls (16-hearth/68-treelife.js: HBOLE.airT = HBOLE.wildT = 0 lets them again).
 # go(x, y): the warden stands there, whole and with more life than anything can take, and the view with them.
 # SKY(k, amt): the sky is that, as heavy as that, and stays so. OPEN(): a wide stretch of plain grass outside the town with
 # no tree near it. TREES(): the trees lightning may burn, nearest that place first. STILL(fn): the clock and the dice held,
 # for pictures that can be told apart; BOX(A, B, x, y): how much two pictures differ where someone stands at (x, y).
 # STEP(dx, dy): how far the warden gets in one tick, walking that way. BEAST(kind, x, y): one of those, set down there
 QUIET = """(() => { HS.nextRaid = 1e12; HS.come = 1e12; HBESTS.t = 1e12; HSITE.ambT = 1e15; HS.told.night1 = 2; HS.life.next = 1e9; HVIL.fest = 0; HS.fuel = 1; G.clock = .3; updateSun();
-  WT = {}; WT_KEYS = []; WT_ON = true; window.hWayTick = () => {}; window.hSitesTick = () => {}; G.banner = null; TOWN.feed.length = 0; return 1; })()"""
+  WT = {}; WT_KEYS = []; WT_ON = true; window.hWayTick = () => {}; window.hSitesTick = () => {}; G.banner = null; TOWN.feed.length = 0;
+  if (typeof HBOLE !== 'undefined') HBOLE.airT = HBOLE.wildT = 1e15; return 1; })()"""
 TOOLS = """(() => {
   window.heard = []; const s0 = sfx; sfx = function (n) { heard.push(n); return s0.apply(this, arguments); };
   window.go = (x, y) => { const u = HU.cmd; u.x = u.px = x; u.y = u.py = y; u.kx = u.ky = 0; u.mx = null; u.dash = null; u.maxhp = u.hp = 1e6; u.inv = 0; u.st = 'idle'; u.stT = 0; u.ws = null; u.stam = 100; TOWN.snap = 1; hFogReveal(x, y, 700); };

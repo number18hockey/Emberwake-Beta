@@ -29,7 +29,7 @@ function hWoodSpots(sg) {
             const ty = t[0], tx = t[1], lv = t[3]; if (t[2] !== 'wild' || !(lv === 0 || (lv >= 2 && lv <= 5) || (lv >= 12 && lv <= 14)) || tx < xa || tx > xb || ty < ya || ty > yb || abs(ty - 184) < 24) continue;
             const sx = tx - s * 7, sy = ty + 1;
             if (abs(sx - mid) < half + 28 || !hInCountry(sx, sy, 20) || !hOpenLine(sx, 184, sx, sy, 0) || hInCastle(sx, sy, 240) || C.sites.some(q => q.kind !== 'grove' && hypot(q.x - sx, q.y - sy) < q.r + 120)) continue;
-            out.push([sx, sy, s, tx, ty, abs(sx - gx) + abs(sy - 184) * .7]);
+            out.push([sx, sy, s, tx, ty, abs(sx - gx) + abs(sy - 184) * .7 + (hBoleCan(tx, ty, lv) ? 0 : 500)]);   // (a tree that can come down before one that cannot: 68-treelife.js)
           }
       out.sort((a, b) => a[5] - b[5]); HTL.wood[s] = out.slice(0, 8);
     }

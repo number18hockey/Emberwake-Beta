@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(HERE, 'helpers'))
 from playwright.sync_api import sync_playwright
 from where import HEARTH_URL, CHROME
-from hearth import open_town, CLEAR_SKIES
+from hearth import open_town, CLEAR_SKIES, NO_FOX
 from broker import Broker
 
 PORT = 18849
@@ -66,7 +66,7 @@ def join(p, code):
 
 def calm(p):
     p.evaluate("(() => { HS.nextRaid = 1e9; HS.told.night1 = 2; HWD.bankT = HU.t + 1e9; return 1; })()")
-    p.evaluate(CLEAR_SKIES)
+    p.evaluate(CLEAR_SKIES); p.evaluate(NO_FOX)
 
 
 # ---------------- a town, opened to friends; a friend comes in by its code ----------------
