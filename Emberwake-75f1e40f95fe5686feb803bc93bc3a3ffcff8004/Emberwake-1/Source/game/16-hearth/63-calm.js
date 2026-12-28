@@ -69,6 +69,8 @@ function hManual() {
     mobileDevice ? 'Fight with the buttons. Block and roll to stay alive.' : 'Click to fight. Hold right click to block. SPACE rolls.',
     (mobileDevice ? 'HEAL' : 'H') + ' uses a salve when you are hurt.',
     'Some things need better tools. The forge makes them.',
+    'A sword goes blunt with use. Hold ' + E + ' at a forge to sharpen it.',
+    'What you carry slows you down.',
     'A hardcore world has one life. Fall, and it is gone.'
   ];
 }

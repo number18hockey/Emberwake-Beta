@@ -161,7 +161,7 @@ function hSwimOf(u) {
 // swimming, they swim until the water is a little shallower than where it began: nobody is in and out of it along a line)
 function hSwimStep(W, k) { const K = BALANCE_CONFIG.water; let in0 = 0; W.k = k; if (k <= 0) W.wet = 0; else if (!W.wet && k > K.wet) { W.wet = 1; in0 = 1; } return [W.in ? k >= K.out : k >= 1, in0]; }
 function hSwimSee(u) {
-  const W = u.sw || (u.sw = { in: false, sink: 0, k: 0, tread: 0, wet: 0 }), [sw, in0] = hSwimStep(W, u.st !== 'down' && !u.dead ? hWetK(hDepthAt(u.x, u.y)) : 0), mv = u.moving > .15, on = u.onScreen;
+  const W = u.sw || (u.sw = { in: false, sink: 0, k: 0, tread: 0, wet: 0 }), [sw, in0] = hSwimStep(W, u.st !== 'down' && !u.dead ? hWetK(hDepthAt(u.x, u.y)) : 0), mv = u.moving > .15 * BALANCE_CONFIG.arms.load.least, on = u.onScreen;
   if (!sw) { if (on) { if (W.in) sfx('swimout', 0); else if (in0) sfx('wadein', 400); } W.in = false; W.sink = 0; W.tread = 0; return; }
   if (!W.in) { W.in = true; W.sink = .1; if (on) sfx('swim', 0); }
   W.tread = u.trd && !mv ? 1 : 0; W.sink = clamp(W.sink + (mv ? -.012 : W.tread ? -.02 : 1 / BALANCE_CONFIG.water.sink), 0, .95); if (on && HU.t % 40 === 20) { if (mv) sfx('stroke', 0); else if (W.tread) sfx('tread', 0); }
@@ -178,7 +178,7 @@ function hLandsTick() {
     W.in = false; W.sink = 0; W.tread = 0; return;
   }
   if (!W.in) { W.in = true; W.sink = .1; W.t = 0; sfx('swim', 0); hSwimDrops(u, 7); }
-  const mv = u.moving > .15, tread = !mv && !!keys.Space && u.stam > 0 && !UI.open; W.t++; W.tread = tread ? 1 : 0; HWD.spent = HU.t;   // (no breath comes back in the water)
+  const mv = u.moving > .15 * hWeightK(), tread = !mv && !!keys.Space && u.stam > 0 && !UI.open; W.t++; W.tread = tread ? 1 : 0; HWD.spent = HU.t;   // (no breath comes back in the water. Whoever carries a lot gets on more slowly, and is a swimmer all the same: 96-arms.js)
   if (!mv && keys.Space && u.stam <= 0) HFEEL.noBreath = G.time;   // (no breath left to tread water on: the bar says so)
   if (mv) { W.sink = max(0, W.sink - .012); u.stam = max(0, u.stam - K.swim); if (W.t % 34 === 0) sfx(W.t % 68 ? 'stroke' : 'stroke2', 0); }
   else if (tread) { W.sink = max(0, W.sink - .02); u.stam = max(0, u.stam - K.tread); u.walk += .09; if (W.t % 44 === 0) sfx('tread', 0); }

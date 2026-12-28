@@ -113,7 +113,7 @@ function hCmdBrain(u) {
   // nothing, 12-units.js hHit), and nothing stuns you for it
   const g = canFight && free && !wheel && mouse.r && u.st !== 'wind' && u.st !== 'stun'; if (g) { if (!u.guard) sfx('guard', 200); u.guardT = u.guard ? u.guardT + 1 : 0; u.guard = 1; hBreathOut(u); } else u.guard = 0;
   if (mv && (keys.ShiftLeft || keys.ShiftRight) && u.stam <= 4) HFEEL.noBreath = G.time;   // (no breath left to run on: the bar says so)
-  if (mv) { const run = (keys.ShiftLeft || keys.ShiftRight) && u.stam > 4 && !u.guard && !HSWIM.in; u.mx = u.x + kx * 24; u.my = u.y + ky * 24; u.pace = HSWIM.in ? (u.stam > 0 ? 1 : BALANCE_CONFIG.water.tired) : u.guard ? .42 : run ? 1.32 * hWearyK('run') : 1; if (run) { u.stam -= .34; HWD.spent = HU.t; } if (HWD.act) HWD.act = null; }
+  if (mv) { const run = (keys.ShiftLeft || keys.ShiftRight) && u.stam > 4 && !u.guard && !HSWIM.in; u.mx = u.x + kx * 24; u.my = u.y + ky * 24; u.pace = HSWIM.in ? (u.stam > 0 ? 1 : BALANCE_CONFIG.water.tired) : u.guard ? .42 : run ? 1.32 * hWearyK('run') : 1; if (run) { u.stam -= .34; HWD.spent = HU.t; } if (HWD.act && !(HWD.act.press && HWD.act.t < 12)) HWD.act = null; }   // (a tap counts on the move too, where E has one thing for a tap and another for a hold)
   if (HSWIM.in) { u.guard = 0; HWD.hold = 0; HWD.rbuf = HWD.abuf = -99; return; }   // (swimming: nothing in hand, nothing but keeping afloat; SPACE treads water. 66-lands.js)
   if (!free || wheel) { HWD.hold = 0; return; }
   if (!canFight) { HWD.hold = 0; HWD.rbuf = HWD.abuf = -99; return; }
@@ -180,7 +180,7 @@ function hNearScan() {
     // (2.13: the drill yard's door opens its card, where soldiers are trained; after everything else here)
     for (const key in S.lots) { const L = S.lots[key]; if (L.k !== 'barracks' || L.lv <= 0 || L.up) continue; const [mx, by] = hLotAt(key); put(mx, by + 4, 30, { label: 'the ' + hDef(L).n.toLowerCase() + ': train soldiers', ref: L, h: 12, act: () => { TOWN.sel = TOWN.sel === key ? null : key; sfx('ui'); } }, 4); }
     // (the forge's door opens its card at ARMS, as the copper sword's task says: what your own hands can have made there)
-    for (const key in S.lots) { const L = S.lots[key]; if (L.k !== 'forge' || L.lv <= 0 || L.up) continue; const [mx, by] = hLotAt(key); const open = () => { if (TOWN.sel === key) TOWN.sel = null; else { TOWN.sel = key; TOWN.razeAsk = null; HCARD.ftab = 1; } sfx('ui'); }; put(mx, by + 4, 30, Object.assign({ label: 'the ' + hDef(L).n.toLowerCase() + ': arms and tools', ref: L, h: 12, act: open }, hWhetAt(open)), 4); }   // (held, E whets the blade in hand: 96-arms.js)
+    for (const key in S.lots) { const L = S.lots[key]; if (L.k !== 'forge' || L.lv <= 0 || L.up) continue; const [mx, by] = hLotAt(key); const open = () => { if (TOWN.sel === key) TOWN.sel = null; else { TOWN.sel = key; TOWN.razeAsk = null; HCARD.ftab = 1; } sfx('ui'); }; put(mx, by + 4, 30, Object.assign({ label: 'the ' + hDef(L).n.toLowerCase() + ': arms and tools', ref: 'forge:' + key, h: 12, act: open }, hWhetAt(open)), 4); }   // (held, E whets the blade in hand: 96-arms.js)
     hVilNear(put); hLifeNear(put);   // (a dog to pat, whoever has come up the road: 55-homes.js)
     if (!S.fire) put(hMid(), HPLAN.fire + 2, 26, { label: S.stock.wood + S.pack.wood >= 6 ? 'strike the spark' : 'the hearth is cold: it wants 6 wood', no: S.stock.wood + S.pack.wood < 6, ref: 'hearth', h: 30, act: () => { hBank(true); hRaiseFire(); } });
     else hHearthNear(put);   // (press: its card, or your load into the store. hold, at night: rest until dawn. Never the road: 8.12. 69-first-hour.js)
@@ -206,7 +206,7 @@ function hNearPick(C) {
   C.sort((a, b) => b.pri - a.pri || a.sc - b.sc); const N = C[0]; if (N.grey) return N;
   const two = C.find(o => o !== N && o.ref !== N.ref && o.label !== N.label && o.sc - N.sc <= P.close && (o.grey ? !!o.why : !(o.gather && N.gather)));
   if (!two) return N;
-  if (!two.grey && N.hold > 0 && !N.press && !two.hold) { N.press = two.act; N.tap = two.label; }   // (a held thing, and one done at once: a tap does the other)
+  if (!two.grey && N.hold > 0 && !N.press && (!two.hold || two.held)) { N.press = two.act; N.tap = two.label; }   // (a held thing, and one done at once: a tap does the other)
   else if (!two.grey && !N.hold && two.hold > 0 && !two.press) { N.press = N.act; N.held = two.act; N.hold = two.hold; N.holdW = two.label; N.tough = two.tough; N.hand = two.hand; }   // (one done at once, and a held one: a hold does the other)
   else { N.also = two.label; N.alsoGrey = !!two.grey; }
   return N;

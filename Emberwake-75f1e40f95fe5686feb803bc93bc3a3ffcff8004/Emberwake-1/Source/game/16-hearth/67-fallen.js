@@ -38,7 +38,7 @@ function hFallenAfter(R) {
     const W = ['', '', '', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN'][C.length] || String(C.length);
     hReport(W + ' OF YOURS ARE DEAD', '#ff6b6b', L.concat([['markers stand in the burial ground; the names are cut on the roll', '#b9bdd0']]), 60);
   } else if (C) for (const k of C) hReport(k[0], '#ff6b6b', k[1], 60);
-  const Q = HARMY.promQ; if (Q && Q.length) { for (const p of Q) hPromSay(p[0], p[1], p[2], p[3]); HARMY.promQ = []; }
+  const Q = HARMY.promQ; if (Q && Q.length) { for (const p of Q) if (HS.army.includes(p[0])) hPromSay(p[0], p[1], p[2], p[3]); HARMY.promQ = []; }
 }
 // a promotion said (6-army.js hXp: at once out of a fight, else here, with the report)
 function hPromSay(a, r, P, u) {

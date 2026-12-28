@@ -1686,7 +1686,7 @@ const BALANCE_CONFIG = {
     sleep: [0, 1, 2, 3], most: 8,   // how many live in a tent, a cottage, a townhouse; and in one village at most
     parts: 14,      // a day's work falls into so many parts, and each person is at something else in the next
     pace: .5, run: .95,   // how fast they walk about their work, and run in
-    scare: 100, sneak: 45,   // somebody of yours this near one of them, and no peace between you: they run in. Creeping, this near
+    scare: 100, sneak: 45,   // somebody of yours this near one of them, and no peace between you: they run in. A scout of yours, this near
     hide: 600,      // and how many ticks it must be quiet again before they come out
     wave: 60,       // at peace, or under your banner: this near them, they wave
     hoard: .08,     // how much more there is in the stronghold's stores for each step of its village that is done...

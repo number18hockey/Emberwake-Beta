@@ -9,7 +9,7 @@
 #            the stronghold's stores and its gate are the better for each step
 #   folk     as many people as there are beds, at different works by day, walking from one to the next; round their fire of
 #            an evening; indoors at night, with light in the windows of those homes only; and out again in the morning
-#   scare    someone of yours comes near: they run in, and stay in until it has been quiet a while. Creeping, not so soon.
+#   scare    someone of yours comes near: they run in, and stay in until it has been quiet a while. A scout, not so soon.
 #            The horn up behind the wall: the same. At peace nobody runs, and they wave
 #   fallen   the place falls: what stands stays as it is, its people gone and its fires out; under your banner it goes on
 #   yard     the men of the yard sit about their fire or stand by it, one keeping the watch; and all are up at the horn
@@ -62,8 +62,8 @@ if 'plan' in want:
     t.check('every stronghold of three countries has its village: a fire and a home at the least, most of them the whole of it', len(tot) > 15 and all('o' in q[2] and 'a' in q[2] for q in tot) and sum(len(q[2]) >= (9 if q[1] == 'camp' else 10) - 1 for q in tot) > len(tot) * .6, [q[:4] for q in tot if len(q[2]) < 7])
     t.check('...on ground of its own: dry, off the roads, clear of its walls and of the way to its gate, of every other place and stronghold; and no picture in the side of another, nor over the foot of one behind it', not bad, bad[:4])
     o = t.js("""(() => { const id = Object.keys(HC.castles)[0], a = hHamPlan(HC.sites[id], HC.castles[id]), f = V => JSON.stringify([V.x, V.y, V.T.map(q => [q.n, q.x, q.y, q.seed, q.L])]);
-      const k = HFREE.cut.size; for (let i = 0; i < 40; i++) HFREE.cut.add(hTileOf(a.x + i * 5, a.y)); HS.lots['9n'] = { k: 'house', lv: 1, up: 0, b: 0, seed: 1, acc: 0, x: a.x, y: a.y }; const b = hHamPlan(HC.sites[id], HC.castles[id]); delete HS.lots['9n']; HFREE.cut.clear(); return [f(a) === f(b), a.T.length]; })()""")
-    t.check('the same village each time it is worked out, whatever has been felled or built meanwhile', o[0] and o[1] > 2, o)
+      const cut = [...HFREE.cut], n = HC.nodes.length; for (let i = 0; i < 40; i++) HFREE.cut.add(hTileOf(a.x + i * 5, a.y)); for (const T of a.T) HC.nodes.push({ k: 'logs', x: T.x, y: T.y - 4, xn: 1 }); HS.lots['9n'] = { k: 'house', lv: 1, up: 0, b: 0, seed: 1, acc: 0, x: a.x, y: a.y }; const b = hHamPlan(HC.sites[id], HC.castles[id]); delete HS.lots['9n']; HC.nodes.length = n; HFREE.cut.clear(); for (const q of cut) HFREE.cut.add(q); return [f(a) === f(b), a.T.length]; })()""")
+    t.check('the same village each time it is worked out, whatever has been felled, built or laid down there meanwhile', o[0] and o[1] > 2, o)
     o = t.js("""(() => { const bad = []; for (const k in HHAM_Z) HHAM_Z[k].forEach((z, i) => { const lv = k === 'cookfire' ? 1 : k === 'stall' ? 3 : k === 'well' ? 1 : i + 1, s = hearthSprite(k, lv, 2); if (s.w > z[0] || s.h > z[1]) bad.push([k, lv, s.w, s.h, z]); }); return bad; })()""")
     t.check('each picture is no bigger than the plan takes it to be', o == [], o)
     t.js(MAKE + '(%d)' % seed); t.step(4)
@@ -115,8 +115,10 @@ if 'folk' in want:
     t.js("(id => { WHEN(%d, .3); PIN(VOF(id).x + 60, VOF(id).y + 90); RUN(200); G.banner = null; TOWN.feed.length = 0; for (let i = 0; i < 40; i++) render(1); })(%d)" % (DAY + 1, i)); t.shot('hearth_hamlet.png')
     t.js("hHamPeace = window.__pc; 0")
 
+# (a garrison that has not yet seen anybody: whoever watched from the wall in the part before may have blown the horn)
+ANEW = "(() => { for (const k in HSITE.live) hSiteDespawn(HC.sites[k]); HSITE.live = {}; })()"
 if 'scare' in want:
-    i = pick['fort']; t.js("WHEN(%d, .2); NEAR(%d, 380); HOLD(%d, 380, 300)" % (DAY + 1, i, i)); a = t.js("VIL(%d)" % i)
+    i = pick['fort']; t.js(ANEW); t.js("WHEN(%d, .2); NEAR(%d, 380); HOLD(%d, 380, 300)" % (DAY + 1, i, i)); a = t.js("VIL(%d)" % i)
     # (the warden walks up; the garrison is kept out of it: they are a fort's business)
     HUSH = "for (const u of HU.list) if (u.team !== 0) { u.brain = () => {}; u.spd = 0; } 0"
     t.js(HUSH); t.js("(id => { const f = HHAM.V[id].work.P.find(f => !f.in); PIN(f.x + 60, f.y + 20); HU.cmd.sneak = 0; for (let k = 0; k < 14; k++) { tick(); PIN(f.x + 60, f.y + 20); } })(%d)" % i); b = t.js("VIL(%d)" % i)
@@ -124,9 +126,9 @@ if 'scare' in want:
     t.check('nobody near: they go about their work. Someone of yours comes near: they run for their doors, are all in, and stay in while the warden stands there', a['scare'] == 0 and not all(q['in'] for q in a['ppl']) and b['scare'] > 0 and any(q['act'] == 'flee' or q['in'] for q in b['ppl']) and all(q['in'] for q in c['ppl']) and c['scare'] == M['hide'], [a['ppl'][:3], b['ppl'][:3], c['scare'], c['ppl'][:3]])
     t.js("HOLD(%d, 380, %d)" % (i, M['hide'] - 120)); d = t.js("VIL(%d)" % i); t.js("HOLD(%d, 380, 900)" % i); e = t.js("VIL(%d)" % i)
     t.check('they stay in until it has been quiet a while, and then come out to their work', all(q['in'] for q in d['ppl']) and not any(q['in'] for q in e['ppl']), [d['scare'], d['ppl'][:3], e['ppl'][:3]])
-    # (everyone but one indoors, and the warden so far from that one: 72 is within what frightens, and not from someone creeping; 36 is, creeping too)
+    # (everyone but one indoors, and somebody so far from that one: 72 is within what frightens, but not from a scout, who goes unseen; 36 is, from a scout too)
     o = t.js("""(id => { const V = HHAM.V[id], at = (d, s) => { V.scare = 0; WHEN(%d, .2); HOLD(id, 380, 3); V.scare = 0; const f = V.work.P.find(f => !f.in); if (!f) return null; for (const g of V.work.P) g.in = g === f ? 0 : 1; PIN(f.x - d, f.y); HU.cmd.sneak = s; hHamScan(V, 0); const r = V.scare > 0 ? 1 : 0; HU.cmd.sneak = 0; V.scare = 0; V.on = 0; return r; }; return [at(72, 0), at(72, 1), at(36, 1), at(130, 0)]; })(%d)""" % (DAY + 1, i))
-    t.check('creeping, one can come much nearer before they run; and from further off nobody minds', o == [1, 0, 1, 0], o)
+    t.check('a scout can come much nearer before they run; and from further off nobody minds', o == [1, 0, 1, 0], o)
     o = t.js("""(id => { const V = HHAM.V[id]; WHEN(%d, .2); const p = HOLD(id, 380, 3), S = HSITE.live[id]; if (!S) return null; const was = S.alarm; for (let k = 0; k < 600; k++) { S.alarm = 1; tick(); PIN(p[0], p[1]); } const a = V.work.P.map(f => f.in); S.alarm = was; V.scare = 0; return a; })(%d)""" % (DAY + 1, i))
     t.check('the horn up behind the wall: the same', o and all(o), o)
     o = t.js("""(id => { window.__pc = hHamPeace; hHamPeace = () => true; const V = HHAM.V[id]; WHEN(%d, .2); PIN(V.x + 20, V.y + 40); RUN(4); let wave = 0, fled = 0; for (let k = 0; k < 900; k++) { const f = V.work.P[k %% V.work.P.length]; if (k %% 60 === 0 && !f.in) PIN(f.x + 26, f.y + 8); tick(); for (const g of V.work.P) { if (g.wave > 0) wave = 1; if (g.in || g.act === 'flee') fled++; } } hHamPeace = window.__pc; return [wave, fled]; })(%d)""" % (DAY + 1, i))
@@ -142,6 +144,18 @@ if 'fallen' in want:
     print('    ', o, flush=True)
     t.check('the place falls: its village stays as it was that day, however many go by, nobody in it and its fires out', o['n'] >= 1 and o['b'] == o['a'] == o['c'] and o['P'] == 0 and o['li'] == o['sh'] == 0 and o['ls'] > 2, o)
     t.check('under your banner it goes on, and there are people in it again', o['d'][0] >= o['a'][0] + 4 and o['e'] >= o['n'], o)
+
+    # burned from the war table: the days till it is lived in again are counted from later on, but its village stood still from
+    # that very day; kept so in a save; and lived in again on its day, whether anybody goes to look or not
+    o = t.js("""(id => { const s = HC.sites[id], V = VOF(id), L = hLandOf(s), was = [L.c, L.bu, G.days, HS.day], B = HSITE_BACK[s.kind], see = () => { HHAM.now = 0; hHamLook(V); return [V.gone, V.S.map(q => q[0]).join('')]; }, on = d => { G.days += d; HS.day += d; }; WHEN(5, .7); const out = { a: see() };
+      L.bu = 1; L.c = worldDays() + B; out.b = see(); on(4); out.c = see(); const S = { land: {} }; hLandLoad(S, JSON.parse(JSON.stringify(hLandSave()))); out.kept = [S.land[id].bu, Math.abs(S.land[id].c - L.c) < .02]; on(2 * B - 5); out.d = see(); on(1.1); out.e = see();
+      L.bu = 0; L.c = worldDays(); out.f = see(); on(B - .5); out.g = see(); on(.6); out.h = see(); [L.c, L.bu, G.days, HS.day] = was; HHAM.now = 0; hHamLook(V); return out; })(%d)""" % i)
+    print('    ', o, flush=True)
+    t.check('burned from the war table: its village stays as it was on that day, empty, and is kept so with the town', o['a'][0] == 0 and o['b'] == [1, o['a'][1]] and o['c'] == o['b'] == o['d'] and o['kept'] == [1, True], o)
+    t.check('...and a place emptied and left alone is lived in again on its day, though nobody has been near it', o['e'][0] == 0 and o['f'][0] == 1 and o['g'][0] == 1 and o['h'][0] == 0, o)
+    # whatever of yours stands there first: nothing of theirs is raised in it
+    o = t.js("""(id => { const V = VOF(id); WHEN(22, .3); hHamLook(V); const T = V.T.find(T => T.k === 'house'), up = () => { hHamLook(V); return [V.S[T.i][0], T.no]; }, a = up(); HS.lots['b91'] = { k: 'house', lv: 1, up: 0, b: 0, seed: 1, acc: 0, x: T.x, y: T.y }; const b = up(), others = V.T.filter(q => q !== T && Math.abs(q.x - T.x) > 90 && q.no).length; delete HS.lots['b91']; const c = up(); const m0 = hCampAt; hCampAt = () => ({ x: T.x, y: T.y }); const d = up(); hCampAt = m0; return { a, b, others, c, d, e: up() }; })(%d)""" % i)
+    t.check('where something of yours stands, or a camp of yours is pitched, nothing of theirs is raised; the rest of it is', o['a'][0] > 0 and o['b'] == [0, 1] and o['others'] == 0 and o['c'] == o['a'] == o['e'] and o['d'] == [0, 1], o)
 
 if 'yard' in want:
     i = pick['fort']
@@ -177,6 +191,10 @@ if 'friends' in want:
     w.check("a friend's game has the same village, as far on", a['plan'] == b['plan'] and a['sig'] == b['sig'] and a['S'] == b['S'] and len(a['plan']) > 6 and '1' in a['sig'], [a['sig'], b['sig'], a['day'], b['day']])
     same = sum(1 for p, q in zip(a['ppl'] or [], b['ppl'] or []) if p[0] == q[0] and p[1] == q[1] and abs(p[2] - q[2]) <= 1 and abs(p[3] - q[3]) <= 1)
     w.check('...with the same people, and nearly all of them at the same place in both games', a['ppl'] and len(a['ppl']) == len(b['ppl']) and same >= len(a['ppl']) - 1, [a['ppl'], b['ppl'], a['ph'], b['ph']])
+    # a peace made while a friend is in, and one that ends: their game knows of it, so that nobody runs from them there
+    h.evaluate("(() => { HS.rivals.forEach((r, i) => { r.truce = 0; delete HU.truce[3 + i]; }); HS.rivals[1].truce = HS.day + 6; HU.truce[4] = 1; G.dirty = true; })()"); w.run(700); a = g.evaluate("[HS.rivals[1].truce, HU.truce[3] | 0, HU.truce[4] | 0]")
+    h.evaluate("(() => { HS.rivals[1].truce = 0; delete HU.truce[4]; G.dirty = true; })()"); w.run(700); b = g.evaluate("[HS.rivals[1].truce, HU.truce[4] | 0]")
+    w.check("a peace made while a friend is in the town holds in their game too, and is over there when it is over", a[0] > 0 and a[1:] == [0, 1] and b == [0, 0], [a, b])
     # the garrison sits by its fire in the friend's game too
     for p in (h, g):
         p.evaluate("(id => { const K = HC.castles[id]; hHostile = () => false; PIN(K.x + (HCO.hostW ? 30 : 0), K.yS + 170); })(%d)" % i)

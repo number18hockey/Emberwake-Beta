@@ -112,8 +112,8 @@ function hRaidOddsLine(R) {
 // how many a rival comes with, from the raid's own size formula (7-raids.js hRaidPlan), with no grudge and with one: [lo, hi, a captain rides].
 // (9.6: the smaller while their next band is thinned for a lord carried off: 89-peace.js hLordBandK)
 function hRivalSize(rv) {
-  const S = HS, E = BALANCE_CONFIG.econ.raid, k = hRaidSizeK() * hLordBandK(rv), one = g => max(E.min, round(hRaidWant(rv, g, S.army.length) * k));
-  const lo = one(0), hi = max(lo, one(max(2, rv.grudge))); return [lo, hi, hi >= 5 && hRaidCapOk(rv)];   // (a captain only once there is a wall, or from day 5: 7-raids.js)
+  const S = HS, E = BALANCE_CONFIG.econ.raid, k = hRaidSizeK() * hLordBandK(rv), one = g => max(E.min, round(min(hRaidWant(rv, g, S.army.length), hRaidMost(S.army.length)) * k));
+  const lo = one(0), hi = max(lo, one(max(2, rv.grudge))); return [lo, hi, hi >= 6 && hRaidCapOk(rv)];   // (a captain only once there is a wall, or from day 5: 7-raids.js)
 }
 const hRivalComes = rv => { const [lo, hi, cap] = hRivalSize(rv); return 'comes ' + (lo === hi ? lo : lo + '-' + hi) + ' strong' + (cap ? ', often with a captain' : ''); };
 // the strength word, by how many they come with (7-raids.js hStrWord)

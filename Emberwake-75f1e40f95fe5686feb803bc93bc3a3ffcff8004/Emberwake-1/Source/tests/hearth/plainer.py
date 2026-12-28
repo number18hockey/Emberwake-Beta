@@ -104,7 +104,7 @@ t.check('a click on it still opens its card, where its name is', t.js("TOWN.sel"
 t.key('Escape'); t.step(2); t.js("TOWN.sel = null; 0"); t.pg.mouse.move(640, 300)
 # the manual
 press('manual'); w = t.js(WORDS); whole = ' '.join(w).lower()
-t.check('the manual is eight short lines, and says nothing of drowning, of lightning or of a tornado', t.js("UI.open") == 'hman' and t.js("hManual().length") == 8 and not any(k in whole for k in ('swim', 'sink', 'drown', 'lightning', 'tornado')) and 'gather.' in whole, w[:6])
+t.check('the manual is ten short lines, and says nothing of drowning, of lightning or of a tornado', t.js("UI.open") == 'hman' and t.js("hManual().length") == 10 and not any(k in whole for k in ('swim', 'sink', 'drown', 'lightning', 'tornado')) and 'gather.' in whole, w[:6])
 t.key('Escape'); t.step(2)
 
 # ---------------- the settings: the sound ----------------

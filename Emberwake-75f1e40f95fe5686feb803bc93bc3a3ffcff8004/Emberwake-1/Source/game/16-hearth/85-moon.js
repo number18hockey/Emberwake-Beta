@@ -137,7 +137,7 @@ const hMoonPri = u => u.mrole === 'douser' ? 2 : u.mrole === 'house' ? 1 : 0;
 function hMoonCry(u, cry) {
   for (let i = 0; i < HARMY.q.length; i++) {
     const q = HARMY.q[i], Q = HS.sq[i]; if (!q || !q.n || !Q || Q.o !== 'post' || q.tgt === u || hAlive(q.tgt) && q.tgt.moon && hMoonPri(q.tgt) >= hMoonPri(u)) continue;
-    q.ord = 'charge'; q.sally = 1; q.goal = null; q.tgt = u; hBark(q.units.find(hAlive), cry, '#ff9a8a');
+    q.ord = 'charge'; q.sally = 1; q.goal = null; q.tgt = q.cry = u; hBark(q.units.find(hAlive), cry, '#ff9a8a');
   }
 }
 function hMoonOut(S, u) {

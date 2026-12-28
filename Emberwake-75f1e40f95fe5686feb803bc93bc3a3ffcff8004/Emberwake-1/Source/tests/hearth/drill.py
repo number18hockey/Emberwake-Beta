@@ -51,7 +51,7 @@ t.js(LOT + "('-4n', 'forge', 3)"); ok = t.js("hArmsUp('a') && (hOrderDone(HS.ord
 a = t.js("(() => { const a = HS.army.find(a => a.c === 'blade'), b = HS.army.find(a => a.c === 'bow'); return [HS.arms.a, a.u.look.S === SK[hSoldierSk(a)], hSoldierSk(a) >= 28 + 2 * HCLS_K.length * 3, Math.round(a.u.arm * 100), Math.round(b.u.arm * 100)]; })()")
 t.check('plate for everyone: drawn as plate, and the light arms wear less of it', a[0] == 2 and a[1] and a[2] and a[3] > a[4], a)
 
-# the medic: needs a healer; then binds the hurt, and gets the fallen up
+# the medic: needs a healer; then binds the hurt
 w0 = t.js("hTrainWhy('medic')")
 t.js(LOT + "('4n', 'healer', 1)"); t.js("for (let i = 0; i < 3; i++) hFolkCome(); hAssign(); Object.assign(HS.stock, { wood: 100, food: 100 })")
 ok = t.js("hTrain('medic')"); t.js("for (const a of HS.army) a.tr = 1"); t.step(150)
@@ -59,9 +59,6 @@ m = t.js("""(() => { const m = HS.army.find(a => a.c === 'medic'), f = HS.army.f
 t.step(400)
 h = t.js("Math.round(MF.u.hp)")
 t.check('a medic needs a healer in the town; trained, they keep to the back and bind the worst hurt', w0.startswith("needs a HEALER'S HUT (BUILD: ") and ok and m[1] and m[2] == 3 and h > m[3], [w0, ok, m, h])
-t.js("(() => { MF.u.hp = 0; hFell(MF.u, null); })()")
-up = t.until("!MF.dn", 900, 30)
-t.check('and a friend who falls near them is got back on their feet', up and t.js("!!MF.u && hAlive(MF.u) && HS.army.includes(MF)"), t.js("[!!MF.dn, MF.u && MF.u.st, G.says.slice(-3).map(s => s.text || s)]"))
 w = t.js("(() => { const M = HS.army.filter(a => a.sq === HS.army.find(a => a.c === 'medic').sq); return [hMissionPow(M, [], 'men') > 0, hMissionHands(M, [], 'forage') > 0]; })()")
 t.check('a squad with a medic in it can be weighed for an errand from the war table', w == [True, True], w)
 

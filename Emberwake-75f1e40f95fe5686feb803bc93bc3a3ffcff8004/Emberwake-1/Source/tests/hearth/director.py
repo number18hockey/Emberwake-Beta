@@ -39,6 +39,10 @@ abed = t.js("(() => { HS.army.forEach((a, i) => { a.w = i < 4 ? 20000 : 0; }); c
 t.check('while half the army lies abed the reason is read, and no raid starts: a sighting, or a probe of two at the most', abed[0] == 'abed' and all(n <= P['probeN'] for n in abed[1]) and (abed[2] >= 1 or len(abed[1]) >= 1), abed)
 t.js("TOWN.report = null; TOWN.repq = []; TOWN.ask = null; G.banner = null; G.bannerQ.length = 0; HS.nextRaid = 1e12")
 
+# (a king's town: he takes on one a morning at most, and nobody may do it for him. With few enough of them left they are let be)
+king = t.js("""(() => { const S = HS, was = [S.throne, S.army, S.folk, S.rest, S.nightN]; S.rest = 0; S.nightN = 0; S.army = S.army.slice(0, 1); S.army[0].w = 0; S.army[0].aw = 0; while (S.folk.length < 12) S.folk = S.folk.concat(was[2]); S.throne = { on: 0 }; const a = hRaidWhy(); S.throne = { on: 1 }; const b = hRaidWhy(), n = Math.min(hArmyCap(), Math.floor((S.folk.length + 1) * HKK().rule.army)); while (S.army.length < Math.ceil(n * BALANCE_CONFIG.raid.pace.fitHalf)) S.army = S.army.concat([Object.assign({}, S.army[0], { u: null })]); const c = hRaidWhy(); [S.throne, S.army, S.folk, S.rest, S.nightN] = was; return [a, b, c, n]; })()""")
+t.check("a king's town with fewer than half the soldiers its king means to keep is let alone; your own town, with one soldier and that one fit, is not", king[3] >= 3 and king[0] != 'abed' and king[1] == 'abed' and king[2] != 'abed', king)
+
 # ---------------- a sack: a rest, a bounded gain that fades ----------------
 sack = t.js("(() => { const rv = HS.rivals[0], s0 = rv.str; const R = (%s)('assault', 0); if (!R) return null; HS.raid.sacked = 1; for (const u of HS.raid.units) { u.gone = true; } for (const g of HS.raid.groups) g.st = 'out'; hRaidEnd(HS.raid); return [s0, rv.str, HS.rest, rv.cd, hRaidWhy(), rv.fade]; })()" % RAID)
 t.check('a sack gains the rival at most half a point of strength, and the gain is marked to fade', sack is not None and sack[1] - sack[0] <= .5 + 1e-9 and sack[5] > 0, sack)

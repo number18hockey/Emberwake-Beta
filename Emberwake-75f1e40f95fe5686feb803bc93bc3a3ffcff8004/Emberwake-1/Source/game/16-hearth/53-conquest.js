@@ -132,13 +132,13 @@ function hConqWatch(s) {
 function hSiegeSum(s, V, K, rv) {
   const S = HS, T = HCONQ.tal[s.id]; delete HCONQ.tal[s.id]; if (!T) return null;
   const foes = V ? V.units.filter(u => u.dead && !u.prey).length : 0, cap = V && V.units.some(u => u.cap && u.dead), secs = max(0, round((HU.t - T.t) / 60));
-  const fell = T.army.filter(q => !S.army.includes(q[0])).map(q => q[0].n), hurt = T.army.filter(q => S.army.includes(q[0]) && q[0].dn).length;
+  const fell = T.army.filter(q => !S.army.includes(q[0])).map(q => q[0].n), hurt = T.army.filter(q => S.army.includes(q[0]) && q[0].u && hAlive(q[0].u) && q[0].u.hp < q[0].u.maxhp * .5).length;
   const prom = T.army.filter(q => S.army.includes(q[0]) && hRankOf(q[0]) > q[1]).map(q => q[0].n + ' (' + HRANK[hRankOf(q[0])].toLowerCase() + ')');
   let theirs = 0; for (const q of T.army) if (S.army.includes(q[0])) theirs += max(0, (q[0].k | 0) - q[2]);
   const lines = [[hSiteName(s)[0].toUpperCase() + hSiteName(s).slice(1) + (secs > 20 ? ', in ' + floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0') : '') + '.', HUI.paper],
     [foes + ' of them put down' + (cap ? ', their captain among them' : '') + (theirs ? '; ' + theirs + ' by your soldiers' : '') + '.', HUI.text],
     fell.length ? ['Fell: ' + fell.join(', ') + '.', HUI.bad] : T.army.length ? ['None of yours fell.', '#7ddc6f'] : null,
-    hurt ? [hurt + ' of yours lie hurt: carry them home, or a medic will see to them.', '#ff9a8a'] : null,
+    hurt ? [hurt + ' of yours ' + (hurt === 1 ? 'is' : 'are') + ' badly hurt: bind their wounds, or leave it to a medic.', '#ff9a8a'] : null,
     prom.length ? ['Earned a rank: ' + prom.join(', ') + '.', HUI.gold] : null];
   if (K) { const q = hCastleSpoils(s, K), g = hGoods(q); if (g) lines.push(['In its stores, to break open: ' + g + '.', HUI.gold]); }
   if (rv) lines.push(['Put out ' + rv.n + "'s fire and light your own, and " + rv.hold + ' is yours.', HUI.dim]);

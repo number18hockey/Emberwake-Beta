@@ -34,13 +34,13 @@ function hLeadTick() {
   if (HU.t % 10) return; const S = HS, K = HLEAD();
   for (let i = 0; i < 3; i++) {
     const q = HARMY.q[i], L = S.army.filter(a => a.sq === i && !(a.tr > 0)), on = L.filter(a => a.ld); let l = on[0] || null;
-    if (on.length > 1) { l = hLeadNext(on); for (const a of on) if (a !== l) a.ld = 0; }   // (two squads put together, or a leader sent to another)
+    if (on.length > 1 || l && L.length > 1 && l.n !== q.ldN && HARMY.t >= 60) { l = hLeadNext(on.length > 1 ? on : L.filter(a => a === l || a.u && hAlive(a.u))); l.ld = 1; for (const a of on) if (a !== l) a.ld = 0; }   // (two squads put together, or a leader sent to another: to one who stood there alone too. Not in a town just opened: whoever led leads)
     if (l) { q.ldN = l.n; q.ldT = 0; }
     else if (q.ldN && !q.ldT) {   // (gone this moment: dead, home, or in another squad)
-      q.ldT = HU.t; q.mind = null; if (S.fallen.some(f => f[0] === q.ldN)) for (const u of q.units) u.mor = max(0, u.mor - K.loss);
-    } else if (L.length > 1 && (!q.ldT || HU.t - q.ldT >= K.gap)) {
-      l = hLeadNext(L); l.ld = 1; const was = q.ldN && S.fallen.some(f => f[0] === q.ldN) ? q.ldN : ''; q.ldN = l.n; q.ldT = 0;
-      (HARMY.t < 60 ? hLog : hSay)(l.n + (was ? ' takes up the lead of Squad ' + HSQ[i].n + ' in place of ' + was + '.' : ' leads Squad ' + HSQ[i].n + '.'), '#ffd35a'); if (l.u && hAlive(l.u)) hLeadSay(l.u, 'lead'); G.dirty = true;   // (a town just opened has no news in it)
+      q.ldT = HU.t; if (S.fallen.some(f => f[0] === q.ldN)) for (const u of q.units) u.mor = max(0, u.mor - K.loss);
+    } else if (L.length > 1 && (!q.ldT || HU.t - q.ldT >= K.gap) && !S.missions.some(M => M.res && M.res.lost && M.res.lost.includes(q.ldN))) {   // (one lost on an errand: not before the party is home to tell it, 18-wartable.js)
+      const F = L.filter(a => a.u && hAlive(a.u)); l = hLeadNext(F.length ? F : L); l.ld = 1; const was = q.ldN && S.fallen.some(f => f[0] === q.ldN) ? q.ldN : ''; q.ldN = l.n; q.ldT = 0;
+      (HARMY.t < 60 ? hLog : hSay)(l.n + (was ? ' takes up the lead of Squad ' + HSQ[i].n + ' in place of ' + was + '.' : ' leads Squad ' + HSQ[i].n + '.'), '#ffd35a'); if (l.u && hAlive(l.u)) hLeadSay(l.u, 'lead'); G.dirty = true;   // (whoever stands on the field first; those abed or away only if nobody does. A town just opened has no news in it)
     }
     q.led = q.cap = l && l.u && hAlive(l.u) ? l.u : null;
   }
@@ -50,7 +50,7 @@ function hLeadTick() {
 function hLeadWeigh(q, x, y, R, but) {
   const me = q.units.find(hAlive), W = { us: 0, foe: 0, n: 0, r: 9, bow: null, cap: null, round: 0 }, A = []; let bd = 1e9; if (!me) return W;
   hNear(x, y, R, o => {
-    if (!hAlive(o) || o.flee > 0) return; const d = hypot(o.x - x, o.y - y); if (d > R) return;
+    if (!hAlive(o) || o.flee > 0 || o.rout) return; const d = hypot(o.x - x, o.y - y); if (d > R) return;   // (rout: one who runs for good harms nobody any more: 7-raids.js hRout)
     if (o.team === 0) { if (but && o.sq === but) return; W.us += hUnitPow(o) * (o === HU.cmd ? HODDS().you : 1); return; } if (o.calm || o.prey || o.onlineRemote || !hHostile(me, o, d)) return;
     W.foe += hUnitPow(o); W.n++; if (d < 100) A.push(atan2(o.y - y, o.x - x)); if (HKIT[o.kit].range && d < bd) { bd = d; W.bow = o; } if (o.cap && d < 220) W.cap = o;
   });
@@ -65,8 +65,8 @@ function hLeadMark(q, u, M, W) {
   if (hAlive(q.tgt)) return; const b = q.arrT > HU.t && W.bow && hypot(W.bow.x - q.cx, W.bow.y - q.cy) < HLEAD().bows ? W.bow : null, o = b || (W.r >= 1 ? W.cap : null); if (!o) return;
   q.tgt = M.mkU = o; M.mk = HU.t + 300; if (M.mkS !== o) { M.mkS = o; hLeadSay(u, b ? 'bows' : 'cap'); }
 }
-// is anything of a raid still bound for this squad's own gate
-const hLeadBound = i => { const R = HS.raid; return !!(i < 2 && R && R.st !== 'end' && !R.leaving && !R.routed && R.groups && R.groups.some(g => g.side === (i ? 1 : -1))); };
+// is anything of a raid still bound for this squad's own gate: a band on its way there, or anyone of it still about on that side
+const hLeadBound = i => { const R = HS.raid, sd = i ? 1 : -1; return !!(i < 2 && R && R.st !== 'end' && !R.leaving && !R.routed && R.groups && (R.groups.some(g => g.side === sd && g.st === 'march') || (R.units || []).some(u => hAlive(u) && !u.rout && (u.x - hMid()) * sd > 0))); };
 // another squad of the town in a fight it is losing without this one: where [x, y, which]
 function hLeadTrouble(i) {
   for (let j = 0; j < 3; j++) { const o = HARMY.q[j]; if (j === i || !o || !o.n || !o.fn || o.fd > 130 || hClaimGap(o.cx, o.cy) > 160) continue; if (hLeadWeigh(o, o.cx, o.cy, 190, HARMY.q[i]).r < HLEAD().help) return [o.cx, o.cy, j]; }
@@ -75,9 +75,10 @@ function hLeadTrouble(i) {
 // a squad at its post, a few times a second (6-army.js hSquadKeep, which found the foe, and whether it is out past the
 // walls). Returns 1 when it has been seen to, 0 for the old way of a squad with nobody at its head: at whatever comes near
 function hLeadMind(q, i, foe, out) {
-  const u = hLedBy(q); if (i > 2 || !u) { q.mind = null; return 0; }
+  const u = hLedBy(q); if (i > 2 || !u) { if (foe && q.mind) q.mind.seen = HU.t; return 0; }   // (what the squad was about is kept for whoever leads it next: how many they were when it began)
   const K = HLEAD(), S = HS, t = HU.t, mid = hMid(), own = S.sq[i].form, M = q.mind || (q.mind = { st: 'post', seen: -9999, n0: q.n, deep: 0, mk: 0 }), P = hPostFor(i), sg = P[0] < mid ? -1 : 1;
-  if (foe) M.seen = t; else if (t - M.seen > K.calm) M.n0 = max(1, q.n); M.n0 = max(M.n0, q.n);
+  if (t - M.seen > K.calm) M.n0 = max(1, q.n); if (foe) M.seen = t; M.n0 = max(M.n0, q.n);
+  if (q.cry) { if (hAlive(q.cry) && q.tgt === q.cry && q.ord === 'charge') return 1; q.cry = null; }   // (a cry under a blood moon is gone to, whatever the odds: 85-moon.js hMoonCry)
   if (!foe || i === 2 && out) {
     // nothing comes at them (or only out past the walls, and they are the ones by the fire): to whoever is hard pressed, unless
     // their own gate is still to be kept
@@ -108,13 +109,13 @@ function hLeadMind(q, i, foe, out) {
   }
   // at them
   if (q.ord !== 'charge') { q.ord = 'charge'; q.sally = out ? 2 : 1; q.goal = null; q.path = null; q.way = null; if (out) hLeadSay(u, 'out'); else hBark(u, 'They are inside! With me!', '#ff9a8a'); hLeadForm(q, own === 'line' && q.n > 2 && q.fd > 70 ? 'wedge' : own); }
-  M.st = out ? 'out' : 'in'; if (!q.fn && !hAlive(q.tgt)) q.tgt = foe; else if (q.tgt === foe && q.tgt !== M.mkU && q.fn) q.tgt = null;   // (too far off yet to pick from: at the first of them)
+  M.st = out ? 'out' : 'in'; if (!q.fn && !hAlive(q.tgt)) q.tgt = M.go = foe; else if (q.fn && M.go) { if (q.tgt === M.go) q.tgt = null; M.go = null; }   // (too far off yet to pick from: at the first of them, until they are there. One you have marked stays marked)
   hLeadMark(q, u, M, W); return 1;
 }
 // a squad with you, or where you put it: how it stands, unless you have chosen, and whom it strikes first
 function hLeadServe(q, i) {
   const u = hLedBy(q); if (i > 2 || !u) return; const M = q.mind || (q.mind = { st: 'post', seen: -9999, n0: q.n, deep: 0, mk: 0 }); M.st = 'post';
-  if (!q.fn) { if (M.own) { M.own = 0; if (q.form !== 'column') hLeadForm(q, HS.sq[i].form); } return; }
+  if (!q.fn) { if (M.mkU) { if (q.tgt === M.mkU) q.tgt = null; M.mkU = null; } if (M.own) { M.own = 0; if (q.form !== 'column') hLeadForm(q, HS.sq[i].form); } return; }
   const W = hLeadWeigh(q, q.cx, q.cy, 230); hLeadMark(q, u, M, W);
   if (HS.sq[i].form !== 'line' || q.form === 'column' || q.ord === 'flank') return;
   const sh = q.units.filter(o => o.sh > 0).length, f = W.round ? 'ring' : q.arrT > HU.t && q.fd > 110 && sh * 2 < q.n && q.ord !== 'charge' ? 'loose' : 'line'; if (f !== q.form) { if (f === 'ring') hLeadSay(u, 'ring'); hLeadForm(q, f); M.own = f === 'line' ? 0 : 1; }

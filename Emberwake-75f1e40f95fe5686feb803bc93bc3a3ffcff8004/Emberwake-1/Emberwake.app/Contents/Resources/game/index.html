@@ -1752,7 +1752,7 @@ const BALANCE_CONFIG = {
     sleep: [0, 1, 2, 3], most: 8,   // how many live in a tent, a cottage, a townhouse; and in one village at most
     parts: 14,      // a day's work falls into so many parts, and each person is at something else in the next
     pace: .5, run: .95,   // how fast they walk about their work, and run in
-    scare: 100, sneak: 45,   // somebody of yours this near one of them, and no peace between you: they run in. Creeping, this near
+    scare: 100, sneak: 45,   // somebody of yours this near one of them, and no peace between you: they run in. A scout of yours, this near
     hide: 600,      // and how many ticks it must be quiet again before they come out
     wave: 60,       // at peace, or under your banner: this near them, they wave
     hoard: .08,     // how much more there is in the stronghold's stores for each step of its village that is done...
@@ -29305,7 +29305,7 @@ const HB = {
     { n: 'STONE BARRACKS', c: hC({ planks: 40, blocks: 60, iron: 30 }), t: 150, troops: 16, fire: 5 }, { n: 'WAR COLLEGE', c: hC({ blocks: 80, steel: 30, relics: 1 }), t: 200, troops: 20, fire: 7 }] },
   tower: { n: 'WATCHTOWER', row: 'n', fire: 2, d: 'An archer up high: a raid is seen sooner, and what comes near is shot at.', lv: [{ n: 'WATCH PLATFORM', c: [30], t: 35, range: 150, dmg: 8, up: 44 }, { n: 'WATCHTOWER', c: [40, 70, 8], t: 70, range: 185, dmg: 12, up: 58 }, { n: 'STONE TOWER', c: [40, 160, 30], t: 110, range: 215, dmg: 17, up: 76 },
     { n: 'BALLISTA TOWER', c: hC({ planks: 30, blocks: 60, steel: 10 }), t: 140, range: 245, dmg: 24, up: 76, fire: 5 }] },
-  healer: { n: 'HEALER', row: 'n', fire: 3, one: 1, d: 'The wounded are carried here, and most of them walk out again.', lv: [{ n: "HEALER'S HUT", c: [40, 20, 0, 2], t: 50 },
+  healer: { n: 'HEALER', row: 'n', fire: 3, one: 1, d: 'The hurt are mended here, and the wounded are up again in half the time.', lv: [{ n: "HEALER'S HUT", c: [40, 20, 0, 2], t: 50 },
     { n: 'INFIRMARY', c: hC({ wood: 20, planks: 30, blocks: 20 }), t: 80, fire: 4 }, { n: 'HOUSE OF MENDING', c: hC({ blocks: 50, steel: 6, crystal: 1 }), t: 120, fire: 6 }] },
   tavern: { n: 'TAVERN', row: 'n', fire: 3, one: 1, d: 'Word of a warm room travels: wanderers come twice as often, and soldiers keep their nerve.', lv: [{ n: 'TAVERN', c: [60, 30, 4], t: 60 },
     { n: 'INN', c: hC({ planks: 40, blocks: 20 }), t: 90, fire: 4 }, { n: 'FEAST HALL', c: hC({ planks: 60, blocks: 50, steel: 4 }), t: 130, fire: 6 }] },
@@ -30703,7 +30703,7 @@ const HPERK = {
   bow: [['KEEN EYE', 'shoots a sixth further'], ['TWO ARROWS', 'every third time, a second arrow follows the first']],
   axe: [['SUNDER', 'each blow that lands strips some of the armour it hit'], ['WHIRLWIND', 'a swing takes in five, not three']],
   scout: [['SLIPPERY', 'one blow in seven is simply not there when it lands'], ['THROAT-CUTTER', 'a stab from behind does a third more again']],
-  medic: [['QUICK HANDS', 'binds a quarter of a wound, and sooner'], ['FIELD SURGEON', 'binds a third of a wound, sooner still, and mends all near a little']]
+  medic: [['QUICK HANDS', 'gives back a quarter of a life, sooner'], ['FIELD SURGEON', 'gives back a third of a life, sooner still; mends all near a little']]
 };
 // a squad's drill: how well it thinks. bar: the barracks it needs; days: how long it takes to learn
 const HDRILL = [null,
@@ -30983,7 +30983,7 @@ function hOrder(o, x, y, foe, bits) {
   const S = HS, A = HARMY, c = HU.cmd, L = hSqMay(bits === undefined ? hSelList() : [0, 1, 2, 3].filter(i => bits >> i & 1 && A.q[i] && A.q[i].n)); if (!L.length) { sfx('deny'); return false; } let first = null, done = 0;   // (bits: the squads a friend had chosen in their own game. Only those whoever orders may order take it: 99-members.js)
   L.forEach((i, k) => {
     const q = A.q[i], Q = S.sq[i], off = (k - (L.length - 1) / 2) * 58, lead = hLedBy(q) || q.units.find(hAlive); first = first || lead;
-    if (o === 'focus') { q.tgt = foe; done++; return; }
+    if (o === 'focus') { q.tgt = foe; if (q.mind) q.mind.mkU = q.mind.go = null; done++; return; }   // (your mark, not their leader's: 96-leaders.js)
     if (o === 'form') { const F = ['line', 'wedge', 'ring', 'loose'], f = F.includes(x) ? x : F[(F.indexOf(Q.form) + 1) % 4]; Q.form = f; if (q.form !== 'column') { q.form = f; q.key = ''; } done++; return; }   // (a position is no formation: the wheel's slice cycles it)
     if (o === 'flank') { const fx = q.fn ? q.fx : foe ? foe.x : NaN, fy = q.fn ? q.fy : foe ? foe.y : NaN; if (!isFinite(fx)) return; if (!q.fn) { q.fx = fx; q.fy = fy; q.fn = 1; } const a = atan2(fy - q.cy, fx - q.cx), side = (-sin(a) * (x - fx) + cos(a) * (y - fy)) >= 0 ? 1 : -1; if (!hFlank(q, side)) return; Q.o = 'hold'; q.sally = 0; done++; return; }
     q.tgt = null; q.tgtWas = 0; q.sally = 0; q.way = null; q.quietT = 0; q.farT = 0; q.routEnd = 0; q.fought = 0; for (const u of q.units) { u.dart = 0; u.wait = 0; if (o === 'charge') { u.rest = 0; q.key = ''; } }
@@ -30991,7 +30991,7 @@ function hOrder(o, x, y, foe, bits) {
     if (o === 'follow') { q.ord = 'follow'; q.goal = null; q.path = null; Q.o = 'follow'; Q.fw = hCoOn() ? hMemNow() : ''; }
     else if (o === 'post') { Q.o = 'post'; const P = hPostFor(i); hSquadGo(q, P[0], P[1], P[2]); }
     else if (o === 'hold') { const dir = q.fn && q.fd < 320 ? atan2(q.fy - y, q.fx - x) : hypot(x - q.cx, y - q.cy) > 30 ? atan2(y - q.cy, x - q.cx) : c ? c.ang : q.dir; hSquadGo(q, x - sin(dir) * off, y + cos(dir) * off, dir); Q.o = 'hold'; }
-    else if (o === 'charge') { q.ord = 'charge'; q.goal = foe ? null : [x - sin(q.dir) * off * .5, y + cos(q.dir) * off * .5]; q.path = null; q.idleT = 0; if (foe) { q.tgt = foe; q.tgtWas = 1; } Q.o = 'hold'; }
+    else if (o === 'charge') { q.ord = 'charge'; q.goal = foe ? null : [x - sin(q.dir) * off * .5, y + cos(q.dir) * off * .5]; q.path = null; q.idleT = 0; if (foe) { q.tgt = foe; q.tgtWas = 1; if (q.mind) q.mind.mkU = q.mind.go = null; } Q.o = 'hold'; }
     else if (o === 'back') { const a = q.fn ? atan2(q.cy - q.fy, q.cx - q.fx) : c ? atan2(c.y - q.cy, c.x - q.cx) : q.dir + PI; let bx = q.cx + cos(a) * 120, by = q.cy + sin(a) * 120; if (c && hypot(c.x - q.cx, c.y - q.cy) < 260 && (c.x - q.cx) * cos(a) + (c.y - q.cy) * sin(a) > 0) { bx = c.x + cos(a) * 30; by = c.y + sin(a) * 30; } hSquadGo(q, bx - sin(a) * off, by + cos(a) * off, a + PI, 'back'); q.backT = HU.t; Q.o = 'hold'; }
     done++;
   });
@@ -31855,7 +31855,7 @@ function hRaidPlan(wantK, wantRi, wantN) {
   else if (k === 'fire') { const n = clamp(round(size * .35), 2, 4); for (let i = 0; i < size - n; i++) G1.push(i % 4 === 3 ? 'archer' : i % 2 ? 'shield' : 'brute'); for (let i = 0; i < n; i++) G1.push('torch'); }
   else {
     const two = k === 'pincer', n1 = two ? ceil(size * .55) : size;
-    const capOk = hRaidCapOk(rv); for (let i = 0; i < n1; i++) G1.push(i === 0 && size >= 5 && capOk ? 'captain' : i % 4 === 3 ? 'archer' : i % 3 === 1 ? 'spear' : i % 3 === 2 ? 'brute' : 'shield');
+    const capOk = hRaidCapOk(rv); for (let i = 0; i < n1; i++) G1.push(i === 0 && size >= 6 && capOk ? 'captain' : i % 4 === 3 ? 'archer' : i % 3 === 1 ? 'spear' : i % 3 === 2 ? 'brute' : 'shield');
     if (two) for (let i = 0; i < size - n1 + 1; i++) G2.push(i % 3 === 2 ? 'archer' : i % 2 ? 'brute' : 'shield');
   }
   const grp = (sd, comp, wait) => { const [fx, fy] = hSiteDoor(st), tx = hGateX(sd) + sd * 70, K = hRaidKeepOff(); let P = hPath(fx, fy, tx, 184, { team, most: BALANCE_CONFIG.world.raidSearch[HC.cv] || 60000, out: K }); if (!P) P = hRaidRoundRoad(fx, fy, tx, 184, K); else if (P.partial) { const e = P[P.length - 1]; P = P.concat(hRaidRoundRoad(e[0], e[1], tx, 184, K)); } const g = { side: sd, comp, wait, st: 'march', x: fx, y: fy, pts: [[fx, fy], ...P], pi: 1 }; g.wait += max(0, ceil(((hWarnS() + 2) * 60 * .85 - hGroupLeft(g)) / .85)); return g; };   // (4.1: never less than raid.warn.s of warning, and the watchtower's more, however short their road: they wait at its end until they have been seen)
@@ -32164,7 +32164,7 @@ function hTruce(r, days) { r.truce = hTruceEnd(r, days); r.grudge = 0; r.owe = r
 function hRivalClears(r) {
   const C = HC, st = C.sites[r.site]; if (!st) return; const R0 = C.regs[st.reg];
   const near = C.sites.filter(s => { const R = C.regs[s.reg]; return s.kind !== 'hold' && s.kind !== 'grove' && !R.home && abs(R.i - R0.i) <= 1 && abs(R.j - R0.j) <= 1 && !HSITE.live[s.id] && !hLandOf(s).own && !hGoalIsMine(s) && hSiteHeld(s).length > 0 && !HS.missions.some(M => M.site === s.id); });   // (5.7: never a place you cleared: one claim on a place, 93-goals.js)
-  if (!near.length) return; const s = fpick(near), L = hLandOf(s); L.c = max(.01, r2(worldDays())); L.n = 0; L.left = null; if (hCastleOf(s)) L.lt = hCastleLtAll(hCastleOf(s)); r.str = min(12, r.str + .25);   // (and what was kept in it went home with them)
+  if (!near.length) return; const s = fpick(near), L = hLandOf(s); L.c = max(.01, r2(worldDays())); L.bu = 0; L.n = 0; L.left = null; if (hCastleOf(s)) L.lt = hCastleLtAll(hCastleOf(s)); r.str = min(12, r.str + .25);   // (and what was kept in it went home with them)
   const t = r.n + ' of ' + r.hold + ' has ' + (s.kind === 'den' ? 'hunted out ' : s.kind === 'camp' ? 'burned out ' : 'cleared ') + hSiteName(s) + ' in ' + C.regs[s.reg].name + '.'; hNews(t, '', [s.x, s.y]); if (HS.seen[s.reg]) hSay('Word on the road: ' + t, '#b9bdd0'); G.dirty = true;
 }
 function hTruceBreak(r) { if (!r.truce) return; r.truce = 0; delete HU.truce[3 + HS.rivals.indexOf(r)]; r.grudge += 3; hRelWhy(r, 'you broke the peace'); hSay('You have broken the peace with ' + r.n + ' of ' + r.hold + '. It will be remembered.', '#ff6b6b'); hNews('You broke the peace with ' + r.n + ' of ' + r.hold + '.', '#ff6b6b'); G.dirty = true; }
@@ -34624,8 +34624,9 @@ function hFrameOf(u) {
   if (u.st === 'rec' && HU.t - u.struck < 9) return ['s', HU.t - u.struck < 4 ? 0 : 1];
   if (u.fly) return ['w', (HU.t >> 3) & 3];
   if (HSWIM.dr === 2 && man) return ['w', (HU.t >> 3) % 6];   // (treading water: arms and legs going. 66-lands.js)
-  if (man && (u.guard || u.brace) && u.moving < .3) return ['g', 0];
-  if (u.moving > .22) return ['w', floor(u.walk) % (man ? 6 : 4)];
+  const go = u.moving / (u === HU.cmd ? hWeightK() : u.coW ? BALANCE_CONFIG.arms.load.least : 1);   // (a load slows a warden, but whoever goes slowly under one still walks: 96-arms.js)
+  if (man && (u.guard || u.brace) && go < .3) return ['g', 0];
+  if (go > .22) return ['w', floor(u.walk) % (man ? 6 : 4)];
   if (man && u.sitT > 0) { if (u === HU.cmd && hResting()) return ['z', sin(performance.now() / 700) > .1 ? 1 : 0]; if (hSatDown(u)) return ['q', ((HU.t + u.id * 7) >> 6) & 1]; }   // (a warden by the fire: 56-fireside.js)
   return ['i', ((HU.t + u.id * 7) >> 5) & 1];
 }
@@ -34994,7 +34995,7 @@ function hCmdBrain(u) {
   // nothing, 12-units.js hHit), and nothing stuns you for it
   const g = canFight && free && !wheel && mouse.r && u.st !== 'wind' && u.st !== 'stun'; if (g) { if (!u.guard) sfx('guard', 200); u.guardT = u.guard ? u.guardT + 1 : 0; u.guard = 1; hBreathOut(u); } else u.guard = 0;
   if (mv && (keys.ShiftLeft || keys.ShiftRight) && u.stam <= 4) HFEEL.noBreath = G.time;   // (no breath left to run on: the bar says so)
-  if (mv) { const run = (keys.ShiftLeft || keys.ShiftRight) && u.stam > 4 && !u.guard && !HSWIM.in; u.mx = u.x + kx * 24; u.my = u.y + ky * 24; u.pace = HSWIM.in ? (u.stam > 0 ? 1 : BALANCE_CONFIG.water.tired) : u.guard ? .42 : run ? 1.32 * hWearyK('run') : 1; if (run) { u.stam -= .34; HWD.spent = HU.t; } if (HWD.act) HWD.act = null; }
+  if (mv) { const run = (keys.ShiftLeft || keys.ShiftRight) && u.stam > 4 && !u.guard && !HSWIM.in; u.mx = u.x + kx * 24; u.my = u.y + ky * 24; u.pace = HSWIM.in ? (u.stam > 0 ? 1 : BALANCE_CONFIG.water.tired) : u.guard ? .42 : run ? 1.32 * hWearyK('run') : 1; if (run) { u.stam -= .34; HWD.spent = HU.t; } if (HWD.act && !(HWD.act.press && HWD.act.t < 12)) HWD.act = null; }   // (a tap counts on the move too, where E has one thing for a tap and another for a hold)
   if (HSWIM.in) { u.guard = 0; HWD.hold = 0; HWD.rbuf = HWD.abuf = -99; return; }   // (swimming: nothing in hand, nothing but keeping afloat; SPACE treads water. 66-lands.js)
   if (!free || wheel) { HWD.hold = 0; return; }
   if (!canFight) { HWD.hold = 0; HWD.rbuf = HWD.abuf = -99; return; }
@@ -35061,7 +35062,7 @@ function hNearScan() {
     // (2.13: the drill yard's door opens its card, where soldiers are trained; after everything else here)
     for (const key in S.lots) { const L = S.lots[key]; if (L.k !== 'barracks' || L.lv <= 0 || L.up) continue; const [mx, by] = hLotAt(key); put(mx, by + 4, 30, { label: 'the ' + hDef(L).n.toLowerCase() + ': train soldiers', ref: L, h: 12, act: () => { TOWN.sel = TOWN.sel === key ? null : key; sfx('ui'); } }, 4); }
     // (the forge's door opens its card at ARMS, as the copper sword's task says: what your own hands can have made there)
-    for (const key in S.lots) { const L = S.lots[key]; if (L.k !== 'forge' || L.lv <= 0 || L.up) continue; const [mx, by] = hLotAt(key); const open = () => { if (TOWN.sel === key) TOWN.sel = null; else { TOWN.sel = key; TOWN.razeAsk = null; HCARD.ftab = 1; } sfx('ui'); }; put(mx, by + 4, 30, Object.assign({ label: 'the ' + hDef(L).n.toLowerCase() + ': arms and tools', ref: L, h: 12, act: open }, hWhetAt(open)), 4); }   // (held, E whets the blade in hand: 96-arms.js)
+    for (const key in S.lots) { const L = S.lots[key]; if (L.k !== 'forge' || L.lv <= 0 || L.up) continue; const [mx, by] = hLotAt(key); const open = () => { if (TOWN.sel === key) TOWN.sel = null; else { TOWN.sel = key; TOWN.razeAsk = null; HCARD.ftab = 1; } sfx('ui'); }; put(mx, by + 4, 30, Object.assign({ label: 'the ' + hDef(L).n.toLowerCase() + ': arms and tools', ref: 'forge:' + key, h: 12, act: open }, hWhetAt(open)), 4); }   // (held, E whets the blade in hand: 96-arms.js)
     hVilNear(put); hLifeNear(put);   // (a dog to pat, whoever has come up the road: 55-homes.js)
     if (!S.fire) put(hMid(), HPLAN.fire + 2, 26, { label: S.stock.wood + S.pack.wood >= 6 ? 'strike the spark' : 'the hearth is cold: it wants 6 wood', no: S.stock.wood + S.pack.wood < 6, ref: 'hearth', h: 30, act: () => { hBank(true); hRaiseFire(); } });
     else hHearthNear(put);   // (press: its card, or your load into the store. hold, at night: rest until dawn. Never the road: 8.12. 69-first-hour.js)
@@ -35087,7 +35088,7 @@ function hNearPick(C) {
   C.sort((a, b) => b.pri - a.pri || a.sc - b.sc); const N = C[0]; if (N.grey) return N;
   const two = C.find(o => o !== N && o.ref !== N.ref && o.label !== N.label && o.sc - N.sc <= P.close && (o.grey ? !!o.why : !(o.gather && N.gather)));
   if (!two) return N;
-  if (!two.grey && N.hold > 0 && !N.press && !two.hold) { N.press = two.act; N.tap = two.label; }   // (a held thing, and one done at once: a tap does the other)
+  if (!two.grey && N.hold > 0 && !N.press && (!two.hold || two.held)) { N.press = two.act; N.tap = two.label; }   // (a held thing, and one done at once: a tap does the other)
   else if (!two.grey && !N.hold && two.hold > 0 && !two.press) { N.press = N.act; N.held = two.act; N.hold = two.hold; N.holdW = two.label; N.tough = two.tough; N.hand = two.hand; }   // (one done at once, and a held one: a hold does the other)
   else { N.also = two.label; N.alsoGrey = !!two.grey; }
   return N;
@@ -35335,7 +35336,7 @@ function hSqBrain(u) {
   // the badly hurt step out of the line (a disciplined squad), and come back when they can stand and have their nerve again
   const led = !!hLedBy(q) && (ord !== 'charge' || q.sally > 0);   // (a leader, at any drill, and on a charge of their own: 96-leaders.js)
   if (u.rest) { if ((u.hp > u.maxhp * .58 && u.mor > 38) || ord === 'charge' && !led) { u.rest = 0; q.key = ''; if (u.onRest) u.onRest(u, 0); } else if ((HU.t + u.id) % 40 === 0 && HU.t - (u.hurtT | 0) > 150) u.hp = min(u.maxhp, u.hp + 1); }
-  else if ((dl >= 3 && ord !== 'charge' || led) && u.man && !u.cap && u.hp < u.maxhp * .3 && q.n > 1) { u.rest = 1; q.key = ''; u.tgt = null; if (u.onRest) u.onRest(u, 1); }
+  else if ((dl >= 3 && ord !== 'charge' || led) && u.man && !u.cap && u.hp < u.maxhp * .3 && q.n > 1 && !(q.rally > HU.t && u.hp > u.maxhp * .2)) { u.rest = 1; q.key = ''; u.tgt = null; if (u.onRest) u.onRest(u, 1); }   // (called up by a RALLY, all but the worst of them stay in the line while it lasts)
   // whom to fight: looked at afresh a few times a second
   let t = u.tgt;
   if ((HU.t + u.id) % 9 === 0 || (t && !hAlive(t))) {
@@ -35343,8 +35344,8 @@ function hSqBrain(u) {
     const ans = hAnswerTgt(u);   // (a raider answering a caster, a fire-raiser whoever strikes it: 77-answer.js)
     if (dart && (hAlive(u.dartAt) || hAlive(q.tgt))) t = hAlive(u.dartAt) ? u.dartAt : q.tgt;
     else if (ans) t = ans;
-    else if (u.ward > HU.t && c && hAlive(c.hurtBy)) t = c.hurtBy;
-    else if (hAlive(q.tgt) && lea > -100 && (ord === 'charge' || hypot(q.tgt.x - u.sx, q.tgt.y - u.sy) < R + (bow ? 0 : 36))) t = q.tgt;   // the one that was marked
+    else if (u.ward > HU.t && !u.rest && c && hAlive(c.hurtBy)) t = c.hurtBy;
+    else if (hAlive(q.tgt) && !u.rest && lea > -100 && (ord === 'charge' || hypot(q.tgt.x - u.sx, q.tgt.y - u.sy) < R + (bow ? 0 : 36))) t = q.tgt;   // the one that was marked (never by one who has stepped back hurt: they strike only at what comes to them)
     else if (R > 3) t = hPick(u, q, R);
     if (t && t === c && !hAnswerOk(u, t)) t = null;   // (once a raid is in the town, few go after a warden out beyond the walls: 77-answer.js)
     u.tgt = t;
@@ -35503,13 +35504,13 @@ function hLandLoad(S, d) {
     if (q.length > 6) { L.g = clamp(num(q[6], 1), 0, 1); if ((q[7] | 0) >= 0) L.m = q[7] | 0; L.lt = max(0, q[8] | 0); L.gi = clamp(num(q[9], 1), 0, 1); }
     if (q.length > 10) { L.bf = q[10] ? 1 : 0; L.bd = max(0, q[11] | 0) & 255; L.by = max(0, q[12] | 0) & 255; }
     if (q.length > 13 && num(q[13], 0) > 0 && num(q[13], 0) < 1) L.ch = clamp(num(q[13], 0), .05, .99);
-    if (q.length > 14 && (q[14] | 0) > 0) L.gd = q[14] | 0; }   // (the captain's wounds, kept: 3.5)   // (its barracks and braziers: 51-siege.js)   // (a stronghold's: 41-castles.js)   // (4.7: the day its gate was last struck: 41-castles.js hCastleMend)
+    if (q.length > 14 && (q[14] | 0) > 0) L.gd = q[14] | 0; if (q[15]) L.bu = 1; }   // (burned: its village stood still from that day, though the days till it is lived in again are counted from later on. 96-hamlets.js)   // (the captain's wounds, kept: 3.5)   // (its barracks and braziers: 51-siege.js)   // (a stronghold's: 41-castles.js)   // (4.7: the day its gate was last struck: 41-castles.js hCastleMend)
 }
 function hLandSave() {
   const out = {};
   for (const k in HS.land) {
-    const L = HS.land[k], fort = L.m !== undefined || L.g < 1 || L.gi < 1 || L.lt || L.bf || L.bd || L.by || L.ch || L.gd;
-    if (L.c || L.n >= 0 || L.own || L.d || L.y || fort) out[k] = [r2(L.c), L.n, L.own, L.left ? HRES.map(r => L.left[r] | 0) : 0, L.d | 0, r2(L.y || 0)].concat(fort ? [r2(L.g === undefined ? 1 : L.g), L.m === undefined ? -1 : L.m, L.lt | 0, r2(L.gi === undefined ? 1 : L.gi), L.bf | 0, L.bd | 0, L.by | 0].concat(L.ch || L.gd ? [r2(L.ch || 0)] : []).concat(L.gd ? [L.gd | 0] : []) : []);
+    const L = HS.land[k], fort = L.m !== undefined || L.g < 1 || L.gi < 1 || L.lt || L.bf || L.bd || L.by || L.ch || L.gd || L.bu;
+    if (L.c || L.n >= 0 || L.own || L.d || L.y || fort) out[k] = [r2(L.c), L.n, L.own, L.left ? HRES.map(r => L.left[r] | 0) : 0, L.d | 0, r2(L.y || 0)].concat(fort ? [r2(L.g === undefined ? 1 : L.g), L.m === undefined ? -1 : L.m, L.lt | 0, r2(L.gi === undefined ? 1 : L.gi), L.bf | 0, L.bd | 0, L.by | 0].concat(L.ch || L.gd || L.bu ? [r2(L.ch || 0)] : []).concat(L.gd || L.bu ? [L.gd | 0] : []).concat(L.bu ? [1] : []) : []);
   }
   return out;
 }
@@ -35640,7 +35641,7 @@ function hSiteSpawn(s) {
   const L = hLandOf(s), P = hSiteParts(s), post = P.post, V = HSITE.live[s.id] = { units: [], sq: [], n0: 0, told: 0, blood: 0 }, reg = HC.regs[s.reg];
   if (s.kind === 'grove') { ['stag', 'doe', 'doe'].forEach((k, i) => V.units.push(hBeastUnit(k, s.x + 20 + i * 27, s.y + 26 + (i & 1) * 12, 1, { calm: 1, brain: hPreyBrain, onDie: hWildDie }))); return; }
   const rv = s.kind === 'hold' ? hRivalOf(s) : null; if (L.own || (rv && rv.out)) return;
-  if (L.c) { if (worldDays() < L.c + HSITE_BACK[s.kind]) return; L.c = 0; L.n = -1; L.left = null; G.dirty = true; if (P.castle) { delete L.m; L.g = L.gi = 1; L.lt = 0; L.bf = L.bd = L.by = 0; } }
+  if (L.c) { if (worldDays() < L.c + HSITE_BACK[s.kind]) return; L.c = L.bu = 0; L.n = -1; L.left = null; G.dirty = true; if (P.castle) { delete L.m; L.g = L.gi = 1; L.lt = 0; L.bf = L.bd = L.by = 0; } }
   if (P.castle) { hCastleSpawn(s, P.castle, V, L, rv); return; }   // (everyone at their post: 41-castles.js)
   const comp = hSiteComp(s), list = L.n >= 0 ? comp.slice(0, L.n) : comp, men = list.filter(k => HRK[k]), husks = list.filter(k => k === 'husk' || k === 'wight'); V.n0 = list.length || (L.n === 0 ? 1 : 0); if (!list.length) return;   // (one that an earlier save left empty and never quiet: hSitesTick makes it so. A stronghold does the same: hCastleSpawn)
   for (const kind of ['wolf', 'boar', 'bear', 'gaunt']) { const n = list.filter(k => k === kind).length; if (n) V.sq.push(hWildBand(kind, n, post[0], post[1], kind === 'gaunt' ? 2 : 1, { post, dark: kind === 'gaunt' ? 1 : 0, noRun: kind === 'gaunt' || kind === 'bear' ? 1 : 0, bold: kind === 'gaunt' ? 1 : 0 }, V.units)); }
@@ -36197,7 +36198,7 @@ function hMissionResolve(M) {
       else { L.c = max(.01, r2(worldDays())); L.n = 0; L.left = null; L.own = 1; say(cap1(rv.hold) + ' is stormed: its fire is put out, and yours lit.', '#ffd35a'); hHoldTake(rv); }   // (a hall taken has its own telling: 7-raids.js hHoldTake)
     } else if (res.win) {
       // (a stronghold: all that was kept in it comes away, or burns, whoever still held it)
-      const K = hCastleOf(s), loot = k === 'burn' ? null : held || K ? hSiteLoot(s) : L.left; if (held) { L.c = max(.01, r2(worldDays())) + (k === 'burn' ? HSITE_BACK[s.kind] : 0); L.n = 0; hGoalMine(s); } if (K) L.lt = hCastleLtAll(K); L.left = null; if (loot) for (const r in loot) add(r, loot[r]);
+      const K = hCastleOf(s), loot = k === 'burn' ? null : held || K ? hSiteLoot(s) : L.left; if (held) { L.bu = k === 'burn' ? 1 : 0; L.c = max(.01, r2(worldDays())) + (L.bu ? HSITE_BACK[s.kind] : 0); L.n = 0; hGoalMine(s); } if (K) L.lt = hCastleLtAll(K); L.left = null; if (loot) for (const r in loot) add(r, loot[r]);
       if (k === 'take' && K && s.kind === 'camp') { L.own = 1; say('Your banner flies over the ' + K.tier + ' now: a cart will come home from it each morning.', '#7ddc6f'); news = "An outlaws' " + K.tier + ' in ' + R.name + ' flies the banner of Hearthhold now.'; hConquer(s, K, K.fire[0] + 14, K.fire[1] + 4); }   // (taken by a party: the same as by your own hand. 53-conquest.js)
       else if (k === 'take' && s.kind === 'mine') { L.own = 1; say('The old mine is ' + (held ? 'cleared and ' : '') + 'claimed: a cart of ore will come home from it each morning.', '#7ddc6f'); news = 'The old mine in ' + R.name + ' is worked for Hearthhold now.'; if (held) res.bn = 'THE OLD MINE IS YOURS'; }
       else { say(k === 'burn' ? 'The camp is burned to the ground. Nobody will winter there.' : cap1(nm) + ' is cleared, and what was in it is on its way home.', '#7ddc6f'); news = cap1(nm) + ' in ' + R.name + (k === 'burn' ? ' was burned out by your people.' : ' was cleared by your people.'); res.bn = nm.toUpperCase() + (k === 'burn' ? ' IS BURNED' : ' IS CLEARED'); }
@@ -41747,7 +41748,7 @@ const HB_FOR = {
   farm: 'food, for two pairs of hands', mill: 'the fields give more, and the town eats less', well: 'every field gives more', lumber: 'its folk bring wood home', mason: 'its folk bring stone home', mine: 'its folk dig ore out from under the hill',
   sawmill: 'planks out of wood; rams and ladders too, for a siege', forge: 'iron out of ore, and arms for you and the soldiers', stoneworks: 'squared blocks out of rough stone', market: 'trades what you have plenty of for what is short', lodge: 'more buildings go up at once, and sooner',
   barracks: 'makes soldiers of folk with no trade', tower: 'an archer up high, who sees a raid sooner', gate: 'whoever comes down the road must break it first', kennel: 'pens for beasts brought home from the dens', range: 'arrows fly further, and strike harder', stables: 'horses: a party is out and home again sooner',
-  healer: 'the wounded are carried here, and most walk out again', tavern: 'word of a warm room brings wanderers', council: "where the town's best minds meet, and learn", apothecary: 'salves take less food, and mend more',
+  healer: 'the hurt are mended here, and the wounded are up sooner', tavern: 'word of a warm room brings wanderers', council: "where the town's best minds meet, and learn", apothecary: 'salves take less food, and mend more',
   pave: 'feet go quicker on it, and homes like it at their door', flowers: 'the homes about it are the more comfortable', seat: 'somewhere to sit of an evening', paling: 'lengths go side by side, and feet go round', drywall: 'lengths go side by side, and feet go round',
   waypost: 'points the way for those who come up the road', banner: "the town's own colours, on a pole", firebowl: 'light after dark, and somewhere warm to stand'
 };
@@ -44708,7 +44709,7 @@ const hBeatCalm = (q, i) => i < 3 && q.n > 0 && !(HS.raid && HS.raid.seen) && !H
 // went out after something at its gate is called back once it is a long way down the road
 function hBeatAt(i, q, P) {
   const D = HDEF, B = D.beat[i] || (D.beat[i] = { k: 0, at: 0, on: 0 });
-  if (q.sally === 2 && q.ord === 'charge' && i < 2 && abs(q.cx - hGateX(i ? 1 : -1)) > 300) { q.ord = 'hold'; q.tgt = null; q.sally = 0; q.goal = null; q.ax = q.cx; q.ay = q.cy; q.form = HS.sq[i].form; q.key = ''; hBark(q.units.find(hAlive), 'Back to the gate.'); }
+  if (q.sally === 2 && q.ord === 'charge' && i < 2 && abs(q.cx - hGateX(P[0] < hMid() ? -1 : 1)) > 300) { q.ord = 'hold'; q.tgt = null; q.sally = 0; q.goal = null; q.ax = q.cx; q.ay = q.cy; q.form = HS.sq[i].form; q.key = ''; hBark(q.units.find(hAlive), 'Back to the gate.'); }
   if (!hBeatCalm(q, i)) { if (B.on) { B.on = 0; B.k = 0; B.at = 0; if (q.ord === 'hold' || q.ord === 'move') hSquadGo(q, P[0], P[1], P[2]); } return P; }
   const mid = hMid(), half = hTownHalf(), way = k => [mid + k * half, HPLAN.walk + (i === 2 ? 12 : -2), k < 0 ? PI : 0], K = HBEAT_K[i];
   const sd = i ? 1 : -1, pts = K.length > 1 ? [P, way(K[0]), P, way(K[1])] : hLedBy(q) ? [P, way(K[0]), P, [hGateX(sd) + sd * HLEAD().round, HPLAN.walk, sd < 0 ? PI : 0]] : [P, way(K[0])], n = pts.length, W = pts[B.k % n];   // (a leader's round goes some way down the road as well: 96-leaders.js)
@@ -48117,13 +48118,13 @@ function hConqWatch(s) {
 function hSiegeSum(s, V, K, rv) {
   const S = HS, T = HCONQ.tal[s.id]; delete HCONQ.tal[s.id]; if (!T) return null;
   const foes = V ? V.units.filter(u => u.dead && !u.prey).length : 0, cap = V && V.units.some(u => u.cap && u.dead), secs = max(0, round((HU.t - T.t) / 60));
-  const fell = T.army.filter(q => !S.army.includes(q[0])).map(q => q[0].n), hurt = T.army.filter(q => S.army.includes(q[0]) && q[0].dn).length;
+  const fell = T.army.filter(q => !S.army.includes(q[0])).map(q => q[0].n), hurt = T.army.filter(q => S.army.includes(q[0]) && q[0].u && hAlive(q[0].u) && q[0].u.hp < q[0].u.maxhp * .5).length;
   const prom = T.army.filter(q => S.army.includes(q[0]) && hRankOf(q[0]) > q[1]).map(q => q[0].n + ' (' + HRANK[hRankOf(q[0])].toLowerCase() + ')');
   let theirs = 0; for (const q of T.army) if (S.army.includes(q[0])) theirs += max(0, (q[0].k | 0) - q[2]);
   const lines = [[hSiteName(s)[0].toUpperCase() + hSiteName(s).slice(1) + (secs > 20 ? ', in ' + floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0') : '') + '.', HUI.paper],
     [foes + ' of them put down' + (cap ? ', their captain among them' : '') + (theirs ? '; ' + theirs + ' by your soldiers' : '') + '.', HUI.text],
     fell.length ? ['Fell: ' + fell.join(', ') + '.', HUI.bad] : T.army.length ? ['None of yours fell.', '#7ddc6f'] : null,
-    hurt ? [hurt + ' of yours lie hurt: carry them home, or a medic will see to them.', '#ff9a8a'] : null,
+    hurt ? [hurt + ' of yours ' + (hurt === 1 ? 'is' : 'are') + ' badly hurt: bind their wounds, or leave it to a medic.', '#ff9a8a'] : null,
     prom.length ? ['Earned a rank: ' + prom.join(', ') + '.', HUI.gold] : null];
   if (K) { const q = hCastleSpoils(s, K), g = hGoods(q); if (g) lines.push(['In its stores, to break open: ' + g + '.', HUI.gold]); }
   if (rv) lines.push(['Put out ' + rv.n + "'s fire and light your own, and " + rv.hold + ' is yours.', HUI.dim]);
@@ -50018,7 +50019,7 @@ function hRiftSpot(S) {
     if (x === undefined || x < g.x + r + 30 || x > g.x + HREG.w - r - 30 || y < g.y + r + 30 || y > g.y + HREG.h - r - 30) continue;
     if (abs(x - mid) < 1300 && y > -400 && y < 800) continue; if (!walk(x, y) || C.k[hTileOf(x, y)] !== HK.grass) continue;
     let ok = true; for (let a = 0; a < 12 && ok; a++) for (const f of [.8, .55, .3]) ok = ok && walk(round(x + cos(a / 12 * TAU) * r * f), round(y + sin(a / 12 * TAU) * r * f)); if (!ok) continue;   // (9.2: open ground all through the ring, where its waves come out and you fight them, not only round its edge)
-    if (C.sites.some(s => hypot(s.x - x, s.y - y) < s.r + r + 40) || (C.wild || []).some(q => hypot(q.x - x, q.y - y) < q.r + r + 40) || sanct.some(q => hypot(q.x - x, q.y - y) < q.r + r + 40) || way.some(q => hypot(q.x - x, q.y - y) < r + 80) || hInCastle(x, y, r + 60)) continue;
+    if (C.sites.some(s => hypot(s.x - x, s.y - y) < s.r + r + 40) || (C.wild || []).some(q => hypot(q.x - x, q.y - y) < q.r + r + 40) || sanct.some(q => hypot(q.x - x, q.y - y) < q.r + r + 40) || way.some(q => hypot(q.x - x, q.y - y) < r + 80) || hInCastle(x, y, r + BALANCE_CONFIG.hamlet.reach)) continue;   // (well clear of a stronghold: its village stands outside the walls, 96-hamlets.js)
     if (S.post.list.some(p => hypot(p.x - x, p.y - y) < r + 80) || !C.way || !C.way.stones.some(q => hypot(q.x - x, q.y - y) <= Q.near) || hCairns().some(q => hypot(q.x - x, q.y - y) < r + 40)) continue;
     return { x, y, reg: g.id, seed: (R() * 1e6) | 0 };
   }
@@ -50290,6 +50291,8 @@ function hManual() {
     mobileDevice ? 'Fight with the buttons. Block and roll to stay alive.' : 'Click to fight. Hold right click to block. SPACE rolls.',
     (mobileDevice ? 'HEAL' : 'H') + ' uses a salve when you are hurt.',
     'Some things need better tools. The forge makes them.',
+    'A sword goes blunt with use. Hold ' + E + ' at a forge to sharpen it.',
+    'What you carry slows you down.',
     'A hardcore world has one life. Fall, and it is gone.'
   ];
 }
@@ -50493,7 +50496,7 @@ function hRaidWhy() {
   if (S.endg && S.endg.moon) return 'moon'; if (P.moonQuiet && typeof hMoonDue === 'function' && hMoonDue(d + 1)) return 'moonEve';
   if (hRiftQuiet()) return 'rift';
   if (G.dn < .3 && (S.nightN | 0) >= P.nightCap && S.fire < P.nightFire) return 'night';
-  const tr = S.army.filter(a => a.tr <= 0).length, fit = S.army.filter(hFit).length;
+  const own = S.army.filter(a => a.tr <= 0).length, fit = S.army.filter(hFit).length, tr = hKingdom() ? max(own, min(hArmyCap(), floor((S.folk.length + S.army.length) * HKK().rule.army))) : own;   // (how many should be on their feet. In a king's town, as many as he means to keep: the dead are gone for good, he takes on one a morning, and nobody may do it for him: 96-throne.js hKingDecide)
   if (!fit && !hWallLv()) return 'none';   // (4.3: nobody on their feet to fight and no wall: a rider for tribute, or a probe of two, at the most)
   if (tr && fit < tr * P.fitHalf) return 'abed';
   if (!S.rivals.some(r => hRaidCan(r))) return 'nobody'; return null;
@@ -50671,7 +50674,7 @@ function hRivalLine(rv) {
   return where + ': strength ' + r1(rv.str) + ', ' + mood + (why && !rv.truce && (rv.grudge > 0 || rv.cowed > d) ? ' because ' + why : rv.grudge > 0 && !rv.truce ? ' because you stand in their way' : '') + '.';
 }
 // how many a rival would come with at a grudge of g (the raid's own sum: 7-raids.js hRaidWant)
-function hBandAt(rv, g) { return max(BALANCE_CONFIG.econ.raid.min, round(hRaidWant(rv, g, HS.army.length) * hRaidSizeK())); }
+function hBandAt(rv, g) { return max(BALANCE_CONFIG.econ.raid.min, round(min(hRaidWant(rv, g, HS.army.length), hRaidMost(HS.army.length)) * hRaidSizeK())); }
 const hTributePrice = (r, k) => { const E = HENV().tribute; k = k || 1; return { food: ceil((E.food[0] + E.food[1] * r.str) * k), wood: ceil((E.wood[0] + E.wood[1] * r.str) * k), iron: r.str >= 5 ? ceil(E.iron5 * k) : 0 }; };
 // a raid the director sent is on the road: once, a little way into its march, whether a rider goes ahead of it. From a
 // rival whose last band you broke, an offer of peace; else, now and then, a demand (never the town's first raid, never
@@ -51349,7 +51352,7 @@ function hGuardWarden(c) {
 // the word on the strip for a squad, and the longer line under it: where a far squad stands
 function hOrderWord(i) {
   const q = HARMY.q[i], Q = HS.sq[i], c = HU.cmd; if (!q || !q.n) return ['', ''];
-  const post = Q.o === 'post' && q.ord !== 'back', base = post ? hPostWord(i) + (q.ord === 'charge' ? ' (fighting)' : '') : HORD[q.ord] || 'HOLDING';   // (4.6: where the post is, and whether they are out at a fight near it: 81-muster.js)
+  const post = Q.o === 'post' && q.ord !== 'back', M = post && hLedBy(q) && q.mind, base = M && M.st === 'fire' ? 'BY THE FIRE' : M && M.st === 'help' ? 'HELPING ANOTHER SQUAD' : post ? hPostWord(i) + (q.ord === 'charge' ? ' (fighting)' : '') : HORD[q.ord] || 'HOLDING';   // (4.6: where the post is, and whether they are out at a fight near it: 81-muster.js)
   if (!c) return [base, base.toLowerCase()];
   if (hCoOn() && Q.o === 'follow' && q.ord === 'follow') { const w = hSqWithN(i); if (w) return ['WITH ' + w, 'with ' + w]; } else if (hCoGuest()) return [base, base.toLowerCase()];   // (they go with whoever told them to, said by name where that is not you: 99-members.js)
   const gap = hClaimGap(q.cx, q.cy), r = hSquadFrom(q, c), alone = r.d > HORDK().farR;
@@ -52258,7 +52261,7 @@ function hSwimOf(u) {
 // swimming, they swim until the water is a little shallower than where it began: nobody is in and out of it along a line)
 function hSwimStep(W, k) { const K = BALANCE_CONFIG.water; let in0 = 0; W.k = k; if (k <= 0) W.wet = 0; else if (!W.wet && k > K.wet) { W.wet = 1; in0 = 1; } return [W.in ? k >= K.out : k >= 1, in0]; }
 function hSwimSee(u) {
-  const W = u.sw || (u.sw = { in: false, sink: 0, k: 0, tread: 0, wet: 0 }), [sw, in0] = hSwimStep(W, u.st !== 'down' && !u.dead ? hWetK(hDepthAt(u.x, u.y)) : 0), mv = u.moving > .15, on = u.onScreen;
+  const W = u.sw || (u.sw = { in: false, sink: 0, k: 0, tread: 0, wet: 0 }), [sw, in0] = hSwimStep(W, u.st !== 'down' && !u.dead ? hWetK(hDepthAt(u.x, u.y)) : 0), mv = u.moving > .15 * BALANCE_CONFIG.arms.load.least, on = u.onScreen;
   if (!sw) { if (on) { if (W.in) sfx('swimout', 0); else if (in0) sfx('wadein', 400); } W.in = false; W.sink = 0; W.tread = 0; return; }
   if (!W.in) { W.in = true; W.sink = .1; if (on) sfx('swim', 0); }
   W.tread = u.trd && !mv ? 1 : 0; W.sink = clamp(W.sink + (mv ? -.012 : W.tread ? -.02 : 1 / BALANCE_CONFIG.water.sink), 0, .95); if (on && HU.t % 40 === 20) { if (mv) sfx('stroke', 0); else if (W.tread) sfx('tread', 0); }
@@ -52275,7 +52278,7 @@ function hLandsTick() {
     W.in = false; W.sink = 0; W.tread = 0; return;
   }
   if (!W.in) { W.in = true; W.sink = .1; W.t = 0; sfx('swim', 0); hSwimDrops(u, 7); }
-  const mv = u.moving > .15, tread = !mv && !!keys.Space && u.stam > 0 && !UI.open; W.t++; W.tread = tread ? 1 : 0; HWD.spent = HU.t;   // (no breath comes back in the water)
+  const mv = u.moving > .15 * hWeightK(), tread = !mv && !!keys.Space && u.stam > 0 && !UI.open; W.t++; W.tread = tread ? 1 : 0; HWD.spent = HU.t;   // (no breath comes back in the water. Whoever carries a lot gets on more slowly, and is a swimmer all the same: 96-arms.js)
   if (!mv && keys.Space && u.stam <= 0) HFEEL.noBreath = G.time;   // (no breath left to tread water on: the bar says so)
   if (mv) { W.sink = max(0, W.sink - .012); u.stam = max(0, u.stam - K.swim); if (W.t % 34 === 0) sfx(W.t % 68 ? 'stroke' : 'stroke2', 0); }
   else if (tread) { W.sink = max(0, W.sink - .02); u.stam = max(0, u.stam - K.tread); u.walk += .09; if (W.t % 44 === 0) sfx('tread', 0); }
@@ -52419,8 +52422,8 @@ function hRaidOddsLine(R) {
 // how many a rival comes with, from the raid's own size formula (7-raids.js hRaidPlan), with no grudge and with one: [lo, hi, a captain rides].
 // (9.6: the smaller while their next band is thinned for a lord carried off: 89-peace.js hLordBandK)
 function hRivalSize(rv) {
-  const S = HS, E = BALANCE_CONFIG.econ.raid, k = hRaidSizeK() * hLordBandK(rv), one = g => max(E.min, round(hRaidWant(rv, g, S.army.length) * k));
-  const lo = one(0), hi = max(lo, one(max(2, rv.grudge))); return [lo, hi, hi >= 5 && hRaidCapOk(rv)];   // (a captain only once there is a wall, or from day 5: 7-raids.js)
+  const S = HS, E = BALANCE_CONFIG.econ.raid, k = hRaidSizeK() * hLordBandK(rv), one = g => max(E.min, round(min(hRaidWant(rv, g, S.army.length), hRaidMost(S.army.length)) * k));
+  const lo = one(0), hi = max(lo, one(max(2, rv.grudge))); return [lo, hi, hi >= 6 && hRaidCapOk(rv)];   // (a captain only once there is a wall, or from day 5: 7-raids.js)
 }
 const hRivalComes = rv => { const [lo, hi, cap] = hRivalSize(rv); return 'comes ' + (lo === hi ? lo : lo + '-' + hi) + ' strong' + (cap ? ', often with a captain' : ''); };
 // the strength word, by how many they come with (7-raids.js hStrWord)
@@ -52493,7 +52496,7 @@ function hFallenAfter(R) {
     const W = ['', '', '', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE', 'TEN'][C.length] || String(C.length);
     hReport(W + ' OF YOURS ARE DEAD', '#ff6b6b', L.concat([['markers stand in the burial ground; the names are cut on the roll', '#b9bdd0']]), 60);
   } else if (C) for (const k of C) hReport(k[0], '#ff6b6b', k[1], 60);
-  const Q = HARMY.promQ; if (Q && Q.length) { for (const p of Q) hPromSay(p[0], p[1], p[2], p[3]); HARMY.promQ = []; }
+  const Q = HARMY.promQ; if (Q && Q.length) { for (const p of Q) if (HS.army.includes(p[0])) hPromSay(p[0], p[1], p[2], p[3]); HARMY.promQ = []; }
 }
 // a promotion said (6-army.js hXp: at once out of a fight, else here, with the report)
 function hPromSay(a, r, P, u) {
@@ -56081,7 +56084,7 @@ const hMoonPri = u => u.mrole === 'douser' ? 2 : u.mrole === 'house' ? 1 : 0;
 function hMoonCry(u, cry) {
   for (let i = 0; i < HARMY.q.length; i++) {
     const q = HARMY.q[i], Q = HS.sq[i]; if (!q || !q.n || !Q || Q.o !== 'post' || q.tgt === u || hAlive(q.tgt) && q.tgt.moon && hMoonPri(q.tgt) >= hMoonPri(u)) continue;
-    q.ord = 'charge'; q.sally = 1; q.goal = null; q.tgt = u; hBark(q.units.find(hAlive), cry, '#ff9a8a');
+    q.ord = 'charge'; q.sally = 1; q.goal = null; q.tgt = q.cry = u; hBark(q.units.find(hAlive), cry, '#ff9a8a');
   }
 }
 function hMoonOut(S, u) {
@@ -58518,8 +58521,11 @@ function hHamClock() {
   const H = HHAM, now = hTownDay() + hDayPhase(); if (now < H.now && now > H.now - 1.2 && abs(TOWN.t - H.nowT) < 900) return H.now;
   H.now = now; H.nowT = TOWN.t; return now;
 }
+// whether it lies empty: from the day the place fell until somebody lives there again, its days counted as hSiteHeld counts
+// them (17-sites.js: the place itself is only filled again when somebody comes near)
+function hHamDead(s) { const L = HS.land[s.id]; return !!L && L.c > 0 && !L.own && worldDays() < L.c + HSITE_BACK[s.kind]; }
 // the same as a village has it: it stopped on the day the place fell
-function hHamNow(s) { const L = HS.land[s.id], now = hHamClock(); return L && L.c && !L.own ? now - max(0, worldDays() - L.c) : now; }
+function hHamNow(s) { const L = HS.land[s.id], now = hHamClock(); return hHamDead(s) ? now - max(0, worldDays() - L.c + (L.bu ? HSITE_BACK[s.kind] : 0)) : now; }   // (bu: burned from the war table, which counts its days from later on: 18-wartable.js)
 const hHamFirst = s => HHMK().first[hHamKind(s)] + hh(s.id, s.seed & 4095, 5) * HHMK().every[hHamKind(s)];
 const hHamDay = (s, j) => floor(hHamFirst(s) + j * HHMK().every[hHamKind(s)]);   // (the day its j-th step is begun)
 const hHamStep = (s, j, now) => { const M = HHMK(); return clamp((now - hHamDay(s, j) - M.from) / (M.to - M.from), 0, 1); };   // (how far it has got: 0 not begun, 1 it stands)
@@ -58545,7 +58551,7 @@ function hHamGround(s, K) {
     const g = ((j - j0) * w + (i - i0)) * 2, n = c / 2; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const lx = i * 16 + a * c + n, ly = j * 16 + b * c + n; if (hMapAt(C.rd, lx, ly) >= 156 && hMapAt(C.wt, lx, ly) >= 170 && !(C.tr0 && hMapAt(C.tr0, lx, ly) < 150)) F[g + b * w + a] = 1; }
   }
   shut(K.x0 - M.wall, K.yN - M.back, K.x1 + M.wall, K.yS + M.wall); shut(K.gate.x - M.way, K.yS, K.gate.x + M.way, K.yS + M.front);   // (the walls, with the ground their towers would hide; the way up to the gate)
-  ring(C.sites, 30); ring(C.wild, 24); ring(C.sanct && C.sanct.list, 24); ring(C.way && C.way.stones, 40); ring(C.way && C.way.spots, 40); ring(C.nodes.filter(n => !n.cz), 0, 24);
+  ring(C.sites, 30); ring(C.wild, 24); ring(C.sanct && C.sanct.list, 24); ring(C.way && C.way.stones, 40); ring(C.way && C.way.spots, 40); ring(C.nodes.filter(n => !n.cz && !n.xn), 0, 24);   // (xn: laid in play, 90-flow.js hNearWood)
   for (const Q of Object.values(C.castles)) if (Q !== K) shut(Q.x0 - 60, Q.yN - 120, Q.x1 + 60, Q.yS + 130);
   for (let j = 0; j < h; j++) for (let i = 0, run = 0; i < w; i++) { run += F[j * w + i]; A[(j + 1) * W + i + 1] = A[j * W + i + 1] + run; }
   return (ax, ay, bx, by) => { const a = floor((ax - x0) / c), b = floor((ay - y0) / c), d = ceil((bx - x0) / c), e = ceil((by - y0) / c); return a < 0 || b < 0 || d > w || e > h ? 0 : (A[e * W + d] - A[b * W + d] - A[e * W + a] + A[b * W + a]) / ((d - a) * (e - b)); };
@@ -58577,10 +58583,13 @@ function hHamPlan(s, K) {
   return V;
 }
 const hHamUp = (V, T) => { const q = V.S[T.i]; return !!q && !T.no && (q[0] > 0 || q[1] > 0); };   // (whether anything of it is there)
-// what stands of a village now. A thing whose spot has come to lie on your own land is not raised
+// what of yours stands by it: whatever was put down where you liked (a wayfire, and what is built about a border brazier),
+// and a nomad's camp
+function hHamYours(V) { const B = V.box, out = []; for (const k in HS.lots) { const L = HS.lots[k]; if (L.x !== undefined && L.x > B[0] - 40 && L.x < B[2] + 40 && L.y > B[1] - 40 && L.y < B[3] + 40) out.push(hLotBox(k)); } const p = hCampAt(); if (p) out.push([p.x - 20, p.y - 10, p.x + 20, p.y + 6]); return out; }
+// what stands of a village now. A thing whose spot has come to lie on your own land, or under something of yours, is not raised
 function hHamLook(V) {
-  const s = HC.sites[V.id], L = HS.land[V.id], now = hHamNow(s); let sig = ''; V.gone = L && L.c && !L.own ? 1 : 0;
-  for (const T of V.T) { T.no = hOnClaim(T.x, T.y, 24) ? 1 : 0; V.S[T.i] = T.no ? [0, 0, 0] : hHamAt(s, T, now); const up = hHamUp(V, T); sig += up ? 1 : 0; if (up && !T.cut) { T.cut = 1; hHamClear(T); hHamAway(T); } }
+  const s = HC.sites[V.id], now = hHamNow(s), mine = hHamYours(V); let sig = ''; V.gone = hHamDead(s) ? 1 : 0;
+  for (const T of V.T) { T.no = hOnClaim(T.x, T.y, 24) || T.k !== 'farm' && mine.some(b => hBoxHit(b, [T.x - T.w / 2 + 4, T.y - T.d, T.x + T.w / 2 - 4, T.y - 1])) ? 1 : 0; V.S[T.i] = T.no ? [0, 0, 0] : hHamAt(s, T, now); const up = hHamUp(V, T); sig += up ? 1 : 0; if (up && !T.cut) { T.cut = 1; hHamClear(T); hHamAway(T); } }
   if (sig !== V.sig) { V.sig = sig; V.cv = null; }
 }
 // the ground a thing keeps clear: its own, and a strip before it, so that no tree hides its door
@@ -58641,7 +58650,7 @@ function hHamTo(V, i, now) {
   return V.work.L[i][clamp(floor((now * M.parts - V.n) * 3 - f.lag * .5), 0, 2)];
 }
 function hHamPeace(s) { const L = HS.land[s.id]; return !!(L && L.own) || !!HU.truce[hCastleTeam(s)]; }
-// whether to be afraid: somebody of yours near one of them (creeping, much nearer), and no peace; or the horn up behind the
+// whether to be afraid: somebody of yours near one of them (a scout, much nearer), and no peace; or the horn up behind the
 // wall. Once they are, they stay in for as long as anyone of yours is about the village at all, and a while longer
 function hHamScan(V, by) {
   const s = HC.sites[V.id], M = HHMK(), S = HSITE.live[V.id]; if (V.scare > 0) V.scare -= by; if (hHamPeace(s)) { V.scare = 0; return; }
@@ -59283,13 +59292,13 @@ function hLeadTick() {
   if (HU.t % 10) return; const S = HS, K = HLEAD();
   for (let i = 0; i < 3; i++) {
     const q = HARMY.q[i], L = S.army.filter(a => a.sq === i && !(a.tr > 0)), on = L.filter(a => a.ld); let l = on[0] || null;
-    if (on.length > 1) { l = hLeadNext(on); for (const a of on) if (a !== l) a.ld = 0; }   // (two squads put together, or a leader sent to another)
+    if (on.length > 1 || l && L.length > 1 && l.n !== q.ldN && HARMY.t >= 60) { l = hLeadNext(on.length > 1 ? on : L.filter(a => a === l || a.u && hAlive(a.u))); l.ld = 1; for (const a of on) if (a !== l) a.ld = 0; }   // (two squads put together, or a leader sent to another: to one who stood there alone too. Not in a town just opened: whoever led leads)
     if (l) { q.ldN = l.n; q.ldT = 0; }
     else if (q.ldN && !q.ldT) {   // (gone this moment: dead, home, or in another squad)
-      q.ldT = HU.t; q.mind = null; if (S.fallen.some(f => f[0] === q.ldN)) for (const u of q.units) u.mor = max(0, u.mor - K.loss);
-    } else if (L.length > 1 && (!q.ldT || HU.t - q.ldT >= K.gap)) {
-      l = hLeadNext(L); l.ld = 1; const was = q.ldN && S.fallen.some(f => f[0] === q.ldN) ? q.ldN : ''; q.ldN = l.n; q.ldT = 0;
-      (HARMY.t < 60 ? hLog : hSay)(l.n + (was ? ' takes up the lead of Squad ' + HSQ[i].n + ' in place of ' + was + '.' : ' leads Squad ' + HSQ[i].n + '.'), '#ffd35a'); if (l.u && hAlive(l.u)) hLeadSay(l.u, 'lead'); G.dirty = true;   // (a town just opened has no news in it)
+      q.ldT = HU.t; if (S.fallen.some(f => f[0] === q.ldN)) for (const u of q.units) u.mor = max(0, u.mor - K.loss);
+    } else if (L.length > 1 && (!q.ldT || HU.t - q.ldT >= K.gap) && !S.missions.some(M => M.res && M.res.lost && M.res.lost.includes(q.ldN))) {   // (one lost on an errand: not before the party is home to tell it, 18-wartable.js)
+      const F = L.filter(a => a.u && hAlive(a.u)); l = hLeadNext(F.length ? F : L); l.ld = 1; const was = q.ldN && S.fallen.some(f => f[0] === q.ldN) ? q.ldN : ''; q.ldN = l.n; q.ldT = 0;
+      (HARMY.t < 60 ? hLog : hSay)(l.n + (was ? ' takes up the lead of Squad ' + HSQ[i].n + ' in place of ' + was + '.' : ' leads Squad ' + HSQ[i].n + '.'), '#ffd35a'); if (l.u && hAlive(l.u)) hLeadSay(l.u, 'lead'); G.dirty = true;   // (whoever stands on the field first; those abed or away only if nobody does. A town just opened has no news in it)
     }
     q.led = q.cap = l && l.u && hAlive(l.u) ? l.u : null;
   }
@@ -59299,7 +59308,7 @@ function hLeadTick() {
 function hLeadWeigh(q, x, y, R, but) {
   const me = q.units.find(hAlive), W = { us: 0, foe: 0, n: 0, r: 9, bow: null, cap: null, round: 0 }, A = []; let bd = 1e9; if (!me) return W;
   hNear(x, y, R, o => {
-    if (!hAlive(o) || o.flee > 0) return; const d = hypot(o.x - x, o.y - y); if (d > R) return;
+    if (!hAlive(o) || o.flee > 0 || o.rout) return; const d = hypot(o.x - x, o.y - y); if (d > R) return;   // (rout: one who runs for good harms nobody any more: 7-raids.js hRout)
     if (o.team === 0) { if (but && o.sq === but) return; W.us += hUnitPow(o) * (o === HU.cmd ? HODDS().you : 1); return; } if (o.calm || o.prey || o.onlineRemote || !hHostile(me, o, d)) return;
     W.foe += hUnitPow(o); W.n++; if (d < 100) A.push(atan2(o.y - y, o.x - x)); if (HKIT[o.kit].range && d < bd) { bd = d; W.bow = o; } if (o.cap && d < 220) W.cap = o;
   });
@@ -59314,8 +59323,8 @@ function hLeadMark(q, u, M, W) {
   if (hAlive(q.tgt)) return; const b = q.arrT > HU.t && W.bow && hypot(W.bow.x - q.cx, W.bow.y - q.cy) < HLEAD().bows ? W.bow : null, o = b || (W.r >= 1 ? W.cap : null); if (!o) return;
   q.tgt = M.mkU = o; M.mk = HU.t + 300; if (M.mkS !== o) { M.mkS = o; hLeadSay(u, b ? 'bows' : 'cap'); }
 }
-// is anything of a raid still bound for this squad's own gate
-const hLeadBound = i => { const R = HS.raid; return !!(i < 2 && R && R.st !== 'end' && !R.leaving && !R.routed && R.groups && R.groups.some(g => g.side === (i ? 1 : -1))); };
+// is anything of a raid still bound for this squad's own gate: a band on its way there, or anyone of it still about on that side
+const hLeadBound = i => { const R = HS.raid, sd = i ? 1 : -1; return !!(i < 2 && R && R.st !== 'end' && !R.leaving && !R.routed && R.groups && (R.groups.some(g => g.side === sd && g.st === 'march') || (R.units || []).some(u => hAlive(u) && !u.rout && (u.x - hMid()) * sd > 0))); };
 // another squad of the town in a fight it is losing without this one: where [x, y, which]
 function hLeadTrouble(i) {
   for (let j = 0; j < 3; j++) { const o = HARMY.q[j]; if (j === i || !o || !o.n || !o.fn || o.fd > 130 || hClaimGap(o.cx, o.cy) > 160) continue; if (hLeadWeigh(o, o.cx, o.cy, 190, HARMY.q[i]).r < HLEAD().help) return [o.cx, o.cy, j]; }
@@ -59324,9 +59333,10 @@ function hLeadTrouble(i) {
 // a squad at its post, a few times a second (6-army.js hSquadKeep, which found the foe, and whether it is out past the
 // walls). Returns 1 when it has been seen to, 0 for the old way of a squad with nobody at its head: at whatever comes near
 function hLeadMind(q, i, foe, out) {
-  const u = hLedBy(q); if (i > 2 || !u) { q.mind = null; return 0; }
+  const u = hLedBy(q); if (i > 2 || !u) { if (foe && q.mind) q.mind.seen = HU.t; return 0; }   // (what the squad was about is kept for whoever leads it next: how many they were when it began)
   const K = HLEAD(), S = HS, t = HU.t, mid = hMid(), own = S.sq[i].form, M = q.mind || (q.mind = { st: 'post', seen: -9999, n0: q.n, deep: 0, mk: 0 }), P = hPostFor(i), sg = P[0] < mid ? -1 : 1;
-  if (foe) M.seen = t; else if (t - M.seen > K.calm) M.n0 = max(1, q.n); M.n0 = max(M.n0, q.n);
+  if (t - M.seen > K.calm) M.n0 = max(1, q.n); if (foe) M.seen = t; M.n0 = max(M.n0, q.n);
+  if (q.cry) { if (hAlive(q.cry) && q.tgt === q.cry && q.ord === 'charge') return 1; q.cry = null; }   // (a cry under a blood moon is gone to, whatever the odds: 85-moon.js hMoonCry)
   if (!foe || i === 2 && out) {
     // nothing comes at them (or only out past the walls, and they are the ones by the fire): to whoever is hard pressed, unless
     // their own gate is still to be kept
@@ -59357,13 +59367,13 @@ function hLeadMind(q, i, foe, out) {
   }
   // at them
   if (q.ord !== 'charge') { q.ord = 'charge'; q.sally = out ? 2 : 1; q.goal = null; q.path = null; q.way = null; if (out) hLeadSay(u, 'out'); else hBark(u, 'They are inside! With me!', '#ff9a8a'); hLeadForm(q, own === 'line' && q.n > 2 && q.fd > 70 ? 'wedge' : own); }
-  M.st = out ? 'out' : 'in'; if (!q.fn && !hAlive(q.tgt)) q.tgt = foe; else if (q.tgt === foe && q.tgt !== M.mkU && q.fn) q.tgt = null;   // (too far off yet to pick from: at the first of them)
+  M.st = out ? 'out' : 'in'; if (!q.fn && !hAlive(q.tgt)) q.tgt = M.go = foe; else if (q.fn && M.go) { if (q.tgt === M.go) q.tgt = null; M.go = null; }   // (too far off yet to pick from: at the first of them, until they are there. One you have marked stays marked)
   hLeadMark(q, u, M, W); return 1;
 }
 // a squad with you, or where you put it: how it stands, unless you have chosen, and whom it strikes first
 function hLeadServe(q, i) {
   const u = hLedBy(q); if (i > 2 || !u) return; const M = q.mind || (q.mind = { st: 'post', seen: -9999, n0: q.n, deep: 0, mk: 0 }); M.st = 'post';
-  if (!q.fn) { if (M.own) { M.own = 0; if (q.form !== 'column') hLeadForm(q, HS.sq[i].form); } return; }
+  if (!q.fn) { if (M.mkU) { if (q.tgt === M.mkU) q.tgt = null; M.mkU = null; } if (M.own) { M.own = 0; if (q.form !== 'column') hLeadForm(q, HS.sq[i].form); } return; }
   const W = hLeadWeigh(q, q.cx, q.cy, 230); hLeadMark(q, u, M, W);
   if (HS.sq[i].form !== 'line' || q.form === 'column' || q.ord === 'flank') return;
   const sh = q.units.filter(o => o.sh > 0).length, f = W.round ? 'ring' : q.arrT > HU.t && q.fd > 110 && sh * 2 < q.n && q.ord !== 'charge' ? 'loose' : 'line'; if (f !== q.form) { if (f === 'ring') hLeadSay(u, 'ring'); hLeadForm(q, f); M.own = f === 'line' ? 0 : 1; }
@@ -61306,7 +61316,7 @@ function hCoSendTown(P, S, whole, now) {
   const K = HCOK(), d = {}; let n = 0, core = now ? 1 : 0;
   if (whole) { for (const k in S) P.tsh[k] = hCoTownJson(k, S[k]); sendTo(P, { t: 'htown', town: S }); return; }
   for (const k in S) {
-    if (HCO_OWN.has(k) || HCO_LIGHT.has(k)) continue; const c = HCO_CORE.has(k); if (!c && !now && TOWN.t - (P.tshT[k] | 0) < K.noisy) continue;
+    if (HCO_OWN.has(k) || HCO_LIGHT.has(k)) continue; const c = HCO_CORE.has(k); if (!c && !now && k !== 'fallen' && TOWN.t - (P.tshT[k] | 0) < K.noisy) continue;
     const j = hCoTownJson(k, S[k]); if (j === P.tsh[k]) continue; P.tsh[k] = j; P.tshT[k] = TOWN.t; d[k] = S[k] === undefined ? null : S[k]; n++; if (c) core = 1;
   }
   if (n) sendTo(P, { t: 'htown', k: d, c: core });
@@ -61457,7 +61467,7 @@ function hCoTownApply() {
   HCO.due = 0; HCO.appT = TOWN.t;
   const d = hCoTownMerged(), S0 = HS;
   const keep = {}; for (const k of HCO_TOWNK) keep[k] = TOWN[k]; const A = Object.assign({}, HARMY), key0 = hCoGroundKey(), folk = S0.folk, gate0 = S0.gate, low = S0.low;
-  const ram = HTW.ram; hearthLoad(d); HTW.ram = ram; hCoRiftOn(); const S = HS; for (const o of S0.orders || []) if (o.net) hOrders().push(o);
+  const ram = HTW.ram; hearthLoad(d); HTW.ram = ram; hCoRiftOn(); const S = HS; HU.truce = {}; S.rivals.forEach((r, i) => { if (r.truce) HU.truce[3 + i] = 1; }); for (const o of S0.orders || []) if (o.net) hOrders().push(o);
   Object.assign(TOWN, keep); Object.assign(HARMY, A); S.low = low; if (S0.raid && S0.raid.net) S.raid = S0.raid; for (const a of S.army) a.u = null;
   for (let i = 0; i < S.folk.length; i++) { const f = S.folk[i], o = folk[i] && folk[i].n === f.n ? folk[i] : folk.find(q => q.n === f.n); if (o) for (const k of ['x', 'px', 'y', 'py', 'nx', 'ny', 'face', 'ph', 'mv', 'mvN', 'out', 'in', 'act', 'carry', 'tool', 't', 'seed', 'wave', 'wv', 'wo', 'cheer', 'sat', 'hail']) if (o[k] !== undefined) f[k] = o[k]; hCoFolkPut(i); }
   if (gate0 && S.gate) for (const s of ['w', 'e']) if (gate0[s] && S.gate[s] && gate0[s].lv === S.gate[s].lv) { S.gate[s].hp = gate0[s].hp; if (gate0[s].b !== undefined) S.gate[s].b = gate0[s].b; }

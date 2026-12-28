@@ -52,7 +52,7 @@ function hRaidWhy() {
   if (S.endg && S.endg.moon) return 'moon'; if (P.moonQuiet && typeof hMoonDue === 'function' && hMoonDue(d + 1)) return 'moonEve';
   if (hRiftQuiet()) return 'rift';
   if (G.dn < .3 && (S.nightN | 0) >= P.nightCap && S.fire < P.nightFire) return 'night';
-  const tr = S.army.filter(a => a.tr <= 0).length, fit = S.army.filter(hFit).length;
+  const own = S.army.filter(a => a.tr <= 0).length, fit = S.army.filter(hFit).length, tr = hKingdom() ? max(own, min(hArmyCap(), floor((S.folk.length + S.army.length) * HKK().rule.army))) : own;   // (how many should be on their feet. In a king's town, as many as he means to keep: the dead are gone for good, he takes on one a morning, and nobody may do it for him: 96-throne.js hKingDecide)
   if (!fit && !hWallLv()) return 'none';   // (4.3: nobody on their feet to fight and no wall: a rider for tribute, or a probe of two, at the most)
   if (tr && fit < tr * P.fitHalf) return 'abed';
   if (!S.rivals.some(r => hRaidCan(r))) return 'nobody'; return null;
@@ -230,7 +230,7 @@ function hRivalLine(rv) {
   return where + ': strength ' + r1(rv.str) + ', ' + mood + (why && !rv.truce && (rv.grudge > 0 || rv.cowed > d) ? ' because ' + why : rv.grudge > 0 && !rv.truce ? ' because you stand in their way' : '') + '.';
 }
 // how many a rival would come with at a grudge of g (the raid's own sum: 7-raids.js hRaidWant)
-function hBandAt(rv, g) { return max(BALANCE_CONFIG.econ.raid.min, round(hRaidWant(rv, g, HS.army.length) * hRaidSizeK())); }
+function hBandAt(rv, g) { return max(BALANCE_CONFIG.econ.raid.min, round(min(hRaidWant(rv, g, HS.army.length), hRaidMost(HS.army.length)) * hRaidSizeK())); }
 const hTributePrice = (r, k) => { const E = HENV().tribute; k = k || 1; return { food: ceil((E.food[0] + E.food[1] * r.str) * k), wood: ceil((E.wood[0] + E.wood[1] * r.str) * k), iron: r.str >= 5 ? ceil(E.iron5 * k) : 0 }; };
 // a raid the director sent is on the road: once, a little way into its march, whether a rider goes ahead of it. From a
 // rival whose last band you broke, an offer of peace; else, now and then, a demand (never the town's first raid, never

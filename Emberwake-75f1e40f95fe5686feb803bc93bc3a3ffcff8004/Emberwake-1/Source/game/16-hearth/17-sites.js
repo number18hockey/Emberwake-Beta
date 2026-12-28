@@ -42,13 +42,13 @@ function hLandLoad(S, d) {
     if (q.length > 6) { L.g = clamp(num(q[6], 1), 0, 1); if ((q[7] | 0) >= 0) L.m = q[7] | 0; L.lt = max(0, q[8] | 0); L.gi = clamp(num(q[9], 1), 0, 1); }
     if (q.length > 10) { L.bf = q[10] ? 1 : 0; L.bd = max(0, q[11] | 0) & 255; L.by = max(0, q[12] | 0) & 255; }
     if (q.length > 13 && num(q[13], 0) > 0 && num(q[13], 0) < 1) L.ch = clamp(num(q[13], 0), .05, .99);
-    if (q.length > 14 && (q[14] | 0) > 0) L.gd = q[14] | 0; }   // (the captain's wounds, kept: 3.5)   // (its barracks and braziers: 51-siege.js)   // (a stronghold's: 41-castles.js)   // (4.7: the day its gate was last struck: 41-castles.js hCastleMend)
+    if (q.length > 14 && (q[14] | 0) > 0) L.gd = q[14] | 0; if (q[15]) L.bu = 1; }   // (burned: its village stood still from that day, though the days till it is lived in again are counted from later on. 96-hamlets.js)   // (the captain's wounds, kept: 3.5)   // (its barracks and braziers: 51-siege.js)   // (a stronghold's: 41-castles.js)   // (4.7: the day its gate was last struck: 41-castles.js hCastleMend)
 }
 function hLandSave() {
   const out = {};
   for (const k in HS.land) {
-    const L = HS.land[k], fort = L.m !== undefined || L.g < 1 || L.gi < 1 || L.lt || L.bf || L.bd || L.by || L.ch || L.gd;
-    if (L.c || L.n >= 0 || L.own || L.d || L.y || fort) out[k] = [r2(L.c), L.n, L.own, L.left ? HRES.map(r => L.left[r] | 0) : 0, L.d | 0, r2(L.y || 0)].concat(fort ? [r2(L.g === undefined ? 1 : L.g), L.m === undefined ? -1 : L.m, L.lt | 0, r2(L.gi === undefined ? 1 : L.gi), L.bf | 0, L.bd | 0, L.by | 0].concat(L.ch || L.gd ? [r2(L.ch || 0)] : []).concat(L.gd ? [L.gd | 0] : []) : []);
+    const L = HS.land[k], fort = L.m !== undefined || L.g < 1 || L.gi < 1 || L.lt || L.bf || L.bd || L.by || L.ch || L.gd || L.bu;
+    if (L.c || L.n >= 0 || L.own || L.d || L.y || fort) out[k] = [r2(L.c), L.n, L.own, L.left ? HRES.map(r => L.left[r] | 0) : 0, L.d | 0, r2(L.y || 0)].concat(fort ? [r2(L.g === undefined ? 1 : L.g), L.m === undefined ? -1 : L.m, L.lt | 0, r2(L.gi === undefined ? 1 : L.gi), L.bf | 0, L.bd | 0, L.by | 0].concat(L.ch || L.gd || L.bu ? [r2(L.ch || 0)] : []).concat(L.gd || L.bu ? [L.gd | 0] : []).concat(L.bu ? [1] : []) : []);
   }
   return out;
 }
@@ -179,7 +179,7 @@ function hSiteSpawn(s) {
   const L = hLandOf(s), P = hSiteParts(s), post = P.post, V = HSITE.live[s.id] = { units: [], sq: [], n0: 0, told: 0, blood: 0 }, reg = HC.regs[s.reg];
   if (s.kind === 'grove') { ['stag', 'doe', 'doe'].forEach((k, i) => V.units.push(hBeastUnit(k, s.x + 20 + i * 27, s.y + 26 + (i & 1) * 12, 1, { calm: 1, brain: hPreyBrain, onDie: hWildDie }))); return; }
   const rv = s.kind === 'hold' ? hRivalOf(s) : null; if (L.own || (rv && rv.out)) return;
-  if (L.c) { if (worldDays() < L.c + HSITE_BACK[s.kind]) return; L.c = 0; L.n = -1; L.left = null; G.dirty = true; if (P.castle) { delete L.m; L.g = L.gi = 1; L.lt = 0; L.bf = L.bd = L.by = 0; } }
+  if (L.c) { if (worldDays() < L.c + HSITE_BACK[s.kind]) return; L.c = L.bu = 0; L.n = -1; L.left = null; G.dirty = true; if (P.castle) { delete L.m; L.g = L.gi = 1; L.lt = 0; L.bf = L.bd = L.by = 0; } }
   if (P.castle) { hCastleSpawn(s, P.castle, V, L, rv); return; }   // (everyone at their post: 41-castles.js)
   const comp = hSiteComp(s), list = L.n >= 0 ? comp.slice(0, L.n) : comp, men = list.filter(k => HRK[k]), husks = list.filter(k => k === 'husk' || k === 'wight'); V.n0 = list.length || (L.n === 0 ? 1 : 0); if (!list.length) return;   // (one that an earlier save left empty and never quiet: hSitesTick makes it so. A stronghold does the same: hCastleSpawn)
   for (const kind of ['wolf', 'boar', 'bear', 'gaunt']) { const n = list.filter(k => k === kind).length; if (n) V.sq.push(hWildBand(kind, n, post[0], post[1], kind === 'gaunt' ? 2 : 1, { post, dark: kind === 'gaunt' ? 1 : 0, noRun: kind === 'gaunt' || kind === 'bear' ? 1 : 0, bold: kind === 'gaunt' ? 1 : 0 }, V.units)); }

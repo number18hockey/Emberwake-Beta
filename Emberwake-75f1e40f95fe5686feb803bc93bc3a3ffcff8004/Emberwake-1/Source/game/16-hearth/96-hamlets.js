@@ -48,8 +48,11 @@ function hHamClock() {
   const H = HHAM, now = hTownDay() + hDayPhase(); if (now < H.now && now > H.now - 1.2 && abs(TOWN.t - H.nowT) < 900) return H.now;
   H.now = now; H.nowT = TOWN.t; return now;
 }
+// whether it lies empty: from the day the place fell until somebody lives there again, its days counted as hSiteHeld counts
+// them (17-sites.js: the place itself is only filled again when somebody comes near)
+function hHamDead(s) { const L = HS.land[s.id]; return !!L && L.c > 0 && !L.own && worldDays() < L.c + HSITE_BACK[s.kind]; }
 // the same as a village has it: it stopped on the day the place fell
-function hHamNow(s) { const L = HS.land[s.id], now = hHamClock(); return L && L.c && !L.own ? now - max(0, worldDays() - L.c) : now; }
+function hHamNow(s) { const L = HS.land[s.id], now = hHamClock(); return hHamDead(s) ? now - max(0, worldDays() - L.c + (L.bu ? HSITE_BACK[s.kind] : 0)) : now; }   // (bu: burned from the war table, which counts its days from later on: 18-wartable.js)
 const hHamFirst = s => HHMK().first[hHamKind(s)] + hh(s.id, s.seed & 4095, 5) * HHMK().every[hHamKind(s)];
 const hHamDay = (s, j) => floor(hHamFirst(s) + j * HHMK().every[hHamKind(s)]);   // (the day its j-th step is begun)
 const hHamStep = (s, j, now) => { const M = HHMK(); return clamp((now - hHamDay(s, j) - M.from) / (M.to - M.from), 0, 1); };   // (how far it has got: 0 not begun, 1 it stands)
@@ -75,7 +78,7 @@ function hHamGround(s, K) {
     const g = ((j - j0) * w + (i - i0)) * 2, n = c / 2; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const lx = i * 16 + a * c + n, ly = j * 16 + b * c + n; if (hMapAt(C.rd, lx, ly) >= 156 && hMapAt(C.wt, lx, ly) >= 170 && !(C.tr0 && hMapAt(C.tr0, lx, ly) < 150)) F[g + b * w + a] = 1; }
   }
   shut(K.x0 - M.wall, K.yN - M.back, K.x1 + M.wall, K.yS + M.wall); shut(K.gate.x - M.way, K.yS, K.gate.x + M.way, K.yS + M.front);   // (the walls, with the ground their towers would hide; the way up to the gate)
-  ring(C.sites, 30); ring(C.wild, 24); ring(C.sanct && C.sanct.list, 24); ring(C.way && C.way.stones, 40); ring(C.way && C.way.spots, 40); ring(C.nodes.filter(n => !n.cz), 0, 24);
+  ring(C.sites, 30); ring(C.wild, 24); ring(C.sanct && C.sanct.list, 24); ring(C.way && C.way.stones, 40); ring(C.way && C.way.spots, 40); ring(C.nodes.filter(n => !n.cz && !n.xn), 0, 24);   // (xn: laid in play, 90-flow.js hNearWood)
   for (const Q of Object.values(C.castles)) if (Q !== K) shut(Q.x0 - 60, Q.yN - 120, Q.x1 + 60, Q.yS + 130);
   for (let j = 0; j < h; j++) for (let i = 0, run = 0; i < w; i++) { run += F[j * w + i]; A[(j + 1) * W + i + 1] = A[j * W + i + 1] + run; }
   return (ax, ay, bx, by) => { const a = floor((ax - x0) / c), b = floor((ay - y0) / c), d = ceil((bx - x0) / c), e = ceil((by - y0) / c); return a < 0 || b < 0 || d > w || e > h ? 0 : (A[e * W + d] - A[b * W + d] - A[e * W + a] + A[b * W + a]) / ((d - a) * (e - b)); };
@@ -107,10 +110,13 @@ function hHamPlan(s, K) {
   return V;
 }
 const hHamUp = (V, T) => { const q = V.S[T.i]; return !!q && !T.no && (q[0] > 0 || q[1] > 0); };   // (whether anything of it is there)
-// what stands of a village now. A thing whose spot has come to lie on your own land is not raised
+// what of yours stands by it: whatever was put down where you liked (a wayfire, and what is built about a border brazier),
+// and a nomad's camp
+function hHamYours(V) { const B = V.box, out = []; for (const k in HS.lots) { const L = HS.lots[k]; if (L.x !== undefined && L.x > B[0] - 40 && L.x < B[2] + 40 && L.y > B[1] - 40 && L.y < B[3] + 40) out.push(hLotBox(k)); } const p = hCampAt(); if (p) out.push([p.x - 20, p.y - 10, p.x + 20, p.y + 6]); return out; }
+// what stands of a village now. A thing whose spot has come to lie on your own land, or under something of yours, is not raised
 function hHamLook(V) {
-  const s = HC.sites[V.id], L = HS.land[V.id], now = hHamNow(s); let sig = ''; V.gone = L && L.c && !L.own ? 1 : 0;
-  for (const T of V.T) { T.no = hOnClaim(T.x, T.y, 24) ? 1 : 0; V.S[T.i] = T.no ? [0, 0, 0] : hHamAt(s, T, now); const up = hHamUp(V, T); sig += up ? 1 : 0; if (up && !T.cut) { T.cut = 1; hHamClear(T); hHamAway(T); } }
+  const s = HC.sites[V.id], now = hHamNow(s), mine = hHamYours(V); let sig = ''; V.gone = hHamDead(s) ? 1 : 0;
+  for (const T of V.T) { T.no = hOnClaim(T.x, T.y, 24) || T.k !== 'farm' && mine.some(b => hBoxHit(b, [T.x - T.w / 2 + 4, T.y - T.d, T.x + T.w / 2 - 4, T.y - 1])) ? 1 : 0; V.S[T.i] = T.no ? [0, 0, 0] : hHamAt(s, T, now); const up = hHamUp(V, T); sig += up ? 1 : 0; if (up && !T.cut) { T.cut = 1; hHamClear(T); hHamAway(T); } }
   if (sig !== V.sig) { V.sig = sig; V.cv = null; }
 }
 // the ground a thing keeps clear: its own, and a strip before it, so that no tree hides its door
@@ -171,7 +177,7 @@ function hHamTo(V, i, now) {
   return V.work.L[i][clamp(floor((now * M.parts - V.n) * 3 - f.lag * .5), 0, 2)];
 }
 function hHamPeace(s) { const L = HS.land[s.id]; return !!(L && L.own) || !!HU.truce[hCastleTeam(s)]; }
-// whether to be afraid: somebody of yours near one of them (creeping, much nearer), and no peace; or the horn up behind the
+// whether to be afraid: somebody of yours near one of them (a scout, much nearer), and no peace; or the horn up behind the
 // wall. Once they are, they stay in for as long as anyone of yours is about the village at all, and a while longer
 function hHamScan(V, by) {
   const s = HC.sites[V.id], M = HHMK(), S = HSITE.live[V.id]; if (V.scare > 0) V.scare -= by; if (hHamPeace(s)) { V.scare = 0; return; }

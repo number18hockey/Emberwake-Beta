@@ -133,6 +133,8 @@ if 'breath' in want:
       // (with no breath left: SPACE does nothing for them, the bar says so, and they swim slower)
       deep(); u.stam = 0; HFEEL.noBreath = -1; keys.Space = true; for (let i = 0; i < 30; i++) tick(); keys.Space = false; out.spent = [HSWIM.tread, +HSWIM.sink.toFixed(2), HFEEL.noBreath > 0];
       const swim = st => { deep(); u.stam = st; const x = u.x; keys.KeyD = true; for (let i = 0; i < 30; i++) { if (!st) u.stam = 0; tick(); } keys.KeyD = false; return u.x - x; }; out.pace = [+swim(0).toFixed(1), +swim(100).toFixed(1)]; out.tired = K.tired;
+      /* (all they can carry on their back, out of breath, and the weather against them: slower still, and a swimmer all the same) */
+      { const g = HS.gear, g0 = [g.a, g.sh], p0 = Object.assign({}, HS.pack), w0 = hWxPaceOf; for (const q of HRES) HS.pack[q] = 90; g.a = 3; g.sh = 1; hWxPaceOf = () => .8; deep(); let n = 0; const x = u.x; for (let i = 0; i < 90; i++) { keys.KeyD = i < 45; keys.KeyA = i >= 45; u.stam = 0; tick(); if (HSWIM.sink > 0 && i > 10) n++; } keys.KeyA = keys.KeyD = false; out.laden = [n, HSWIM.in, +hWeightK().toFixed(2)]; hWxPaceOf = w0; [g.a, g.sh] = g0; Object.assign(HS.pack, p0); }
       // (and left there: how long until they are gone)
       deep(); let n = 0; while (n < 500 && !(HWD.fall > 0) && u.hp > 0) { tick(); n++; } out.gone = [n, u.hp <= 0 || HWD.fall > 0, K.sink]; FK.leap = leap0; return out; })()""")
     print('   ', o, flush=True)
@@ -145,6 +147,7 @@ if 'breath' in want:
         t.check('afloat and still they go slowly under, lower in the picture, unhurt as yet', .5 < o['still'][1] < .75 and o['still'][3] >= o['still'][2] + 8 and o['still'][4], o['still'])
         t.check('with no breath left SPACE does not hold them up, and the bar says so', o['spent'][0] == 0 and o['spent'][1] > .1 and o['spent'][2], o['spent'])
         t.check('...and they swim slower, but still swim', 0 < o['pace'][0] < o['pace'][1] and abs(o['pace'][0] / o['pace'][1] - o['tired']) < .1, o['pace'])
+        t.check('...and with all they can carry, out of breath, in bad weather, they still keep their head up while they swim', o['laden'][0] <= 2 and o['laden'][1] and o['laden'][2] < .6, o['laden'])
         t.check('left afloat and still, they are gone in about three seconds', o['gone'][1] and .9 * o['gone'][2] <= o['gone'][0] <= 1.1 * o['gone'][2], o['gone'])
     t.until("!(HWD.fall > 0) && HU.cmd.hp > 0 && HU.cmd.st !== 'down' && !UI.open", 1500, 10); t.js("go(hMid() + 40, 200); 0"); t.step(10)   # (woken by the fire: helpers/hearth.py presses WAKE UP)
 

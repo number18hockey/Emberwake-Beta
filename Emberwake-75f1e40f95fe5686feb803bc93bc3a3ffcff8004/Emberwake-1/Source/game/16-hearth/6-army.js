@@ -40,7 +40,7 @@ const HPERK = {
   bow: [['KEEN EYE', 'shoots a sixth further'], ['TWO ARROWS', 'every third time, a second arrow follows the first']],
   axe: [['SUNDER', 'each blow that lands strips some of the armour it hit'], ['WHIRLWIND', 'a swing takes in five, not three']],
   scout: [['SLIPPERY', 'one blow in seven is simply not there when it lands'], ['THROAT-CUTTER', 'a stab from behind does a third more again']],
-  medic: [['QUICK HANDS', 'binds a quarter of a wound, and sooner'], ['FIELD SURGEON', 'binds a third of a wound, sooner still, and mends all near a little']]
+  medic: [['QUICK HANDS', 'gives back a quarter of a life, sooner'], ['FIELD SURGEON', 'gives back a third of a life, sooner still; mends all near a little']]
 };
 // a squad's drill: how well it thinks. bar: the barracks it needs; days: how long it takes to learn
 const HDRILL = [null,
@@ -320,7 +320,7 @@ function hOrder(o, x, y, foe, bits) {
   const S = HS, A = HARMY, c = HU.cmd, L = hSqMay(bits === undefined ? hSelList() : [0, 1, 2, 3].filter(i => bits >> i & 1 && A.q[i] && A.q[i].n)); if (!L.length) { sfx('deny'); return false; } let first = null, done = 0;   // (bits: the squads a friend had chosen in their own game. Only those whoever orders may order take it: 99-members.js)
   L.forEach((i, k) => {
     const q = A.q[i], Q = S.sq[i], off = (k - (L.length - 1) / 2) * 58, lead = hLedBy(q) || q.units.find(hAlive); first = first || lead;
-    if (o === 'focus') { q.tgt = foe; done++; return; }
+    if (o === 'focus') { q.tgt = foe; if (q.mind) q.mind.mkU = q.mind.go = null; done++; return; }   // (your mark, not their leader's: 96-leaders.js)
     if (o === 'form') { const F = ['line', 'wedge', 'ring', 'loose'], f = F.includes(x) ? x : F[(F.indexOf(Q.form) + 1) % 4]; Q.form = f; if (q.form !== 'column') { q.form = f; q.key = ''; } done++; return; }   // (a position is no formation: the wheel's slice cycles it)
     if (o === 'flank') { const fx = q.fn ? q.fx : foe ? foe.x : NaN, fy = q.fn ? q.fy : foe ? foe.y : NaN; if (!isFinite(fx)) return; if (!q.fn) { q.fx = fx; q.fy = fy; q.fn = 1; } const a = atan2(fy - q.cy, fx - q.cx), side = (-sin(a) * (x - fx) + cos(a) * (y - fy)) >= 0 ? 1 : -1; if (!hFlank(q, side)) return; Q.o = 'hold'; q.sally = 0; done++; return; }
     q.tgt = null; q.tgtWas = 0; q.sally = 0; q.way = null; q.quietT = 0; q.farT = 0; q.routEnd = 0; q.fought = 0; for (const u of q.units) { u.dart = 0; u.wait = 0; if (o === 'charge') { u.rest = 0; q.key = ''; } }
@@ -328,7 +328,7 @@ function hOrder(o, x, y, foe, bits) {
     if (o === 'follow') { q.ord = 'follow'; q.goal = null; q.path = null; Q.o = 'follow'; Q.fw = hCoOn() ? hMemNow() : ''; }
     else if (o === 'post') { Q.o = 'post'; const P = hPostFor(i); hSquadGo(q, P[0], P[1], P[2]); }
     else if (o === 'hold') { const dir = q.fn && q.fd < 320 ? atan2(q.fy - y, q.fx - x) : hypot(x - q.cx, y - q.cy) > 30 ? atan2(y - q.cy, x - q.cx) : c ? c.ang : q.dir; hSquadGo(q, x - sin(dir) * off, y + cos(dir) * off, dir); Q.o = 'hold'; }
-    else if (o === 'charge') { q.ord = 'charge'; q.goal = foe ? null : [x - sin(q.dir) * off * .5, y + cos(q.dir) * off * .5]; q.path = null; q.idleT = 0; if (foe) { q.tgt = foe; q.tgtWas = 1; } Q.o = 'hold'; }
+    else if (o === 'charge') { q.ord = 'charge'; q.goal = foe ? null : [x - sin(q.dir) * off * .5, y + cos(q.dir) * off * .5]; q.path = null; q.idleT = 0; if (foe) { q.tgt = foe; q.tgtWas = 1; if (q.mind) q.mind.mkU = q.mind.go = null; } Q.o = 'hold'; }
     else if (o === 'back') { const a = q.fn ? atan2(q.cy - q.fy, q.cx - q.fx) : c ? atan2(c.y - q.cy, c.x - q.cx) : q.dir + PI; let bx = q.cx + cos(a) * 120, by = q.cy + sin(a) * 120; if (c && hypot(c.x - q.cx, c.y - q.cy) < 260 && (c.x - q.cx) * cos(a) + (c.y - q.cy) * sin(a) > 0) { bx = c.x + cos(a) * 30; by = c.y + sin(a) * 30; } hSquadGo(q, bx - sin(a) * off, by + cos(a) * off, a + PI, 'back'); q.backT = HU.t; Q.o = 'hold'; }
     done++;
   });

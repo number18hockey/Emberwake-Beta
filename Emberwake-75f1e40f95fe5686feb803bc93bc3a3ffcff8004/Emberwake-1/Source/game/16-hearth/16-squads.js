@@ -194,7 +194,7 @@ function hSqBrain(u) {
   // the badly hurt step out of the line (a disciplined squad), and come back when they can stand and have their nerve again
   const led = !!hLedBy(q) && (ord !== 'charge' || q.sally > 0);   // (a leader, at any drill, and on a charge of their own: 96-leaders.js)
   if (u.rest) { if ((u.hp > u.maxhp * .58 && u.mor > 38) || ord === 'charge' && !led) { u.rest = 0; q.key = ''; if (u.onRest) u.onRest(u, 0); } else if ((HU.t + u.id) % 40 === 0 && HU.t - (u.hurtT | 0) > 150) u.hp = min(u.maxhp, u.hp + 1); }
-  else if ((dl >= 3 && ord !== 'charge' || led) && u.man && !u.cap && u.hp < u.maxhp * .3 && q.n > 1) { u.rest = 1; q.key = ''; u.tgt = null; if (u.onRest) u.onRest(u, 1); }
+  else if ((dl >= 3 && ord !== 'charge' || led) && u.man && !u.cap && u.hp < u.maxhp * .3 && q.n > 1 && !(q.rally > HU.t && u.hp > u.maxhp * .2)) { u.rest = 1; q.key = ''; u.tgt = null; if (u.onRest) u.onRest(u, 1); }   // (called up by a RALLY, all but the worst of them stay in the line while it lasts)
   // whom to fight: looked at afresh a few times a second
   let t = u.tgt;
   if ((HU.t + u.id) % 9 === 0 || (t && !hAlive(t))) {
@@ -202,8 +202,8 @@ function hSqBrain(u) {
     const ans = hAnswerTgt(u);   // (a raider answering a caster, a fire-raiser whoever strikes it: 77-answer.js)
     if (dart && (hAlive(u.dartAt) || hAlive(q.tgt))) t = hAlive(u.dartAt) ? u.dartAt : q.tgt;
     else if (ans) t = ans;
-    else if (u.ward > HU.t && c && hAlive(c.hurtBy)) t = c.hurtBy;
-    else if (hAlive(q.tgt) && lea > -100 && (ord === 'charge' || hypot(q.tgt.x - u.sx, q.tgt.y - u.sy) < R + (bow ? 0 : 36))) t = q.tgt;   // the one that was marked
+    else if (u.ward > HU.t && !u.rest && c && hAlive(c.hurtBy)) t = c.hurtBy;
+    else if (hAlive(q.tgt) && !u.rest && lea > -100 && (ord === 'charge' || hypot(q.tgt.x - u.sx, q.tgt.y - u.sy) < R + (bow ? 0 : 36))) t = q.tgt;   // the one that was marked (never by one who has stepped back hurt: they strike only at what comes to them)
     else if (R > 3) t = hPick(u, q, R);
     if (t && t === c && !hAnswerOk(u, t)) t = null;   // (once a raid is in the town, few go after a warden out beyond the walls: 77-answer.js)
     u.tgt = t;

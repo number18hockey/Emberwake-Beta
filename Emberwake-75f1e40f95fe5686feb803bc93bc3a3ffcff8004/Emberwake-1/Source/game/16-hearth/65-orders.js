@@ -82,7 +82,7 @@ function hGuardWarden(c) {
 // the word on the strip for a squad, and the longer line under it: where a far squad stands
 function hOrderWord(i) {
   const q = HARMY.q[i], Q = HS.sq[i], c = HU.cmd; if (!q || !q.n) return ['', ''];
-  const post = Q.o === 'post' && q.ord !== 'back', base = post ? hPostWord(i) + (q.ord === 'charge' ? ' (fighting)' : '') : HORD[q.ord] || 'HOLDING';   // (4.6: where the post is, and whether they are out at a fight near it: 81-muster.js)
+  const post = Q.o === 'post' && q.ord !== 'back', M = post && hLedBy(q) && q.mind, base = M && M.st === 'fire' ? 'BY THE FIRE' : M && M.st === 'help' ? 'HELPING ANOTHER SQUAD' : post ? hPostWord(i) + (q.ord === 'charge' ? ' (fighting)' : '') : HORD[q.ord] || 'HOLDING';   // (4.6: where the post is, and whether they are out at a fight near it: 81-muster.js)
   if (!c) return [base, base.toLowerCase()];
   if (hCoOn() && Q.o === 'follow' && q.ord === 'follow') { const w = hSqWithN(i); if (w) return ['WITH ' + w, 'with ' + w]; } else if (hCoGuest()) return [base, base.toLowerCase()];   // (they go with whoever told them to, said by name where that is not you: 99-members.js)
   const gap = hClaimGap(q.cx, q.cy), r = hSquadFrom(q, c), alone = r.d > HORDK().farR;

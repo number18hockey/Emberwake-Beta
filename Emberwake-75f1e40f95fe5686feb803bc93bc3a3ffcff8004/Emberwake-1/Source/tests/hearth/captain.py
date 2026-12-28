@@ -175,6 +175,13 @@ r = [t.js(PLAN + "(%d, 0)" % (C['raid']['day'] - 2)), t.js(PLAN + "(%d, 0)" % C[
 t.check('no captain rides before the town has a wall or day %d; from that day, or once there is a wall, one does' % C['raid']['day'], r[0] and not r[0][0] and r[0][1] >= 5 and r[1] and r[1][0] and r[2] and r[2][0], r)
 t.check("the rival's muster says a captain only once one would ride", t.js("(() => { HS.day = 2; HS.gate.w.lv = 0; const a = hRivalSize(HS.rivals[0])[2]; HS.day = %d; const b = hRivalSize(HS.rivals[0])[2]; return [a, b]; })()" % C['raid']['day']) == [False, True])
 t.js("HS.day = %d; HS.gate.w.lv = 0" % C['raid']['day'])
+r = t.js("(() => { const rv = HS.rivals[0]; rv.str = Math.max(rv.str, 5); rv.down = 0; rv.capDown = 0; return [5, 6].map(n => hRaidPlan('assault', 0, n).groups[0].comp.includes('captain')); })()")
+t.check('five come with nobody at their head; six bring a captain', r == [False, True], r)
+# what is said of a rival's strength is what comes: over armies and strengths, the fewest that are named are what sets out with no
+# grudge, and the most what sets out with one
+r = t.js("""(() => { const S = HS, rv = S.rivals[0], was = [S.army, rv.str, rv.grudge], bad = []; let n = 0; for (const str of [1, 4, 8, 13]) for (const k of [0, 2, 4, 7, 11]) { rv.str = str; S.army = Array.from({ length: k }, (_, i) => ({ id: 9000 + i, n: 'T' + i, sk: 1, c: 'blade', xp: 0, hp: 1, sq: 0, tr: 0, k: 0, w: 0, u: null, aw: 0, day: 1, raids: 0 }));
+  rv.grudge = 2; const [lo, hi, cap] = hRivalSize(rv), H = hRaidPlan('assault', 0); rv.grudge = 0; const P = hRaidPlan('assault', 0); n++; if (P.n0 !== lo || H.n0 !== hi || H.groups[0].comp.includes('captain') !== cap) bad.push([str, k, lo, hi, cap, P.n0, H.n0]); } [S.army, rv.str, rv.grudge] = was; return [n, bad]; })()""")
+t.check('what the war table says a rival comes with is what comes, and with a captain when it says so', r[0] == 20 and r[1] == [], r)
 # the rival in person: a boss, with a bar of their own
 r = t.js("""(() => { const R = (%s)('assault', 0); if (!R) return null; const rv = HS.rivals[0], cap = R.units.find(u => u.cap), c = HU.cmd; if (!cap) return 'no captain';
   c.x = c.px = cap.x + 60; c.y = c.py = cap.y; c.inv = 1e9; hBossLook(); const drawn = []; const _s = textS; window.textS = function (cx, s) { drawn.push(String(s)); return _s.apply(this, arguments); }; TOWN.snap = 1; render(1); window.textS = _s;

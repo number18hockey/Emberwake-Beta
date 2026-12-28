@@ -98,7 +98,7 @@ function hRiftSpot(S) {
     if (x === undefined || x < g.x + r + 30 || x > g.x + HREG.w - r - 30 || y < g.y + r + 30 || y > g.y + HREG.h - r - 30) continue;
     if (abs(x - mid) < 1300 && y > -400 && y < 800) continue; if (!walk(x, y) || C.k[hTileOf(x, y)] !== HK.grass) continue;
     let ok = true; for (let a = 0; a < 12 && ok; a++) for (const f of [.8, .55, .3]) ok = ok && walk(round(x + cos(a / 12 * TAU) * r * f), round(y + sin(a / 12 * TAU) * r * f)); if (!ok) continue;   // (9.2: open ground all through the ring, where its waves come out and you fight them, not only round its edge)
-    if (C.sites.some(s => hypot(s.x - x, s.y - y) < s.r + r + 40) || (C.wild || []).some(q => hypot(q.x - x, q.y - y) < q.r + r + 40) || sanct.some(q => hypot(q.x - x, q.y - y) < q.r + r + 40) || way.some(q => hypot(q.x - x, q.y - y) < r + 80) || hInCastle(x, y, r + 60)) continue;
+    if (C.sites.some(s => hypot(s.x - x, s.y - y) < s.r + r + 40) || (C.wild || []).some(q => hypot(q.x - x, q.y - y) < q.r + r + 40) || sanct.some(q => hypot(q.x - x, q.y - y) < q.r + r + 40) || way.some(q => hypot(q.x - x, q.y - y) < r + 80) || hInCastle(x, y, r + BALANCE_CONFIG.hamlet.reach)) continue;   // (well clear of a stronghold: its village stands outside the walls, 96-hamlets.js)
     if (S.post.list.some(p => hypot(p.x - x, p.y - y) < r + 80) || !C.way || !C.way.stones.some(q => hypot(q.x - x, q.y - y) <= Q.near) || hCairns().some(q => hypot(q.x - x, q.y - y) < r + 40)) continue;
     return { x, y, reg: g.id, seed: (R() * 1e6) | 0 };
   }

@@ -163,8 +163,9 @@ function hFrameOf(u) {
   if (u.st === 'rec' && HU.t - u.struck < 9) return ['s', HU.t - u.struck < 4 ? 0 : 1];
   if (u.fly) return ['w', (HU.t >> 3) & 3];
   if (HSWIM.dr === 2 && man) return ['w', (HU.t >> 3) % 6];   // (treading water: arms and legs going. 66-lands.js)
-  if (man && (u.guard || u.brace) && u.moving < .3) return ['g', 0];
-  if (u.moving > .22) return ['w', floor(u.walk) % (man ? 6 : 4)];
+  const go = u.moving / (u === HU.cmd ? hWeightK() : u.coW ? BALANCE_CONFIG.arms.load.least : 1);   // (a load slows a warden, but whoever goes slowly under one still walks: 96-arms.js)
+  if (man && (u.guard || u.brace) && go < .3) return ['g', 0];
+  if (go > .22) return ['w', floor(u.walk) % (man ? 6 : 4)];
   if (man && u.sitT > 0) { if (u === HU.cmd && hResting()) return ['z', sin(performance.now() / 700) > .1 ? 1 : 0]; if (hSatDown(u)) return ['q', ((HU.t + u.id * 7) >> 6) & 1]; }   // (a warden by the fire: 56-fireside.js)
   return ['i', ((HU.t + u.id * 7) >> 5) & 1];
 }

@@ -44,7 +44,8 @@ t.check("a gold cap on two bars of the squads' rows", t.js(CAPS) == 2, t.js(CAPS
 t.js("HS.army.forEach(a => { a.u.hp = a.u.maxhp; })"); t.js("TOWN.camX = HARMY.q[0].cx; TOWN.camY = HARMY.q[0].cy; TOWN.snap = 1; render(1); render(1)"); t.shot('hearth_leader.png')
 
 # ---------------- the leader dies ----------------
-DIES = "(n => { const a = HS.army.find(a => a.n === n), q = HARMY.q[a.sq], o = q.units.filter(u => u.a !== a && hAlive(u)); for (const u of o) { u.x = u.px = a.u.x + 12; u.y = u.py = a.u.y; u.mor = 90; } hFell(a.u, null); for (let i = 0; i < 12; i++) { for (const u of o) u.mor = Math.min(u.mor, 90); tick(); } return o.map(u => Math.round(90 - u.mor)); })"
+# (what each loses to it, added up: a heart that mends meanwhile is set back to where it was)
+DIES = "(n => { const a = HS.army.find(a => a.n === n), q = HARMY.q[a.sq], o = q.units.filter(u => u.a !== a && hAlive(u)), lost = o.map(() => 0), see = () => o.forEach((u, i) => { lost[i] += Math.max(0, 90 - u.mor); u.mor = 90; }); for (const u of o) { u.x = u.px = a.u.x + 12; u.y = u.py = a.u.y; u.mor = 90; } hFell(a.u, null); see(); for (let i = 0; i < 12; i++) { tick(); see(); } return lost.map(Math.round); })"
 one = t.js("%s('Cob')" % DIES)
 lead = t.js("%s('Bet')" % DIES); w0 = t.js("[WHO(), HARMY.q[0].led ? 1 : 0, HARMY.q[0].cap ? 1 : 0]")
 t.js("HS.army.push({ id: ++HS.aid, n: 'Gil', sk: 1, c: 'blade', xp: 1, hp: 1, sq: 0, tr: 0, k: 0, w: 0, u: null, aw: 0, day: 1, raids: 0 })")
@@ -101,6 +102,47 @@ t.js(CLEAR); t.js("%s(%s)" % (STAGE, json.dumps([FOUR, 1]))); t.js("%s([-1, -50,
 t.check('the badly hurt step back under a leader, at the lowest drill; with nobody at its head such a squad fights on hurt', a[0] == 1 and a[1] > 40 and b[2] == 0 and b[1] == 0, [a, b])
 p = t.js("(() => { const L = HS.army.slice(0, 3); for (const a of HS.army) a.ld = 0; const p0 = hMissionPow(L, [], 'men'); L[0].ld = 1; const p1 = hMissionPow(L, [], 'men'), p2 = hMissionPow([L[0]], [], 'men'), L0 = L[0]; L0.ld = 0; const p3 = hMissionPow([L0], [], 'men'); return [p1 / p0, p2 / p3]; })()")
 t.check('an errand goes a little better with a leader along, and no better for one alone', abs(p[0] - K['errand']) < .001 and abs(p[1] - 1) < .001, p)
+
+# ---------------- who takes it up ----------------
+OLD = [['Ann', 'blade', 0, 50], ['Bet', 'pike', 0, 30], ['Cob', 'blade', 0, 2], ['Dan', 'blade', 0, 1]]
+t.js("%s(%s)" % (STAGE, json.dumps([OLD, 1])))
+a = t.js("(() => { const by = n => HS.army.find(a => a.n === n), b = by('Bet'); b.w = 20000; for (let i = 0; i < 5; i++) tick(); hFell(by('Ann').u, null); for (let i = 0; i < %d; i++) tick(); const w = WHO(); b.w = 0; return w; })()" % (K['gap'] + 40))
+t.check('whoever takes up the lead is one who stands there, not one who lies abed, however much more they have seen', a == ['Cob:0'], a)
+t.js("%s(%s)" % (STAGE, json.dumps([[['Ann', 'blade', 0, 5], ['Bet', 'pike', 0, 3], ['Dan', 'blade', 1, 50]], 1]))); a = t.js("WHO()")
+t.js("hArmyTo(HS.army.find(a => a.n === 'Ann'), 1); for (let i = 0; i < 40; i++) tick()"); b = t.js("WHO()")
+t.check('a leader sent to where one stood alone who has seen more: that one leads the two of them', a == ['Ann:0'] and b == ['Dan:1'], [a, b])
+# (lost on an errand: the town hears of it when the party is home, and not before)
+t.js("%s(%s)" % (STAGE, json.dumps([OLD, 1])))
+a = t.js("""(() => { const S = HS, n = S.army.findIndex(a => a.n === 'Ann'), a = S.army[n], said = () => TOWN.log.some(e => /takes up the lead of Squad I in place of Ann|Bet leads Squad I/.test(e.text)); TOWN.log.length = 0; S.missions.push({ id: 991, st: 'back', t: 0, tb: 1e9, t0: 1, tw: 1, who: [], pk: [], sq: 0, site: -1, reg: 0, k: 'scout', rw: -1, res: { win: 1, lines: [], loot: {}, lost: ['Ann'] } }); a.u.gone = true; S.army.splice(n, 1); S.fallen.push(['Ann', 'blade', 3, 'on an errand']);
+  for (let i = 0; i < %d; i++) tick(); const w0 = WHO(), s0 = said(); S.missions.length = 0; for (let i = 0; i < 30; i++) tick(); return [w0, s0, WHO(), said()]; })()""" % (K['gap'] + 120))
+t.check('a leader lost on an errand: nobody takes up the lead, and nothing is said of it, before the party is home to tell it', a == [[], False, ['Bet:0'], True], a)
+
+# ---------------- what they weigh, and what they leave ----------------
+t.js("%s(%s)" % (STAGE, json.dumps([FOUR, 2]))); t.js("%s([-1, 70, 2, 1])" % FOES); t.js("%s([0, 200])" % RUN)
+a = t.js("(() => { const q = HARMY.q[0], w = () => { const W = hLeadWeigh(q, q.cx, q.cy, 500); return [W.n, W.foe > 0 ? 1 : 0]; }, a = w(); for (const u of __foes) u.rout = 1; const b = w(); for (const u of __foes) u.rout = 0; return [a, b]; })()")
+t.check('those who have broken and run for good are not weighed', a == [[2, 1], [0, 0]], a)
+a = t.js("""(() => { const S = HS, was = S.raid, B = (st, units) => { S.raid = { st: 'on', groups: [{ side: 1, st }, { side: -1, st: 'on' }], units }; return hLeadBound(1) ? 1 : 0; }, f = (x, o) => Object.assign({ hp: 1, st: 'idle', x: hMid() + x, y: 184 }, o); const out = [B('march', []), B('on', [f(300)]), B('on', [f(-300)]), B('on', [f(300, { rout: 1 })]), B('on', [f(300, { dead: true })])]; S.raid = was; return out; })()""")
+t.check('in a raid by both roads a gate is to be kept while its band is on the way or any of it still about there; once they are dead or running, the squad is free to help the other', a == [1, 1, 0, 0, 0], a)
+a = t.js("""(() => { const q = HARMY.q[0], out = []; for (const f of __foes) { hOrder('focus', f.x, f.y, f, 1); let n = 0; for (let k = 0; k < 90; k++) { for (const u of __foes) { u.x = u.px = u.at[0]; u.y = u.py = u.at[1]; u.cd = 99; u.st = 'idle'; } tick(); if (q.tgt === f) n++; } out.push(n); } return [out, q.mind ? q.mind.st : '-']; })()""")
+t.check('STRIKE THAT ONE, to a squad out at its gate: it is that one until you say otherwise, whichever of them it is', a == [[90, 90], 'out'], a)
+a = t.js("(() => { const q = HARMY.q[0], [f, g] = __foes, fn = q.fn; hLeadServe(q, 0); const M = q.mind; q.fn = 0; M.mkU = f; q.tgt = f; hLeadServe(q, 0); const a = [q.tgt === null, M.mkU === null]; M.mkU = f; q.tgt = g; hLeadServe(q, 0); const b = [q.tgt === g, M.mkU === null]; q.tgt = null; q.fn = fn; return a.concat(b); })()")
+t.check("one their leader has marked is let go once nobody is near; one you have marked is not", a == [True] * 4, a)
+t.js(CLEAR)
+a = t.js("(() => { const q = HARMY.q[1], P = [hGateX(-1) + 40, 184, PI], was = [q.cx, q.cy, q.ord, q.sally]; const at = x => { q.cx = hGateX(-1) + x; q.cy = 184; q.ord = 'charge'; q.sally = 2; hBeatAt(1, q, P); return q.ord; }, r = [at(-60), at(-340)]; [q.cx, q.cy, q.ord, q.sally] = was; return r; })()")
+t.check('both gate squads at the one gate a raid comes to: the second goes out at it as well, and is called back only when it is a long way down that road', a == ['charge', 'hold'], a)
+
+# ---------------- the leader and one more; a cry in the night; the hurt ----------------
+t.js("%s(%s)" % (STAGE, json.dumps([RAW, 2]))); t.js("%s([-1, 70, 7, 9])" % FOES); t.js("%s([0, 120])" % RUN)
+t.js("for (const n of ['Ann', 'Bet']) hFell(HS.army.find(a => a.n === n).u, null)"); r = t.js("%s([0, 1000])" % RUN)
+t.check('the leader and one more gone of four: whoever takes it up knows they are half of what they were, and takes them back to the fire', r['now'][0] == 'fire' and abs(r['now'][3] - gx[2]) < 70 and r['now'][5] == 2, r)
+t.js("(() => { const f = __foes[0]; f.moon = 1; hMoonCry(f, 'The fire!'); })()"); r = t.js("(() => { const f = __foes[0], q = HARMY.q[0]; let n = 0; for (let k = 0; k < 120; k++) { f.x = f.px = f.at[0]; f.y = f.py = f.at[1]; f.cd = 99; tick(); if (q.ord === 'charge' && q.tgt === f) n++; } return n; })()")
+t.check('...but a cry for help under a blood moon is gone to, whatever the odds', r >= 118, r)
+t.js(CLEAR); t.js("%s(%s)" % (STAGE, json.dumps([FOUR, 1]))); t.js("%s([-1, 120, 1, 1])" % FOES); t.js("%s([0, 60])" % RUN)
+r = t.js("""(() => { const q = HARMY.q[0], f = __foes[0], L = q.units.filter(u => !u.a.ld), u = L[0], o = L[1]; let n = 0, m = 0, rest = 0; for (let k = 0; k < 240; k++) { u.hp = u.maxhp * .25; u.hurtT = HU.t; u.mor = 80; f.x = f.px = f.at[0]; f.y = f.py = f.at[1]; f.cd = 99; if (q.ord === 'charge') q.tgt = f; tick(); if (q.ord !== 'charge') continue; if (u.rest) rest++; if (u.tgt === f && hDist(u, f) > 34) n++; if (o.tgt === f) m++; } return [rest, n, m]; })()""")
+t.check('one who has stepped back hurt does not go at the one the squad is sent at; the others do', r[0] > 150 and r[1] <= 9 and r[2] > 100, r)
+r = t.js("""(() => { const q = HARMY.q[0], u = q.units.find(u => !u.a.ld), f = __foes[0], hold = (h, k) => { let r = 0; for (let i = 0; i < k; i++) { u.hp = u.maxhp * h; u.mor = 80; u.hurtT = HU.t; f.x = f.px = f.at[0]; f.y = f.py = f.at[1]; f.cd = 99; tick(); r += u.rest | 0; } return r; }; const a = hold(.25, 60); HARMY.rally = 0; HU.cmd.x = HU.cmd.px = q.cx + 20; HU.cmd.y = HU.cmd.py = q.cy; const ok = hRally(), b = hold(.25, 60), c = hold(.15, 60); q.rally = 0; const d = hold(.25, 60); return [a, ok, b, c, d]; })()""")
+t.check('a RALLY calls the hurt back into the line and keeps them there while it lasts, all but the worst of them', r[0] > 40 and r[1] and r[2] == 0 and r[3] > 40 and r[4] > 40, r)
+t.js(CLEAR)
 
 # ---------------- a quiet day ----------------
 t.js("%s(%s)" % (STAGE, json.dumps([FOUR, 2]))); q = t.js("(() => { let x0 = 1e9, back = 0; for (let k = 0; k < 9000; k++) { if (k % 200 === 0) { G.clock = .3; } tick(); const q = HARMY.q[0]; x0 = Math.min(x0, q.cx); if (x0 < hGateX(-1) - 100 && q.cx > hGateX(-1) + 10) { back = k; break; } } return [Math.round(x0), back, Math.round(hGateX(-1))]; })()")
