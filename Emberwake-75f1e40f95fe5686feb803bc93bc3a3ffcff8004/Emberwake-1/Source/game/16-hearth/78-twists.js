@@ -140,18 +140,23 @@ function hGrabTick(R, T) {
 // where down the road a snatcher is gone: grab.far past the gate, or as near it as the ground lets anyone walk (past
 // about 750 px the road can turn off into rock or water, and a point nobody can reach would keep them on the field).
 // The way out stops grab.short short of it, on the way there: where the far end is rock, the nearest ground the search
-// finds can lie past it, round the rock, and the chase would be longer than the road says
+// finds can lie past it, round the rock, and the chase would be longer than the road says. And where the way there ends
+// short of that (against rock or water, or at a thing that stands by the road), its end may be no place to stand
+// either: the nearest ground to it that is (hTwistStand)
 function hGrabExit(R, sd) {
   const C = HTWC().grab, team = 3 + R.ri, gx = hGateX(sd), fx = gx + sd * C.far, P = hPath(gx + sd * 70, 184, fx, 184, { team, most: BALANCE_CONFIG.world.raidSearch[HC.cv] || 60000 });
   if (!P || !P.length) return [fx, 184];
   const at = C.far - C.short; let a = [gx + sd * 70, 184];
   for (const p of P) {
     const da = (a[0] - gx) * sd, dp = (p[0] - gx) * sd;
-    if (dp >= at) { const k = dp > da ? clamp((at - da) / (dp - da), 0, 1) : 1, q = [a[0] + (p[0] - a[0]) * k, a[1] + (p[1] - a[1]) * k]; return hFree(q[0], q[1], 5, team) ? [p[0], p[1]] : q; }   // (a point on the way between two of its steps can be stood on; if not, the step itself)
+    if (dp >= at) { const k = dp > da ? clamp((at - da) / (dp - da), 0, 1) : 1, q = [a[0] + (p[0] - a[0]) * k, a[1] + (p[1] - a[1]) * k]; return hFree(q[0], q[1], 5, team) ? hTwistStand(p[0], p[1], team) : q; }   // (a point on the way between two of its steps can be stood on; if not, the step itself)
     a = p;
   }
-  const e = P[P.length - 1]; return [e[0], e[1]];
+  const e = P[P.length - 1]; return hTwistStand(e[0], e[1], team);
 }
+// a snatcher is out when they are at their way out, or as near it as a body gets: the other of them may be standing on
+// the very spot, and to wait for it kept the one who carries on the field
+function hGrabOut(u, E, pace) { return hWalkTo(u, E[0], E[1], pace) || hypot(u.x - E[0], u.y - E[1]) < (HTWC().grab.out || 16); }
 function hGrabIn(R, T) {
   const S = HS, rv = S.rivals[R.ri], sd = hTwistOpen(R); T.t = 0;
   if (!sd || !T.n) { R.n0 -= T.n | 0; T.n = 0; T.st = 'none'; return; }   // (a gate was hung on the open road after all: they never came, and are not counted)
@@ -161,8 +166,8 @@ function hGrabIn(R, T) {
 }
 function hGrabBrain(u) {
   const S = HS, T = u.grab, R = u.raid, C = HTWC().grab, E = T.ex || [hGateX(T.sd) + T.sd * C.far, 184];
-  if (u.carry) { if (R.called) { hGrabFree(R, T, u, 'peace'); return; } if (hWalkTo(u, E[0], E[1], C.pace)) hGrabGone(R, T, u, 0); return; }
-  if ((T.st !== 'seek' && T.st !== 'carry') || R.leaving || R.sacked || R.paid || R.routed || R.called || (T.st === 'seek' && T.t > C.most)) { if (hWalkTo(u, E[0], E[1], 1)) { u.gone = true; R.fled++; } return; }   // (it is over, or they have looked long enough: out the way they came)
+  if (u.carry) { if (R.called) { hGrabFree(R, T, u, 'peace'); return; } if (hGrabOut(u, E, C.pace)) hGrabGone(R, T, u, 0); return; }
+  if ((T.st !== 'seek' && T.st !== 'carry') || R.leaving || R.sacked || R.paid || R.routed || R.called || (T.st === 'seek' && T.t > C.most)) { if (hGrabOut(u, E, 1)) { u.gone = true; R.fled++; } return; }   // (it is over, or they have looked long enough: out the way they came)
   const cu = T.takers.find(o => o.carry && hAlive(o));
   if (cu) { const f = hFoeNear(u, 140); if (f && hDist(f, cu) < 90) { hFight(u, f); return; } hWalkTo(u, cu.x + T.sd * 12, cu.y + 6, 1); return; }   // (the other keeps at the back of the one who carries, and turns on whoever comes after them)
   let best = null, bd = 1e9; for (const f of S.folk) { if (f.in || f.out) continue; const d = hypot(f.x - u.x, f.y - u.y); if (d < bd) { bd = d; best = f; } }

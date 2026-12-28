@@ -128,10 +128,12 @@ c = t.js("END(RC)")
 t.check('the raid\'s card tells it: "the ram: burned before the %s gate"' % rc.get('side'), bool(c) and ('the ram: burned before the %s gate' % rc.get('side')) in c['lines'], c)
 
 # ---------------- the snatchers ----------------
-# (a gate on one road only: they come in by the other)
+# (a gate on one road only: they come in by the other. The one the first of them is put beside is stood out in the
+#  street first: the bell has been rung, so everyone is at a door or through it, and whoever is indoors is not taken;
+#  left where they were, the snatch hung on someone else being out of doors near enough to be reached in time)
 SNATCH = """(ri => { WALL(1, 1); HOME(); const p = hRaidPlan('assault', ri); if (!p) return null; WALL(0, 0); HS.gate[p.side < 0 ? 'w' : 'e'] = { lv: 1, hp: HGATE[1].hp, down: 0 }; hBlocksBuild();
   const R = TW('grab', ri); if (!R || !R.tw) return { why: 'no twist', folk: HS.folk.length }; const T = R.tw; window.RG = R; R.endBy = 1e9; NEAR(R, 800); let n = 0; while (T.st === 'wait' && n < 300) { tick(); n++; }
-  if (T.st !== 'seek') return { st: T.st }; const u = T.takers[0], f = HS.folk.filter(f => !f.in && !f.out && !f.shel)[0]; u.x = u.px = f.x + 4; u.y = u.py = f.y; let m = 0; while (T.st !== 'carry' && m < 120) { tick(); m++; }
+  if (T.st !== 'seek') return { st: T.st }; const u = T.takers[0], f = HS.folk.filter(f => !f.in && !f.out && !f.shel)[0] || HS.folk.filter(f => !f.out)[0]; f.in = 0; f.x = f.px = hMid() + 30; f.y = f.py = HPLAN.walk; u.x = u.px = f.x + 4; u.y = u.py = f.y; let m = 0; while (T.st !== 'carry' && m < 120) { tick(); m++; }
   const cu = T.takers.find(o => o.carry); window.F = cu && cu.carry; if (!F) return { st: T.st };   // (whoever they took: the one put by the first, or one the second came on first)
   return { st: T.st, sd: hSideW(T.sd), n: T.takers.length, gated: hSideW(p.side), name: F.n, who: T.who, taken: !HS.folk.includes(F), carry: F.n, rv: HS.rivals[ri].n, banner: BANNERS().find(b => b[0].startsWith('THEY HAVE TAKEN')), at: AT(), feed: FEED() }; })"""
 ga = t.js(SNATCH + "(2)")
@@ -156,10 +158,16 @@ ge = t.js(SNATCH + "(1)")
 t.check('a second time, someone taken', ge.get('st') == 'carry', ge)
 ex = t.js("(() => { const T = RG.tw, gx = hGateX(T.sd), far = HTWC().grab.far; return { ex: T.ex.map(Math.round), raw: [Math.round(gx + T.sd * far), 184], stand: !hFree(T.ex[0], T.ex[1], 5, 3 + RG.ri) && !!HC.ok[hTileOf(T.ex[0], T.ex[1])], down: Math.round((T.ex[0] - gx) * T.sd), far }; })()")
 t.check('with the far end of the road in rock, their way out stops short of it, on ground they can stand on, still far down the road', bool(ex) and ex['ex'] != ex['raw'] and ex['stand'] and ex['far'] - 120 <= ex['down'] < ex['far'], ex)
-gf = t.js("""(() => { const R = RG, T = R.tw, u = T.takers.find(o => o.carry); R.groups.forEach(g => g.wait = 1e6); for (const o of R.units) if (!T.takers.includes(o)) o.gone = true; u.hp = u.maxhp = 1e7; u.safeT = HU.t + 1e9; let n = 0;   /* (and nobody of yours goes for it: soldiers who would have cut it down, or held it up, are no part of "nobody stopped it") */ while (T.st === 'carry' && n < 9000) { tick(); n++; }
-  const rv = HS.rivals[R.ri]; return { st: T.st, lost: T.lost, n, held: hTies().held.filter(h => h[0] === R.ri).map(h => h[1]), banner: BANNERS().find(b => b[0] === F.n.toUpperCase() + ' IS GONE'), hold: rv.hold, rn: rv.n }; })()""")
+# (the other of the two is stood on the very spot the carrier makes for, and kept there: two bodies do not share a place,
+#  and in some countries the one who carried someone off waited at the end of the road for good, a step short of where
+#  they were to be counted gone. They are out when they are as near their way out as a body gets)
+gf = t.js("""(() => { const R = RG, T = R.tw, u = T.takers.find(o => o.carry), esc = T.takers.find(o => o !== u && hAlive(o)); R.groups.forEach(g => g.wait = 1e6); for (const o of R.units) if (!T.takers.includes(o)) o.gone = true; u.hp = u.maxhp = 1e7; u.safeT = HU.t + 1e9; let n = 0;   /* (and nobody of yours goes for it: soldiers who would have cut it down, or held it up, are no part of "nobody stopped it") */
+  if (esc) { esc.brain = null; esc.hp = esc.maxhp = 1e7; esc.safeT = HU.t + 1e9; }
+  while (T.st === 'carry' && n < 9000) { if (esc) { esc.x = esc.px = T.ex[0]; esc.y = esc.py = T.ex[1]; esc.mx = null; } tick(); n++; }
+  const rv = HS.rivals[R.ri]; return { st: T.st, lost: T.lost, n, esc: !!esc, gap: +Math.hypot(u.x - T.ex[0], u.y - T.ex[1]).toFixed(1), held: hTies().held.filter(h => h[0] === R.ri).map(h => h[1]), banner: BANNERS().find(b => b[0] === F.n.toUpperCase() + ' IS GONE'), hold: rv.hold, rn: rv.n }; })()""")
 t.js("(() => { for (const [o, k] of ROCK0) HC.k[o] = k; return 1; })()")
 t.check('nobody stopped the carrier: down the road and gone, and held by them; the banner says where, and what would bring them home', gf['st'] == 'gone' and gf['lost'] == ge.get('name') and ge.get('name') in gf['held'] and bool(gf['banner']) and gf['banner'][1] == 'carried down the %s road to %s. peace with %s would bring %s home' % (ge.get('sd'), gf['hold'], gf['rn'], ge.get('name')), gf)
+t.check('and that with the other of them standing on the very spot: as near it as a body gets (%s px from it) is out' % gf.get('gap'), gf['st'] == 'gone' and 2 <= gf['gap'] < t.js("HTWC().grab.out || 16") and gf['n'] < 4000, [gf.get('esc'), gf.get('gap'), gf.get('n')])
 c = t.js("END(RG)")
 t.check('the raid\'s card tells it: "carried off down the %s road: %s"' % (ge.get('sd'), ge.get('name')), bool(c) and ('carried off down the %s road: %s' % (ge.get('sd'), ge.get('name'))) in c['lines'], c)
 gh = t.js("""(() => { MARK(); const rv = HS.rivals[1], n0 = HS.folk.length; hTruce(rv, 2); return { n: HS.folk.length - n0, back: HS.folk.some(f => f.n === F.n), held: hTies().held.filter(h => h[0] === 1).length, feed: FEED() }; })()""")
