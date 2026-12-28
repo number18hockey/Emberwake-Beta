@@ -64,23 +64,27 @@ if 'kinds' in want:
     t.check('on the crags most deer are goats, on the moors some', near(o['crag'], 'stag', 'goat', 750) and near(o['crag'], 'doe', 'goat', 750) and near(o['moor'], 'stag', 'goat', 400) and near(o['moor'], 'doe', 'goat', 400) and only(o['crag'], 'hare') and only(o['moor'], 'fox'), [o['crag'], o['moor']])
     t.check('in the fens: otters for most hares and foxes', near(o['fen'], 'hare', 'otter', 600) and near(o['fen'], 'fox', 'otter', 600) and only(o['fen'], 'stag'), o['fen'])
     t.check('by night half the foxes of vale and wood are badgers, and no fen\'s', near(o['night'], 'fox', 'badger', 500) and near(o['woodnight'], 'fox', 'badger', 500) and only(o['night'], 'hare') and 'badger' not in o['fennight']['fox'], [o['night'], o['woodnight'], o['fennight']])
-    # the wild itself, for a while, where this country is coldest and where it is most wooded: only what belongs there
+    # the wild itself, for a while, where this country is coldest and where it is most wooded: only what belongs there.
+    # (Each is judged by the ground it stands on when it is first seen, and the ground a few steps about it: game comes up
+    # 400 to 530 from the warden, and in a country of any seed that may be past the edge of the snow or of the wood. LAND:
+    # the kinds that belong to the ground at and about a place, by day)
     o = t.js("""(() => { const C = HC, m = hMid(), out = []; let cold = null, wood = null, cb = .5, wb = 0;
+      const LAND = (x, y) => { const s = new Set(); for (let a = 0; a < 17; a++) { const d = a ? (a & 1 ? 45 : 90) : 0, X = x + Math.cos(a * .3927) * d, Y = y + Math.sin(a * .3927) * d, R = hRegAt(X, Y), b = R ? R.bio : '';
+        if (hColdAt(X, Y) > .5) { for (const k of ['moose', 'moosec', 'stag', 'doe', 'sfox', 'share']) s.add(k); } else { for (const k of ['stag', 'doe', 'hare', 'fox']) s.add(k); if (b === 'wood' || hKindAt(X, Y) === HK.wood) s.add('squirrel'); if (b === 'crag' || b === 'moor') s.add('goat'); if (b === 'fen') s.add('otter'); } } return s; };
       for (let y = C.y0 + 700; y < C.y0 + C.H - 700; y += 160) for (let x = C.x0 + 700; x < C.x0 + C.W - 700; x += 160) { if (Math.hypot(x - m, y - 184) < 1300 || hFree(x, y, 6, 0) || hDepthAt(x, y) > 0) continue; const k = hColdAt(x, y), R = hRegAt(x, y);
         if (k > cb) { cb = k; cold = [x, y]; } if (k < .1 && R.bio === 'wood' && !R.home) { let n = 0; for (let a = 0; a < 12; a++) if (hKindAt(x + Math.cos(a) * 460, y + Math.sin(a) * 460) === HK.wood) n++; if (n > wb) { wb = n; wood = [x, y]; } } }
       for (const [name, p] of [['cold', cold], ['wood', wood]]) { if (!p) { out.push([name, null]); continue; } go(p[0], p[1]); HSITE.amb.forEach(u => u.gone = true); HSITE.amb.length = 0; HSITE.ambT = 0; G.clock = .3; updateSun(); const seen = {};
-        for (let i = 0; i < 5400; i++) { tick(); hAmbTick(); if (i % 30 === 0) { G.clock = .3; updateSun(); for (const u of HSITE.amb) if (u.prey) seen[u.kind + '|' + u.name + '|' + (u.look ? u.look.beast : '')] = 1; } }
+        for (let i = 0; i < 5400; i++) { tick(); hAmbTick(); if (i % 30 === 0) { G.clock = .3; updateSun(); for (const u of HSITE.amb) if (u.prey && !u.__seen) { u.__seen = 1; seen[u.kind + '|' + u.name + '|' + (u.look ? u.look.beast : '') + '|' + (LAND(u.x, u.y).has(u.kind) ? 1 : 0)] = 1; } } }
         out.push([name, Object.keys(seen)]); HSITE.ambT = 1e15; HSITE.amb.forEach(u => u.gone = true); HSITE.amb.length = 0; for (const u of HU.list) if (u.team !== 0) u.gone = true; }
       return out; })()""")
     print('    out in the country:', o, flush=True)
     NAME = {'moose': 'a moose', 'moosec': 'a moose', 'sfox': 'a snow fox', 'share': 'a snow hare', 'squirrel': 'a squirrel', 'goat': 'a wild goat', 'otter': 'an otter', 'badger': 'a badger', 'stag': 'a stag', 'doe': 'a doe', 'hare': 'a hare', 'fox': 'a fox'}
-    ALLOW = {'cold': {'moose', 'moosec', 'stag', 'doe', 'sfox', 'share'}, 'wood': {'stag', 'doe', 'hare', 'fox', 'squirrel'}}
     for name, seen in o:
         if seen is None:
             print('    (this country has no such land as %s: what comes there is not looked at)' % name, flush=True)
             continue
         rows = [s.split('|') for s in seen]
-        t.check('what comes of itself in the %s is what belongs there, each under its own name and in its own shape' % name, all(r[0] in ALLOW[name] and r[1] == NAME[r[0]] and r[2] == r[0] for r in rows), rows)
+        t.check('what comes of itself about the %s is what belongs to the ground it stands on, each under its own name and in its own shape' % name, all(r[3] == '1' and r[1] == NAME[r[0]] and r[2] == r[0] for r in rows), rows)
 
 # ---------------------------------------------------------------- looks
 if 'looks' in want:
@@ -110,13 +114,19 @@ if 'game' in want:
     NAME = {'moose': 'a moose', 'moosec': 'a moose', 'sfox': 'a snow fox', 'share': 'a snow hare', 'squirrel': 'a squirrel', 'goat': 'a wild goat', 'otter': 'an otter', 'badger': 'a badger'}
     t.check('each runs from a warden who comes near, under its own name', all(v[0] > 90 and v[1] == NAME[k] and v[2] == 1 for k, v in o['run'].items()), o['run'])
     t.check('...and can be brought down', all(v == [True, True] for v in o['fall'].values()), o['fall'])
-    # a squirrel by a tree: the warden comes at it from the far side, it runs, and where it passes a trunk it is gone
+    # a squirrel by a tree: the warden comes at it from the far side, it runs, and where it passes a trunk it is gone.
+    # (It goes up a trunk where its run ends by one. Which way it bolts is its own, a third of a turn to either side of
+    # straight away, so in some countries the run ends on open ground and it sits there, as it should: then it is set by
+    # the trunk as its run ends, the warden well off but in earshot, and that is the one looked at. staged: 1 says so)
     o = t.js("""(() => { const C = HC, m = hMid(); let T = null, bd = 1e9;
       for (let cy = 0; cy < (C.H >> 8); cy++) for (let cx = 0; cx < (C.W >> 8); cx++) for (const q of hThings(cx, cy)) { if (!hBoleIs(q[2], q[3]) || hBoleTileAt(q[1], q[0]) < 0) continue; const d = Math.hypot(q[1] - m, q[0] - 184); if (d >= bd || d < 340 || hInTown(q[1] - m, q[0]) || hColdAt(q[1], q[0]) > .1 || !hInCountry(q[1], q[0], 200) || hFree(q[1] - 112, q[0], 6, 0) || C.sites.some(s => Math.hypot(s.x - q[1], s.y - q[0]) < s.r + 200)) continue; let clear = true; for (let dx = -64; dx <= -8 && clear; dx += 4) if (hFree(q[1] + dx, q[0], 3, 1)) clear = false; if (clear) { T = q; bd = d; } }
       if (!T) return null; go(T[1] - 112, T[0]); for (let i = 0; i < 5; i++) tick(); heard.length = 0;
-      const u = hBeastUnit('squirrel', T[1] - 60, T[0], 1, { calm: 1, brain: HGAME_BRAIN.squirrel, onDie: hWildDie, name: 'a squirrel' }); let n = 0, at = null; while (n < 400 && !u.gone) { tick(); n++; } at = [Math.round(u.x - T[1]), Math.round(u.y - T[0])];
+      const u = hBeastUnit('squirrel', T[1] - 60, T[0], 1, { calm: 1, brain: HGAME_BRAIN.squirrel, onDie: hWildDie, name: 'a squirrel' }); let n = 0, at = null, staged = 0; while (n < 400 && !u.gone) { tick(); n++; }
+      if (!u.gone) { staged = 1; const o0 = hTileOf(T[1], T[0]); let p = [T[1], T[0]]; for (const [dx, dy] of [[-4, 2], [4, 2], [-5, 0], [5, 0], [0, 4], [-3, -3], [3, -3], [0, -4]]) if (hTileOf(T[1] + dx, T[0] + dy) === o0 && !hFree(T[1] + dx, T[0] + dy, 2, 1)) { p = [T[1] + dx, T[0] + dy]; break; }
+        go(T[1] - 150, T[0]); heard.length = 0; u.x = u.px = p[0]; u.y = u.py = p[1]; u.run = [p[0], p[1]]; u.runT = HU.t + 14; u.go = null; for (let i = 0; i < 14 && !u.gone; i++) { tick(); n++; } }
+      at = [Math.round(u.x - T[1]), Math.round(u.y - T[0])];
       const far = GAME('squirrel', 400, 0, { brain: HGAME_BRAIN.squirrel }); for (let i = 0; i < 200; i++) tick(); const stays = !far.gone; far.gone = true;
-      return { n, gone: u.gone === true, at, snd: heard.includes('leaves'), stays, brain: HGAME_BRAIN.squirrel === hSquirrelBrain }; })()""")
+      return { n, staged, gone: u.gone === true, at, snd: heard.includes('leaves'), stays, brain: HGAME_BRAIN.squirrel === hSquirrelBrain }; })()""")
     if o is None:
         print('    (no tree with clear ground before it: the squirrel is not looked at)', flush=True)
     else:
@@ -133,7 +143,8 @@ if 'meat' in want:
     t.shot('wildlife_meat.png')
     t.check('a beast brought down with a warden by lies there with its meat on it, and nothing is had of it yet', o['dead'] and all(v > 0 for v in o['left']) and o['got0'] == [0, 0] and o['carc'] == 4, o)
     t.check('the bigger the beast the more: a moose over a boar over a doe over a hare', o['left'][0] > o['left'][2] > o['left'][3] > o['left'][1] >= 1, o['left'])
-    t.check('E is offered at it, standing by it, and not from further off', o['away'] is None and o['near'] == ['take the meat', M['hold'], True], [o['away'], o['near']])
+    # (from further off the meat is not offered: something else may be, a rock to break or a bush to pick, in a country where one stands by)
+    t.check('E is offered at it, standing by it, and not from further off', o['away'] != 'take the meat' and o['near'] == ['take the meat', M['hold'], True], [o['away'], o['near']])
     o2 = t.js("""(() => { const [A, B, C, D] = window.M4, r = {}, f0 = HS.stock.food; heard.length = 0; HOLD(%d); r.took = [A.meat, HS.pack.food, HS.stock.food - f0, heard.includes('pickup')]; hNearScan(); r.after = HWD.near ? HWD.near.label : null;
       for (let i = 0; i < 400; i++) tick(); r.lies = [A.deadT >= 1300, B.deadT <= 300 && !B.gone && B.meat > 0, C.meat > 0 && !C.gone];
       B.meatT = HU.t - 1; for (let i = 0; i < 45; i++) tick(); r.lost = [B.meat, B.deadT >= 1300, HGAME.carc.length];

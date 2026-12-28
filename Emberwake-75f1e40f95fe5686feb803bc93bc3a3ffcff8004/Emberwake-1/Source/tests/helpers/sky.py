@@ -7,7 +7,10 @@
 # no tree near it. TREES(): the trees lightning may burn, nearest that place first. STILL(fn): the clock and the dice held,
 # for pictures that can be told apart; BOX(A, B, x, y): how much two pictures differ where someone stands at (x, y).
 # STEP(dx, dy): how far the warden gets in one tick, walking that way. BEAST(kind, x, y): one of those, set down there
-QUIET = """(() => { HS.nextRaid = 1e12; HS.come = 1e12; HBESTS.t = 1e12; HSITE.ambT = 1e15; HS.told.night1 = 2; HS.life.next = 1e9; HVIL.fest = 0; HS.fuel = 1; G.clock = .3; updateSun();
+# (HS.lit: the others' scouts have seen the town's light already. The first time they do, the game sets the hour of the
+# first raid itself, over whatever stood in HS.nextRaid: in a town grown by hand that is its first tick, and a raid was
+# then on the road some 5,000 to 11,000 ticks into any test that ran so long, wildlife.py for one)
+QUIET = """(() => { HS.lit = 1; HS.nextRaid = 1e12; HS.come = 1e12; HBESTS.t = 1e12; HSITE.ambT = 1e15; HS.told.night1 = 2; HS.life.next = 1e9; HVIL.fest = 0; HS.fuel = 1; G.clock = .3; updateSun();
   WT = {}; WT_KEYS = []; WT_ON = true; window.hWayTick = () => {}; window.hSitesTick = () => {}; G.banner = null; TOWN.feed.length = 0;
   if (typeof HBOLE !== 'undefined') HBOLE.airT = HBOLE.wildT = 1e15; return 1; })()"""
 TOOLS = """(() => {

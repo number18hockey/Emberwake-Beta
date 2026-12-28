@@ -29,7 +29,9 @@ class Wire:
         self._ready(h)
         if grown:
             h.evaluate(GROWN)
-        h.evaluate("""(() => { HS.nextRaid = 1e9; HS.told.night1 = 2; G.clock = .3; FORM.nick = 'HOSTA'; G.nick = 'HOSTA'; const u = HU.cmd; u.x = u.px = hMid() + 30; u.y = u.py = HPLAN.fire + 30;
+        # (HS.lit: the town has been seen by the others' scouts already. Seen for the first time, the game sets the hour of the
+        # first raid itself, over what stands in HS.nextRaid, and one was on the road in any test of two games that ran long)
+        h.evaluate("""(() => { HS.lit = 1; HS.nextRaid = 1e9; HS.told.night1 = 2; G.clock = .3; FORM.nick = 'HOSTA'; G.nick = 'HOSTA'; const u = HU.cmd; u.x = u.px = hMid() + 30; u.y = u.py = HPLAN.fire + 30;
           window.__outs = {}; COOP.role = 'host'; COOP.me = 'h'; COOP.hostName = coopName(); return 1; })()""")
         if setup:
             h.evaluate(setup)

@@ -412,6 +412,9 @@ if 'copy' in PARTS:
     # (the game the town ran on says goodbye: the first of those left opens their copy at once, with no look for the town first)
     w.run(40)
     w.town()
+    # (the store is told once more first, so that both are read as of the same tick: it is told every coop.light ticks, and
+    # whatever came into it between the last telling and the reading would be the host's alone, and no fault of anyone's)
+    h.evaluate("(() => { for (const P of hCoPeers()) hCoSendLight(P); return 1; })()"); w.h2g()
     a = g.evaluate("[hMemLeaving().first, HS.stock.wood]") + [h.evaluate("HS.stock.wood")]   # (the store as this game last heard of it, and as it is where the town runs)
     h.evaluate("sendAll({ t: 'bye' }); 0"); w.h2g()
     g.wait_for_function(IN_OWN, timeout=60000)
