@@ -90,12 +90,14 @@ t.check('a tree felled brings its wood to the store', o[0] and o[1] == o[2] and 
 
 # ---------------- CLEAR TREES ----------------
 # (the tree with the most trees about it, three deep and five along, the way the drag goes: one at the wood's edge has fewer
-# under the brush, whatever the land. The wood by a town is thinner than it was: some lands have no stand of fifteen)
+# under the brush, whatever the land. The wood by a town is thinner than it was: some lands have no stand of fifteen.
+# The warden stands below the trees, but never so far down the land as to be no longer at home: nothing is laid out from
+# there, 35-ledger.js hPlaceHome, and a stand at the land's south edge would leave the tool out of hand)
 o = t.js("""(() => { const C = HC, u = HU.cmd; let o = -1, best = 1e9, most = 0;
   const thick = q => { const i = q % C.tw, j = (q / C.tw) | 0; let n = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 3; a++) { const k = (j + b) * C.tw + i + a; if (C.k[k] === HK.wood && !HFREE.fell.has(k) && hOnClaim(hTileX(k), hTileY(k), 8)) n++; } return n; };
   for (let q = 0; q < C.k.length; q++) { if (C.k[q] !== HK.wood || HFREE.fell.has(q)) continue; const x = hTileX(q), y = hTileY(q);
     if (!hOnClaim(x, y) || !hOnClaim(x + 40, y) || C.k[hTileOf(x + 32, y)] !== HK.wood) continue; const n = thick(q), d = Math.abs(x - hMid() - 200) + Math.abs(y - 100); if (n > most || n === most && d < best) { most = n; best = d; o = q; } }
-  const x = hTileX(o), y = hTileY(o); u.x = u.px = x; u.y = u.py = y + 60; TOWN.snap = 1; for (let i = 0; i < 30; i++) tick(); render(1); render(1); hPlaceStart('clear', false);
+  const x = hTileX(o), y = hTileY(o); u.x = u.px = x; u.y = u.py = Math.min(y + 60, 184 + 140); TOWN.snap = 1; for (let i = 0; i < 30; i++) tick(); render(1); render(1); hPlaceStart('clear', false);
   return [x, y, Math.round((x - TOWN.vl) * TOWN.z), Math.round((y - TOWN.vt) * TOWN.z), HS.fell.filter(e => !e[1]).length, most]; })()""")
 n0 = o[4]
 t.pg.mouse.move(o[2], o[3]); t.js("render(1)"); t.pg.mouse.down()

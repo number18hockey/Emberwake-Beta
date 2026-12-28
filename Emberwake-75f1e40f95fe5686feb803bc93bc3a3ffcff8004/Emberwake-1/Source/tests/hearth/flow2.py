@@ -87,10 +87,12 @@ t.check('a hound at heel walks with you', h[0] and h[1] < 80, h)
 i0 = len(t.js("__said"))
 r = t.js("""(([x, y]) => { const f0 = HS.stock.food + HS.pack.food; window.__stag = hBeastUnit('stag', x + 110, y + 10, 1, { calm: 1, brain: hPreyBrain, onDie: hWildDie }); let n = 0;
   let dz = 0, raid = 0, near = null; while (n < 3000 && hAlive(__stag)) { tick(); n++; if (HWD.danger) { dz++; if (!near) { const c = HU.cmd; let bd = 1e9; for (const o of HU.list) if (o !== c && o.team && hAlive(o) && !o.calm) { const d = hDist(c, o); if (d < bd) { bd = d; near = [String(o.kit || o.k || o.n), Math.round(d), o.team]; } } } } if (hRaidOn()) raid++; }
-  const b = HS.beasts[0]; return { dead: !hAlive(__stag), n, food: HS.stock.food + HS.pack.food - f0, heel: b.u ? Math.round(hDist(b.u, HU.cmd)) : -1, danger: dz, raid, near }; })(%s)""" % json.dumps(spot))
+  const b = HS.beasts[0], meat = __stag.meat | 0; if (!hAlive(__stag)) hCarcTake(__stag); return { dead: !hAlive(__stag), n, meat, food: HS.stock.food + HS.pack.food - f0, heel: b.u ? Math.round(hDist(b.u, HU.cmd)) : -1, danger: dz, raid, near }; })(%s)""" % json.dumps(spot))
 print('hunt', json.dumps(r), flush=True)
 s = said_since(t, i0, r'runs down a stag')
 t.check('a stag near you: the hound runs it down (%d ticks), and says so' % r['n'], r['dead'] and bool(s), [r, s[:1]])
+# (the meat of a kill made with the warden by lies on it until it is taken: 68-wildlife.js. It is taken, and counted;
+# one run down far from the warden goes to the store by itself, as it always did)
 t.check('...and what it killed is food, in your pack or the store (+%d)' % r['food'], r['food'] >= 4, r)
 h = t.js("(() => { let n = 0, b; for (; n < 900; n++) { tick(); b = HS.beasts[0]; if (b && b.u && hAlive(b.u) && hDist(b.u, HU.cmd) < 60 && !b.u.hunt) break; } return [b && b.u && hAlive(b.u) ? Math.floor(hDist(b.u, HU.cmd)) : -1, !!(b && b.u && b.u.hunt), n]; })()")
 t.check('...then it comes back to heel (in %d ticks)' % h[2], 0 <= h[0] < 60 and not h[1], h)

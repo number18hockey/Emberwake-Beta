@@ -20,7 +20,9 @@ STAND = """(([x, y, n]) => { const c = HU.cmd; c.x = x; c.y = y; c.tx = x; c.ty 
 
 seeds = t.js("SEED")
 for seed in [None, 7, 31, 12, 99]:
-    if seed is not None: t.js("SEED = %d; HC.key = null; hearthBegin(false); 1" % seed)
+    # (another country under the same town: what the town remembers of the last one's places, by their numbers, is put by.
+    # A ruin whose holders the outlaws of the last round happened to kill would stand empty in the next, if it had the same number)
+    if seed is not None: t.js("SEED = %d; HC.key = null; HS.land = {}; hearthBegin(false); 1" % seed)
     t.js(QUIET); t.step(3)
     name = 'seed %s' % (seed if seed is not None else 'of the first world')
     # (the places that hold something that attacks on sight, inside the ring)

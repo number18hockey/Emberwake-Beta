@@ -107,7 +107,9 @@ if on('deeds'):
     # emberkin goes after it is asked of a whole one, and what becomes of one it catches of one that is lame already)
     r = t.js("__ab(['pace', 'chase'], u => { const S = hBeastUnit('stag', HU.cmd.x + 70, HU.cmd.y + 4, 1, { calm: 1, brain: hPreyBrain, onDie: hWildDie }); let ran = 0; for (let n = 0; n < 240 && hAlive(S); n++) { tick(); if (u.hunt === S) ran = 1; } return ran; })")
     t.check('THE CHASE: with nobody to fight it goes after game near you, as a hound at heel does (unlearned: it lets the stag be)', r == [0, 1], r)
-    r = t.js("__ab(['pace', 'chase'], u => { const f0 = HS.stock.food + HS.pack.food, S = hBeastUnit('stag', HU.cmd.x + 70, HU.cmd.y + 4, 1, { calm: 1, brain: hPreyBrain, onDie: hWildDie }); let n = 0; for (; n < 1500 && hAlive(S); n++) { S.lame = HU.t + 600; tick(); } return [!hAlive(S), HS.stock.food + HS.pack.food - f0 > 0, n]; })")
+    r = t.js("__ab(['pace', 'chase'], u => { const f0 = HS.stock.food + HS.pack.food, S = hBeastUnit('stag', HU.cmd.x + 70, HU.cmd.y + 4, 1, { calm: 1, brain: hPreyBrain, onDie: hWildDie }); let n = 0; for (; n < 1500 && hAlive(S); n++) { S.lame = HU.t + 600; tick(); } const meat = S.meat | 0; if (!hAlive(S)) hCarcTake(S); return [!hAlive(S), HS.stock.food + HS.pack.food - f0 > 0, n, meat]; })")
+    # (the meat of a kill made with the warden by lies on it until it is taken: 68-wildlife.js. It is taken, and counted;
+    # one pulled down far from the warden goes to the store by itself, as it always did)
     t.check('...and one that cannot get away it pulls down, and that is meat (unlearned: the lame stag lives)', r[0][:2] == [False, False] and r[1][:2] == [True, True], r)
 
     HIT = "u => { const F = __foe(30, 0); let n = 0; for (; n < 300 && F.hp >= 9999; n++) tick(); return [F.hp < 9999, F.lame > HU.t ? Math.round(F.lame - HU.t) : 0, Math.round(F.cd)]; }"
