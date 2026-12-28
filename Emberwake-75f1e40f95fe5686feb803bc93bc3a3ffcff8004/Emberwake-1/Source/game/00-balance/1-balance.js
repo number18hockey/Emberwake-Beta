@@ -258,16 +258,18 @@ const BALANCE_CONFIG = {
     // a raid's size: base, and str for each point of the rival's strength, fire for each level of your fire, army for
     // each of your soldiers (up to armyMost of them), won for each raid you have beaten off (up to wonMost), grudge for
     // each of its grudge; never fewer than min or more than most
-    raid: { base: 2, str: .7, fire: .4, army: .3, armyMost: 12, won: .15, wonMost: 10, grudge: .5, min: 3, most: 16,
-      // (4.3) army counts only soldiers who are fit (not abed, not down, not in training); and a raid is never bigger than
+    raid: { base: 2.5, str: .75, fire: .4, army: .35, armyMost: 16, won: .2, wonMost: 20, grudge: .5, min: 4, most: 22,
+      // (4.3) army counts only soldiers who are fit (not abed, not in training); and a raid is never bigger than
       // what the town can field: cap.per for each fit soldier, cap.warden for the warden, cap.wall for each level of wall
-      cap: { per: 1.25, warden: 1.5, wall: 1 } },
+      cap: { per: 1.4, warden: 2, wall: 1.5 } },
     // a rival grows day by day (day a day), by beaten when you beat its raid off and by won when its raid gets through,
     // up to most; each of its raiders has hp of its health and dm of its harm more for each point of strength
     // day: a rival's strength grows by this each day; beaten: what a raid you break costs them (never a gain: brief 1.7);
-    // crush: more, when crushAt of theirs or more die; won: what a sack gains them, at most, and it fades by fadeDay a day;
+    // crush: more, when crushAt of theirs or more die; cap: and what a captain left for dead costs them. (All of it well under
+    // what three of them grow in a day, so that raids do grow harder as the days go by, however many you beat off: it was a point and
+    // more, and they never did.) won: what a sack gains them, at most, and it fades by fadeDay a day;
     // floor/most: where strength stops; hp/dm: a raider's health and harm, per point of strength
-    rival: { day: .2, beaten: -.5, crush: .5, crushAt: .67, won: .5, fadeDay: .15, floor: 1, most: 12, hp: .06, dm: .04 },
+    rival: { day: .34, beaten: -.2, crush: .2, cap: -.3, crushAt: .67, won: .5, fadeDay: .15, floor: 1, most: 12, hp: .06, dm: .04 },
     // the warden: dmFire more harm and hpFire more health for each level of the fire (besides what they carry)
     warden: { dmFire: .04, hpFire: 8 },
     // a soldier: dmRank more harm and hpRank more health for each rank
@@ -1038,28 +1040,30 @@ const BALANCE_CONFIG = {
     watch: { warden: 440, ours: 120 }
   },
   //
-  // ---- the army: wounds, the fallen, recruits and squads (16-hearth/6-army.js, 80-wounds.js, 81-muster.js) ----
+  // ---- the army: wounds, the medic, recruits and squads (16-hearth/6-army.js, 80-wounds.js, 81-muster.js) ----
   //
   army: {
     wound: {
-      won: 6000,   // ticks abed for a soldier carried home from a fight that was won (100 s at 1x: WOUNDED 1:40 on the strip)
-      lost: 14400,   // ...and from one that was lost: a raid that sacked the town or was paid off, or a fall of the warden's (4 min)
+      won: 6000,   // ticks abed for a soldier who comes home wounded from an errand of the war table that went well (100 s at 1x: WOUNDED 1:40 on the strip)
+      lost: 14400,   // ...and from one that did not (4 min)
       spread: .15,   // each wound runs this much longer or shorter, at random, so a squad does not stand up all on one tick
       healer: .5,   // with a healer's hut in the town a wound lasts this much of that
       hp: .6,   // up again, they stand at this much of their health and mend the rest on their feet
       raid: 1,   // 1: while a raid is on nobody gets out of bed by themselves (the clock stands still), unless the wounded are called to arms
-      call: { hp: .45, worse: .25 }   // called to arms: they stand at this much of their health, and one who falls again while still hurt is this much likelier to die
+      call: { hp: .45 }   // called to arms: they stand at this much of their health
     },
-    down: {
-      t: 1200,   // ticks a fallen soldier lies before their fate is settled (20 s at 1x; was 540)
-      reach: 40,   // how near the warden must be to bind them (E), in pixels (was 28)
-      keep: 16,   // a bind under way holds this much further out, so a shove from a passing soldier does not break it
-      hold: 50,   // ticks of E it takes to bind them
-      pause: 60,   // their time stands still while the warden is within this of them
-      stretch: .5,   // each more of yours down at once slows every fallen soldier's time by this much (two down: half as long again)
-      ring: 45,   // ticks between the red rings that go out from where one lies
-      drag: { foe: 40, near: 160, dist: 90, pace: .7 }   // with no foe within foe of a fallen friend, a soldier within near of them drags them dist pixels out of the fight at pace (RALLY: whatever is near)
-    },
+    // whoever falls is dead: what a medic does is done before that. see: how far off they see someone hurt; at: the share of
+    // their health under which they go to them; bind, every: the share of a life one binding gives back and the ticks before
+    // the next, as a medic, from veteran, from champion; run: how much faster they go to someone out of reach
+    medic: { see: 160, reach: 15, run: 1.55, at: .62, bind: [.18, .25, .34], every: [240, 170, 120] },
+    // who leads a squad (96-leaders.js). see: how far about them a leader weighs what comes against what stands with them; out:
+    // at so many times its strength they go out to it, or else hold the gate; stay: and once out, turn back below this share of
+    // that; lost, worse: with this share of the squad gone and less than this much of its strength, back to the fire; worst: inside
+    // the town, the same with nobody lost; help: another squad with less than this against it is run to; calm: ticks with nothing
+    // near before a fight is over; bows: how far off a bowman who shoots at them is gone for; deep: how far further in they draw
+    // out of arrows they cannot answer; round: how far down the road the round of a quiet day goes. gap: ticks a squad has nobody at its
+    // head once its leader is gone; loss: the heart that costs each of them; errand: what a party with a leader is worth on the war table
+    lead: { see: 360, out: 1.15, stay: .7, lost: .5, worse: .8, worst: .4, help: .9, calm: 300, bows: 210, deep: 60, round: 150, gap: 240, loss: 10, errand: 1.1 },
     squad: { room: 4 },   // a recruit with no squad chosen joins the first squad with anyone in it and fewer than this (or a third of the barracks' room, if more)
     follow: { far: 80, pace: 1.6 },   // a soldier on FOLLOW more than far pixels from their place in the march hurries at pace (times their speed) to catch up
     post: { r: 250, leash: 360 },   // a squad at its post goes after any foe within r of the post, outside the walls or in, and goes back after (out on the road, from leash away)

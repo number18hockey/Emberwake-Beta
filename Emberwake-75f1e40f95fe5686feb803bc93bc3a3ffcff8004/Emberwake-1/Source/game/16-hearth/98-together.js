@@ -690,11 +690,18 @@ hearthKey = function (k, e) {
 
 // ---------------- what is seen ----------------
 function hCoFxTick() { for (let i = HCO.tosses.length - 1; i >= 0; i--) if (++HCO.tosses[i].t > 26) HCO.tosses.splice(i, 1); for (let i = HCO.calls.length - 1; i >= 0; i--) if (++HCO.calls[i].t > HCOK().callLife) HCO.calls.splice(i, 1); }
+// over a friend who is down, whom you can still reach: a big white cross on red that beats, never missed at night or under
+// the trees
+function hDownMark(c, x, y) {
+  const r = 6 + round(2 * (.5 + .5 * sin(G.time * .25))), w = r * 2 + 1; y -= r - 4;
+  c.fillStyle = 'rgba(255,74,61,.22)'; c.fillRect(x - r - 3, y - r - 3, w + 6, w + 6); c.fillStyle = '#120d1f'; c.fillRect(x - r - 1, y - r - 1, w + 2, w + 2); c.fillStyle = '#e2483b'; c.fillRect(x - r, y - r, w, w);
+  c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(x - r, y - r, w, 1); c.fillStyle = '#fff'; c.fillRect(x - 1, y - r + 2, 3, w - 4); c.fillRect(x - r + 2, y - 1, w - 4, 3);
+}
 const hOverDraw0 = hOverDraw;
 hOverDraw = function (c, al, x0, x1, y0, y1) {
   hOverDraw0(c, al, x0, x1, y0, y1); if (!hCoOn()) return;
   // a friend down: a mark over them, and their name
-  for (const w of hCoWardens()) { const u = w.u; if (u.st !== 'down' || !u.onScreen) continue; const x = round(lerp(u.px, u.x, al)), y = round(lerp(u.py, u.y, al)); hDownMark(c, x, y - 14, 1); c.save(); c.font = '6px monospace'; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillStyle = '#120d1f'; c.fillText(w.n, x, y - 27); c.fillStyle = '#ff9a8a'; c.fillText(w.n, x, y - 28); c.restore(); }
+  for (const w of hCoWardens()) { const u = w.u; if (u.st !== 'down' || !u.onScreen) continue; const x = round(lerp(u.px, u.x, al)), y = round(lerp(u.py, u.y, al)); hDownMark(c, x, y - 14); c.save(); c.font = '6px monospace'; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillStyle = '#120d1f'; c.fillText(w.n, x, y - 27); c.fillStyle = '#ff9a8a'; c.fillText(w.n, x, y - 28); c.restore(); }
   // something handed over, in the air between the two
   for (const q of HCO.tosses) { const k = q.t / 26, x = round(lerp(q.a.x, q.b.x, k)), y = round(lerp(q.a.y, q.b.y, k) - 12 - sin(k * PI) * 22); c.fillStyle = '#120d1f'; c.fillRect(x - 3, y - 3, 6, 6); c.fillStyle = q.col; c.fillRect(x - 2, y - 2, 4, 4); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(x - 2, y - 2, 2, 1); }
   // a call: a ring that beats where they stood, and who

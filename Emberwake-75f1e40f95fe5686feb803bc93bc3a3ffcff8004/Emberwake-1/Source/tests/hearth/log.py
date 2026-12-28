@@ -60,7 +60,7 @@ t.check('said again long after, with the chronicle moved on: a line of its own',
 # ---------------- what matters most: IMPORTANT ----------------
 t.js("TOWN.log.length = 0; TOWN.feed.length = 0; 0")
 # (a soldier dies)
-dead = t.js("(() => { const a = HS.army.find(a => a.u && hAlive(a.u)); a.u.hp = 0; hSoldierFall(a.u, null); hDownEnd(a, false, false, true); return a.n; })()")
+dead = t.js("(() => { const a = HS.army.find(a => a.u && hAlive(a.u)); hFell(a.u, null); return a.n; })()")
 # (the east gate is broken)
 t.js("(() => { HS.stock.wood += 80; hGateRaise(1); hGateHurt(1, 1e9); return 1; })()")
 # (a flood of small lines after it)

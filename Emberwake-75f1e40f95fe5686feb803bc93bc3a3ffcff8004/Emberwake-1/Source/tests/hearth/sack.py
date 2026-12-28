@@ -42,7 +42,7 @@ STOCK = {'wood': 16, 'stone': 40, 'food': 60, 'iron': 20, 'ember': 6}
 def sack(ri, where):
     r = t.js("""((ri, where, st) => { TOWN.report = null; TOWN.repq = []; TOWN.ask = null; G.banner = null; G.bannerQ.length = 0; HS.raid = null; __lines.length = 0; __al.length = 0;
       for (const sd of ['w', 'e']) { HS.gate[sd].lv = 0; HS.gate[sd].hp = 0; HS.gate[sd].down = 0; }
-      HS.army.forEach((a, i) => { if (a.dn) hDownEnd(a, true, false); a.w = 2400 + i * 1800; a.tr = 0; a.aw = 0; });   // (every soldier abed, each for a while of their own)
+      HS.army.forEach((a, i) => { a.w = 2400 + i * 1800; a.tr = 0; a.aw = 0; });   // (every soldier abed, each for a while of their own)
       for (const r in st) HS.stock[r] = st[r]; HS.rest = 0; HS.doused = 0; HS.rebuild = null; HS.fuel = 1; HS.low = 0;
       for (const r of HS.rivals) { r.cd = 0; r.truce = 0; r.cowed = 0; r.owe = null; } delete HU.truce[3 + ri];
       const R = hRaidStart('assault', ri, 4); if (!R) return null; const c = HU.cmd;

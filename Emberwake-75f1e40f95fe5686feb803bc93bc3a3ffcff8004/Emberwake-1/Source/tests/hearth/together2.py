@@ -126,6 +126,9 @@ try:
               guest.evaluate("hPackN() === 0 && HS.gear.salve === 2 && HS.gear.w === 0"), guest.evaluate("[hPackN(), HS.gear]"))
 
         # a raid, in both games
+        # (a card is up for some twenty seconds and then goes by itself: the friend's game notes each as it comes, however
+        # long the rest of the scene takes. When: the seconds of the page's own clock)
+        guest.evaluate("(() => { window.__told = []; window.__over = 0; setInterval(() => { for (const r of [TOWN.report, ...TOWN.repq]) if (r && !__told.some(q => q[0] === r.title)) __told.push([r.title, Math.round(performance.now() / 1000)]); if (__told.length && !HS.raid && !__over) __over = Math.round(performance.now() / 1000); }, 100); return 1; })()")
         host.evaluate("(() => { HS.raid = null; const u = HU.cmd; u.x = u.px = hMid() + 30; u.y = u.py = HPLAN.fire + 30; return !!hRaidStart(); })()")
         check('a raid set out for the host is on its way in the friend\'s game too', wait(guest, "!!HS.raid && HS.raid.k === '%s'" % host.evaluate("HS.raid && HS.raid.k")), [host.evaluate("HS.raid && [HS.raid.k, HS.raid.st]"), guest.evaluate("HS.raid && [HS.raid.k, HS.raid.st]")])
         check('it is larger for the friend on the wall', host.evaluate("hRaidSizeK() > hRaidSizeK0()"))
@@ -153,7 +156,7 @@ try:
         check('the friend\'s blows take life from the raiders', hurt > 0, hurt)
         guest.screenshot(path=shot('together_raid_guest.png'))
         check('the raid ends for both, one way or the other', wait(host, "!HS.raid", 60000) and wait(guest, "!HS.raid", 8000), [host.evaluate("HS.raid && HS.raid.st"), guest.evaluate("HS.raid && HS.raid.st")])
-        check('and the telling of it stands in the friend\'s game as in the host\'s', wait(guest, "!!(TOWN.report || TOWN.repq.length)", 8000) and guest.evaluate("[TOWN.report].concat(TOWN.repq).filter(Boolean).some(r => /RAID|GONE|SACKED|PAYMENT/.test(r.title))"), guest.evaluate("[TOWN.report].concat(TOWN.repq).filter(Boolean).map(r => r.title)"))
+        check('and the telling of it stands in the friend\'s game as in the host\'s', wait(guest, "__told.some(q => /RAID|GONE|SACKED|PAYMENT/.test(q[0]))", 8000), guest.evaluate("[__told, 'the raid over there at', __over, 'now', Math.round(performance.now() / 1000), 'still up:', TOWN.report && TOWN.report.title]"))
         host.evaluate("(() => { TOWN.report = null; TOWN.repq = []; TOWN.ask = null; HS.nextRaid = 1e9; const u = HU.cmd; u.hp = u.maxhp; if (u.st === 'down') hCmdWake({}); return 1; })()")
         guest.evaluate("(() => { TOWN.report = null; TOWN.repq = []; TOWN.ask = null; const u = HU.cmd; if (u.st === 'down') hCmdWake({}); u.hp = u.maxhp; return 1; })()")
 

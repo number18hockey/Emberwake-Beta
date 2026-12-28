@@ -173,7 +173,7 @@ function hOverDraw(c, al, x0, x1, y0, y1) {
   const u = HU.cmd;
   for (const q of HU.list) {
     if (!q.onScreen || q.dead) continue; const x = round(lerp(q.px, q.x, al)), y = round(lerp(q.py, q.y, al)), top = y - (q.look && q.look.man ? 27 * (q.look.k || 1) : (q.look && q.look.ht ? q.look.ht + 4 : 16) * (q.look ? q.look.k || 1 : 1)) - (q.fly ? 18 : 0);
-    if (q.st === 'down') { if (typeof hDownMark === 'function' && q.a) hDownMark(c, x, y - 14, q.a.dn ? q.a.dn.t / hDownT() : 1); continue; }   // (the time: BALANCE_CONFIG.army.down, 80-wounds.js)
+    if (q.st === 'down') continue;   // (a warden: a friend who is down has their own mark, 98-together.js)
     if (q.onlineName && hSightCover(x, y) > .5) continue;   // (9.2: another player under leaves that hide them: neither their bar nor their name is read through the leaves. 74-sight.js)
     if (q.hp < q.maxhp - .5 && !q.calm && (q !== u || hOwnBarOn())) { const w = q.mass > 1.5 ? 13 : 9, k = clamp(q.hp / q.maxhp, 0, 1); c.fillStyle = '#120d1f'; c.fillRect(x - (w >> 1) - 1, top - 1, w + 2, 3); c.fillStyle = q.team === 0 ? (k > .5 ? '#7fc97f' : k > .25 ? '#ffd35a' : '#ff6b6b') : '#e2483b'; c.fillRect(x - (w >> 1), top, max(1, round(w * k)), 1); }   // (9.2: your own only while MY HEALTH BAR is on: 63-calm.js)
     // (no flags, squad colours or marks over heads: who is running, and from whom, is seen in how they move. 63-calm.js)

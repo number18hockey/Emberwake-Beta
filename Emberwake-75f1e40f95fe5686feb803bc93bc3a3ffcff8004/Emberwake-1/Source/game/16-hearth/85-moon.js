@@ -218,15 +218,15 @@ function hMoonHudLine() {
   if (hMoonDue(d) && E.moonDay !== d && ph < hMoonPh(M.from)) return [ph >= hMoonPh(M.warn[1]) ? 'THE BLOOD MOON: ' + hMoonAtWord().toUpperCase() : 'TONIGHT THE MOON RISES RED', red, tip];
   return null;
 }
-// (9.5) the wraith in the town, making for the fire or at it: off the screen, an arrow at the edge toward it (as a soldier
-// down is marked: 80-wounds.js hDownHud), drawn in the goal's arrow's place, the thing to act on before the task
+// (9.5) the wraith in the town, making for the fire or at it: off the screen, an arrow at the edge toward it, drawn in the
+// goal's arrow's place, the thing to act on before the task
 // (8-panels.js); on the screen, a mark over it drawn with the world (hMoonMark). True when the arrow is drawn
 const hMoonDouser = () => { const mid = hMid(), half = hTownHalf(); let b = null, bd = 1e9; for (const u of HEND.horde) { if (u.mrole !== 'douser' || !hAlive(u)) continue; const d = abs(u.x - mid); if (d <= half + 40 && d < bd) { bd = d; b = u; } } return b; };
 function hMoonArrow(c, uw, uh) {
   const S = HS; if (!S || !S.endg || !S.endg.moon || !TOWN.vw || HWD.in || UI.open) return false; const u = hMoonDouser(); if (!u) return false;
   const Z = TOWN.z || 2, k = Z / VS.ui, sx = (u.x - TOWN.vl) * k, sy = (u.y - 14 - TOWN.vt) * k; if (sx > 4 && sx < uw - 4 && sy > 4 && sy < uh - 4) return false;
   const cx = uw / 2, cy = uh / 2, ang = atan2(sy - cy, sx - cx), m = 18, ey = round(clamp(sy, m + 22, uh - m - 50)), beat = .5 + .5 * sin(G.time * .25); let ex = round(clamp(sx, m, uw - m)), e0 = 0, e1 = uw;
-  // (as a fallen soldier's arrow, 80-wounds.js hDownHud: not over the panels down the sides of the screen, just past them)
+  // (not over the panels down the sides of the screen: just past them)
   for (let j = 0; j < 4; j++) { const b = HITS_NEXT.find(h => h.w < uw / 2 && h.h < uh / 2 && (h.x < 40 || h.x + h.w > uw - 40) && ex + 13 > h.x && ex - 13 < h.x + h.w && ey + 13 > h.y && ey - 13 < h.y + h.h); if (!b) break; if (ex < cx) { e0 = b.x + b.w + 2; ex = e0 + 13; } else { e1 = b.x - 2; ex = e1 - 13; } }
   c.save(); c.translate(ex, ey); c.rotate(ang); c.fillStyle = HUI.ink; c.beginPath(); c.moveTo(13 + 2 * beat, 0); c.lineTo(3, -8); c.lineTo(3, 8); c.closePath(); c.fill();
   c.fillStyle = '#ff4a3d'; c.beginPath(); c.moveTo(11 + 2 * beat, 0); c.lineTo(4, -6); c.lineTo(4, 6); c.closePath(); c.fill(); c.restore();

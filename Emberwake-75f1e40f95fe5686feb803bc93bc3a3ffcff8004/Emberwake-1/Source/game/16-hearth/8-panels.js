@@ -353,7 +353,6 @@ function hMiniDraw(c, x, y, w, h) {
   hRiftMini(c, P, x, y, w, h);   // (9.1: an open rift, or a pip at the edge toward it: 84-rifts.js)
   if (S.drop) dot(P(S.drop.x, S.drop.y), '#ffd35a');
   for (let i = 0; i < 4; i++) { const q = HARMY.q[i]; if (q && q.n) dot(P(q.cx, q.cy), HSQ[i].col, 2); }
-  hDownMini(c, P, x, y, w, h);   // (and whoever of them is down, or which way they lie: 80-wounds.js)
   hTroubleMini(c, P, x, y, w, h);   // (and what wants the warden now: 78-twists.js)
   { const p = P(u.x, u.y); c.fillStyle = INK; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); c.fillStyle = '#fff'; c.fillRect(p[0], p[1], 1, 1); if (b) { c.fillRect(p[0] - 1, p[1], 3, 1); c.fillRect(p[0], p[1] - 1, 1, 3); } }
   // the vignette at its edges, and a needle pointing north

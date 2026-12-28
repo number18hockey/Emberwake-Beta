@@ -117,7 +117,7 @@ def at_great(g):
 def at_great_back(g):
     t.check('the urgent ones done: the great fire is back on top, with the line, and no bar under where it was', all(b['n'] >= n0 for b, n0 in zip(g['bars'], ev['g0'])) and any(s.startswith('Back to what was in hand: raise a great fire') for s in t.js("_said")), [ev['g0'], g['bars']])
     # (the soldiers lost: TRAIN A SOLDIER pushes in, and the great fire comes back after it)
-    t.js("(() => { for (const a of HS.army.slice()) { a.dn = { t: 0, where: 'on the road' }; hDownEnd(a, false, false); } TOWN.report = null; TOWN.repq = []; })(); STEP(30)"); g = G(); titles.append(g['t'])
+    t.js("(() => { for (const a of HS.army.slice()) { if (a.u) hFell(a.u, null); else HS.army.splice(HS.army.indexOf(a), 1); } TOWN.report = null; TOWN.repq = []; })(); STEP(30)"); g = G(); titles.append(g['t'])
     t.check('the last soldier dead: TRAIN A SOLDIER goes on top, says so, and names the great fire as waiting', g['t'] == 'TRAIN A SOLDIER' and g['wait'] == 'RAISE A GREAT FIRE' and g['s'].startswith('the last of your soldiers is gone'), g)
     t.js("TRAIN(); STEP(30)"); g = G()
     t.check('trained again: the great fire is back on top', g['t'] == 'RAISE A GREAT FIRE', g)

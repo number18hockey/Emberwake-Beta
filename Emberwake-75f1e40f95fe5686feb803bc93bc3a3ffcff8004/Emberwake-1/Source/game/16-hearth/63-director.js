@@ -89,7 +89,7 @@ function hRaidAfter(R, rv, won) {
   if (R.called) { S.nextRaid = hRaidGap(); return; }
   const crush = won && R.n0 > 0 && R.dead >= R.n0 * E.crushAt;
   if (won) {
-    rv.beat++; rv.cd = round(P.rivalCd[rv.trait] * HDAY); if (R.cap && R.cap.dead && !R.cap.lordU && R.cap.name !== rv.n) rv.str = max(1, rv.str - 1);   // (a captain left for dead costs them a point; a lord's cost is paid as they fall: hLordDown)
+    rv.beat++; rv.cd = round(P.rivalCd[rv.trait] * HDAY); if (R.cap && R.cap.dead && !R.cap.lordU && R.cap.name !== rv.n) rv.str = max(1, rv.str + E.cap);   // (a captain left for dead costs them more; a lord's cost is paid as they fall: hLordDown)
     rv.str = max(E.floor, rv.str + E.beaten - (crush ? E.crush : 0));   // (a beaten raid costs them; a crushing one costs more)
     if (crush) { rv.cowed = d + P.cowed; rv.owe = 'cowed'; hLog(rv.n + ' of ' + rv.hold + ' is cowed: nothing from them for a day.', '#7ddc6f'); }   // (4.10: their rider pays you: hRiderCowed. 8.14: the raid's card says it, under its first line, so it is not news beside it too: the chronicle has it)
     else { if (hPeaceDue(rv)) hPeaceOwed(rv); if (!T.meek.includes(ri)) T.meek.push(ri); }   // (peace earned: a rider owed, once no raid or card is up; 9.6: again after each truce, envoy.again beatings on: 89-peace.js. 4.10: and the rider they next send ahead of a band comes asking for peace)
@@ -229,8 +229,8 @@ function hRivalLine(rv) {
   const mood = rv.truce ? 'at peace with you until day ' + rv.truce : hRivalMood(rv)[0];
   return where + ': strength ' + r1(rv.str) + ', ' + mood + (why && !rv.truce && (rv.grudge > 0 || rv.cowed > d) ? ' because ' + why : rv.grudge > 0 && !rv.truce ? ' because you stand in their way' : '') + '.';
 }
-// how many a rival would come with at a grudge of g (the raid's own sums: 7-raids.js hRaidPlan)
-function hBandAt(rv, g) { const S = HS, E = BALANCE_CONFIG.econ.raid; return max(E.min, round(clamp(round(E.base + rv.str * E.str + S.fire * E.fire + min(E.armyMost, S.army.length) * E.army + min(E.wonMost, S.won) * E.won + g * E.grudge), E.min, E.most) * hRaidSizeK())); }
+// how many a rival would come with at a grudge of g (the raid's own sum: 7-raids.js hRaidWant)
+function hBandAt(rv, g) { return max(BALANCE_CONFIG.econ.raid.min, round(hRaidWant(rv, g, HS.army.length) * hRaidSizeK())); }
 const hTributePrice = (r, k) => { const E = HENV().tribute; k = k || 1; return { food: ceil((E.food[0] + E.food[1] * r.str) * k), wood: ceil((E.wood[0] + E.wood[1] * r.str) * k), iron: r.str >= 5 ? ceil(E.iron5 * k) : 0 }; };
 // a raid the director sent is on the road: once, a little way into its march, whether a rider goes ahead of it. From a
 // rival whose last band you broke, an offer of peace; else, now and then, a demand (never the town's first raid, never

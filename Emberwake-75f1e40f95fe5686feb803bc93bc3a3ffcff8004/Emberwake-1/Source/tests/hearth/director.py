@@ -99,7 +99,7 @@ t.check("once the first trained soldier stands the raids are announced ('scouts 
 t.js("HS.nextRaid = 1e12")
 
 # ---------------- a day and a half of the director left to itself ----------------
-run = t.js("""(() => { const S = HS; for (const r of S.rivals) { r.cd = 0; r.truce = 0; r.cowed = 0; r.owe = null; r.down = 0; r.grudge = 0; } for (const a of S.army) { a.w = 0; a.dn = null; } S.rest = 0; S.nextRaid = 1800; S.nightN = 0; const starts = [], o = hRaidStart;
+run = t.js("""(() => { const S = HS; for (const r of S.rivals) { r.cd = 0; r.truce = 0; r.cowed = 0; r.owe = null; r.down = 0; r.grudge = 0; } for (const a of S.army) a.w = 0; S.rest = 0; S.nextRaid = 1800; S.nightN = 0; const starts = [], o = hRaidStart;
   window.hRaidStart = function (k, ri, n) { const R = o(k, ri, n); if (R) starts.push([HU.t, R.ri, R.n0, R.k]); return R; };
   let n = 0, fights = 0; const T = 54000; while (n < T) { for (let i = 0; i < 100; i++) tick(); n += 100; const R = S.raid; if (R && R.st === 'on' && R.onT > 120) { for (const u of R.units) if (hAlive(u)) { u.hp = 0; u.dead = true; u.deadT = 0; } fights++; } if (TOWN.ask) { TOWN.ask.opts[TOWN.ask.opts.length - 1][1](); TOWN.ask = null; } if (TOWN.report) { TOWN.report = null; } TOWN.repq = []; if (n % 6000 === 0) { for (const a of S.army) { a.w = 0; if (a.u) a.u.hp = a.u.maxhp; } } }
   window.hRaidStart = o; const gaps = []; for (let i = 1; i < starts.length; i++) gaps.push(starts[i][0] - starts[i - 1][0]); return [starts, gaps, fights, S.raids]; })()""")

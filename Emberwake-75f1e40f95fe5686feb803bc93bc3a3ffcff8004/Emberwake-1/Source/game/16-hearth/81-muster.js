@@ -72,7 +72,7 @@ function hYardSpot(k) { const [mx, by] = hLotAt(hKindOn('barracks')), col = k % 
 function hYardTick() {
   const F = HYARD.f, D = HARMYK().drill, on = hYardOn(), bar = hKindOn('barracks'); let k = 0;
   for (const a of HS.army) {
-    if (!(a.tr > 0) || a.aw || a.dn || a.w > 0 || !bar) continue; let f = F[a.id];   // (no yard standing, as when it is taken down with recruits at it: nowhere to drill, and no place to stand them)
+    if (!(a.tr > 0) || a.aw || a.w > 0 || !bar) continue; let f = F[a.id];   // (no yard standing, as when it is taken down with recruits at it: nowhere to drill, and no place to stand them)
     if (!f || f.a !== a) { const u = { id: a.id, team: 0, r: 4, face: 1, ang: 0, st: 'idle', stT: 0, struck: -99, moving: 0, walk: 0, flash: 0, drill: a }; hSoldierStats(a, u); u.ins = 0; f = F[a.id] = { a, u, t: 20 + (a.id * 23) % D.every, hit: -99 }; }
     f.k = k++; f.seen = HU.t; const [x, y] = hYardSpot(f.k), u = f.u; if (a.wk && on && hTrainWalk(a, f, x, y)) continue; a.wk = null;   // (8.2: on the way from where they were taken, their training begun; with the yard not at its drill, they are simply there: 6-army.js)
     u.x = u.px = x; u.y = u.py = y; if (!on) continue;

@@ -118,6 +118,7 @@ function hMissionPow(who, pk, type) {
   for (const a of who) p += 1.25 * (1 + .28 * hRankOf(a)) * (1 + .1 * fl) * (.5 + .5 * hHpOf(a)) * (HMATCH[a.c][type] || 1);
   for (const b of pk) p += HMPOW[b.k] * (1 + .15 * (hBeastLv(b) - 1)) * (.5 + .5 * hHpOf(b)) * (HMATCH[b.k][type] || 1);
   if (type === 'stealth') { const B = BALANCE_CONFIG.raid.terms.burn, n = who.length + pk.length; p *= n <= 3 ? B.few : n >= 6 ? B.many : 1; }   // (a few slip past the watch; a host is seen)
+  if (who.length > 1 && who.some(a => a.ld)) p *= HLEAD().errand;   // (somebody at their head: 96-leaders.js)
   return p;
 }
 // pairs of hands for the quiet work: everyone counts one, and more if it is their trade

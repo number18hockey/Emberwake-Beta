@@ -21,7 +21,7 @@ t.js("""(() => { window.__hits = []; window.__swings = []; window.__lines = [];
 # (a raid set at its gate, out on the doorstep at once; a pincer's second band left on its road when asked)
 START = """((k, ri, walls, keepWave) => { TOWN.report = null; TOWN.repq = []; TOWN.ask = null; G.banner = null; G.bannerQ.length = 0; HS.raid = null; __lines.length = 0;
   for (const sd of ['w', 'e']) { HS.gate[sd].lv = walls; HS.gate[sd].hp = walls ? HGATE[walls].hp : 0; HS.gate[sd].down = 0; const b = HC.gates[sd === 'w' ? 1 : 2]; if (b) b.open = false; }
-  for (const a of HS.army) { if (a.dn) hDownEnd(a, true, false); a.w = 0; } const c = HU.cmd; c.x = c.px = hMid() + 2300; c.y = c.py = 184 + 700;
+  for (const a of HS.army) a.w = 0; const c = HU.cmd; c.x = c.px = hMid() + 2300; c.y = c.py = 184 + 700;
   for (const r of HS.rivals) { r.cd = 0; r.truce = 0; r.cowed = 0; r.owe = null; } delete HU.truce[3 + ri];
   const R = hRaidStart(k, ri); if (!R) return null; window.__R = R; R.groups.forEach((g, i) => { if (keepWave && i > 0) return; g.wait = 0; g.x = hGateX(g.side) + g.side * 300; g.y = 184; g.pi = g.pts.length; });
   for (let i = 0; i < 60; i++) tick(); return [R.k, R.n0, R.groups.length]; })"""

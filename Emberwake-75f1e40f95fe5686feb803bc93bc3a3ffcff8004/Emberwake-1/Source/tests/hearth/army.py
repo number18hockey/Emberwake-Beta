@@ -53,7 +53,7 @@ caught = t.until("HARMY.q.slice(0, 3).every(q => Math.hypot(q.cx - HU.cmd.x, q.c
 t.pg.evaluate(WALK, [den[0], den[1] + 34, 700])
 t.step(60); t.js("render(1); render(1)"); t.shot('hearth_army_den.png')
 won = t.until("(HS.land[%d] || {}).c > 0 || HU.cmd.st === 'down' || HWD.fall > 0" % den[3], 6000, 30)
-r = t.js("({cleared: (HS.land[%d] || {}).c > 0, you: Math.round(HU.cmd.hp), kills: HS.army.reduce((n, a) => n + a.k, 0), up: HS.army.filter(a => a.u && hAlive(a.u)).length, down: HS.army.filter(a => a.dn).length, goal: hGoal().t})" % den[3])
+r = t.js("({cleared: (HS.land[%d] || {}).c > 0, you: Math.round(HU.cmd.hp), kills: HS.army.reduce((n, a) => n + a.k, 0), up: HS.army.filter(a => a.u && hAlive(a.u)).length, goal: hGoal().t})" % den[3])
 t.check('your soldiers fight beside you, and the den is cleared', won and r['cleared'] and r['you'] > 0, [r, caught])
 t.check('the kills are counted to those who made them', r['kills'] >= 1, r)
 t.shot('hearth_army_won.png')

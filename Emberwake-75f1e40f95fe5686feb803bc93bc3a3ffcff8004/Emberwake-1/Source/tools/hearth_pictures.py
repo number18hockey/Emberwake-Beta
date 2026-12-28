@@ -141,7 +141,7 @@ STAND = "(([x, y, a]) => { const c = HU.cmd; c.x = c.px = x; c.y = c.py = y; c.a
 # (no shouts, and no great beast's name across the top: it would stand over the walls)
 QUIET = "(() => { TOWN.pops.length = 0; HWITCH.boss = null; })()"
 # (everyone back on their feet and whole)
-WHOLE = "(() => { for (const a of HS.army) { if (a.dn) hDownEnd(a, true, true); a.hp = 1; if (a.u && hAlive(a.u)) { a.u.hp = a.u.maxhp; a.u.inv = 0; } } })()"
+WHOLE = "(() => { for (const a of HS.army) { a.hp = 1; if (a.u && hAlive(a.u)) { a.u.hp = a.u.maxhp; a.u.inv = 0; } } })()"
 
 
 # the town's tiers and the upgrade trees: the nearest stronghold taken (a trophy), the town come up to its tier, the
@@ -315,10 +315,10 @@ def brief3(t):
 
 
 # brief 4, phase 4: a raid called, its road and its time on the strip; raiders holding the fire, its ring and the bar
-# filling; the doused hearth after a sack, with its prompt and the goal of the way back; and a soldier down, the cross
-# over them and their time on the squads' strip, beside a squad whose wounded lie abed. (It leaves the town sacked and
+# filling; the doused hearth after a sack, with its prompt and the goal of the way back; and a soldier badly hurt
+# who has stepped back, with a medic at them, beside a squad whose wounded lie abed. (It leaves the town sacked and
 # its gates down, so it is taken last of the town's own pictures)
-B4 = {'hearth_horn.jpg', 'hearth_hold.jpg', 'hearth_doused.jpg', 'hearth_down.jpg', 'hearth_ram.jpg'}
+B4 = {'hearth_horn.jpg', 'hearth_hold.jpg', 'hearth_doused.jpg', 'hearth_medic.jpg', 'hearth_ram.jpg'}
 
 
 def brief4(t):
@@ -342,7 +342,7 @@ def brief4(t):
     t.until("HS.raid && HS.raid.seen", 9000, 10); t.step(40); t.pg.mouse.move(1118, 628); t.step(10); t.js(QUIET); save(t, 'hearth_horn.jpg')
     # the hold: the soldiers abed and the gates down, the raiders at the fire (nothing kills them, and nothing breaks
     # their nerve), the warden at the far end of the town until the bar is past half, then near enough to see it
-    t.js("""(() => { for (const sd of ['w', 'e']) { HS.gate[sd].lv = 0; HS.gate[sd].hp = 0; HS.gate[sd].down = 0; } HS.army.forEach((a, i) => { if (a.dn) hDownEnd(a, true, false); a.w = 30000; a.tr = 0; a.aw = 0; });
+    t.js("""(() => { for (const sd of ['w', 'e']) { HS.gate[sd].lv = 0; HS.gate[sd].hp = 0; HS.gate[sd].down = 0; } HS.army.forEach((a, i) => { a.w = 30000; a.tr = 0; a.aw = 0; });
       const R = HS.raid; for (const g of R.groups) { g.wait = 0; g.x = hGateX(g.side) + g.side * 200; g.y = 184; g.pi = g.pts.length; } HS.stock.wood = Math.max(HS.stock.wood, 60); return 1; })()""")
     t.until("HS.raid && HS.raid.units.some(u => hAlive(u))", 3000, 10)
     # (unhurt, not tougher: their odds tags over them stay true)
@@ -362,12 +362,13 @@ def brief4(t):
     t.js("""(() => { if (HS.doused > 0) hRelight(); HS.doused = 0; HS.rebuild = null; for (const sd of ['w', 'e']) HS.gate[sd] = { lv: 3, hp: HGATE[3].hp }; for (const a of HS.army) { a.w = 0; a.hp = 1; }
       Object.assign(HS.stock, { wood: 640, stone: 512, food: 388, iron: 127 }); HS.nextRaid = 1e9; return 1; })()""")
     t.pg.evaluate(STAND, [mid + 30, 191, 0]); t.js(DAY); t.step(240); t.js(CLEAR)
-    # one of yours down: the cross over them with their time, the mark on their squad's row; squad III abed
-    who = t.js("""(() => { const A = HS.army; for (const a of A) if (a.sq === 2) { a.w = 6000; } const a = A.find(a => a.sq === 0 && a.u && hAlive(a.u)); if (!a) return null; const u = a.u, c = HU.cmd;
-      u.x = u.px = c.x + 60; u.y = u.py = c.y + 10; u.hp = 0; hSoldierFall(u, null); return a.n; })()""")
-    print('down', who, flush=True)
-    t.step(130); t.pg.mouse.move(600, 320); t.step(4); t.js(QUIET); save(t, 'hearth_down.jpg')
-    t.js("(() => { for (const a of HS.army) { if (a.dn) hDownEnd(a, true, true); a.w = 0; } return 1; })()"); t.step(60); t.js(CLEAR)
+    # one of yours badly hurt and stepping back, a medic on the way to them; squad III abed after an errand of the war table
+    # (on the open green south of the market, squad I told to hold there with one of the others for its medic)
+    who = t.js("""(() => { const A = HS.army; for (const a of A) if (a.sq === 2) a.w = 6000; const c = HU.cmd, a = A.find(a => a.sq === 0 && !a.ld && a.u && hAlive(a.u) && a.c !== 'medic'), m = A.find(o => o.sq === 1 && !o.ld && o.u && hAlive(o.u)); if (!a || !m) return null;
+      m.sq = 0; m.c = 'medic'; m.xp = 0; hSoldierStats(m, m.u); m.u.brain = hMedicBrain; c.x = c.px = hMid() - 34; c.y = c.py = 238; c.ang = 0; hOrder('hold', hMid() + 34, 244, null, 1); window.__hm = [a, m]; return [a.n, m.n]; })()""")
+    print('hurt', who, flush=True)
+    t.step(420); t.js("__hm[0].u.hp = __hm[0].u.maxhp * .25; __hm[0].u.hurtT = HU.t"); t.until("hDist(__hm[0].u, __hm[1].u) < 15", 300, 1); t.pg.mouse.move(600, 320); t.step(5); t.js(QUIET); save(t, 'hearth_medic.jpg')
+    t.js("(() => { hOrder('post', 0, 0, null, 1); for (const a of HS.army) { a.w = 0; if (a.u) a.u.hp = a.u.maxhp; } return 1; })()"); t.step(60); t.js(CLEAR)
     t.js("for (const b of HS.beasts) if (b.role === 'pen' && b.heelT === 1) { b.heelT = 0; hBeastRole(b, 'heel'); }")
     t.pg.evaluate(STAND, [mid + 30, 191, 0]); t.js(DAY); t.step(20)
 

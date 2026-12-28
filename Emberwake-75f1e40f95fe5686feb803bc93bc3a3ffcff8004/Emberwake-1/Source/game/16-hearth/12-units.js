@@ -273,7 +273,7 @@ function hFell(u, by) {
   // those who stood near feel it; those who did it take heart
   hNear(u.x, u.y, 90, o => { if (!hAlive(o) || o === u || hDist(o, u) > 90) return; if (o.team === u.team) o.mor -= u.cap ? 22 : 8; else if (!o.calm) o.mor = min(100, o.mor + 4); });
   if (by && by.onKill) by.onKill(by, u);
-  if (u.onFall && u.onFall(u, by)) return;   // (some are only down: their fate hangs a while)
+  if (u.onFall && u.onFall(u, by)) return;   // (some do not die of it: the warden goes down, a beast of yours drags itself home. A soldier does: 6-army.js)
   u.dead = true; u.deadT = 0; if (u.onScreen) sfx(u.dieSnd || 'die', 80); if (u.onDie) u.onDie(u, by); if (by && by.team === 0) HU.kills++; hCraftFell(u, by);   /* (U.2: a foe felled by your own hand: 98-craft.js) */
 }
 // ---------------- arrows, and whatever else is thrown ----------------

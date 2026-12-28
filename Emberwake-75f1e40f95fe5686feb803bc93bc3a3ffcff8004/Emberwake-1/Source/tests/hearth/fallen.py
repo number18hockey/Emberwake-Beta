@@ -10,8 +10,8 @@ from hearth import Town
 
 RAID = """(k => { const S = HS; S.raid = null; for (const r of S.rivals) { r.cd = 0; r.truce = 0; r.out = 0; } for (let i = 3; i < 9; i++) delete HU.truce[i]; const R = hRaidStart(k, 0); if (!R) return null;
   for (const g of R.groups) { g.wait = 0; g.x = hGateX(g.side) + g.side * 300; g.y = 184; g.pi = g.pts.length; } for (let i = 0; i < 40 && R.st !== 'on'; i++) tick(); return [R.k, R.n0, R.st, R.units.length]; })"""
-# a soldier falls where they stand and is not saved: dead, as a raid's blow would leave them
-KILL = """(a => { const u = a.u; if (!u) return 'no unit'; u.hp = 0; hSoldierFall(u, null); if (!a.dn) return 'not down'; hDownEnd(a, false, false); return a.dn ? 'still down' : 'dead'; })"""
+# a soldier falls where they stand: dead, as a raid's blow would leave them
+KILL = """(a => { const u = a.u; if (!u) return 'no unit'; hFell(u, null); return u.dead && !u.a && !HS.army.includes(a) ? 'dead' : 'still with us'; })"""
 
 t = Town()
 t.grow(); t.step(200)
@@ -22,13 +22,13 @@ t.check("a soldier's record keeps the day they took up arms and the raids they s
 
 # ---------------- a death out of a raid: the card, the grave, the heart ----------------
 m0 = t.js("HU.list.filter(u => u.team === 0 && u.a && hAlive(u)).map(u => [u.a.sq, u.mor])")
-who = t.js("(() => { const a = HS.army.find(a => a.u && hAlive(a.u) && a.c === 'pike'); a.u.mor = 80; for (const o of HU.list) if (o.a) o.mor = 80; return [a.n, a.sq]; })()")
+who = t.js("(() => { const a = HS.army.find(a => a.u && hAlive(a.u) && a.c === 'pike'); a.u.mor = 80; for (const o of HU.list) if (o.a) { o.mor = 80; o.sawIt = hDist(o, a.u) <= 90 ? 1 : 0; } return [a.n, a.sq]; })()")
 res = t.js("(%s)(HS.army.find(a => a.n === %s))" % (KILL, json.dumps(who[0])))
 t.check('a soldier can die', res == 'dead', res)
 rep = t.js("TOWN.report ? [TOWN.report.title, TOWN.report.lines.map(l => l[0])] : (TOWN.repq[0] ? [TOWN.repq[0].title, TOWN.repq[0].lines.map(l => l[0])] : null)")
 t.check('their death is a card of its own: name, class and squad, days under arms, deeds, where they fell', rep is not None and rep[0] == who[0].upper() + ' IS DEAD' and any('pikeman' in l or 'pike' in l for l in rep[1]) and any('under arms' in l for l in rep[1]) and any('put down' in l for l in rep[1]) and any(l.startswith('fell ') for l in rep[1]), rep)
-mor = t.js("HU.list.filter(u => u.team === 0 && u.a && hAlive(u)).map(u => [u.a.sq, u.mor])")
-t.check("the squad's heart takes the greater blow, the town's the lesser", all((80 - m) == (D['squad'] if sq == who[1] else D['town']) for sq, m in mor), mor)
+mor = t.js("HU.list.filter(u => u.team === 0 && u.a && hAlive(u)).map(u => [u.a.sq, u.mor, u.sawIt])")
+t.check("the squad's heart takes the greater blow, the town's the lesser (and whoever stood near enough to see it, eight more)", all((80 - m) == (D['squad'] if sq == who[1] else D['town']) + 8 * near for sq, m, near in mor), mor)
 roll = t.js("[HS.fallen.length, HS.fallen[HS.fallen.length - 1], HS.army.some(a => a.n === %s)]" % json.dumps(who[0]))
 t.check('the name is on the roll of the fallen and off the army', roll[0] >= 1 and roll[1][0] == who[0] and not roll[2], roll)
 grave = t.js("(() => { const n = HS.fallen.length, g = hGraveAt(n - 1), key = hKindOn('healer') || HKEEP, B = hLotBox(key, (HS.lots[key] || {}).lv || 1); return [n, g, B, hGraveTip(g[0], g[1])]; })()")
@@ -77,7 +77,7 @@ t.js('render(1); render(1)'); t.shot('hearth_fallen_banner.png')
 t.js("TOWN.report = null; TOWN.repq = []; G.banner = null")
 
 # ---------------- the summary counts companions, and the abed ----------------
-line = t.js("(() => { const L = { fell: [], saved: [] }; for (const a of HS.army) { a.w = 0; a.dn = null; } const a = hFeetLine(L); HS.army[0].w = 2000; const b = hFeetLine(L); HS.army[0].w = 0; return [a && a[0], b && b[0], HS.beasts.filter(b => b.role === 'pack' || b.role === 'heel').length, HS.kin.length]; })()")
+line = t.js("(() => { const L = { fell: [] }; for (const a of HS.army) a.w = 0; const a = hFeetLine(L); HS.army[0].w = 2000; const b = hFeetLine(L); HS.army[0].w = 0; return [a && a[0], b && b[0], HS.beasts.filter(b => b.role === 'pack' || b.role === 'heel').length, HS.kin.length]; })()")
 t.check("'every one of yours is on their feet' counts the soldiers and the companions", line[0] and line[0].startswith('every one of yours is on their feet: ') and 'soldier' in line[0] and (line[2] == 0 or 'beast' in line[0]) and (line[3] == 0 or 'emberkin' in line[0]), line)
 # (4.12: every soldier's real state, by name: the one abed, and for how long, and the rest on their feet; never 'every one')
 names = t.js("HS.army.map(a => a.n)")

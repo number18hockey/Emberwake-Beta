@@ -690,9 +690,9 @@ With nobody idle, **take one from:** under the arms lists the yards that can giv
 | **BOW** | an archer. Stands well back, shoots those without shields first, and gives ground to a blade |
 | **AXE** | a two-handed axe: slow, and it goes through shields, gates and anything big. Needs a real barracks, not a drill yard |
 | **SCOUT** | light and quick. Runs down archers and the routed, sees further, and is not seen in a wood until close |
-| **MEDIC** | carries bandages more than a cudgel. Keeps to the back, binds whoever is worst hurt, and gets the fallen up before it is too late. Sent out from the war table, fewer are left behind. By day the town's own hurt come and sit by one, and are mended. Needs a real barracks and a **healer** in the town |
+| **MEDIC** | carries bandages more than a cudgel. Keeps to the back, and goes to whoever is worst hurt and still standing and binds them, before it is too late. Sent out from the war table, fewer are left behind. By day the town's own hurt come and sit by one, and are mended. Needs a real barracks and a **healer** in the town |
 
-Your soldiers stand in three **squads**: **I**, **II** and **III** (the soldiers' roll, **K**, moves someone from one to another). Beasts you keep in the pack are a fourth, **PK**. Each squad's row at the bottom left shows a pip for every soldier, a thin bar for the squad's heart, and under its banner four small marks for its drill. Point at the row and it says what they are about (*SQUAD I: at the west gate*). Left to themselves, squads stand at their **posts** in the town: the west gate, the east gate, and by the fire. They go to whichever road a raid comes by, and to any fight within about 250 px of their post, in a raid or out of one, and come back after it. Out on the road they go no further than about 360 px from their post.
+Your soldiers stand in three **squads**: **I**, **II** and **III** (the soldiers' roll, **K**, moves someone from one to another). Beasts you keep in the pack are a fourth, **PK**. Each squad's row at the bottom left shows a small bar for every soldier, as full as they are well (whoever leads the squad has a gold cap on theirs), a thin bar for the squad's heart, and under its banner four small marks for its drill. When a soldier dies their bar turns red, sinks and is gone. Point at the row and it says what they are about (*SQUAD I: at the west gate*). Left to themselves, squads stand at their **posts** in the town: the west gate, the east gate, and by the fire. They see to whichever road a raid comes by, and to any fight within about 250 px of their post, in a raid or out of one, and come back after it; whether they go out to it or wait for it at the gate is their leader's to say (see **Leaders**). Out on the road they go no further than about 360 px from their post.
 
 Under each arm on the barracks card is what it is for and what it costs, with what the store holds where it is short. Raised, the yard goes on training while it goes up. A recruit joins the squad chosen on the card (**RECRUITS JOIN I II III**; chosen again, the yard chooses), or else the one squad you have chosen for orders, or else the first squad with soldiers in it and room for more (four, more with a bigger barracks). So the first soldiers stand together and squads fill in order: a squad of one is only made on purpose. While they train, by day, the recruits drill in front of the barracks, each at a straw man of their own. Two squads are put together on the army's page (**K**): **JOIN I** on a squad's row sends everyone in it to squad I.
 
@@ -708,8 +708,8 @@ How well a squad thinks is its **drill**, from I to IV. A new squad is a rabble.
 | --- | --- | --- | --- | --- |
 | **I: RABBLE** | charges blindly: each goes for whoever is nearest, and chases too far | | | |
 | **II: DRILLED** | chooses its foes. Bows shoot archers and the unshielded first, the others finish the badly hurt, and the squad keeps to its post. Pikes are set against a charge, and shields go up under arrows | 20 wood, 30 food | a third of a day | a drill yard |
-| **III: DISCIPLINED** | keeps formation: a line blocks better. Bows keep their distance from a blade and shoot as they go. The badly hurt step back to mend, and the shaken fall back in order instead of running | 20 iron, 10 planks, 60 food | more than half a day | a barracks |
-| **IV: WAR-WISE** | fights as one: a **shield wall** when the arrows come (behind it an arrow does a third of its harm), a **volley** at one mark, **pikes set** together against a charge, two to **stand over** anyone who falls, and the enemy's captain marked for everyone | 10 steel, a relic, 100 food | a day | a stone barracks |
+| **III: DISCIPLINED** | keeps formation: a line blocks better. Bows keep their distance from a blade and shoot as they go. The badly hurt step back to mend even with nobody to lead them, and the shaken fall back in order instead of running | 20 iron, 10 planks, 60 food | more than half a day | a barracks |
+| **IV: WAR-WISE** | fights as one: a **shield wall** when the arrows come (behind it an arrow does a third of its harm), a **volley** at one mark, **pikes set** together against a charge, two to **stand before** anyone who steps back hurt, and the enemy's captain marked for everyone | 10 steel, a relic, 100 food | a day | a stone barracks |
 
 On **ARMY > SQUADS** each squad's next drill shows its price with what you have of each. When it waits on the yard, it is said once under the squads (*DRILL III needs the drill yard raised to a BARRACKS (RAISE: 50 wood, 60 stone, 10 iron)*), and a press on that line opens the yard's card. The armoury does the same under its rows.
 
@@ -748,7 +748,24 @@ A soldier who fights earns a rank: **RECRUIT**, **SOLDIER**, **VETERAN**, **CHAM
 | **BOW** | **keen eye**: shoots a sixth further | **two arrows**: every third time, a second arrow follows the first |
 | **AXE** | **sunder**: each blow that lands strips some of the armour it hit | **whirlwind**: a swing takes in five, not three |
 | **SCOUT** | **slippery**: one blow in seven is simply not there when it lands | **throat-cutter**: a stab from behind does a third more again |
-| **MEDIC** | **quick hands**: binds a quarter of a wound, and sooner | **field surgeon**: gets the fallen up twice as fast, and mends all near a little |
+| **MEDIC** | **quick hands**: binds a quarter of a wound, and sooner | **field surgeon**: binds a third of a wound, sooner still, and mends all near a little |
+
+### Leaders
+
+In a squad of two or more, whoever has lived through the most **leads** it. You know them by the plume in the squad's colour on their helm, and by the gold cap on their bar. Nobody appoints them, and you need do nothing about it. When a leader dies, their squad's heart takes a harder blow than for anyone else; for about four seconds nobody leads it, and then the next in line takes it up. Send a leader to another squad, and whichever of the two has lived through more leads there.
+
+**A squad at its post is its leader's to command.** They weigh what comes against whoever stands with them, and see to it by themselves:
+
+- The better of it, they go **out at the gate** to meet it, in a wedge, before anything is broken.
+- The worse of it, they **hold the gate** from inside, in line, where few can come at them at once, and draw further in from arrows they cannot answer.
+- Half of them gone and still the worse of it, they fall back **to the fire**, and stand there in a ring.
+- With nothing coming their own way, they run **to help** a squad that is hard pressed, and go home after.
+- Bowmen who stand off and shoot at them are gone for first, then whoever leads the others.
+- On a quiet day their round goes out at the gate and some way down the road.
+
+**What you order is done as you order it.** A squad that follows you, or that you have put somewhere, does what you told it and nothing else. There its leader only sees to how they stand, if you have left them in **LINE** (a ring when foes are all round them, loose under arrows), and to whom they strike first. **POSTS**, in the command view, gives a squad back to its leader.
+
+Under a leader the badly hurt step back to mend whatever the squad's drill, hearts hold longer, and an errand from the war table goes a tenth better.
 
 ### Orders
 
@@ -762,7 +779,7 @@ A soldier who fights earns a rank: **RECRUIT**, **SOLDIER**, **VETERAN**, **CHAM
 - **FLANK**: round the enemy's side in column, then into their rear.
 - **FALL BACK**: out of the fight, bows first, the blades covering.
 - **STRIKE THAT ONE**: everyone goes for the enemy that was under the mouse. Mark a captain, or the one with the axe at your gate.
-- **RALLY**: your own voice. Those running turn round, and the badly hurt stand up. It can be called again after a while.
+- **RALLY**: your own voice. Those running turn round, and the hurt who had stepped back go into the line again. It can be called again after a while.
 - **FORMATION**: how they stand (see below).
 
 While the town is risen (*Hurt, heart and trouble*, above) the squads keep to their posts, and no order or rally is heard.
@@ -790,30 +807,31 @@ Drag with the right button, or use **W A S D**, to look around. **Tab** again pu
 
 ### How they fight
 
-They are not yours to steer blow by blow, and they do not need it. Blades close, pikes strike past them, archers stay back and pick their marks, and the better drilled the squad the better it does all of it (see **Drill**). A disciplined soldier who is badly hurt steps behind the line to mend, and comes back. If you are the one in trouble, the nearest of them come for whoever is on you. What they need from you is what a commander gives: where to stand, how to stand, when to go, when to get out, and who to kill first.
+They are not yours to steer blow by blow, and they do not need it. Blades close, pikes strike past them, archers stay back and pick their marks, and the better drilled the squad the better it does all of it (see **Drill**). A soldier who is badly hurt steps behind the line to mend, and comes back (in a squad with a leader, or one drilled to it). If you are the one in trouble, the nearest of them come for whoever is on you. What they need from you is what a commander gives: where to stand, how to stand, when to go, when to get out, and who to kill first.
 
 They watch the ground, too. A blow that is marked before it lands (a foe's swing, a captain's great blows, a golem's slam, a witch's blight, the curse a cult calls down) is stepped out of by whoever is quick enough to see it coming, and the more skilled and the better drilled, the surer. A drilled squad goes first for whoever is stunned or casting, and its blades turn on whoever is at your archers, your medics or you. The bands that come against you fight the same way.
 
 After dark one soldier in each squad carries a lantern (never a bowman: their hands are full). It lights the way, and it is what the enemy's archers aim at first. By day it is put out.
 
-A squad's heart can break: when friends go down and nobody answers, it runs. A disciplined squad falls back in order instead, and a war-wise one holds longer still. **RALLY** turns it round.
+A squad's heart can break: when friends die and nobody answers, it runs. A disciplined squad falls back in order instead, and a war-wise one holds longer still. **RALLY** turns it round.
 
 ![A fight at the gate of an outlaws' stockade](pictures/hearth_battle.jpg)
 
-### Down is not dead
+### A soldier who falls is dead
 
-A soldier who falls is **down**, not dead, for about twenty seconds. You cannot miss it: their fall is heard wherever you are, a big white cross on red beats over them with the time they have left running out under it, red rings go out from where they lie, and their pip in the squad's row beats red. A small cross on the corner map says where they are, or, at its edge, which way to run. Their time stands still while you stand by them, and runs slower while several are down at once. What happens next is yours to change.
+A soldier put down in front of you is **dead**, there and then, and for good. Nobody lies waiting for a hand, the end of a raid gives nobody back, and neither does opening the town again. Their bar goes from the squad's row before your eyes, and when the last of a squad dies its row goes too. So what you do for them, you do while they stand:
 
-![One of yours down in the street: the cross over them with their time, and the small one on the corner map](pictures/hearth_down.jpg)
+![One of them, badly hurt, steps back out of the line, and a medic comes to bind the wound](pictures/hearth_medic.jpg)
 
-- **Hold the ground they lie on**, and they are most likely carried home alive.
-- **Reach them yourself** and hold **E** (from a step or two away, guard up or not): you bind them, and they live. Where no foe stands over them, one of their own drags them out of the fight; **RALLY** sends someone in for them anyway.
-- **A medic** near them goes to them, and while the medic works the time stops running out. In a few moments they are back on their feet with a little life, and back in the fight.
-- Leave them under the enemy's feet, and most die there. Their names go on the roll of the fallen, with the day and the place.
+- **FALL BACK** in time, or hold a place where few can come at them at once.
+- **E** beside a hurt soldier, out of the thick of it, binds their wounds.
+- **A medic** goes to whoever is worst hurt and binds them: a fifth of their life back every four seconds, more and sooner from veteran and from champion, and they keep up with the hurt on the march.
+- **The badly hurt step back** behind the line by themselves, under a leader or at drill **III**; at drill **IV** two of the squad go and stand before them.
+- **By the fire** at home a soldier out of the fight mends three times as fast.
 
 **A death is a moment.** Their squad's heart takes a blow, and the town's a lesser one. The chronicle says who died and where. A marker stands for each of them in the burial ground beside the healer's hut (or the keep): stop by it and you read whose it is, and where and when they fell (*Wren, bow. day 6, out on the moor*). Nobody who comes up the road takes a recent dead name. With **QUEST POPUPS** on, a card of their own tells it as well: their class and squad, how long they were under arms, what they did (foes put down, rank earned, raids stood) and where they fell; in a raid the card waits for the raid's own telling, which names the cost in red and counts the emberkin and the pack with the soldiers.
 
-Someone carried home is **wounded**: abed a minute or two after a fight you won, about four after one you lost, half as long with a healer. The soldiers' roll (**K**, **SOLDIERS**) says how long (*abed 1:40*). While a raid is on they stay in bed and their time stands still, unless you call them: **CALL THE WOUNDED**, by the squads, asks first. Called, they fight hurt, and a second fall is the likelier to kill them. A save keeps every wound to the second. Out of the thick of it, **E** beside a hurt soldier binds their wounds.
+**Wounded.** An errand from the war table is told, not seen, and someone sent on one may come home **wounded**: abed a minute or two after one that went well, about four after one that did not, half as long with a healer. The soldiers' roll (**K**, **SOLDIERS**) says how long (*abed 1:40*). While a raid is on they stay in bed and their time stands still, unless you call them: **CALL THE WOUNDED**, by the squads, asks first. Called, they stand with less than half their life. A save keeps every wound to the second.
 
 ## The country
 
@@ -1297,7 +1315,7 @@ You are not the only warden in this country. Three others hold halls of their ow
 - the **sly** show you one hand and strike with the other;
 - the **cruel** come with fire, for the houses.
 
-They grow stronger by the day, raid each other, clear places you had your eye on, and remember what you do to them. On the third day, or once your first trained soldier stands (the drill yard alone calls nobody), the chronicle says that a warden's scouts have seen your light, and after a while the first raid comes. **They never punish winning:** at least three quarters of a day passes between one raid and the next, and a whole day after a sack; no raid comes while half your trained soldiers lie abed (a scout at the gate, or a probe of two, at the most); no warden comes twice in a row while another can, and never three times; a raid you break costs its warden strength, and a crushing one (two in three of them dead) leaves them **cowed** for a day; a sack gains them at most half a point, and it fades; a beaten warden waits about a day before coming again (longer the wary, shorter the cruel); a lord carried off your field leads no raid for two days, and a captain rides for them; one raid a night until the fire is a beacon; the day before a blood moon is quiet, and on the moon's night its own raid is the only one; with two wardens at peace the third comes half as often, not twice as much. After any raid the wild keeps clear of the lamps for a minute. The line under the war table's tabs says when the next could come.
+They grow stronger by the day, faster than you can wear them down at your own gate, raid each other, clear places you had your eye on, and remember what you do to them. On the third day, or once your first trained soldier stands (the drill yard alone calls nobody), the chronicle says that a warden's scouts have seen your light, and after a while the first raid comes. **They leave you time to breathe:** at least three quarters of a day passes between one raid and the next, and a whole day after a sack; no raid comes while half your trained soldiers lie abed (a scout at the gate, or a probe of two, at the most); no warden comes twice in a row while another can, and never three times; a raid you break costs its warden a little strength (half a day's growth), a crushing one (two in three of them dead) twice that, and leaves them **cowed** for a day; a sack gains them at most half a point, and it fades; a beaten warden waits about a day before coming again (longer the wary, shorter the cruel); a lord carried off your field leads no raid for two days, and a captain rides for them; one raid a night until the fire is a beacon; the day before a blood moon is quiet, and on the moon's night its own raid is the only one; with two wardens at peace the third comes half as often, not twice as much. After any raid the wild keeps clear of the lamps for a minute. The line under the war table's tabs says when the next could come.
 
 | What comes | What it is |
 | --- | --- |
@@ -1309,7 +1327,7 @@ They grow stronger by the day, raid each other, clear places you had your eye on
 
 ![A raid at the gate](pictures/hearth_raid.jpg)
 
-**Before they come.** While a raid is still far down its road, a dim red arrow on the corner map lies on the road it is really on, and nothing more is said. Then the **horn** sounds, never less than thirty seconds before the first of them can reach the walls (a watchtower adds up to thirty-five seconds more, and EASY more again). The arrow burns bright, and two skulls at the top of the screen count down the time that is left (*0:34*), with a small red arrow on the side of the gate they make for, or one on each side. The chronicle says which road and which gate, and, with a watch, who is coming and how many. The bell rings thirty seconds before they come, wherever you are. In the town, look up as the horn sounds: crows go up over the trees on the side they are coming from. A band waits at the far end of its road until it has been seen, and its road goes round the town's land, never across it. How many come follows what you can put in the field: only soldiers fit to fight count (not abed, down or in training), and a raid is never bigger than about one and a quarter for each of them, one and a half for you and one for each level of wall. The first raid is only a probe: two of them in the first days, a handful later.
+**Before they come.** While a raid is still far down its road, a dim red arrow on the corner map lies on the road it is really on, and nothing more is said. Then the **horn** sounds, never less than thirty seconds before the first of them can reach the walls (a watchtower adds up to thirty-five seconds more, and EASY more again). The arrow burns bright, and two skulls at the top of the screen count down the time that is left (*0:34*), with a small red arrow on the side of the gate they make for, or one on each side. The chronicle says which road and which gate, and, with a watch, who is coming and how many. The bell rings thirty seconds before they come, wherever you are. In the town, look up as the horn sounds: crows go up over the trees on the side they are coming from. A band waits at the far end of its road until it has been seen, and its road goes round the town's land, never across it. **How many come** grows with the days: with how strong their warden has become, how great your fire is, how many raids you have beaten off, and how many soldiers you can put in the field (only those fit to fight count, not the abed or those in training). A town that keeps up its army meets six or so on the fourth day, eleven on the tenth, fourteen on the fifteenth and near twenty on the twenty-fifth, and each of them hits harder and takes more putting down as their warden grows. A raid is never bigger than about seven for every five of your soldiers, two for you and three for every two levels of wall, nor than twenty-two (more with friends in the town, and by what **HARD** adds). The first raid is only a probe: two of them in the first days, a handful later.
 
 ![The horn: a raid called, and the time it has before it can reach the walls](pictures/hearth_horn.jpg)
 
@@ -1325,7 +1343,7 @@ They grow stronger by the day, raid each other, clear places you had your eye on
 
 ![After a sack: the fire doused, to be lit again by hand](pictures/hearth_doused.jpg)
 
-When it is over, the chronicle says how it ended, what was taken off them, and whether their hall could be answered now. With **QUEST POPUPS** on, a card tells it whole: who came, how many of them lie in the street and how many ran, who of yours was carried home and how long each lies abed, who died, every soldier's real state by name (abed and for how long, away, in training, on their feet: never *every one on their feet* while someone lies abed), who earned a rank, what was broken or burned, what was taken off them, and after a sack what was taken beside what is left, and the way back. When several cards wait, they come one at a time; more than six fold into the last.
+When it is over, the chronicle says how it ended, what was taken off them, and whether their hall could be answered now. With **QUEST POPUPS** on, a card tells it whole: who came, how many of them lie in the street and how many ran, who of yours died, every soldier's real state by name (abed and for how long, away, in training, on their feet: never *every one on their feet* while someone lies abed), who earned a rank, what was broken or burned, what was taken off them, and after a sack what was taken beside what is left, and the way back. When several cards wait, they come one at a time; more than six fold into the last.
 
 ![The telling of it, afterwards](pictures/hearth_report.jpg)
 

@@ -112,12 +112,12 @@ function hRaidOddsLine(R) {
 // how many a rival comes with, from the raid's own size formula (7-raids.js hRaidPlan), with no grudge and with one: [lo, hi, a captain rides].
 // (9.6: the smaller while their next band is thinned for a lord carried off: 89-peace.js hLordBandK)
 function hRivalSize(rv) {
-  const S = HS, E = BALANCE_CONFIG.econ.raid, k = hRaidSizeK() * hLordBandK(rv), one = g => max(E.min, round(clamp(round(E.base + rv.str * E.str + S.fire * E.fire + min(E.armyMost, S.army.length) * E.army + min(E.wonMost, S.won) * E.won + g * E.grudge), E.min, E.most) * k));
+  const S = HS, E = BALANCE_CONFIG.econ.raid, k = hRaidSizeK() * hLordBandK(rv), one = g => max(E.min, round(hRaidWant(rv, g, S.army.length) * k));
   const lo = one(0), hi = max(lo, one(max(2, rv.grudge))); return [lo, hi, hi >= 5 && hRaidCapOk(rv)];   // (a captain only once there is a wall, or from day 5: 7-raids.js)
 }
 const hRivalComes = rv => { const [lo, hi, cap] = hRivalSize(rv); return 'comes ' + (lo === hi ? lo : lo + '-' + hi) + ' strong' + (cap ? ', often with a captain' : ''); };
 // the strength word, by how many they come with (7-raids.js hStrWord)
-function hStrWordOf(rv) { const hi = hRivalSize(rv)[1]; return hi < 5 ? 'a few spears' : hi < 8 ? 'a warband' : hi < 12 ? 'a host' : 'an army'; }
+function hStrWordOf(rv) { const hi = hRivalSize(rv)[1]; return hi < 6 ? 'a few spears' : hi < 10 ? 'a warband' : hi < 15 ? 'a host' : 'an army'; }
 
 // ---------------- the war table ----------------
 // the odds for your whole army (every fit soldier and the pack) at a place, for the first thing that could be done there. [line, col, p] or null

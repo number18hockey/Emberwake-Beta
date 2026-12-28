@@ -31,7 +31,7 @@ t.js("""(() => { const c = HU.cmd; c.maxhp = c.hp = 99999; window.__rf = null; w
 })()""")
 
 # ---------------- what a raid is sized to (4.3) ----------------
-SZ = "((fitN, wall, day) => { HS.rest = 0; HS.day = day; HS.gate.w.lv = wall; HS.gate.e.lv = 0; HS.army.forEach((a, i) => { a.w = i < fitN ? 0 : 30000; a.dn = null; a.tr = 0; }); const rv = HS.rivals[1]; rv.str = 6; rv.grudge = 2; HS.won = 6; const L = []; for (let i = 0; i < 6; i++) { const P = hRaidPlan('assault', 1); L.push(P ? P.n0 : 0); } return L; })"
+SZ = "((fitN, wall, day) => { HS.rest = 0; HS.day = day; HS.gate.w.lv = wall; HS.gate.e.lv = 0; HS.army.forEach((a, i) => { a.w = i < fitN ? 0 : 30000; a.tr = 0; }); const rv = HS.rivals[1]; rv.str = 6; rv.grudge = 2; HS.won = 6; const L = []; for (let i = 0; i < 6; i++) { const P = hRaidPlan('assault', 1); L.push(P ? P.n0 : 0); } return L; })"
 day = t.js("hTownDay()"); t.js("window.__keep = { won: HS.won, raids: HS.raids, str: HS.rivals.map(r => r.str), gr: HS.rivals.map(r => r.grudge) }")
 full = t.js(SZ + "(6, 0, 6)"); two = t.js(SZ + "(2, 0, 6)"); wall2 = t.js(SZ + "(2, 1, 6)")
 E = t.js("BALANCE_CONFIG.econ.raid")
@@ -51,7 +51,7 @@ t.js("(() => { HS.day = %d; HS.gate.w.lv = 0; HS.won = __keep.won; HS.raids = __
 def raid(k, ri, far=True, n=0, door=False):
     t.js("""(() => { TOWN.report = null; TOWN.repq = []; TOWN.ask = null; G.banner = null; G.bannerQ.length = 0; HS.raid = null; TOWN.speed = 3;
       const c = HU.cmd; %s
-      for (const a of HS.army) { if (a.dn) hDownEnd(a, true, false); a.w = 0; } HS.stock.wood = Math.max(HS.stock.wood, 200); HS.stock.food = Math.max(HS.stock.food, 200); HS.doused = 0; HS.fuel = 1;
+      for (const a of HS.army) a.w = 0; HS.stock.wood = Math.max(HS.stock.wood, 200); HS.stock.food = Math.max(HS.stock.food, 200); HS.doused = 0; HS.fuel = 1;
       for (const r of HS.rivals) { r.cd = 0; r.truce = 0; r.cowed = 0; r.owe = null; } delete HU.truce[3 + %d];
       window.__rf = { k: '%s', ri: %d, still: {}, most: 0, hacks: 0 }; const R = hRaidStart('%s', %d, %d || undefined); __rf.ok = !!R; __rf.n0 = R && R.n0;
       if (R && %d) R.groups.forEach(g => { g.wait = 0; g.x = hGateX(g.side) + g.side * 300; g.y = 184; g.pi = g.pts.length; });

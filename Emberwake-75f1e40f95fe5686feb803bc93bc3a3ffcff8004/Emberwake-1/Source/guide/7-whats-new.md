@@ -2,6 +2,18 @@
 
 Newest first.
 
+## Soldiers who die for good, leaders at their head, and harder raids
+
+War costs more now, and your soldiers have more sense in it.
+
+- **Dead is dead.** A soldier put down is dead there and then. Nobody lies waiting under a cross for a hand to pull them up, and no raid's end or reopened town gives them back. Their bar in the squad's row turns red, sinks and is gone.
+- **Save them while they stand.** A medic goes to whoever is badly hurt, binds them, keeps up with them on the march, and is better at it with rank. **E** beside a hurt soldier does it too. The badly hurt step back out of the line by themselves, and in a war-wise squad two go and stand before them.
+- **Leaders.** In each squad whoever has lived through the most leads it: a plume in the squad's colour on their helm, and a gold cap on their bar. When they die it goes hard with the squad, for some seconds nobody leads, and then the next takes it up.
+- **They command for themselves.** A squad left at its post no longer runs at whatever comes near. Its leader weighs what comes. A weaker enemy is met outside the gate, in a wedge; a stronger one is waited for inside it. With half of them gone they fall back to the fire, and with nothing coming their own way they run to help a squad that is hard pressed. Your own orders still come first, always.
+- **Raids are stronger, and grow.** More of them come from the first, and the wardens no longer lose at your gate all that they grow in a day: a town that keeps up its army meets six or so on the fourth day, eleven on the tenth, near twenty on the twenty-fifth, and better fighters each time.
+- **With friends.** Everyone sees the same leaders, plumes and all, and the same bars go.
+- **What to know.** The beasts of the pack, the emberkin and you yourself are as they were: only a soldier's death is for good at the first fall. Someone who comes home wounded from an errand of the war table still lies abed and mends. **EASY** still brings fewer raiders and **HARD** more. A raid is never bigger than about seven for every five soldiers fit to fight, and a few for you and the walls. Those who run away from a beaten raid strike at nobody on the way.
+
 ## People with minds of their own, and a king if you stay away
 
 The town's people have more sense now, and more of themselves in what they do. And a town that is left alone for too long finds someone else to rule it.

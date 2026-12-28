@@ -121,17 +121,17 @@ t.js("hPlaceStart('house', false)"); t.step(2)
 L = t.js("UILOOK()"); pairs, out = piled(L); lay = [w for w in L['words'] if w[1].startswith('LAYING OUT')]; turn = [h for h in L['hits'] if h[0] == 'btn:turn']
 t.check('laying out a house: no line of words for it; what stands for it lies over nothing else, none off the screen', not lay and not pairs and not out and t.js("!!TOWN.place"), [lay, turn, pairs, out])
 t.js("TOWN.place = null"); t.step(2)
-# a raid on, its people far out on the road and still; a soldier down due north, out of view: the mark at the top edge
+# a raid on, its people far out on the road and still; a soldier falls due north, out of view: no mark at the edge for it
 r = t.js("""(() => { for (const r of HS.rivals) { r.cd = 0; r.truce = 0; } HS.raid = null; for (const r of HS.rivals) r.out = 0; for (let i = 3; i < 9; i++) delete HU.truce[i]; const R = hRaidStart('probe', 0); if (!R) return null;
   for (const g of R.groups) { g.wait = 0; g.x = hGateX(g.side) + g.side * 300; g.y = 184; g.pi = g.pts.length; } for (let i = 0; i < 40 && R.st !== 'on'; i++) tick();
   for (const u of R.units) { const s = u.x < hMid() ? -1 : 1; u.x = u.px = hMid() + s * (hTownHalf() + 1400); u.brain = () => {}; u.spd = 0; }
   TOWN.report = null; TOWN.repq = []; TOWN.ask = null; G.banner = null; G.bannerQ.length = 0; G.says = []; G.sayCur = null; TOWN.feed.length = 0;
-  const c = HU.cmd, a = HS.army.find(a => a.u && hAlive(a.u) && !a.dn); if (!a) return null; a.n = 'Hale'; a.u.name = 'Hale'; a.u.x = a.u.px = c.x; a.u.y = a.u.py = c.y - 900; hSoldierFall(a.u);
-  TOWN.camX = c.x; TOWN.camY = c.y; TOWN.snap = 1; render(1); render(1); return [R.st, !!a.dn]; })()""")
+  const c = HU.cmd, a = HS.army.find(a => a.u && hAlive(a.u)); if (!a) return null; a.n = 'Hale'; a.u.name = 'Hale'; a.u.x = a.u.px = c.x; a.u.y = a.u.py = c.y - 900; hFell(a.u, null);
+  TOWN.camX = c.x; TOWN.camY = c.y; TOWN.snap = 1; render(1); render(1); return [R.st, !HS.army.includes(a)]; })()""")
 L = t.js("UILOOK()"); mb, mid = t.js("[TOWN.midBot | 0, TOWN.midX]")
 raid = [p for p in plates(L) if p[0] == 'hud' and any(('LEFT' in w[1] or 'RAID' in w[1]) and p[1] <= w[2] and w[2] + w[4] <= p[1] + p[3] and p[2] <= w[3] <= p[2] + p[4] for w in L['words'])]
-lab = [w for w in L['words'] if w[0] == 'drawText' and w[1].startswith('HALE ') and ':' in w[1] and 'DOWN' not in w[1]]
-t.check('a raid on, and Hale down out of view to the north: no mark at the top edge, no words of it', r == ['on', True] and not lab, [r, mb, mid, lab, [p[:5] for p in raid]])
+lab = [w for w in L['words'] if w[0] == 'drawText' and w[1].upper().startswith('HALE') and w[3] < 80 and abs(w[2] - L['uw'] / 2) < 120]
+t.check('a raid on, and Hale dead out of view to the north: no mark at the top edge, no words of it there', r == ['on', True] and not lab, [r, mb, mid, lab, [p[:5] for p in raid]])
 t.shot('hearth_uilook_1120.png')
 bad, errs = t.bad, t.errs[:]
 t.b.close(); t.pw.stop()

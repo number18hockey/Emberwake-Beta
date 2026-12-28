@@ -274,7 +274,7 @@ FIGHT = r"""(([pair, n]) => {
       const mine = S.army.filter(a => a.u && hAlive(a.u) && !(a.u.flee > 0)).length, theirs = R.filter(u => hAlive(u) && !(u.flee > 0) && !(u.sq && u.sq.wb && u.sq.wb.st === 'retreat')).length;
       if (!theirs) { res = 'won'; break; } if (!mine) { res = 'lost'; break; } }
     out.push([res, t]);
-    for (const u of R) u.gone = true; wq.gone = true; for (const a of S.army) a.dn = null;
+    for (const u of R) u.gone = true; wq.gone = true;
   }
   return out;
 })"""

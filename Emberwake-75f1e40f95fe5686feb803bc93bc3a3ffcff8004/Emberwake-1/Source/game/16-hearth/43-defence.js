@@ -236,7 +236,7 @@ function hBeatAt(i, q, P) {
   if (q.sally === 2 && q.ord === 'charge' && i < 2 && abs(q.cx - hGateX(i ? 1 : -1)) > 300) { q.ord = 'hold'; q.tgt = null; q.sally = 0; q.goal = null; q.ax = q.cx; q.ay = q.cy; q.form = HS.sq[i].form; q.key = ''; hBark(q.units.find(hAlive), 'Back to the gate.'); }
   if (!hBeatCalm(q, i)) { if (B.on) { B.on = 0; B.k = 0; B.at = 0; if (q.ord === 'hold' || q.ord === 'move') hSquadGo(q, P[0], P[1], P[2]); } return P; }
   const mid = hMid(), half = hTownHalf(), way = k => [mid + k * half, HPLAN.walk + (i === 2 ? 12 : -2), k < 0 ? PI : 0], K = HBEAT_K[i];
-  const pts = K.length > 1 ? [P, way(K[0]), P, way(K[1])] : [P, way(K[0])], n = pts.length, W = pts[B.k % n];
+  const sd = i ? 1 : -1, pts = K.length > 1 ? [P, way(K[0]), P, way(K[1])] : hLedBy(q) ? [P, way(K[0]), P, [hGateX(sd) + sd * HLEAD().round, HPLAN.walk, sd < 0 ? PI : 0]] : [P, way(K[0])], n = pts.length, W = pts[B.k % n];   // (a leader's round goes some way down the road as well: 96-leaders.js)
   B.on = 1; if (q.goal || hypot(q.ax - W[0], q.ay - W[1]) > 10) return W;   // (on the way there)
   if (!B.at) { B.at = HU.t; return W; }
   if (HU.t - B.at < (B.k % n ? 240 : 840) + (i * 131) % 240) return W;   // (a while at each stop, longest at the post)

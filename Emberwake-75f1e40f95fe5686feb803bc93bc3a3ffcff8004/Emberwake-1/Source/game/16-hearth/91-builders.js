@@ -203,7 +203,7 @@ function hNightWords() {
 }
 // after dark, while anyone drills: torches on poles at the drill yard (14-view.js hTownList asks)
 function hNightList(list, lights, x0, x1) {
-  if (G.dn > .5 || !HS.fire || HS.low || !hYardOn() || !HS.army.some(a => a.tr > 0 && !a.aw && !a.dn && !(a.w > 0))) return; const [mx, by] = hLotAt(hKindOn('barracks'));
+  if (G.dn > .5 || !HS.fire || HS.low || !hYardOn() || !HS.army.some(a => a.tr > 0 && !a.aw && !(a.w > 0))) return; const [mx, by] = hLotAt(hKindOn('barracks'));
   for (const dx of [-52, 60]) {
     const x = round(mx + dx), y = by + 14; if (x < x0 - 20 || x > x1 + 20) continue;
     list.push([y, 2, () => { ctx.fillStyle = INK; ctx.fillRect(x - 1, y - 16, 3, 17); ctx.fillStyle = HPAL.wood[3]; ctx.fillRect(x, y - 15, 1, 15); ctx.fillStyle = HPAL.iron[2]; ctx.fillRect(x - 1, y - 17, 3, 2); hFlame(ctx, x, y - 17, 2, hFlameK()); }]);

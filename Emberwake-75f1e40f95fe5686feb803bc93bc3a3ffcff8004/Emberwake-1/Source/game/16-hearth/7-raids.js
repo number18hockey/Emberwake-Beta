@@ -277,6 +277,11 @@ function hGroupLeft(g) {
   for (let i = g.pi; i < g.pts.length; i++) { const p = g.pts[i], L = hypot(p[0] - x, p[1] - y), n = max(1, ceil(L / 16)); for (let j = 1; j <= n; j++) if (out(x + (p[0] - x) * j / n, y + (p[1] - y) * j / n)) return d + L * j / n; d += L; x = p[0]; y = p[1]; }
   return d;
 }
+// how many a rival brings: what they are themselves, and what your fire, your army and the raids you have beaten off draw
+// down on you (g: their grudge; n: how many of yours count). And the most that ever come: no more than the town can field.
+// (One sum for the raid itself, for what the odds say of them and for what a grudge adds: 66-odds.js, 63-director.js)
+function hRaidWant(rv, g, n) { const S = HS, E = BALANCE_CONFIG.econ.raid; return clamp(round(E.base + rv.str * E.str + S.fire * E.fire + min(E.armyMost, n) * E.army + min(E.wonMost, S.won) * E.won + g * E.grudge), E.min, E.most); }
+function hRaidMost(n) { const E = BALANCE_CONFIG.econ.raid; return max(E.min, round(n * E.cap.per + E.cap.warden + hWallLv() * E.cap.wall)); }
 // (wantK, wantRi: a kind and a warden asked for by name; the tests use them)
 function hRaidPlan(wantK, wantRi, wantN) {
   const S = HS, live = S.rivals.filter((r, i) => wantRi === undefined ? hRaidCan(r) : (i === wantRi && !r.out && !r.truce)); if (!live.length) return null;   // (asked for by name, a rival comes whatever their rest: the tests)
@@ -288,7 +293,7 @@ function hRaidPlan(wantK, wantRi, wantN) {
   if (k === 'thieves' && hGateUp(-1) && hGateUp(1)) k = wantK ? k : 'probe';   // (with both roads shut there is no way in for a thief)
   if (k === 'fire' && !hBurnPick(hMid())) k = 'assault';
   // (4.3: only the soldiers who can fight count, and a raid is never bigger than what the town can field: BALANCE_CONFIG.econ.raid.cap)
-  const E = BALANCE_CONFIG.econ.raid, fit = hFitN(), want = clamp(round(E.base + rv.str * E.str + S.fire * E.fire + min(E.armyMost, fit) * E.army + min(E.wonMost, S.won) * E.won + rv.grudge * E.grudge), E.min, E.most), most = max(E.min, round(fit * E.cap.per + E.cap.warden + hWallLv() * E.cap.wall));
+  const E = BALANCE_CONFIG.econ.raid, fit = hFitN(), want = hRaidWant(rv, rv.grudge, fit), most = hRaidMost(fit);
   const size = wantN ? wantN : hLordThin(rv, max(E.min, round(min(want, most) * hRaidSizeK())), k), G1 = [], G2 = [];   // (hRaidSizeK: the Last Hearth, a blood moon, a realm made new: 61-modes.js, 62-endgame.js. 9.6: hLordThin, the smaller after their lord was carried off: 89-peace.js)   // (BALANCE_CONFIG.econ: no longer without end)
   // which road: their own; but the sly, and thieves, take whichever is not shut
   // (a road held by a stronghold of yours is not one they can come down: they go round by the other. 53-conquest.js)
@@ -304,7 +309,7 @@ function hRaidPlan(wantK, wantRi, wantN) {
   }
   const grp = (sd, comp, wait) => { const [fx, fy] = hSiteDoor(st), tx = hGateX(sd) + sd * 70, K = hRaidKeepOff(); let P = hPath(fx, fy, tx, 184, { team, most: BALANCE_CONFIG.world.raidSearch[HC.cv] || 60000, out: K }); if (!P) P = hRaidRoundRoad(fx, fy, tx, 184, K); else if (P.partial) { const e = P[P.length - 1]; P = P.concat(hRaidRoundRoad(e[0], e[1], tx, 184, K)); } const g = { side: sd, comp, wait, st: 'march', x: fx, y: fy, pts: [[fx, fy], ...P], pi: 1 }; g.wait += max(0, ceil(((hWarnS() + 2) * 60 * .85 - hGroupLeft(g)) / .85)); return g; };   // (4.1: never less than raid.warn.s of warning, and the watchtower's more, however short their road: they wait at its end until they have been seen)
   const groups = [grp(side, G1, 0)]; if (G2.length) groups.push(grp(-side, G2, 240));
-  return { k, ri, side, two: G2.length ? 1 : 0, tier: hTier(rv), groups, t: 0, onT: 0, st: 'march', n0: G1.length + G2.length, dead: 0, fled: 0, seen: 0, hold: 0, atT: -999, took: {}, units: [], sq: [], cap: null, routed: 0, sacked: 0, night: night ? 1 : 0, fit, startT: HU.t, log: { down: [], saved: [], fell: [], prom: [], burned: [], gate: [] } };
+  return { k, ri, side, two: G2.length ? 1 : 0, tier: hTier(rv), groups, t: 0, onT: 0, st: 'march', n0: G1.length + G2.length, dead: 0, fled: 0, seen: 0, hold: 0, atT: -999, took: {}, units: [], sq: [], cap: null, routed: 0, sacked: 0, night: night ? 1 : 0, fit, startT: HU.t, log: { fell: [], prom: [], burned: [], gate: [] } };
 }
 // (the tests, and the war table's word of it: start one now)
 function hRaidStart(wantK, wantRi, wantN) { const R = hRaidPlan(wantK, wantRi, wantN); if (R) { HS.raid = R; R.free = wantK === undefined && wantRi === undefined && !wantN ? 1 : 0; hRaidBegan(R); hTwistPick(R); } return R; }   // (wantN: how many, for the director's probe of two)
@@ -503,8 +508,6 @@ function hReport(title, col, lines, wait) {
 }
 function hRaidEnd(R) {
   const S = HS, rv = S.rivals[R.ri], won = !R.sacked && !R.paid && (R.dead >= R.n0 * .5 || R.routed || R.fled < 1), L = R.log, iron = round(R.dead * 2 * hVocK('spoils')), emb = round((R.dead + (R.cap && R.cap.dead ? 5 : 0)) * hVocK('spoils'));   // (a great fire's men strip the field the cleaner: 61-modes.js)
-  for (const a of S.army.slice()) if (a.dn) hDownEnd(a, Math.random() < (won ? .92 : .45), false, !won);   // (the field is quiet now: whoever still lies on it is seen to, abed as long as the fight went: 80-wounds.js)
-  hWoundsSettle(R, won);   // (4.4: whoever was carried home while it could still be won lies abed the longer if it was not)
   if (R.called) { S.raid = null; R.st = 'end'; hRaidAfter(R, rv, false); if (R.seen) { hSay(rv.n + "'s people turn for home. The peace holds.", '#7ddc6f', { imp: 1 }); hNews(hRaidNews(R, rv, 'called'), '#7ddc6f', null, R.news); } G.dirty = true; return; }   // (called home by a peace made while they were on the road)
   S.raids++; S.raid = null; R.st = 'end';
   const took = HRES.filter(r => R.took[r] > 0).map(r => hResN(R.took[r], r)), lost = R.lost ? HRES.filter(r => R.lost[r] > 0).map(r => hResN(R.lost[r], r)) : [], hall = won ? hHallWord(rv) : '';
@@ -512,7 +515,7 @@ function hRaidEnd(R) {
     [rv.n + ' of ' + rv.hold + ': ' + HRAID_N[R.k].toLowerCase() + (R.night ? ', by night' : ''), HRCOL[rv.col][0]],
     [R.n0 + ' came. ' + R.dead + (R.dead === 1 ? ' lies' : ' lie') + ' where they fell, ' + R.fled + ' ran' + (R.back ? ', ' + R.back + ' turned back on the road' : '') + '.', '#e9dcc0'],
     R.wild ? ['the wild fell on ' + (R.wild === 1 ? 'one' : R.wild) + ' of them: wolves and worse do not care whose they are', '#8fd16a'] : null,
-    L.saved.length ? ['carried home: ' + L.saved.map(n => { const w = hWoundLabel(S.army.find(a => a.n === n)); return n + (w ? ' (' + w.toLowerCase() + ')' : ''); }).join(', '), '#ff9a8a'] : null, L.fell.length ? ['dead: ' + L.fell.join(', '), '#ff6b6b'] : null,   // (4.4: carried home, and how long each lies abed)
+    L.fell.length ? ['dead: ' + L.fell.join(', '), '#ff6b6b'] : null,
     hFeetLine(L),   // (1.6: never 'on their feet' while someone lies abed; companions counted: 67-fallen.js)
     L.prom.length ? ['earned a rank: ' + L.prom.join(', '), '#ffd35a'] : null,
     L.gate.length ? ['broken through: the ' + L.gate.join(' and the ') + ' gate', '#ff9a8a'] : null, L.burned.length ? ['lost to fire: the ' + L.burned.join(', the '), '#ff9a8a'] : null,
@@ -524,7 +527,7 @@ function hRaidEnd(R) {
     won ? ['off them: ' + iron + ' iron, ' + emb + ' ember, now in your store', '#8fb4d8'] : null,
     hall ? [hall.trim(), '#ffd35a'] : null], BALANCE_CONFIG.msg.cardWait);   // (6.1: whether their hall can be answered, on the card. 8.14: the card is the telling of it, with no banner of the same words before it; its lines go to the chronicle)
   hRaidAfter(R, rv, won);   // (what it leaves behind it: the rival's rest, what it learned, when the next may come. 63-director.js)
-  for (const a of S.army) if (!a.w && !a.dn) a.raids = (a.raids | 0) + 1;   // (a raid stood, on their record)
+  for (const a of S.army) if (!a.w) a.raids = (a.raids | 0) + 1;   // (a raid stood, on their record)
   if (won) {
     S.won++; hAdd('iron', iron); hAdd('ember', emb);
     for (const a of S.army) { const u = a.u; if (u && hAlive(u) && hFit(a)) { a.xp += .5; u.mor = min(100, u.mor + 25); if (Math.random() < .5) hBark(u, fpick(HBARK.cheer), '#ffd35a'); } }

@@ -19,8 +19,9 @@
 //    III  disciplined: a line stands shoulder to shoulder (u.line: it blocks better, and holds its nerve), bows keep their
 //         distance and shoot as they go, the badly hurt step back to mend, and the shaken step back instead of running
 //    IV   war-wise: the squad works as one (hSquadArts): a shield wall under arrows, volleys at one mark, pikes set
-//         together against a charge, two to stand over anyone who falls, and the enemy's captain marked
-//  Your squads learn it at the barracks; a warden's band has as much of it as the warden is strong (7-raids.js).
+//         together against a charge, two to stand before anyone who steps back hurt, and the enemy's captain marked
+//  Your squads learn it at the barracks; a warden's band has as much of it as the warden is strong (7-raids.js). And
+//  whoever leads one of yours (96-leaders.js) sees that the badly hurt step back, whatever its drill.
 //  A squad that thinks for itself has a brain. hWarband is the one that men use: march, form up, stand off and
 //  shoot while it pays, walk in, charge the last stretch, send the quick ones round the side, and leave when it costs.
 // ============================================================
@@ -41,13 +42,14 @@ function hSquadsTick() {
 }
 function hSquadTick(q) {
   let n = 0, sx = 0, sy = 0, mor = 0, slow = 9, off = 0, m = 0;
-  for (let i = q.units.length - 1; i >= 0; i--) { const u = q.units[i]; if (u.gone || u.dead || u.sq !== q) { q.units.splice(i, 1); q.key = ''; continue; } if (u.st === 'down') continue; n++; sx += u.x; sy += u.y; mor += u.mor; if (u.spd < slow) slow = u.spd; if (!u.flee && !u.rest) { off += hypot(u.x - u.sx, u.y - u.sy); m++; } }
+  for (let i = q.units.length - 1; i >= 0; i--) { const u = q.units[i]; if (u.gone || u.dead || u.sq !== q) { q.units.splice(i, 1); q.key = ''; continue; } n++; sx += u.x; sy += u.y; mor += u.mor; if (u.spd < slow) slow = u.spd; if (!u.flee && !u.rest) { off += hypot(u.x - u.sx, u.y - u.sy); m++; } }
   q.n = n; if (!n) { if (!q.units.length && !q.keep) q.gone = true; q.fn = 0; q.foe = null; return; }
   q.cx = sx / n; q.cy = sy / n; q.mor = mor / n; q.slow = slow; q.off = m ? off / m : 0;
   if ((HQ.t + q.t) % 15 === 0) { hSquadLook(q); if (q.brain) q.brain(q); if (q.dl >= 4) hSquadArts(q); }
   hSquadMove(q); hSlots(q); hWaitSlots(q);
-  // (war-wise: whoever was sent to stand over a fallen friend stands there, whatever the formation says)
-  if (q.dl >= 4) for (const u of q.units) { const f = u.cover; if (!f) continue; if (!f.a || !f.a.dn || f.gone || f.st !== 'down' || !hAlive(u)) { u.cover = null; continue; } u.sx = f.x + (u.id & 1 ? 9 : -9); u.sy = f.y + 3; u.sa = atan2(q.fy - f.y, q.fx - f.x) || q.dir; }
+  // (war-wise: whoever was sent to stand before a friend stepping back hurt stands between them and the foe, whatever the
+  // formation says, until they are fit again)
+  if (q.dl >= 4) for (const u of q.units) { const f = u.cover; if (!f) continue; if (!hAlive(f) || !f.rest || f.sq !== q || u.rest || !q.fn) { u.cover = null; continue; } const a = atan2(q.fy - f.y, q.fx - f.x), s = u.id & 1 ? 7 : -7; u.sx = f.x + cos(a) * 13 - sin(a) * s; u.sy = f.y + sin(a) * 13 + cos(a) * s; u.sa = a; }
 }
 // what is in front of them: how many, where the middle of them is, and the nearest
 function hSquadLook(q) {
@@ -123,7 +125,7 @@ function hFlank(q, side) {
 const hAtLair = q => !!(q.wb && q.wb.st === 'calm' && q.form === 'loose' && q.units.length > 1);
 const HLAIR_AT = [[2, -20, .7], [8, 20, -.7], [13, -46, -.4], [0, 48, .4], [22, -3, .9], [-2, -72, .6], [12, 74, -.6], [30, -30, -.8], [28, 27, .3]];
 function hSlotPlan(q) {
-  const U = q.units.filter(u => u.st !== 'down' && !u.dead).sort((a, b) => a.rank - b.rank || a.id - b.id), out = [], sp = q.form === 'loose' ? 19 : 11;
+  const U = q.units.filter(u => !u.dead).sort((a, b) => a.rank - b.rank || a.id - b.id), out = [], sp = q.form === 'loose' ? 19 : 11;
   if (q.form === 'ring') {
     const fr = U.filter(u => u.rank < 3 && !u.rest), inn = U.filter(u => u.rank >= 3 || u.rest), R = q.ringR || max(12, fr.length * 11 / 6.283);
     fr.forEach((u, i) => { const a = i / fr.length * 6.283; out.push([u, cos(a) * R, sin(a) * R, q.ringIn ? a + PI : a]); }); inn.forEach((u, i) => { const a = i * 2.4, r = min(max(0, R - 9), 3 + i * 2.5); out.push([u, cos(a) * r, sin(a) * r, a]); });
@@ -190,8 +192,9 @@ function hSqBrain(u) {
   }
   if (dart && u.struck >= u.dart - BALANCE_CONFIG.beasts.dart.run && u.st !== 'wind') { const T = u.dartAt, H = BALANCE_CONFIG.beasts.dart.hop; u.dart = 0; dart = false; u.tgt = null; if (T && H) { const a = atan2(u.y - T.y, u.x - T.x); u.dash = [cos(a) * H[0], sin(a) * H[0], H[1]]; } }   // (and a hop back out of reach: a blocked bite is not paid for by standing there)
   // the badly hurt step out of the line (a disciplined squad), and come back when they can stand and have their nerve again
-  if (u.rest) { if ((u.hp > u.maxhp * .58 && u.mor > 38) || ord === 'charge') { u.rest = 0; q.key = ''; if (u.onRest) u.onRest(u, 0); } else if ((HU.t + u.id) % 40 === 0 && HU.t - (u.hurtT | 0) > 150) u.hp = min(u.maxhp, u.hp + 1); }
-  else if (dl >= 3 && u.man && !u.cap && u.hp < u.maxhp * .3 && ord !== 'charge' && q.n > 1) { u.rest = 1; q.key = ''; u.tgt = null; if (u.onRest) u.onRest(u, 1); }
+  const led = !!hLedBy(q) && (ord !== 'charge' || q.sally > 0);   // (a leader, at any drill, and on a charge of their own: 96-leaders.js)
+  if (u.rest) { if ((u.hp > u.maxhp * .58 && u.mor > 38) || ord === 'charge' && !led) { u.rest = 0; q.key = ''; if (u.onRest) u.onRest(u, 0); } else if ((HU.t + u.id) % 40 === 0 && HU.t - (u.hurtT | 0) > 150) u.hp = min(u.maxhp, u.hp + 1); }
+  else if ((dl >= 3 && ord !== 'charge' || led) && u.man && !u.cap && u.hp < u.maxhp * .3 && q.n > 1) { u.rest = 1; q.key = ''; u.tgt = null; if (u.onRest) u.onRest(u, 1); }
   // whom to fight: looked at afresh a few times a second
   let t = u.tgt;
   if ((HU.t + u.id) % 9 === 0 || (t && !hAlive(t))) {
@@ -256,11 +259,11 @@ function hSquadArts(q) {
     else { const c = HU.cmd; if (c && hAlive(c) && hypot(c.x - q.cx, c.y - q.cy) < 230 && hHostile(me, c, hDist(me, c)) && !(q.field && !q.field(c))) cap = c; }
     if (cap) { q.tgt = cap; A.cap = t + 1200; A.capT = t + 420; if (q.team === 0) { cap.mark = t + 600; say(me, 'Their captain! Bring them down!', '#ff9a8a'); } else say(me, 'The warden! Take the warden!', '#ff9a8a'); }
   }
-  // two to stand over anyone of theirs who falls, until they are got up or carried
-  if (q.team === 0) for (const f of q.units) {
-    if (f.st !== 'down' || !f.a || !f.a.dn) continue; const n = U.filter(u => u.cover === f).length; if (n >= 2) continue;
-    const C = U.filter(u => !u.cover && !HKIT[u.kit].range && !u.medic && hDist(u, f) < 220).sort((a, b) => hDist(a, f) - hDist(b, f)).slice(0, 2 - n);
-    for (const u of C) u.cover = f; if (C.length) say(C[0], 'Stand over ' + f.a.n + '!');
+  // two to stand before anyone of theirs who steps back badly hurt: nobody is got up again once they have fallen
+  if (q.team === 0 && q.fn && q.ord !== 'charge') for (const f of q.units) {
+    if (!hAlive(f) || !f.rest || !f.a) continue; const n = U.filter(u => u.cover === f).length; if (n >= 2) continue;
+    const C = U.filter(u => u !== f && !u.cover && !HKIT[u.kit].range && !u.medic && hDist(u, f) < 160).sort((a, b) => hDist(a, f) - hDist(b, f)).slice(0, 2 - n);
+    for (const u of C) u.cover = f; if (C.length) say(C[0], 'Cover ' + f.a.n + '!');
   }
 }
 // ---------------- the mind of a band of men ----------------

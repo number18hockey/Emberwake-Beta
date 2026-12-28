@@ -401,7 +401,7 @@ function basePose() { return { l1a: .08, l1b: .08, l2a: -.08, l2b: -.08, lean: 0
 // looks are shared with the people of the camp, and they wear no hats.
 // (a hat may also be a picture of its own, drawn in the head's frame: the hearth's trades wear theirs, 16-hearth/54-trades.js)
 function drawHat(x, hat) {
-  if (typeof hat === 'function') { hat(x); return; }
+  if (typeof hat === 'function') { hat(x); return; } if (hat > 10) { hPlumeHat(x, hat - 11); return; }   // (from 11 on: the plume of whoever leads a squad of the hearth's, 16-hearth/96-leaders.js)
   if (hat === 1) { x.fillStyle = '#7a3222'; x.fillRect(-4, -11, 8, 2); x.fillStyle = '#ff8a3d'; x.fillRect(-3, -14, 6, 3); x.fillStyle = '#ffd35a'; x.fillRect(-1, -16, 2, 2); }
   else if (hat === 2) { x.fillStyle = '#ffd35a'; x.fillRect(-4, -12, 8, 3); x.fillStyle = '#fff1a8'; x.fillRect(-3, -15, 2, 3); x.fillRect(1, -15, 2, 3); x.fillRect(-1, -14, 2, 2); }
   else if (hat === 3) { x.fillStyle = '#4fd8c8'; x.fillRect(-4, -12, 8, 2); x.fillStyle = '#c9fff6'; x.fillRect(-2, -15, 4, 3); x.fillStyle = '#8ff5e6'; x.fillRect(-1, -17, 2, 2); }

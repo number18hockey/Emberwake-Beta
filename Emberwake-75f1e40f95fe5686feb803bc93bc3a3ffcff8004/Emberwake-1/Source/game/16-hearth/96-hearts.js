@@ -157,12 +157,13 @@ function hFoeBlow(f, u) {
   hHurtSet(f, 'fight');
 }
 // while there is danger: an enemy with nobody to fight, and one of the town within arm's reach out of doors, strikes at them
+// (never one who runs)
 function hFoesAtFolk() {
   const S = HS; if (!S.raid && !HWD.danger && !HDEF.on) return;
   for (const f of S.folk) {
     if (f.out || f.in || f.hitF > TOWN.t) continue;
     hNear(f.x, f.y, 26, u => {
-      if (u.team === 0 || u.calm || u.prey || u.fly || !hAlive(u) || u.st !== 'idle' || u.cd > 0 || HU.truce[u.team]) return; const K = HKIT[u.kit]; if (!K || K.range) return;
+      if (u.team === 0 || u.calm || u.prey || u.fly || !hAlive(u) || u.st !== 'idle' || u.cd > 0 || u.rout || u.flee > 0 || HU.truce[u.team]) return; const K = HKIT[u.kit]; if (!K || K.range) return;
       if (hypot(u.x - f.x, u.y - f.y) > K.reach + 5 || (u.atkT && hAlive(u.atkT)) || hFoeNear(u, 40)) return;
       hAttack(u, atan2(f.y - u.y, f.x - u.x), null);
     });
@@ -315,7 +316,7 @@ function hHealStep(f) {
   if ((HU.t + u.id) % 15 === 0) u.care = hCareFor(u);
   if (u.care) return f0.apply(this, arguments);
   if (u.healCd > 0) u.healCd--;
-  const d = hypot(T.x - u.x, T.y - u.y); u.atSlot = false; u.tgt = null; u.bindN = 0;
+  const d = hypot(T.x - u.x, T.y - u.y); u.atSlot = false; u.tgt = null;
   if (d > 10) { hWalkTo(u, T.x - (T.x > u.x ? 7 : -7), T.y, d > 40 ? 1.25 : 1); return; }
   u.ang = atan2(T.y - u.y, T.x - u.x); u.face = T.x >= u.x ? 1 : -1; u.brace = 1;
 }; }

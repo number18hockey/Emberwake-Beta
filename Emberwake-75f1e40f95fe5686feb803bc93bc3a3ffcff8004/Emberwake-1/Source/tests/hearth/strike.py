@@ -14,7 +14,7 @@
 #     holds a good while with no gap, and its pitch wanders as a breath does (its sharpest peak a twentieth of the old
 #     one's at most: a clean buzzing note's is sharp). One buzz each, as one pair of lips: no square wave
 #   - a dog barks twice (a gap between), breathy (its spectrum twice as flat as the old square-wave bark's at least)
-#   - the war drum: two beats with no note in them; one of yours going down: a body's fall, with no little tune
+#   - the war drum: two beats with no note in them; somebody falling dead: a body's fall, with no little tune
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'helpers'))
 from hearth import Town
@@ -23,7 +23,7 @@ SOUND = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'hel
 t = Town()
 t.js("HS.fire = 1; HS.fuel = 1; HBESTS.t = 1e12; HS.nextRaid = 1e12; HS.come = 1e12; HSITE.ambT = 1e15; G.clock = .4"); t.step(10)
 
-OLD = {   # (as they were: 01-core/1-core.js, the horn 16-hearth/6-army.js, the dead's horn 30-bestiary.js, the bark 56-livestock.js, the war drum 28-witch.js, the call for one of yours down 80-wounds.js)
+OLD = {   # (as they were: 01-core/1-core.js, the horn 16-hearth/6-army.js, the dead's horn 30-bestiary.js, the bark 56-livestock.js, the war drum 28-witch.js)
     'hit': "() => { noise(.07, .38, 2600, 700, .8); tone('triangle', 170, 55, .11, .32); }",
     'thud': "() => { noise(.1, .32, 520, 140, .9); tone('sine', 95, 48, .12, .22); }",
     'heavy': "() => { noise(.24, .3, 1000, 180, 1); tone('sine', 110, 60, .2, .12); }",
@@ -34,13 +34,12 @@ OLD = {   # (as they were: 01-core/1-core.js, the horn 16-hearth/6-army.js, the 
     'horn': "() => { tone('sawtooth', 147, 196, .5, .07); tone('sawtooth', 196, 262, .8, .06, .22); }",
     'choirhorn': "() => { tone('sawtooth', 147, 140, 1.1, .16); tone('sawtooth', 220, 210, 1.1, .1, .05); noise(1.1, .06, 400, 300, 1, 'lowpass'); }",
     'bark': "() => { tone('square', 520, 300, .07, .05); noise(.08, .12, 900, 500, 1.5); tone('square', 470, 270, .07, .045, .14); noise(.08, .1, 900, 500, 1.5, 'bandpass', .14); }",
-    'wardrum': "() => { tone('sine', 82, 46, .28, .32); noise(.16, .2, 260, 90, .8, 'lowpass'); tone('sine', 82, 46, .28, .26, .3); noise(.16, .16, 260, 90, .8, 'lowpass', .3); }",
-    'downed': "() => { noise(.14, .26, 240, 70, 1, 'lowpass'); tone('triangle', 784, 523, .16, .09, .04); tone('triangle', 784, 523, .16, .08, .28); }"}
+    'wardrum': "() => { tone('sine', 82, 46, .28, .32); noise(.16, .2, 260, 90, .8, 'lowpass'); tone('sine', 82, 46, .28, .26, .3); noise(.16, .16, 260, 90, .8, 'lowpass', .3); }"}
 # what the game asks for, and the old sound it played for it (a hard blow and a finishing one played the light blow's)
 BLOWS = {'hit': 'hit', 'hit2': 'hit', 'crit': 'hit', 'heavy': 'heavy', 'thud': 'thud', 'chop': 'chop', 'boom': 'boom', 'shatter': 'shatter'}
 STEEL = ['clang', 'perfect', 'reflect', 'anvil']   # (a parry, a blow turned and an anvil all played the clang)
 HORNS = ['horn', 'choirhorn']
-ASK = list(BLOWS) + STEEL + HORNS + ['bark', 'wardrum', 'downed']
+ASK = list(BLOWS) + STEEL + HORNS + ['bark', 'wardrum', 'die']
 PLAY = [[k, "() => SFX[hSfxSwap('%s')]()" % k] for k in ASK] + [['old:' + k, f] for k, f in OLD.items()]
 r = t.js('(%s)([%s])' % (SOUND, ', '.join('[%s, %s]' % (json.dumps(k), f) for k, f in PLAY)))
 print('   (the old sounds, measured the same way: %s)' % {k: r[k] for k in r if k.startswith('old:')}, flush=True)
@@ -68,10 +67,11 @@ for k in HORNS:
     t.check('%s: blown, never struck: it swells in, holds a good while with no gap, and wanders as a breath does (its sharpest peak a twentieth of the old one\'s at most), one buzz and no square wave' % k,
             v['first'] < .35 and v['at'] >= .05 and v['long'] >= 1 and v['gaps'] == 0 and v['sharp'] * 20 <= w['sharp'] and v['osc'] == ['sawtooth'], [v, w['sharp']])
 
-# ---------------- a dog, a drum, and one of yours down ----------------
+# ---------------- a dog, a drum, and somebody falling ----------------
 v, w = r['bark'], r['old:bark']
 t.check('a dog barks twice, breathy (its spectrum twice as flat as the old bark\'s at least), with no square wave', v['osc'] == ['sawtooth', 'sawtooth'] and v['gaps'] >= 1 and v['long'] <= .6 and v['flat'] >= 2 * w['flat'], [v, w['flat']])
 v, w = r['wardrum'], r['old:wardrum']
 t.check('the war drum: two beats, with no note in them', v['osc'] == [] and v['gaps'] >= 1 and v['sharp5'] * 2 <= w['sharp5'], [v, w['sharp5']])
-t.check('one of yours going down: a body\'s fall, with no little tune', r['downed']['osc'] == [] and r['downed']['long'] <= .4, [r['downed'], r['old:downed']['osc']])
+v = r['die']
+t.check('somebody falling dead, one of yours or theirs: a body\'s fall, with no little tune', v['osc'] == [] and v['long'] <= .4, v)
 t.done()

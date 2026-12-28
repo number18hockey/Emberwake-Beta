@@ -48,25 +48,25 @@ function hPromSay(a, r, P, u) {
   if (u && hAlive(u)) { hBark(u, HRANK[r] + '!', '#ffd35a'); hFx('ring', u.x, u.y - 4, { life: 26, r: 18, col: '#ffd35a' }); if (u.onScreen) sfx('newmove', 0); }
 }
 // the summary's line about the living: never 'every one of yours is on their feet' while someone lies abed, or a
-// companion is gone. L: the raid's log (down, saved, fell)
+// companion is gone. L: the raid's log (fell)
 function hFeetLine(L) {
   const S = HS, hurt = S.beasts.filter(b => b.w > 0).length, kin = S.kin.length, pack = S.beasts.filter(b => b.role === 'pack' || b.role === 'heel').length;
   if (!S.army.length && !kin && !pack) return null;
-  // (4.12: every soldier's real state, by name, whatever happened in this raid: down where they fell, abed and for how
-  //  long, away with a squad, in training, on their feet)
-  const st = a => a.dn ? 'down' : a.w > 0 ? 'abed' : a.aw ? 'away' : a.tr > 0 ? 'train' : 'up', by = { down: [], abed: [], away: [], train: [], up: [] }; for (const a of S.army) by[st(a)].push(a);
-  if (by.down.length || by.abed.length || by.away.length || by.train.length || hurt) {
+  // (4.12: every soldier's real state, by name, whatever happened in this raid: abed and for how long, away with a squad,
+  //  in training, on their feet)
+  const st = a => a.w > 0 ? 'abed' : a.aw ? 'away' : a.tr > 0 ? 'train' : 'up', by = { abed: [], away: [], train: [], up: [] }; for (const a of S.army) by[st(a)].push(a);
+  if (by.abed.length || by.away.length || by.train.length || hurt) {
     const P = [], nm = L => L.map(a => a.n).join(', ');
-    if (by.down.length) P.push('down where they fell: ' + nm(by.down)); if (by.abed.length) P.push('abed: ' + by.abed.map(a => a.n + ' (' + hAbedFor(a) + ')').join(', '));
+    if (by.abed.length) P.push('abed: ' + by.abed.map(a => a.n + ' (' + hAbedFor(a) + ')').join(', '));
     if (by.away.length) P.push('away: ' + nm(by.away)); if (by.train.length) P.push('in training: ' + nm(by.train)); if (by.up.length) P.push('on their feet: ' + nm(by.up));
     if (hurt) P.push(hurt + ' of the beasts ' + (hurt === 1 ? 'mends' : 'mend') + ' in the pens'); return [P.join('; '), '#ff9a8a'];
   }
-  if (L && (L.fell.length || L.saved.length)) return S.army.length ? ['on their feet: ' + S.army.map(a => a.n).join(', '), '#7ddc6f'] : null;
+  if (L && L.fell.length) return S.army.length ? ['on their feet: ' + S.army.map(a => a.n).join(', '), '#7ddc6f'] : null;
   const who = []; if (S.army.length) who.push(S.army.length + (S.army.length === 1 ? ' soldier' : ' soldiers')); if (kin) who.push(kin + ' emberkin'); if (pack) who.push(pack + (pack === 1 ? ' beast' : ' beasts'));
   return ['every one of yours is on their feet: ' + who.join(', '), '#7ddc6f'];
 }
 // how long one of yours is out of it, in words (the wounds give their own label: 80-wounds.js)
-const hAbedFor = a => typeof hWoundLabel === 'function' ? hWoundLabel(a).toLowerCase() : a.dn ? 'down where they fell' : 'about ' + hSecsWord(a.w / 60);   // ('wounded 1:40')
+const hAbedFor = a => hWoundLabel(a).toLowerCase();   // ('wounded 1:40')
 // the red line under a banner: who fell
 function hFellLine(names) { return names && names.length ? names.length + ' of yours fell: ' + names.join(', ') : ''; }
 // a name for someone new (off the road, a refugee, a sellsword): one that none of those below has, while there is one

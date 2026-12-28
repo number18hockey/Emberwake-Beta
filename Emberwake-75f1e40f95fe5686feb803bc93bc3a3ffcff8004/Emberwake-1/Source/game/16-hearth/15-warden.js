@@ -167,8 +167,8 @@ function hNearScan() {
   const u = HU.cmd, S = HS, C = []; if (!u || u.st === 'down') { HWD.near = null; return; }
   if (HWD.in) { HWD.near = hIndoorsNear(); if (HWD.act && HWD.act.n !== HWD.near.ref) HWD.act = null; return; }   // (in the keep there is one thing to do: step out. 64-waking.js)
   const put = (x, y, R, o, bias = 0) => { const d = hypot(x - u.x, y - u.y); if (d < R) C.push(Object.assign({ x, y, hold: 0, ref: o.ref || o.label, sc: d + bias }, o)); };
-  // one of yours, down: nothing matters more
-  if (typeof hDownNear === 'function') hDownNear(put);
+  // one of yours, hurt and still standing; and a friend who is down, before anything else (6-army.js, 98-together.js)
+  hDownNear(put);
   if (S.drop) put(S.drop.x, S.drop.y, 22, { label: 'take up your pack', ref: S.drop, act: () => { for (const r of HRES) hPackAdd(r, S.drop.pack[r] | 0); S.drop = null; sfx('pickup', 0); hSay('You have your pack again.', '#7ddc6f'); } }, -8);
   const GR = BALANCE_CONFIG.gather.reach; for (const n of HC.nodes) { if (n.cz || abs(n.x - u.x) > GR || abs(n.y - u.y) > GR) continue; const left = hNodeLeft(n); if (left <= 0) continue; if (HNODE[n.k].tool && (HS.gear.t | 0) < HNODE[n.k].tool) { put(n.x, n.y, GR, { label: 'it wants a pickaxe', no: 1, ref: n, w: 8, h: 16, act: () => { sfx('deny'); } }); continue; } if (HNODE[n.k].hard && !hCrystalOk()) { put(n.x, n.y, GR, { label: 'crystal: only steel tools cut it', no: 1, ref: n, w: 8, h: 16, act: () => { sfx('deny'); hSay('Your tools skid off it. Steel tools from an armoury would cut it, or the council could learn how.', '#c79bff'); } }); continue; } put(n.x, n.y, GR, { label: HNODE[n.k].lab, ref: n, hold: round(HNODE[n.k].t * hToolOf().k * hGatherK()), w: 8, h: 16, gather: true, act: () => hNodeTake(n) }, -4); }   // (hGatherK: bog-iron tools, 60-explore.js)
   if (hAtHome(u.x) && abs(u.y - 184) < 110) {
