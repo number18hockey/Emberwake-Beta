@@ -78,12 +78,13 @@ t.js("(%s)([%f, %f])" % (GO, *at(170))); t.step(16)
 r = t.js("(() => { const V = HSITE.live[%d], q = V.sq[0]; return [q.wb.st, TOWN.pops.some(p => p.text === 'GRRR'), TOWN.feed.slice(0, 4).map(f => f.text)]; })()" % S['id'])
 t.check('a growl first, while the pack is still calm: GRRR over the nearest, and a line that says what has seen you', r[0] == 'calm' and r[1] and any(f.startswith('A growl, low: a pack of') for f in r[2]), r)
 # (and at night they are as dark as the ground they are on: no glow is drawn on one, and over a few looks at the picture
-# none of them has a bright spot that stays. Their words and the banner put away first: those are drawn over them)
+# none of them has a bright spot that stays. Their words and the banner put away first: those are drawn over them; and no
+# firefly of the wood about while it is looked at: one going by a wolf is a light, and none of the wolf's)
 t.js("G.clock = .9"); t.step(2)
-r = t.js("""(() => { const V = HSITE.live[%d], U = V.units.filter(u => hAlive(u)), _g = hGlowDot, least = new Map(); let glows = 0; window.hGlowDot = function (c, x, y) { if (U.some(u => Math.hypot(u.x - x, u.y - 10 - y) < 26)) glows++; return _g.apply(this, arguments); };
+r = t.js("""(() => { const V = HSITE.live[%d], U = V.units.filter(u => hAlive(u)), _g = hGlowDot, _m = HAIR_MAX.slice(), least = new Map(); let glows = 0; HAIR_MAX.fill(0); HAIR.m = []; HAIR.n.fill(0); window.hGlowDot = function (c, x, y) { if (U.some(u => Math.hypot(u.x - x, u.y - 10 - y) < 26)) glows++; return _g.apply(this, arguments); };
   for (let k = 0; k < 6; k++) { for (let i = 0; i < 9; i++) tick(); TOWN.pops.length = 0; TOWN.feed = []; G.banner = null; render(1); const Z = TOWN.z, g = cv.getContext('2d');
     for (const u of U) { const x = (u.x - 16 - TOWN.vl) * Z, y = (u.y - 28 - TOWN.vt) * Z, w = 32 * Z, h = 30 * Z; if (!u.onScreen || x < 0 || y < cv.height * .16 || x + w > cv.width * .8 || y + h > cv.height * .86) continue; const d = g.getImageData(x | 0, y | 0, w | 0, h | 0).data; let m = 0; for (let i = 0; i < d.length; i += 4) m = Math.max(m, d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11); least.set(u, Math.min(least.has(u) ? least.get(u) : 255, m)); } }
-  window.hGlowDot = _g; return { dark: +(clamp(1.2 - G.dn * 1.35, 0, .7)).toFixed(2), glows, spots: [...least.values()].map(Math.round) }; })()""" % S['id'])
+  window.hGlowDot = _g; _m.forEach((n, i) => HAIR_MAX[i] = n); return { dark: +(clamp(1.2 - G.dn * 1.35, 0, .7)).toFixed(2), glows, spots: [...least.values()].map(Math.round) }; })()""" % S['id'])
 e = t.js("Object.keys(HBEAST).filter(k => HBEAST[k].eye !== HBEAST.stag.eye)"); t.check('a wolf\'s eye, like every beast\'s, is as dark as a deer\'s', e == [], e)
 t.check('at night nothing of them shines: no eyes in the dark', r['dark'] >= .5 and r['glows'] == 0 and len(r['spots']) >= 2 and max(r['spots']) < 180, r)
 t.js("G.clock = .4"); t.step(2)

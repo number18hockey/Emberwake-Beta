@@ -85,6 +85,9 @@ if 'grow' in want:
     # a gate really takes that many more blows, and what is raised can be seen going up
     o = t.js("""(id => { const s = HC.sites[id], L = hLandOf(s), hits = d => { WHEN(d, .95); L.g = 1; let n = 0; const b = { cz: id, x0: 0, x1: 9, y0: 0, y1: 9 }; while (L.g > 0 && n < 9999) { hCastleGateHurt(b, 10, null); n++; } L.g = 1; return n; }; const r = [hits(1), hits(22)]; delete L.g; delete L.gd; return r; })(%d)""" % pick['fort'])
     t.check('the gate of the fort takes so many more blows', o[1] > o[0] and abs(o[1] / o[0] - (1 + M['gate'] * 12)) < .06, o)
+    # (another country just opened, or one with no such strongholds at all: the villages met before are not looked for in it)
+    o = t.js("""(id => { NEAR(id, 200); WHEN(22, .3); render(1); const C = HC, K = C.castles, met = hHamMet().length, err = []; C.castles = {}; try { render(1); tick(); render(1); } catch (e) { err.push(String(e)); } const none = hHamMet().length; C.castles = K; render(1); return { met, none, back: hHamMet().length, err }; })(%d)""" % pick['fort'])
+    t.check('in a country without their strongholds nothing of the villages is drawn or lived in, and nothing fails', o['met'] > 0 and o['none'] == 0 and o['back'] == o['met'] and o['err'] == [], o)
 
 DAY = pick and t and t.js("(id => { const s = HC.sites[id]; for (let d = 1; d < 30; d++) { WHEN(d, .95); if (hHamDone(s) >= 12) return d; } return 22; })(%d)" % pick['fort']) if want & {'folk', 'scare', 'fallen'} else None
 if 'folk' in want:

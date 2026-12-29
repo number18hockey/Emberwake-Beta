@@ -1304,7 +1304,7 @@ const BALANCE_CONFIG = {
       pace: .55,              // how fast they walk, hurt
       yard: .5,               // how much of their work they do
       hut: 1500,              // ticks under the healer's roof to be well
-      medic: 2400, medicR: 14, medicAt: [80, 160],   // ticks beside one of the army's medics, and how near that is; how far outside the walls a medic may stand and still be gone to (a squad's post is at a gate), and how far once someone is on their way to them
+      medic: 2400, medicR: 14, medicAt: [180, 260],   // ticks beside one of the army's medics, and how near that is; how far outside the walls a medic may stand and still be gone to (a squad's post is at a gate, and its leader's round goes lead.round further down the road), and how far once someone is on their way to them
       reel: 26,               // ticks someone stands reeling from a warden's blow
       again: 600,             // a second blow from a warden within this hurts them
       gap: 120,               // an enemy's blows on one of them count once in so many ticks

@@ -97,8 +97,9 @@ function hHurtSet(f, by) {
 }
 function hHealed(f) { f.hurt = 0; f.hurtBy = null; f.heal = 0; if (f.hgo) hHeartFree(f); hDirty(); }
 // where the hurt are mended: the healer's roof (not while it burns), or the nearest of the army's medics who is in the
-// town or at its gates (a squad's post is a step outside them), whichever of the two is nearer (hHealStep). on: someone
-// is on their way to one already, and a medic who has stepped a little further off is still theirs
+// town, at its gates (a squad's post is a step outside them) or on their leader's round down the road (96-leaders.js),
+// whichever of the two is nearer (hHealStep). on: someone is on their way to one already, and a medic who has stepped a
+// little further off is still theirs
 function hHealHut() { const k = hKindOn('healer'); return k && !HS.lots[k].fire ? k : null; }
 function hHealMedic(f, on) { const far = HHK().hurt.medicAt[on ? 1 : 0]; let best = null, bd = 1e9; for (const a of HS.army) { const u = a.u; if (!u || !(u.medic > 0) || !hFit(a) || !hAlive(u) || !hInWalls(u, far)) continue; const d = hypot(u.x - f.x, u.y - f.y); if (d < bd) { bd = d; best = u; } } return best; }
 // work, asked now and then whether it has hurt someone: by the yard, and the more in the dusk, in foul weather and on an

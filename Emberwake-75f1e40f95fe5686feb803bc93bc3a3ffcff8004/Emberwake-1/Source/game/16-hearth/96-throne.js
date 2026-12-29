@@ -112,10 +112,13 @@ function hCourtTick() {
     else if (K.go) { if (hStep(K, B.pace) || ++K.go > B.most) { K.go = 0; K.wt = B.stand[0] + ((Math.random() * (B.stand[1] - B.stand[0])) | 0); } }   // (most: a place he cannot get to is given up)
     else { hCourtNext(K); K.go = 1; }
   }
-  // his guards: a step behind him as he walks, one at each shoulder; beside him where he stands; at the door while he is within
+  // his guards: a step behind him as he walks, one at each shoulder; beside him where he stands; at the door while he is within.
+  // Where a wall or a house close by his way leaves no room there, in his own footsteps (a place inside a house would be looked
+  // for on the far side of it, and the guard gone round the back)
   const atDoor = K.in || (hide && hypot(K.x - door[0], K.y - door[1]) < 24);
   for (let i = 1; i < C.length; i++) {
-    const g = C[i], sd = g.side, tx = atDoor ? door[0] + sd * 10 : K.mv ? K.x - K.face * 8 : K.x + sd * 10, ty = atDoor ? door[1] + 3 : K.mv ? K.y + sd * 5 : K.y + 3;
+    const g = C[i], sd = g.side, by = atDoor ? [[door[0] + sd * 10, door[1] + 3], [door[0], door[1] + 5 * i]] : K.mv ? [[K.x - K.face * 8, K.y + sd * 5], [K.x - K.face * 8 * i, K.y]] : [[K.x + sd * 10, K.y + 3], [K.x + sd * 8, K.y + 8], [K.x, K.y + 5 * i]];
+    const o = atDoor ? door : [K.x, K.y], [tx, ty] = by.find(p => hOpenLine(o[0], o[1], p[0], p[1], 0)) || o;
     if (hypot(tx - g.tx, ty - g.ty) > 3) hGo(g, tx, ty);
     const d = hypot(g.x - g.tx, g.y - g.ty); if (d > 16 && (g.t + i * 20) % 40 === 0) g.rt = null;   // (fallen behind: the way to him is looked for afresh, not walked out to where he was)
     if (d > 2) hStep(g, B.pace * (d > 36 ? B.run : B.keep)); if (!g.mv) g.face = atDoor ? sd : K.face;

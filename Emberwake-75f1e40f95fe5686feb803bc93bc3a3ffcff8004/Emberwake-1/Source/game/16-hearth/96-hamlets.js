@@ -66,6 +66,8 @@ const hHamGateK = s => 1 + HHMK().gate * hHamDone(s);
 // ---------------- where it stands ----------------
 // another country, or the same one made afresh: nobody has been met yet
 function hHamFresh() { const H = HHAM, C = HC; if (H.k === C.k && H.key === C.key) return; H.key = C.key; H.k = C.k; H.V = {}; H.sig = ''; H.now = 0; }
+// the villages met so far, each with a stronghold in this country (a picture may be drawn of one just opened, before its first tick)
+function hHamMet() { hHamFresh(); const K = HC.castles || {}, out = []; for (const id in HHAM.V) if (K[id]) out.push(HHAM.V[id]); return out; }
 // the ground round a stronghold by squares of 8, read from the country alone and never from what changes in play, so that a
 // village comes out the same in every game. As a function: how much of a box may be built on (1: all of it)
 function hHamGround(s, K) {
@@ -212,7 +214,7 @@ function hHamTick() {
     if (TOWN.t % 60 === 0) for (const id in H.V) hHamLook(H.V[id]);
     if (!made) { for (const id in H.V) if (H.V[id].sig.includes('1')) sig += '|' + id + ':' + H.V[id].sig; H.sig = sig; }   // (all those near met before the ground is read again for them)
   }
-  for (const id in H.V) { const V = H.V[id]; if (!V.T.length) continue; if (hCoLeast(V.x, V.y) < M.alive) hHamFolk(V, now); else if (V.on) V.on = 0; }
+  for (const V of hHamMet()) { if (!V.T.length) continue; if (hCoLeast(V.x, V.y) < M.alive) hHamFolk(V, now); else if (V.on) V.on = 0; }
 }
 { const f0 = hNatureTick; hNatureTick = function () { f0.apply(this, arguments); hHamTick(); }; }
 
@@ -236,12 +238,12 @@ function hHamEarth(V) {
 }
 { const f0 = hConGround; hConGround = function (c) {
   f0.apply(this, arguments); const l = TOWN.vl, t = TOWN.vt, r = l + TOWN.vw, b = t + TOWN.vh;
-  for (const id in HHAM.V) { const V = HHAM.V[id]; if (V.sig.includes('1') && V.box[0] < r && V.box[2] > l && V.box[1] < b && V.box[3] > t) c.drawImage(hHamEarth(V), V.box[0], V.box[1]); }
+  for (const V of hHamMet()) if (V.sig.includes('1') && V.box[0] < r && V.box[2] > l && V.box[1] < b && V.box[3] > t) c.drawImage(hHamEarth(V), V.box[0], V.box[1]);
 }; }
 // what of them is in view, among everything else that stands (14-view.js)
 function hHamList(list, lights, shine, x0, x1, y0, y1) {
-  for (const id in HHAM.V) {
-    const V = HHAM.V[id]; if (!V.sig.includes('1') || V.box[2] < x0 || V.box[0] > x1 || V.box[3] < y0 || V.box[1] - 20 > y1) continue; const s = HC.sites[id], now = hHamNow(s), live = !V.gone, home = {}, P = V.on && V.work ? V.work.P : [];
+  for (const V of hHamMet()) {
+    if (!V.sig.includes('1') || V.box[2] < x0 || V.box[0] > x1 || V.box[3] < y0 || V.box[1] - 20 > y1) continue; const s = HC.sites[V.id], now = hHamNow(s), live = !V.gone, home = {}, P = V.on && V.work ? V.work.P : [];
     for (const f of P) if (f.in && f.T) home[f.T.i] = 1;
     // (a building is seen whole, whoever is near it; one of the fighters behind it faintly through it, as through a wall: 74-sight.js)
     const put = (y, x, s) => list.push([y, 2, () => { ctx.drawImage(s.cv, x - s.ax, y - s.h); HSIGHT.tall.push([x - s.ax, y - s.h, s.cv.width, s.h, y, 1]); }]);

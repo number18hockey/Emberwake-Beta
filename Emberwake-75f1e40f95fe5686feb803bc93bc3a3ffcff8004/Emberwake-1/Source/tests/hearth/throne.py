@@ -117,7 +117,7 @@ if 'court' in want:
       return { far: Math.round(far), mv, places, most: Math.round(most), inside, off, acts: C.map(f => f.act) }; })()""")
     print('    his day:', json.dumps(a), flush=True)
     t.check('by day the king walks his town from place to place and stands a while at each, on his own land and out of doors', a['mv'] > 600 and a['places'] >= 2 and a['most'] > 30 and a['inside'] == 0 and a['off'] == 0 and a['acts'] == ['reign', 'ward', 'ward'], a)
-    t.check('his guards keep by him', a['far'] <= 70, a['far'])
+    t.check('his guards keep by him, houses and walls close by his way or not', a['far'] <= 30, a['far'])
     b = t.js("""(() => { const S = HS, out = {}, C = hCourt(), K = C[0]; DUSK(); let n = 0; while (n < 6000 && !K.in) { tick(); n++; } for (let i = 0; i < 300; i++) tick();
       const home = hCourtHome(), door = hHomeDoor(home), beds = k => hDef(S.lots[k]).beds | 0;
       out.n = n; out.in = K.in; out.home = [home, S.lots[home].k, K.at === home]; out.most = Object.keys(S.lots).filter(k => S.lots[k].k === 'house' && S.lots[k].lv > 0).every(k => beds(k) <= beds(home));

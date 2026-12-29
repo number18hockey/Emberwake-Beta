@@ -123,8 +123,9 @@ if 'hurt' in want:
     p = t.js("""(() => { const f = W1, x0 = hMid() - 40, y0 = HPLAN.walk, one = () => { PUT(f, x0, y0); hGo(f, x0 + 60, y0); hStep(f, .5); return Math.hypot(f.x - x0, f.y - y0); };
       const hurt = one(), until = f.hurt; f.hurt = 0; const well = one(); f.hurt = until; PUT(f, x0, y0); return [hurt, well]; })()""")
     t.check('hurt, they walk at %g of their pace' % HT['pace'], p[1] > .2 and abs(p[0] / p[1] - HT['pace']) < .01, p)
-    # (one with no yard to go to, so that where they walk is the test's to say: a few steps along the street)
-    l = t.js("""(() => { const S = HS, f = window.W2 = S.folk.find(q => !q.job), x0 = hMid() - 40, y0 = HPLAN.walk; PUT(f, x0, y0); hHurtSet(f, 'work'); f.tx = x0 + 90; const acts = []; for (let i = 0; i < 12; i++) { tick(); acts.push(f.act + (f.mv ? '+' : '')); } go(f.x - 34, f.y + 10);
+    # (one with no yard to go to, so that where they walk is the test's to say: a few steps along the street, with nobody
+    # stopping them for a word on the way: cc is when someone next has a mind to talk)
+    l = t.js("""(() => { const S = HS, f = window.W2 = S.folk.find(q => !q.job), x0 = hMid() - 40, y0 = HPLAN.walk; for (const q of S.folk) q.cc = TOWN.t + 600; PUT(f, x0, y0); hHurtSet(f, 'work'); f.tx = x0 + 90; const acts = []; for (let i = 0; i < 12; i++) { tick(); acts.push(f.act + (f.mv ? '+' : '')); } go(f.x - 34, f.y + 10);
       return { acts, moved: +Math.hypot(f.x - x0, f.y - y0).toFixed(1), hgo: f.hgo | 0, doing: hFolkDoing(f), st: f.st }; })()""")
     t.check('and walking with empty hands they limp (with no healer and no medic in the town nobody is taken off to be mended)', l['acts'].count('limp+') >= 10 and l['moved'] > 1 and l['hgo'] == 0, l)
     t.step(2); t.shot('hearts_limp.png')
