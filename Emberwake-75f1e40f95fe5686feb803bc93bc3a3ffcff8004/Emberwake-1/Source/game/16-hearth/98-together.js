@@ -54,7 +54,7 @@ function hCoWardens() {
 // what the town keeps apart for each warden; what goes by its own road; what must be told at once
 const HCO_OWN = new Set(['pack', 'gear', 'drop', 'cmd', 'told', 'seen', 'orders', 'weary', 'stood']);
 const HCO_LIGHT = new Set(['stock', 'fuel', 'day', 'dayP', 'days', 'eat', 'come', 'born', 'hungry', 'nodes', 'wear', 'v', 'kingT']);   // (kingT: how long the town has been left to itself is the host's own count, and is told to nobody: 96-throne.js)
-const HCO_CORE = new Set(['lots', 'queue', 'folk', 'fire', 'deep', 'ruins', 'cv', 'cut', 'fell', 'gate', 'lid', 'tier', 'craft', 'tech', 'land', 'witch', 'way', 'sanct', 'endg', 'post', 'mat', 'camp', 'conq', 'arms', 'jobs', 'armyTo', 'kinT', 'kinSaw', 'tl', 'hearts', 'throne']);   // (kinT, kinSaw: what the fire has learned for its kin and seen of the beasts changes at a press, and is told at once: 19-emberkin.js. tl: a tree that comes down is seen to fall in every game as it does: 68-treelife.js. hearts: a town that rises, or is quiet again, is so in every game at once: it changes of a morning and when something happens to one of the people, not all the time: 96-hearts.js. throne: a town that has a king has one in every game at once: 96-throne.js)
+const HCO_CORE = new Set(['lots', 'queue', 'folk', 'fire', 'deep', 'ruins', 'cv', 'cut', 'fell', 'gate', 'lid', 'tier', 'craft', 'tech', 'land', 'witch', 'way', 'sanct', 'endg', 'post', 'mat', 'camp', 'conq', 'arms', 'jobs', 'armyTo', 'kinT', 'kinSaw', 'tl', 'hearts', 'throne', 'fallen']);   // (fallen: a soldier who dies is dead in every game at once, and off the roll there too: hCoSendTown. kinT, kinSaw: what the fire has learned for its kin and seen of the beasts changes at a press, and is told at once: 19-emberkin.js. tl: a tree that comes down is seen to fall in every game as it does: 68-treelife.js. hearts: a town that rises, or is quiet again, is so in every game at once: it changes of a morning and when something happens to one of the people, not all the time: 96-hearts.js. throne: a town that has a king has one in every game at once: 96-throne.js)
 const HCO_TOWNK = ['sel', 'feed', 'pops', 'report', 'repq', 'speed', 'drag', 'razeAsk', 'hoverKey', 'hoverFolk', 'hoverUnit', 'cmdv', 'snap', 'ask', 'bkey', 'tip', 'zoomD', 'log', 'place', 'box', 'need', 'needN'];
 const HCO_ST = ['idle', 'wind', 'rec', 'stun', 'roll', 'down', 'guard'];
 // what of a unit is told again and again, or is this game's own business: never part of who it is
@@ -175,10 +175,10 @@ function hCoTownJson(k, v) {
 }
 // (now: something has just been done with it, and everything that has changed is told, and read in at once)
 function hCoSendTown(P, S, whole, now) {
-  const K = HCOK(), d = {}; let n = 0, core = now ? 1 : 0; if (S.post) S.post.at = HU.t;   // (when the outposts' carts were where they are told to be: hCoTownMerged)
+  const K = HCOK(), d = {}, fell = !whole && hCoTownJson('fallen', S.fallen) !== P.tsh.fallen; let n = 0, core = now ? 1 : 0; if (S.post) S.post.at = HU.t;   // (when the outposts' carts were where they are told to be: hCoTownMerged)
   if (whole) { for (const k in S) P.tsh[k] = hCoTownJson(k, S[k]); sendTo(P, { t: 'htown', town: S }); return; }
   for (const k in S) {
-    if (HCO_OWN.has(k) || HCO_LIGHT.has(k)) continue; const c = HCO_CORE.has(k); if (!c && !now && k !== 'fallen' && TOWN.t - (P.tshT[k] | 0) < K.noisy) continue;
+    if (HCO_OWN.has(k) || HCO_LIGHT.has(k)) continue; const c = HCO_CORE.has(k); if (!c && !now && !(fell && k === 'army') && TOWN.t - (P.tshT[k] | 0) < K.noisy) continue;
     const j = hCoTownJson(k, S[k]); if (j === P.tsh[k]) continue; P.tsh[k] = j; P.tshT[k] = TOWN.t; d[k] = S[k] === undefined ? null : S[k]; n++; if (c) core = 1;
   }
   if (n) sendTo(P, { t: 'htown', k: d, c: core });

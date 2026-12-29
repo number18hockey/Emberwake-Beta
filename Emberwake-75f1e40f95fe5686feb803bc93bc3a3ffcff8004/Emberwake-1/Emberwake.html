@@ -31038,7 +31038,7 @@ function hArmyTick() {
     if (a.tr > 0) { if ((a.tr -= hTrainK()) <= 0) { a.tr = 0; a.wk = null; hSay(a.n + ' has finished training: ' + hNmA(HCLS[a.c].n.toLowerCase()) + ' of Squad ' + HSQ[a.sq].n + '.', '#ffd35a'); sfx('quest', 0); G.dirty = true; } continue; }
     let u = a.u; if (u && (u.gone || u.dead)) u = a.u = null; if (!u) { u = hSoldierUnit(a); hYardOut(a, u); }   // (fresh from the yard: they step out from where they drilled, 81-muster.js)
     if (u.gkey !== hGearKey(a)) hSoldierStats(a, u);
-    if (u.sq !== A.q[a.sq]) hJoin(A.q[a.sq], u);   // (moved to another squad in the ledger)
+    if (u.sq !== A.q[a.sq]) { hJoin(A.q[a.sq], u); u.wait = 2; }   // (moved to another squad in the ledger: on the way to it, wherever it is, and one of it once up with it: 65-orders.js hWaitSlots)
     if ((HU.t + a.id) % 30 === 0 && u.hp < u.maxhp && HU.t - (u.hurtT | 0) > 300) u.hp = min(u.maxhp, u.hp + (hypot(u.x - fire[0], u.y - fire[1]) < 130 && S.fire ? 3 : 1));
   }
   hKinTick(); hYardTick();   // (the trainees at the yard: 81-muster.js)
@@ -35581,9 +35581,9 @@ function hSquadsTick() {
 }
 function hSquadTick(q) {
   let n = 0, sx = 0, sy = 0, k = 0, kx = 0, ky = 0, mor = 0, slow = 9, off = 0, m = 0;
-  for (let i = q.units.length - 1; i >= 0; i--) { const u = q.units[i]; if (u.gone || u.dead || u.sq !== q) { q.units.splice(i, 1); q.key = ''; continue; } n++; sx += u.x; sy += u.y; if (u.wait) { k++; kx += u.x; ky += u.y; } mor += u.mor; if (u.spd < slow) slow = u.spd; if (!u.flee && !u.rest) { off += hypot(u.x - u.sx, u.y - u.sy); m++; } }
+  for (let i = q.units.length - 1; i >= 0; i--) { const u = q.units[i]; if (u.gone || u.dead || u.sq !== q) { q.units.splice(i, 1); q.key = ''; continue; } n++; sx += u.x; sy += u.y; if (u.wait) { k++; kx += u.x; ky += u.y; } mor += u.mor; if (u.spd < slow) slow = u.spd; if (!u.flee && !u.rest && !u.wait) { off += hypot(u.x - u.sx, u.y - u.sy); m++; } }
   q.n = n; if (!n) { if (!q.units.length && !q.keep) q.gone = true; q.fn = 0; q.foe = null; return; }
-  if (k === n) k = kx = ky = 0;   // (where the squad is: where its people are together. One who waits in the town while it is away, or is on the way out to it, is not reckoned in: 65-orders.js hWaitSlots)
+  if (k === n) k = kx = ky = 0;   // (where the squad is: where its people are together. One who waits in the town while it is away, or is on the way to it, is not reckoned in, and is not waited for (q.off): 65-orders.js hWaitSlots)
   q.cx = (sx - kx) / (n - k); q.cy = (sy - ky) / (n - k); q.mor = mor / n; q.slow = slow; q.off = m ? off / m : 0;
   if ((HQ.t + q.t) % 15 === 0) { hSquadLook(q); if (q.brain) q.brain(q); if (q.dl >= 4) hSquadArts(q); }
   hSquadMove(q); hSlots(q); hWaitSlots(q);
@@ -52195,10 +52195,10 @@ function hLeashAsk(i) {
 }
 // a soldier out of bed while their squad is away: they wait at the town's posts (their slot is there) until the squad
 // is back near the land, or a fresh order comes: then they set out after it (6-army.js hOrder; wait: 1 here, 2 on the way),
-// and are one of it again once they have come up
+// and are one of it again once they have come up. (So is one moved to it from another squad: hArmyTick)
 function hWaitSlots(q) {
   const O = HORDK(); let any = false; for (const u of q.units) if (u.wait) { any = true; break; } if (!any) return;
-  const back = hClaimGap(q.ax, q.ay) <= O.waitR; for (const u of q.units) { if (!u.wait) continue; if (back || hypot(u.x - q.ax, u.y - q.ay) < 120) { u.wait = 0; continue; } if (u.wait > 1) continue; const P = hPostFor(q.slot | 0); u.sx = P[0] + ((u.id * 7) % 21) - 10; u.sy = P[1] + ((u.id * 5) % 9) - 4; u.sa = P[2]; }
+  const back = hClaimGap(q.ax, q.ay) <= O.waitR; for (const u of q.units) { if (!u.wait) continue; if (back && u.wait < 2 || hypot(u.x - q.ax, u.y - q.ay) < 120) { u.wait = 0; continue; } if (u.wait > 1) continue; const P = hPostFor(q.slot | 0); u.sx = P[0] + ((u.id * 7) % 21) - 10; u.sy = P[1] + ((u.id * 5) % 9) - 4; u.sa = P[2]; }
 }
 // you are struck: every soldier near you, whatever their order, makes whoever struck you theirs
 function hGuardWarden(c) {
@@ -62227,7 +62227,7 @@ function hCoWardens() {
 // what the town keeps apart for each warden; what goes by its own road; what must be told at once
 const HCO_OWN = new Set(['pack', 'gear', 'drop', 'cmd', 'told', 'seen', 'orders', 'weary', 'stood']);
 const HCO_LIGHT = new Set(['stock', 'fuel', 'day', 'dayP', 'days', 'eat', 'come', 'born', 'hungry', 'nodes', 'wear', 'v', 'kingT']);   // (kingT: how long the town has been left to itself is the host's own count, and is told to nobody: 96-throne.js)
-const HCO_CORE = new Set(['lots', 'queue', 'folk', 'fire', 'deep', 'ruins', 'cv', 'cut', 'fell', 'gate', 'lid', 'tier', 'craft', 'tech', 'land', 'witch', 'way', 'sanct', 'endg', 'post', 'mat', 'camp', 'conq', 'arms', 'jobs', 'armyTo', 'kinT', 'kinSaw', 'tl', 'hearts', 'throne']);   // (kinT, kinSaw: what the fire has learned for its kin and seen of the beasts changes at a press, and is told at once: 19-emberkin.js. tl: a tree that comes down is seen to fall in every game as it does: 68-treelife.js. hearts: a town that rises, or is quiet again, is so in every game at once: it changes of a morning and when something happens to one of the people, not all the time: 96-hearts.js. throne: a town that has a king has one in every game at once: 96-throne.js)
+const HCO_CORE = new Set(['lots', 'queue', 'folk', 'fire', 'deep', 'ruins', 'cv', 'cut', 'fell', 'gate', 'lid', 'tier', 'craft', 'tech', 'land', 'witch', 'way', 'sanct', 'endg', 'post', 'mat', 'camp', 'conq', 'arms', 'jobs', 'armyTo', 'kinT', 'kinSaw', 'tl', 'hearts', 'throne', 'fallen']);   // (fallen: a soldier who dies is dead in every game at once, and off the roll there too: hCoSendTown. kinT, kinSaw: what the fire has learned for its kin and seen of the beasts changes at a press, and is told at once: 19-emberkin.js. tl: a tree that comes down is seen to fall in every game as it does: 68-treelife.js. hearts: a town that rises, or is quiet again, is so in every game at once: it changes of a morning and when something happens to one of the people, not all the time: 96-hearts.js. throne: a town that has a king has one in every game at once: 96-throne.js)
 const HCO_TOWNK = ['sel', 'feed', 'pops', 'report', 'repq', 'speed', 'drag', 'razeAsk', 'hoverKey', 'hoverFolk', 'hoverUnit', 'cmdv', 'snap', 'ask', 'bkey', 'tip', 'zoomD', 'log', 'place', 'box', 'need', 'needN'];
 const HCO_ST = ['idle', 'wind', 'rec', 'stun', 'roll', 'down', 'guard'];
 // what of a unit is told again and again, or is this game's own business: never part of who it is
@@ -62348,10 +62348,10 @@ function hCoTownJson(k, v) {
 }
 // (now: something has just been done with it, and everything that has changed is told, and read in at once)
 function hCoSendTown(P, S, whole, now) {
-  const K = HCOK(), d = {}; let n = 0, core = now ? 1 : 0; if (S.post) S.post.at = HU.t;   // (when the outposts' carts were where they are told to be: hCoTownMerged)
+  const K = HCOK(), d = {}, fell = !whole && hCoTownJson('fallen', S.fallen) !== P.tsh.fallen; let n = 0, core = now ? 1 : 0; if (S.post) S.post.at = HU.t;   // (when the outposts' carts were where they are told to be: hCoTownMerged)
   if (whole) { for (const k in S) P.tsh[k] = hCoTownJson(k, S[k]); sendTo(P, { t: 'htown', town: S }); return; }
   for (const k in S) {
-    if (HCO_OWN.has(k) || HCO_LIGHT.has(k)) continue; const c = HCO_CORE.has(k); if (!c && !now && k !== 'fallen' && TOWN.t - (P.tshT[k] | 0) < K.noisy) continue;
+    if (HCO_OWN.has(k) || HCO_LIGHT.has(k)) continue; const c = HCO_CORE.has(k); if (!c && !now && !(fell && k === 'army') && TOWN.t - (P.tshT[k] | 0) < K.noisy) continue;
     const j = hCoTownJson(k, S[k]); if (j === P.tsh[k]) continue; P.tsh[k] = j; P.tshT[k] = TOWN.t; d[k] = S[k] === undefined ? null : S[k]; n++; if (c) core = 1;
   }
   if (n) sendTo(P, { t: 'htown', k: d, c: core });

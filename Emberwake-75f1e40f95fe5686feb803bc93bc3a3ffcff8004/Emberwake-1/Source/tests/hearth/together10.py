@@ -114,6 +114,13 @@ if 'map' in PARTS:
     w.check('a friend\'s squad out in the country opens the ground it stands on, on the friend\'s own map as on the host\'s', was == [False, False] and a == [True, True], [at, was, a])
     a = [p.evaluate(SEES, half) for p in (h, g)] + [h.evaluate("() => HARMY.q[1].units.map(u => u.wait | 0)")]
     w.check('and not the ground half-way to the one of them who waits at home', a[:2] == [False, False] and 1 in a[2] and 0 in a[2], [half, a])
+    # (two of the town's soldiers fall, one a little over a second after the other. What the stores hold is told now and then, but
+    # each of these at once: the stones by the healer's are the same in every game)
+    f0 = h.evaluate("HS.fallen.length"); fell = []
+    for i in range(2):
+        n = h.evaluate("() => { const a = HS.army.find(a => a.u && hAlive(a.u)); if (!a) return null; hFell(a.u, null); return a.n; }"); w.run(80)
+        fell.append([n, g.evaluate("n => [HS.fallen.some(f => f[0] === n), HS.army.some(a => a.n === n)]", n)])
+    w.check('two soldiers who fall one soon after the other: the friend\'s game has each of them among the fallen at once, and off the roll', all(q[0] and q[1] == [True, False] for q in fell) and g.evaluate("HS.fallen.length") == f0 + 2, [f0, fell])
     # (a land that only the friend has walked)
     R = g.evaluate("() => { const R = HC.regs.find(r => r.ring === 1 && !HS.seen[r.id]); HS.seen[R.id] = 1; return R.id; }")
     host0 = h.evaluate("r => !!HS.seen[r]", R)

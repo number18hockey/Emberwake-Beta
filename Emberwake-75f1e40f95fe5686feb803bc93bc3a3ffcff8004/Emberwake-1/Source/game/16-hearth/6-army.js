@@ -198,7 +198,7 @@ function hArmyTick() {
     if (a.tr > 0) { if ((a.tr -= hTrainK()) <= 0) { a.tr = 0; a.wk = null; hSay(a.n + ' has finished training: ' + hNmA(HCLS[a.c].n.toLowerCase()) + ' of Squad ' + HSQ[a.sq].n + '.', '#ffd35a'); sfx('quest', 0); G.dirty = true; } continue; }
     let u = a.u; if (u && (u.gone || u.dead)) u = a.u = null; if (!u) { u = hSoldierUnit(a); hYardOut(a, u); }   // (fresh from the yard: they step out from where they drilled, 81-muster.js)
     if (u.gkey !== hGearKey(a)) hSoldierStats(a, u);
-    if (u.sq !== A.q[a.sq]) hJoin(A.q[a.sq], u);   // (moved to another squad in the ledger)
+    if (u.sq !== A.q[a.sq]) { hJoin(A.q[a.sq], u); u.wait = 2; }   // (moved to another squad in the ledger: on the way to it, wherever it is, and one of it once up with it: 65-orders.js hWaitSlots)
     if ((HU.t + a.id) % 30 === 0 && u.hp < u.maxhp && HU.t - (u.hurtT | 0) > 300) u.hp = min(u.maxhp, u.hp + (hypot(u.x - fire[0], u.y - fire[1]) < 130 && S.fire ? 3 : 1));
   }
   hKinTick(); hYardTick();   // (the trainees at the yard: 81-muster.js)
