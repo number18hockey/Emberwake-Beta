@@ -554,7 +554,7 @@ def one_town():
     t.key('KeyR'); t.step(3); t.js(CLEAR)
 
     # the war table: what is known of the country, and a party on the road (in a window wide enough for all its columns)
-    t.js("""(() => { const h = HC.regs.find(R => R.home); for (const R of HC.regs) if (Math.abs(R.i - h.i) <= 1 && Math.abs(R.j - h.j) <= 1) HS.seen[R.id] = 1;
+    t.js("""(() => { const h = HC.regs.find(R => R.home); for (const R of HC.regs) if (Math.abs(R.i - h.i) <= 1 && Math.abs(R.j - h.j) <= 1) { HS.seen[R.id] = 1; hFogRegion(R); }
       const s = HC.sites.filter(q => q.kind === 'camp' && HS.seen[q.reg] && hSiteHeld(q).length)[0]; if (s) hMissionSend('raid', s, HC.regs[s.reg], 2); })()""")
     t.step(700); t.js(CLEAR); t.resize(1280, 720); t.pg.mouse.move(1278, 718); t.js("hBoardToggle('table'); 0"); t.step(3)
     t.js("(() => { const s = HC.sites.filter(q => q.kind === 'den' && HS.seen[q.reg])[0] || HC.sites.filter(q => HS.seen[q.reg])[0]; if (s) { HWT.sel = { site: s.id, reg: s.reg }; HWT.sq = 9; HWT.k = hMissionKinds(s, HC.regs[s.reg])[0]; } })()")

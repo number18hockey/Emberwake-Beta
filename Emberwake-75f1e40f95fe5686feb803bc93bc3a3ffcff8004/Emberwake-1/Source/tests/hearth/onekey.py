@@ -101,7 +101,7 @@ t.check('TRAVEL HERE: THE ROAD, with that waystone chosen; no PAUSED mark', o ==
 t.key('Escape'); t.step(3)
 # (a place taken, out in the country: cleared and quiet)
 site = t.js("""(() => { const u = HU.cmd, L0 = HC.sites.filter(s => s.kind === 'barrow' && Math.hypot(s.x - u.x, s.y - u.y) > 900 && !HC.sites.some(q => q !== s && Math.hypot(q.x - s.x, q.y - s.y) < 260));
-  const s = L0[0]; if (!s) return null; HS.seen[s.reg] = 1; const L = hLandOf(s); L.c = worldDays(); L.n = 0; L.left = null; delete HSITE.live[s.id]; return [s.id, s.x, s.y, hTravelSiteOk(s)]; })()""")
+  const s = L0[0]; if (!s) return null; HS.seen[s.reg] = 1; hFogReveal(s.x, s.y, 200); const L = hLandOf(s); L.c = worldDays(); L.n = 0; L.left = null; delete HSITE.live[s.id]; return [s.id, s.x, s.y, hTravelSiteOk(s)]; })()""")
 t.key('KeyM'); t.key('Tab'); t.js("render(1); render(1)")
 p = on_board(site[1], site[2])
 t.click(p[0], p[1]); t.js("render(1); render(1)")

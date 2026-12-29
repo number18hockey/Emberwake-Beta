@@ -24,7 +24,7 @@ BOARD = """((sid) => { const s = HC.sites[sid], C = HC, h = HITS.find(q => q.tag
 
 t = Town()
 t.grow(); t.step(300)
-t.js("for (const a of HS.army) a.tr = 0; for (const R of HC.regs) HS.seen[R.id] = 1; G.says = []; G.sayCur = null; closeUI()")
+t.js("for (const a of HS.army) a.tr = 0; for (const R of HC.regs) { HS.seen[R.id] = 1; hFogRegion(R); } G.says = []; G.sayCur = null; closeUI()")
 t.js(SETUP)
 
 # ---------------- a den, and a party that weighs at 60% against it ----------------

@@ -104,12 +104,12 @@ t.check('the land you know is lit up, to be read', lum[0] > lum[1] + 8, lum)
 
 # a place WORD ON THE ROAD names, in the fog: a pin
 for i in range(8):
-    if t.js("HS.news.some(q => q[3] && !HS.seen[hRegAt(q[3][0], q[3][1]).id] && /has (hunted|burned|cleared)/.test(q[1]))"):
+    if t.js("HS.news.some(q => q[3] && !hFogSeen(q[3][0], q[3][1]) && !HS.seen[hRegAt(q[3][0], q[3][1]).id] && /has (hunted|burned|cleared)/.test(q[1]))"):
         break
     t.js("(() => { for (const r of HS.rivals) hRivalClears(r); return 0; })()")   # (the other wardens clear places of their own, and it is word on the road)
 seen = t.js(DRAWN)
 rf = t.js("""(() => { const h = HITS.find(q => q.tag === 'btn:board'), C = HC, k = h.w / C.tw, P = (x, y) => [Math.round(h.x + (x - C.x0) / 16 * k), Math.round(h.y + (y - C.y0) / 16 * k)];
-  const nw = HS.news.find(q => q[3] && !HS.seen[hRegAt(q[3][0], q[3][1]).id] && /has (hunted|burned|cleared)/.test(q[1]));
+  const nw = HS.news.find(q => q[3] && !hFogSeen(q[3][0], q[3][1]) && !HS.seen[hRegAt(q[3][0], q[3][1]).id] && /has (hunted|burned|cleared)/.test(q[1]));
   return {news: nw && [nw[1], ...P(nw[3][0], nw[3][1])]}; })()""")
 if rf['news']:
     tip = hover(t, rf['news'][1], rf['news'][2] - 8)

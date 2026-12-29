@@ -138,7 +138,7 @@ function hTakeWords(s) {
 // after a beaten raid: their hall can be answered only when the odds there are at least FAIR and the war table knows
 // where it lies; else what it would take
 function hHallWord(rv) {
-  const S = HS, st = HC.sites[rv.site]; if (!st || rv.out) return ''; const seen = !!S.seen[st.reg];
+  const S = HS, st = HC.sites[rv.site]; if (!st || rv.out) return ''; const seen = hPlaceKnown(st);
   if (!seen) return ' Their hall lies somewhere ' + hWay(st.x, st.y) + ': scouts would put it on the map.';
   const W = hMissionWho(15), type = hSiteType(st, 'take'), foe = hMissionFoe('take', st), us = hMissionPow(W[0], W[1], type), p = foe > 0 ? hOdds(us / foe) : 1, T = HODDS();
   if (p >= T.fair) return ' Their hall could be answered now: the war table' + (mobileDevice ? '' : ' (' + hTableWay() + ')') + ' shows where it lies.';   // (6.8: M is the map, the table one tab over. 6.5: the letters from the key table)

@@ -245,17 +245,17 @@ function hWayGlow(c, al) {
   for (const p of C.way.spots) one(p); for (const p of HWAY.tmp) one(p);
   for (const s of C.way.stones) if (inV(s) && HS.way.lit[s.reg]) hGlowDot(c, s.x, s.y - 38, 18, '255,170,80', .2 + .4 * nk + .05 * sin(t * .2 + s.seed));
 }
-// on the small map: the waystones (lit, or cold where the region is known), and what is by the roads once seen (8-panels.js asks)
+// on the small map: the waystones (lit, or cold once found), and what is by the roads once seen (8-panels.js asks)
 function hWayMini(dot, P) {
   const C = HC; if (!C.way || !HS || !HS.way) return; const S = HS;
-  for (const s of C.way.stones) { const lit = S.way.lit[s.reg]; if (lit) dot(P(s.x, s.y), '#ffb347', 3); else if (S.seen[s.reg]) dot(P(s.x, s.y), '#8b8fa3', 2); }
+  for (const s of C.way.stones) { const lit = S.way.lit[s.reg]; if (lit) dot(P(s.x, s.y), '#ffb347', 3); else if (hPlaceKnown(s)) dot(P(s.x, s.y), '#8b8fa3', 2); }
   const one = p => { if (hWaySt(p) >= 2 || !hFogSeen(p.x, p.y)) return; const k = hWayKind(p); dot(P(p.x, p.y), k === 'ambush' || k === 'patrol' || k === 'shrine' ? '#ff9a8a' : '#e9dcc0', 2); };
   for (const p of C.way.spots) one(p); for (const p of HWAY.tmp) one(p);
 }
 // on the war table: the waystones, lit and cold (18-wartable.js asks)
 function hWayTable(c, P) {
   const C = HC; if (!C.way || !HS || !HS.way) return;
-  for (const s of C.way.stones) { if (!HS.seen[s.reg]) continue; const p = P(s.x, s.y), lit = HS.way.lit[s.reg]; c.fillStyle = INK; c.fillRect(p[0] - 2, p[1] - 3, 5, 6); c.fillStyle = lit ? '#ffb347' : '#5a5468'; c.fillRect(p[0] - 1, p[1] - 2, 3, 4); if (lit) { c.fillStyle = '#ffd35a'; c.fillRect(p[0], p[1] - 2, 1, 1); } }
+  for (const s of C.way.stones) { const lit = HS.way.lit[s.reg]; if (!lit && !hPlaceKnown(s)) continue; const p = P(s.x, s.y); c.fillStyle = INK; c.fillRect(p[0] - 2, p[1] - 3, 5, 6); c.fillStyle = lit ? '#ffb347' : '#5a5468'; c.fillRect(p[0] - 1, p[1] - 2, 3, 4); if (lit) { c.fillStyle = '#ffd35a'; c.fillRect(p[0], p[1] - 2, 1, 1); } }
 }
 
 // ---------------- what can be done at each ----------------
@@ -330,7 +330,7 @@ function hWayFree(p) {
 function hWayBivouac(p) { const T = BALANCE_CONFIG.travel.patrol; hWaySet(p, 2); hWildLoot(p, { food: T.food, iron: 1 }); sfx('pickup', 0); hSay('The scouts have not come back to it. What they left is yours.', '#d8c8a0'); return false; }
 // what a traveler or a scout's map tells you: the nearest place you do not know yet goes on your map
 function hWayTip(p, said) {
-  const S = HS; let best = null, bd = 1e9; for (const s of HC.sites) { if (S.seen[s.reg] && hFogSeen(s.x, s.y)) continue; const d = hypot(s.x - p.x, s.y - p.y); if (d < bd) { bd = d; best = s; } }
+  const S = HS; let best = null, bd = 1e9; for (const s of HC.sites) { if (hFogSeen(s.x, s.y) || hFogSeen(...hSiteMid(s))) continue; const d = hypot(s.x - p.x, s.y - p.y); if (d < bd) { bd = d; best = s; } }
   if (!best) return false; S.seen[best.reg] = 1; if (typeof hFogReveal === 'function') hFogReveal(best.x, best.y, 360); G.dirty = true;
   hSay(said + hSiteName(best) + ', ' + hWayDir(p.x, p.y, best.x, best.y) + '. It is on your map now.', '#ffd35a'); return true;
 }
@@ -736,7 +736,7 @@ function drawTravel(c) {
   else { const aw = uw - lw - 28; k = min(aw / C.tw, (uh - 28 - 74) / C.th); mx = 10 + round((aw - C.tw * k) / 2); my = 18; lx = uw - lw - 10; ly = 18; lh = uh - ly - 7; cardH = uh - 7 - (my + round(C.th * k) + 6); }
   const mw = round(C.tw * k), mh = round(C.th * k), P = (wx, wy) => [round(mx + (wx - C.x0) / 16 * k), round(my + (wy - C.y0) / 16 * k)];
   c.fillStyle = INK; c.fillRect(mx - 1, my - 1, mw + 2, mh + 2); c.drawImage(hCountryMap(), mx, my, mw, mh);
-  for (const R of C.regs) if (!S.seen[R.id]) { const p0 = P(R.x, R.y), p1 = P(R.x + HREG.w, R.y + HREG.h); c.fillStyle = 'rgba(12,9,20,.82)'; c.fillRect(p0[0], p0[1], p1[0] - p0[0], p1[1] - p0[1]); }
+  hInkDraw(c, mx, my, mw, mh);   // (what nobody of yours has seen, black: 32-fog.js)
   hWayTable(c, P);
   const sel = D[HWAY.sel], f0 = P(F.x, F.y);
   if (sel) { const z = P(sel.x, sel.y), n = max(1, floor(hypot(z[0] - f0[0], z[1] - f0[1]) / 3)); c.fillStyle = '#ffd35a'; for (let i = 0; i <= n; i++) if (((i + (G.time >> 2)) & 3) < 2) c.fillRect(round(f0[0] + (z[0] - f0[0]) * i / n), round(f0[1] + (z[1] - f0[1]) * i / n), 1, 1); }

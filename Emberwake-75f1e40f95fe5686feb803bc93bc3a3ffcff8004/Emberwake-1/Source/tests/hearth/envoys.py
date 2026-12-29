@@ -130,7 +130,7 @@ o = t.js("""(() => { CALM(); const rv = HS.rivals[1], T = hTies(), d = hTownDay(
 t.check('a peace offer from those who have sacked you since, or a gift from the no-longer-cowed, never comes', o == [False, None, False, None], o)
 
 # ---------------- each rival in a line ----------------
-l = t.js("""(() => { const rv = HS.rivals[2], s = HC.sites[rv.site], was = HS.seen[s.reg]; HS.seen[s.reg] = 1; const a = hRivalLine(rv); delete HS.seen[s.reg]; const b = hRivalLine(rv); if (was) HS.seen[s.reg] = 1; return [a, b, rv.hold, r1(rv.str)]; })()""")
+l = t.js("""(() => { const rv = HS.rivals[2], s = HC.sites[rv.site], was = HS.seen[s.reg]; HS.seen[s.reg] = 1; const F = HFOG.bits.slice(); hFogReveal(s.x, s.y, 200); const a = hRivalLine(rv); delete HS.seen[s.reg]; HFOG.bits.fill(0); const b = hRivalLine(rv); HFOG.bits.set(F); if (was) HS.seen[s.reg] = 1; return [a, b, rv.hold, r1(rv.str)]; })()""")
 # (a hall's name may begin with a small "the" (the Narrows, the Black Mile): the line begins with a capital all the same)
 t.check('a rival\'s line: "%s"' % l[0], l[0].startswith(l[2][:1].upper() + l[2][1:] + ' lies ') and '(war table)' in l[0] and ('strength %s' % (l[3] if l[3] % 1 else int(l[3]))) in l[0] and '(not on your war table yet)' in l[1], l)
 

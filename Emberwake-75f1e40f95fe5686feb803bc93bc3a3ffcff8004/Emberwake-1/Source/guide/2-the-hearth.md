@@ -109,7 +109,7 @@ The fire's light claims **the land**: a broad, rounded stretch of ground about t
 - **A great foe.** While one of the great ones of the country is near (see *The country*), its name and its wounds go across the top of the screen.
 - **Using things.** Stand by something you can use and hold **E**: a thin gold bar fills over it as the work goes, and when it is full the work is done. Hold on, and it goes straight on to the next load. Nothing marks what can be used: stand by it and try.
 - **Over the field** there are no numbers. Whoever is struck flashes and staggers, and carries a thin bar over their head while they are hurt; what you gather goes up on the top bar and in your pack. Chips fly off a log or a rock at every stroke of a tool, dust goes up round a building as it rises and again when it is done, a puff where someone falls, and embers climb off the hearth all night.
-- **The fog and the night.** Ground nobody of yours has seen lies under a fog, on the field and on the corner map (see *The country*). After dark, mist lies on the marshes, fireflies rise in the pinewoods, ash drifts over the borderlands, and a wisp hangs over anything buried that nobody has dug up.
+- **The fog and the night.** Ground nobody of yours has seen lies under a pale fog on the field, and is black on every map (see *The country*). After dark, mist lies on the marshes, fireflies rise in the pinewoods, ash drifts over the borderlands, and a wisp hangs over anything buried that nobody has dug up.
 - The **CALM** screen motion (in the menu's **SETTINGS**: **Esc**) leaves out the heartbeat's stop when a heavy blow lands, and keeps the red edge of a bad wound still.
 
 ## Start with nothing
@@ -856,13 +856,15 @@ A soldier put down in front of you is **dead**, there and then, and for good. No
 
 ## The country
 
-Hearthvale is one of forty-nine stretches of country, seven across and seven deep, a square with your own vale in the middle of it: misty pinewoods, windswept moors, cursed marshes, ancient highlands and the ruined borderlands, each with a name. They lie in rings about the home vale: the eight round it, the sixteen past those, and the twenty-four along the edge, the far borderlands, deadly ground, mostly ash, crag and marsh. Every town gets a different country. What you have not walked lies dark on your maps until you, a squad or a hawk has looked at it. Further from home it is richer and worse.
+Hearthvale is one of forty-nine stretches of country, seven across and seven deep, a square with your own vale in the middle of it: misty pinewoods, windswept moors, cursed marshes, ancient highlands and the ruined borderlands, each with a name. They lie in rings about the home vale: the eight round it, the sixteen past those, and the twenty-four along the edge, the far borderlands, deadly ground, mostly ash, crag and marsh. Every town gets a different country. What nobody of yours has seen is black on your maps until you, a squad or a hawk has looked at it. Further from home it is richer and worse.
 
 The land itself is grander than it was: three rivers cross it, with stone bridges where the roads meet them; ridges of rock run along the crags (and the moors and the ash past the first ring), a cliff on each side of a high spine; and the woods open into glades, some with a pool in them.
 
 **A world begun before the country was a square** keeps the country it was begun with, and everything in it, as it was: thirty-five stretches, seven across and five deep, or, in the oldest, fifteen in two rings. Only a world begun now has the square one.
 
-**The fog.** Over the ground itself, and over the corner map, a fog lies wherever nobody of yours has looked. It draws back from you as you walk (further with a hawk at your shoulder), from your soldiers, from the top of a watchtower, and from any stretch your scouts have put on the map; once drawn back, it stays back. The home vale is clear from the first. Once the council knows **CARTOGRAPHY**, the corner map is drawn whole (the ground is still under its fog until somebody looks).
+**The fog, and the black of the map.** Over the ground itself a pale fog lies wherever nobody of yours has looked. On every map (the corner map, **M**, the war table and THE ROAD) the same ground is black, as if ink had run over it: no land, no river, no road and no place can be read through it. To find out, go and look, or send scouts. Both draw back from you as you walk (further with a hawk at your shoulder), from your soldiers, from the top of a watchtower, and from any stretch your scouts have put on the map; once drawn back, they stay back. The home vale is clear from the first.
+
+A place is marked on your maps once its own ground has been seen, or when it is yours. Stepping over the border of a land gives you its name and no more. What you have been told of is marked on the black too: a waystone you have lit, a place **WORD ON THE ROAD** names, a raid on its road. Once the council knows **CARTOGRAPHY**, the black is thinned so that the land shows through it, and every place is marked (the ground itself is still under its fog until somebody looks).
 
 ![Far out on a fair day: as light as at home, with small birds down in the grass and butterflies over it](pictures/hearth_far.jpg)
 
@@ -935,7 +937,7 @@ Every few minutes the sky changes, slowly, by the land you are in: clear, rain, 
 No two spells of weather are alike: each comes light, middling or heavy. A light rain patters and passes. A heavy shower hides what is far off, and everyone goes a little slower in it.
 
 - **Rain** falls in streaks, and its drops are seen landing on the ground and on the trees. You hear it drop by drop: a light rain patters, a heavy one pours.
-- **Fog** greys everything, thicker in the marshes. The thickest closes in: you see a few steps round yourself and nobody further off.
+- **Fog** greys everything a little, more in the marshes, and banks of mist go through it on the wind like low clouds: small ones and great ones, soft at their edges, swelling and thinning out, with clear air between them. A thin fog has few of them, a thick one many. The thickest closes in: you see a few steps round yourself and nobody further off.
 - **A gale** blows across the land. Walking into it is slower, and with it at your back a little quicker.
 - **Hail** rattles down. A light fall only rattles. A heavier one has bigger stones, seen to be bigger, and a stone that finds you in the open hurts: the heavier the fall, the more. A roof or a tree keeps it off.
 - **Sleet** is rain with ice in it, and slow going.
@@ -1230,8 +1232,8 @@ The other wardens empty them too, and carry off what was kept there.
 
 **M** opens the map of the country about you, and the day waits while you look. You see:
 
-- the land and its rivers and roads, and the fog over what nobody of yours has seen (thinner once the council knows cartography);
-- the places you know, the waystones (lit or cold), and the walls and a gateway on each road;
+- the land and its rivers and roads, and black ink over all that nobody of yours has seen (thinned once the council knows cartography);
+- the places whose ground has been seen, the waystones (lit, or cold once found), and the walls and a gateway on each road;
 - your fire, and raids on the road;
 - you, and an amber **!** on whatever wants you this moment: raiders at the fire, a ram, somebody carried off, a holding of yours under attack. With **QUEST POPUPS** on, a **gold flag** too, where the task at hand is.
 
@@ -1245,7 +1247,7 @@ Beside the map stands what each mark is (and with **QUEST POPUPS** on, **THE TAS
 
 ![The war table, one tab over from the map: what is known of the country, a den to hunt, and a party on the road](pictures/hearth_table.jpg)
 
-The war table is one tab over from the map: **M**, then **Tab** (or click **WAR TABLE** at the top; on a phone, **WAR TABLE** opens it straight away). It lays the whole country on one board, and the day still waits. The squares you have walked are lit, each with its name over it, clear of the marks. A place that **WORD ON THE ROAD** names, where nobody of yours has been, wears a **!** pin; point at it for what was said. Click a place, or a stretch of ground, and choose what is to be done there; choose who goes (**1 2 3**, **4** for the pack, and for **SCOUT**, **5**: **FOLK**, one of your folk); and **SEND THEM** (or **Enter**). On a phone the board keeps clear of **CLOSE**: where it is as wide as the screen it starts under the button, so that no land and no place lies behind it.
+The war table is one tab over from the map: **M**, then **Tab** (or click **WAR TABLE** at the top; on a phone, **WAR TABLE** opens it straight away). It lays the whole country on one board, and the day still waits. The ground that has been seen is lit, and all the rest is black. A stretch you have set foot in has its name over it, clear of the marks; one where nobody of yours has been has a **?**. Either can be chosen, to send scouts to. A place that **WORD ON THE ROAD** names, where nobody of yours has been, wears a **!** pin; point at it for what was said. Click a place, or a stretch of ground, and choose what is to be done there; choose who goes (**1 2 3**, **4** for the pack, and for **SCOUT**, **5**: **FOLK**, one of your folk); and **SEND THEM** (or **Enter**). On a phone the board keeps clear of **CLOSE**: where it is as wide as the screen it starts under the button, so that no land and no place lies behind it.
 
 Under the tabs, one line says what is coming: *next raid: not before this evening (Dagny); blood moon: day 6*. The next raid is the earliest the wardens could come by the rules they keep. No warden's raid starts the day before a blood moon, and on the moon's night its own raid is the only one. Each warden's own line under **THE OTHER WARDENS** keeps the same rules (*Sek musters about 9: not before this evening*), said whole, over two lines where it must be.
 

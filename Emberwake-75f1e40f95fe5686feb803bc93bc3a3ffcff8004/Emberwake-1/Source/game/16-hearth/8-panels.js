@@ -337,11 +337,9 @@ function hMiniDraw(c, x, y, w, h) {
   c.fillStyle = INK; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.drawImage(m, sx, sy, w, h, x, y, w, h);
   const P = (wx, wy) => [round(x + (wx - C.x0) / 16 - sx), round(y + (wy - C.y0) / 16 - sy)], inb = p => p[0] > x && p[0] < x + w - 2 && p[1] > y && p[1] < y + h - 2;
   const dot = (p, col, n = 3) => { if (!inb(p)) return; c.fillStyle = INK; c.fillRect(p[0] - 1, p[1] - 1, n, n); c.fillStyle = col; c.fillRect(p[0] - 1 + (n > 2 ? 1 : 0), p[1] - 1 + (n > 2 ? 1 : 0), n > 2 ? n - 2 : n, n > 2 ? n - 2 : n); };
-  // ground not yet walked lies in the dark
-  for (const R of C.regs) if (!S.seen[R.id]) { const p0 = P(R.x, R.y), p1 = P(R.x + HREG.w, R.y + HREG.h), x0 = max(x, p0[0]), y0 = max(y, p0[1]), x1 = min(x + w, p1[0]), y1 = min(y + h, p1[1]); if (x1 > x0 && y1 > y0) { c.fillStyle = 'rgba(14,11,20,.74)'; c.fillRect(x0, y0, x1 - x0, y1 - y0); } }
-  hFogMini(c, x, y, w, h, sx, sy);   // (and what of a region known nobody of yours has seen yet: 32-fog.js)
+  hInkDraw(c, x, y, w, h, sx, sy, w, h);   // (what nobody of yours has seen lies under black ink: 32-fog.js)
   hMapWallsMini(c, P, x, y, w, h);   // (6.8: the walls and their gates, blinking a while when they move out: 97-map.js)
-  for (const st of C.sites) { if (!S.seen[st.reg]) continue; const L = S.land[st.id], rv = st.kind === 'hold' ? hRivalOf(st) : null; dot(P(st.x, st.y), L && L.own ? '#7ddc6f' : rv && !rv.out ? HRCOL[rv.col][0] : L && L.c ? '#8b8fa3' : st.kind === 'grove' ? '#8ff5e6' : '#ff9a8a'); }
+  for (const st of C.sites) { if (!hPlaceKnown(st)) continue; const L = S.land[st.id], rv = st.kind === 'hold' ? hRivalOf(st) : null; dot(P(st.x, st.y), L && L.own ? '#7ddc6f' : rv && !rv.out ? HRCOL[rv.col][0] : L && L.c ? '#8b8fa3' : st.kind === 'grove' ? '#8ff5e6' : '#ff9a8a'); }
   hWildMini(dot, P);   // (the old places found: 31-wild-places.js)
   hSanctMini(dot, P);   // (and the sanctuary about the hearth: 48-sanctuary.js)
   hWayMini(dot, P);   // (the waystones, and what is by the roads: 49-wayside.js)

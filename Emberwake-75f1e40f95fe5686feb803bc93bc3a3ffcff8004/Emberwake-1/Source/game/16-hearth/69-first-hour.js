@@ -289,7 +289,7 @@ function hFirstHourTick() {
 // ---------------- the hearth card's picture: the land the light claims, and what the next fire adds (2.9) ----------------
 function hFirePreview(c, x, y, w, h) {
   const S = HS, C = HC, m = hCountryMap(), K = 16, cx = hMid(), cy = 184, sx = clamp(round((cx - C.x0) / K - w / 2), 0, C.tw - w), sy = clamp(round((cy - C.y0) / K - h / 2), 0, C.th - h);
-  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.drawImage(m, sx, sy, w, h, x, y, w, h);
+  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.drawImage(m, sx, sy, w, h, x, y, w, h); hInkDraw(c, x, y, w, h, sx, sy, w, h);
   const P = (wx, wy) => [x + (wx - C.x0) / K - sx, y + (wy - C.y0) / K - sy];
   const oval = (A, col, dash, fill) => { const p = P(A.cx, A.cy); c.beginPath(); c.ellipse(p[0], p[1], max(1, A.rx / K), max(1, A.ry / K), 0, 0, TAU); if (fill) { c.fillStyle = fill; c.fill(); } c.setLineDash(dash ? [2, 2] : []); c.strokeStyle = col; c.lineWidth = 1; c.stroke(); c.setLineDash([]); };
   const f0 = S.fire; let next = null; try { S.fire = f0 + 1; next = Object.assign({}, hClaim()); } finally { S.fire = f0; } const now = hClaim();   // (the claim is cached by the fire's level: asked for the next, then for this one again)

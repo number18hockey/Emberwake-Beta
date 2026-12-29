@@ -769,7 +769,9 @@ const BALANCE_CONFIG = {
     panMost: 6,   // from above (TAB) the keys move the view 13 pixels of the screen each 60th of a second, whatever the frames: after a stall of the page, no more than this many 60ths at once
     // fog: by day what nobody of yours has seen lies under a light mist (alpha `day`, colour dayCol), not the near-dark
     // it is by night (it was .9 of a dark grey at noon too: from above, at 10 in the morning, the land looked like night)
-    fog: { day: .5, dayCol: [96, 98, 116] }
+    // past: a stretch known at one stroke (the home vale, or one your scouts have mapped) is opened unevenly past its straight
+    // sides, so that it does not end in ruled lines: so many squares of 64 world pixels further, at the least and at the most
+    fog: { day: .5, dayCol: [96, 98, 116], past: [.6, 4.6] }
   },
   // ---- menus and pausing (6.12; 16-hearth/83-holds.js) ----
   hold: {
@@ -1079,7 +1081,15 @@ const BALANCE_CONFIG = {
     news: 6,   // pins on the war table for places WORD ON THE ROAD named that are still in fog, at most this many
     here: 120,   // world pixels: a place nearer you than this is "here" on the map's side column, not "a short way" off
     look: 30,   // ticks between looks at how wide the walls stand: "the walls are wider" comes at most this late after they move
-    bright: .16   // how much the war table lifts the land of a region you have seen (0: as dark as the map)
+    bright: .16,   // how much the war table lifts the land you have seen (0: as dark as the map)
+    // the black ink over what nobody of yours has seen, on every map (32-fog.js hInkPaint). creep and soft together no more
+    // than .4, or ground that has been seen is never quite clear of it
+    ink: {
+      col: [7, 6, 10],   // its colour
+      thin: .42,         // how much of it is left once the council knows cartography (1: all of it)
+      creep: .26,        // how far it runs in over the edge of what has been seen, more here and less there (0: evenly)
+      soft: .14          // how soft its edge is (never 0: the smaller, the sharper)
+    }
   },
   //
   // ---- raids with a decision in them (brief 4.9: 78-twists.js) ----
@@ -1856,6 +1866,16 @@ const BALANCE_CONFIG = {
     // what hides the land: fog thicker than `from` closes in about you. At its thickest `hide` of everything further off
     // than `near` world pixels is hidden; just past `from`, a little of what is further off than `far`
     fog: { from: .55, hide: .93, far: 260, near: 52 },
+    // the banks of mist a fog is made of: low clouds, going by on the wind (16-hearth/65-weather.js hMistAt)
+    mist: {
+      cell: [200, 125],   // world pixels: up to two banks rise from each stretch of the country this wide and this high
+      size: [[90, 140], [160, 240], [280, 420]],   // how wide a small one is, a middling one and a great one: the least and the most (each is about half as high)
+      life: 60,           // seconds from a bank's first wisp to its last
+      speed: [3, 9],      // world pixels a second it goes with the wind: in still air, and in a brisk one
+      many: [.3, 1.15],   // how many of those that could rise do: in the thinnest fog, and in the thickest (over 1: every one; from 1.25 on, every one at its full strength)
+      thick: [.3, .9],    // how much a bank hides, likewise
+      grey: .16           // the even grey over everything, under the banks
+    },
     snow: { from: .7, hide: .8, far: 300, near: 110 },   // driven snow, likewise
     rain: { from: .6, hide: .45, far: 380, near: 190 },  // ...and a heavy shower
     dusk: [.48, .65],    // the hours of the day (0 to 1) over which the light goes...
@@ -32251,13 +32271,14 @@ function hRaidWay(c, x, y, sd) { for (const m of [1, 0]) { c.fillStyle = m ? INK
 // (4.1) the bell rings, wherever the warden is, once a raid is called and the first of them is raid.warn.bell seconds off
 function hRaidBellDue() { const R = HS && HS.raid; return !!(R && R.seen && R.st === 'march' && !R.called && hRaidEta1(R) <= BALANCE_CONFIG.raid.warn.bell); }
 // (4.1) the minimap: each band on its road, as a red arrow pointing the way it goes, and the road it has still to come by
-// in a dotted line to the gate. Before the horn, dim and still; once called, bright, the arrow blinking
+// in a dotted line to the gate, as far as that ground has been seen (the black of the map gives no road away). Before the
+// horn, dim and still; once called, bright, the arrow blinking
 function hRaidMini(c, P, inb, b) {
   const R = HS.raid; if (!R) return;
   for (const g of R.groups) {
     if (g.st !== 'march') continue; const seen = !!R.seen, p = P(g.x, g.y), nx = g.pts[min(g.pi, g.pts.length - 1)], a = atan2(nx[1] - g.y, nx[0] - g.x) || 0;
     c.fillStyle = seen ? 'rgba(255,107,107,.55)' : 'rgba(255,107,107,.25)'; let x = g.x, y = g.y, k = 0;
-    for (let i = g.pi; i < g.pts.length; i++) { const q = g.pts[i], d = hypot(q[0] - x, q[1] - y); for (let s = 0; s < d; s += 32) { if (++k % 3) continue; const m = P(x + (q[0] - x) * s / d, y + (q[1] - y) * s / d); if (inb(m)) c.fillRect(m[0], m[1], 1, 1); } x = q[0]; y = q[1]; }
+    for (let i = g.pi; i < g.pts.length; i++) { const q = g.pts[i], d = hypot(q[0] - x, q[1] - y); for (let s = 0; s < d; s += 32) { if (++k % 3) continue; const X = x + (q[0] - x) * s / d, Y = y + (q[1] - y) * s / d, m = P(X, Y); if (inb(m) && (hTech('maps') || hFogSeen(X, Y))) c.fillRect(m[0], m[1], 1, 1); } x = q[0]; y = q[1]; }
     if (!inb(p) || (seen && !b)) continue; const ca = cos(a), sa = sin(a), pt = (f, s) => [round(p[0] + ca * f - sa * s), round(p[1] + sa * f + ca * s)];
     c.fillStyle = INK; for (const [f, s] of [[3, 0], [2, 0], [1, -1], [1, 1], [0, -2], [0, 2], [0, 0], [-1, 0], [-2, 0]]) { const q = pt(f, s); c.fillRect(q[0] - 1, q[1] - 1, 3, 3); }
     c.fillStyle = seen ? '#ff6b6b' : '#a0605a'; for (const [f, s] of [[3, 0], [2, 0], [1, -1], [1, 0], [1, 1], [0, -2], [0, -1], [0, 0], [0, 1], [0, 2], [-1, 0], [-2, 0]]) { const q = pt(f, s); c.fillRect(q[0], q[1], 1, 1); }
@@ -32636,11 +32657,9 @@ function hMiniDraw(c, x, y, w, h) {
   c.fillStyle = INK; c.fillRect(x - 1, y - 1, w + 2, h + 2); c.drawImage(m, sx, sy, w, h, x, y, w, h);
   const P = (wx, wy) => [round(x + (wx - C.x0) / 16 - sx), round(y + (wy - C.y0) / 16 - sy)], inb = p => p[0] > x && p[0] < x + w - 2 && p[1] > y && p[1] < y + h - 2;
   const dot = (p, col, n = 3) => { if (!inb(p)) return; c.fillStyle = INK; c.fillRect(p[0] - 1, p[1] - 1, n, n); c.fillStyle = col; c.fillRect(p[0] - 1 + (n > 2 ? 1 : 0), p[1] - 1 + (n > 2 ? 1 : 0), n > 2 ? n - 2 : n, n > 2 ? n - 2 : n); };
-  // ground not yet walked lies in the dark
-  for (const R of C.regs) if (!S.seen[R.id]) { const p0 = P(R.x, R.y), p1 = P(R.x + HREG.w, R.y + HREG.h), x0 = max(x, p0[0]), y0 = max(y, p0[1]), x1 = min(x + w, p1[0]), y1 = min(y + h, p1[1]); if (x1 > x0 && y1 > y0) { c.fillStyle = 'rgba(14,11,20,.74)'; c.fillRect(x0, y0, x1 - x0, y1 - y0); } }
-  hFogMini(c, x, y, w, h, sx, sy);   // (and what of a region known nobody of yours has seen yet: 32-fog.js)
+  hInkDraw(c, x, y, w, h, sx, sy, w, h);   // (what nobody of yours has seen lies under black ink: 32-fog.js)
   hMapWallsMini(c, P, x, y, w, h);   // (6.8: the walls and their gates, blinking a while when they move out: 97-map.js)
-  for (const st of C.sites) { if (!S.seen[st.reg]) continue; const L = S.land[st.id], rv = st.kind === 'hold' ? hRivalOf(st) : null; dot(P(st.x, st.y), L && L.own ? '#7ddc6f' : rv && !rv.out ? HRCOL[rv.col][0] : L && L.c ? '#8b8fa3' : st.kind === 'grove' ? '#8ff5e6' : '#ff9a8a'); }
+  for (const st of C.sites) { if (!hPlaceKnown(st)) continue; const L = S.land[st.id], rv = st.kind === 'hold' ? hRivalOf(st) : null; dot(P(st.x, st.y), L && L.own ? '#7ddc6f' : rv && !rv.out ? HRCOL[rv.col][0] : L && L.c ? '#8b8fa3' : st.kind === 'grove' ? '#8ff5e6' : '#ff9a8a'); }
   hWildMini(dot, P);   // (the old places found: 31-wild-places.js)
   hSanctMini(dot, P);   // (and the sanctuary about the hearth: 48-sanctuary.js)
   hWayMini(dot, P);   // (the waystones, and what is by the roads: 49-wayside.js)
@@ -36210,7 +36229,7 @@ function hMissionResolve(M) {
   else if (k === 'scout') {
     // (4.11: one of your folk is likelier to be seen; seen, they run for it, never cut down, and fewer places are looked at)
     const folk = !went.length, Rs = HC.sites.filter(q => q.reg === R.id), spotted = Math.random() < (.05 + .07 * ring) * (folk ? HWARC().folk.seen : hMissionPow(M.who, M.pk, 'scout') > 2.4 ? .35 : 1);
-    S.seen[R.id] = 1; if (typeof hFogRegion === 'function') hFogRegion(R); say(R.name + ' is on your map: ' + HBIO_N[R.bio] + (ring > 1 ? ', and dangerous ground.' : '.'));
+    S.seen[R.id] = 1; hFogRegion(R); hCoMapped({ rg: [R.id] }); say(R.name + ' is on your map: ' + HBIO_N[R.bio] + (ring > 1 ? ', and dangerous ground.' : '.'));
     for (const q of Rs.slice(0, spotted && folk ? 2 : 4)) { const rv = q.kind === 'hold' ? hRivalOf(q) : null; say(cap1(hSiteName(q)) + (rv ? ', the hall of ' + rv.n : '') + ': ' + (q.kind === 'grove' ? 'good water' : hSiteWho(q)) + '.', '#b9bdd0'); }
     if (!Rs.length) say('Nobody holds anything there: open ground, and ' + ['a quiet road', 'a road that is not safe', 'dangerous ground', 'deadly ground'][min(3, ring)] + ' through it.', '#b9bdd0');
     if (spotted && folk) say(M.fk.n + ' was seen, and ran for home before anyone could follow' + (Rs.length > 2 ? ': fewer places were looked at.' : '.'), '#ff9a8a');
@@ -36224,7 +36243,7 @@ function hMissionResolve(M) {
       if (!res.win) { for (const r in res.loot) res.loot[r] = round(res.loot[r] * .3); say('Most of what they had was left on the ground.', '#ff9a8a'); res.win = 1; }
     }
   } else {
-    const L = hLandOf(s), rv = s.kind === 'hold' ? hRivalOf(s) : null, type = hSiteType(s, k), foe = hMissionFoe(k, s), H0 = hSiteHeld(s), held = H0.length, nm = hSiteName(s);
+    const L = hLandOf(s), rv = s.kind === 'hold' ? hRivalOf(s) : null, type = hSiteType(s, k), foe = hMissionFoe(k, s), H0 = hSiteHeld(s), held = H0.length, nm = hSiteName(s), mid = hSiteMid(s); S.seen[s.reg] = 1; hFogReveal(mid[0], mid[1], 260); hCoMapped({ se: [s.reg], fo: [[mid[0], mid[1], 260]] });   // (your people have stood there: its land is known, and its ground is on the map)
     const stale = !hMissionKinds(s, R).includes(k); if (HSITE.live[s.id]) hSiteDespawn(s); if (!stale && rv && rv.truce) hTruceBreak(rv);
     if (foe > 0 && !stale) hMissionFight(M, foe, type, res, 0);
     if (stale) { say('There was nothing left for them to do at ' + nm + ': somebody had been there before them.', '#b9bdd0'); say('They turned for home with nothing done, and nothing lost.', '#8b8fa3'); }
@@ -36294,7 +36313,7 @@ function hTableKey(k) { if (k.startsWith('Digit')) { const n = +k[5]; if (n >= 1
 // the place under a point of the board: a known place if one is near, else the stretch of ground itself
 function hTablePick(ux, uy, mx, my, k) {
   const C = HC, S = HS; let best = null, bd = 8;
-  for (const s of C.sites) { if (!S.seen[s.reg]) continue; const d = hypot(ux - (mx + (s.x - C.x0) / 16 * k), uy - (my + (s.y - C.y0) / 16 * k)); if (d < bd) { bd = d; best = s; } }
+  for (const s of C.sites) { if (!hPlaceKnown(s)) continue; const d = hypot(ux - (mx + (s.x - C.x0) / 16 * k), uy - (my + (s.y - C.y0) / 16 * k)); if (d < bd) { bd = d; best = s; } }
   if (best) return { site: best.id, reg: best.reg };
   const R = hRegAt(C.x0 + (ux - mx) / k * 16, C.y0 + (uy - my) / k * 16); return R ? { site: -1, reg: R.id } : null;
 }
@@ -36309,7 +36328,7 @@ function hTableIcon(c, x, y, kind, col) {
   else if (kind === 'mine') { r(-4, -3, 9, 7, INK); r(-3, -2, 7, 5, col); r(-1, -1, 3, 4, INK); r(0, 1, 1, 1, '#ffd35a'); }
   else { r(-3, -4, 7, 8, INK); r(0, -3, 1, 1, col); r(-1, -2, 3, 2, col); r(-2, 0, 5, 2, col); r(-1, 2, 3, 1, col); }
 }
-// the board: the country, the dark over what nobody has walked, what stands where, and who is on the roads
+// the board: the country, the black over what nobody has seen, what stands where, and who is on the roads
 // (8.7) the ring round the town once it stands, and its two gateways: gold with a gate in them, red where the road runs
 // open, pale while one goes up; before the first gate, while one is wanted, the gateways alone. Their words under the pointer
 function hTableWalls(c, P, bx) {
@@ -36327,25 +36346,26 @@ function hTableMap(c, mx, my, k) {
   c.fillStyle = INK; c.fillRect(mx - 1, my - 1, mw + 2, mh + 2); c.drawImage(hCountryMap(), mx, my, mw, mh);
   // (B: the box of every mark drawn, so that a region's name crosses as few of them as it can: hTableNames, after them all)
   const B = [], bx = (x, y, w, h) => B.push([x, y, w, h]), lift = HMAPC().bright;
-  for (const R of C.regs) {
-    const x = round(mx + R.i * rw), y = round(my + R.j * rh), w = round(mx + (R.i + 1) * rw) - x, h = round(my + (R.j + 1) * rh) - y, seen = S.seen[R.id];
-    if (!seen) { c.fillStyle = 'rgba(12,9,20,.82)'; c.fillRect(x, y, w, h); if (touchClear(x + w / 2 - 4, y + h / 2 - 5, 8, 9)) textC(c, '?', x + w / 2, y + h / 2 - 4, '#4a4460', 1, drawText); }
-    else if (lift > 0) { c.globalCompositeOperation = 'screen'; c.fillStyle = 'rgba(255,244,220,' + lift + ')'; c.fillRect(x, y, w, h); c.globalCompositeOperation = 'source-over'; }   // (6.8: the land you know, lit up enough to be read)
+  if (lift > 0) { c.globalCompositeOperation = 'screen'; c.fillStyle = 'rgba(255,244,220,' + lift + ')'; c.fillRect(mx, my, mw, mh); c.globalCompositeOperation = 'source-over'; }   // (6.8: the land you know, lit up enough to be read)
+  hInkDraw(c, mx, my, mw, mh);   // (and what nobody of yours has seen, black: 32-fog.js)
+  for (const R of C.regs) {   // (a faint line between the stretches, and a '?' where nobody has been at all: each can be chosen, to send scouts to)
+    const x = round(mx + R.i * rw), y = round(my + R.j * rh), w = round(mx + (R.i + 1) * rw) - x, h = round(my + (R.j + 1) * rh) - y;
+    if (!S.seen[R.id] && touchClear(x + w / 2 - 4, y + h / 2 - 5, 8, 9)) textC(c, '?', x + w / 2, y + h / 2 - 4, '#4a4460', 1, drawText);
     c.fillStyle = 'rgba(255,255,255,.08)'; if (R.i) c.fillRect(x, y, 1, h); if (R.j) c.fillRect(x, y, w, 1);
     if (sel && sel.site < 0 && sel.reg === R.id) hFrame(c, x + 2, y + 2, w - 4, h - 4, '#ffd35a', 7); else if (hv && hv.site < 0 && hv.reg === R.id) hFrame(c, x + 2, y + 2, w - 4, h - 4, 'rgba(255,255,255,.5)', 5);
   }
   for (const s of C.sites) {
-    if (!S.seen[s.reg]) continue; const p = P(s.x, s.y), L = S.land[s.id], rv = s.kind === 'hold' ? hRivalOf(s) : null, mine = (L && L.own) || (rv && rv.out), quiet = !mine && s.kind !== 'grove' && !hSiteHeld(s).length;
+    if (!hPlaceKnown(s)) continue; const p = P(s.x, s.y), L = S.land[s.id], rv = s.kind === 'hold' ? hRivalOf(s) : null, mine = (L && L.own) || (rv && rv.out), quiet = !mine && s.kind !== 'grove' && !hSiteHeld(s).length;
     hTableIcon(c, p[0], p[1], s.kind, mine ? '#7ddc6f' : quiet ? '#8b8fa3' : rv ? HRCOL[rv.col][0] : HTCOL[s.kind]); bx(p[0] - 5, p[1] - 8, 11, 13);
     if (sel && sel.site === s.id) hFrame(c, p[0] - 6, p[1] - 8, 13, 14, '#ffd35a', 3);
     else if (hv && hv.site === s.id) { hFrame(c, p[0] - 6, p[1] - 8, 13, 14, '#fff', 3); const AO = mine || quiet || s.kind === 'grove' ? null : hArmyOddsLine(s); TOWN.tip = [[hSiteName(s).toUpperCase(), mine ? '#7ddc6f' : rv ? HRCOL[rv.col][0] : HTCOL[s.kind]], [mine ? 'yours' : quiet ? 'quiet: nobody holds it' : s.kind === 'grove' ? 'good water' : hSiteWho(s) + (rv && !rv.out ? ': ' + hRivalComes(rv) : ''), '#e9dcc0']]; if (AO) TOWN.tip.push([AO[0], AO[1]]); }   // (1.5: the odds for your whole army, and how many a rival comes with)
   }
   if (typeof hWayTable === 'function') hWayTable(c, P);   // (the waystones: 49-wayside.js)
-  if (C.way && S.way) for (const ws of C.way.stones) if (S.seen[ws.reg]) { const p = P(ws.x, ws.y); bx(p[0] - 2, p[1] - 3, 5, 6); }
-  // (2.4: the goal's place, marked; the outlaws' palisade wears its own mark even before anyone has walked there)
-  { const cm = hSanctCamp(); if (cm && !S.seen[cm.reg] && S.sanct && S.sanct.sign) { const p = P(cm.x, cm.y); hTableIcon(c, p[0], p[1], 'camp', HTCOL.camp); bx(p[0] - 5, p[1] - 5, 11, 8); } const at = hGoalAt(); if (at) { const p = P(at[0], at[1]), bb = (G.time >> 3) & 1; c.fillStyle = INK; c.fillRect(p[0] - 4, p[1] - 4, 9, 9); c.fillStyle = bb ? '#fff1a8' : '#ffd35a'; c.fillRect(p[0] - 3, p[1] - 3, 7, 7); c.fillStyle = INK; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); bx(p[0] - 4, p[1] - 4, 9, 9); } }
+  if (C.way && S.way) for (const ws of C.way.stones) if (S.way.lit[ws.reg] || hPlaceKnown(ws)) { const p = P(ws.x, ws.y); bx(p[0] - 2, p[1] - 3, 5, 6); }
+  // (2.4: the goal's place, marked, with QUEST POPUPS on; the outlaws' palisade wears its own mark even before anyone has walked there)
+  { const cm = hSanctCamp(); if (cm && !hPlaceKnown(cm) && S.sanct && S.sanct.sign) { const p = P(cm.x, cm.y); hTableIcon(c, p[0], p[1], 'camp', HTCOL.camp); bx(p[0] - 5, p[1] - 5, 11, 8); } const at = hQuestOn() ? hGoalAt() : null; if (at) { const p = P(at[0], at[1]), bb = (G.time >> 3) & 1; c.fillStyle = INK; c.fillRect(p[0] - 4, p[1] - 4, 9, 9); c.fillStyle = bb ? '#fff1a8' : '#ffd35a'; c.fillRect(p[0] - 3, p[1] - 3, 7, 7); c.fillStyle = INK; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); bx(p[0] - 4, p[1] - 4, 9, 9); } }
   // (6.8: a place WORD ON THE ROAD names, where nobody of yours has been: a pin where it is, the word under the pointer)
-  { let n = 0; for (const q of S.news) { const a = q[3]; if (n >= HMAPC().news) break; if (!a || S.seen[hRegAt(a[0], a[1]).id]) continue; n++; const p = P(a[0], a[1]); hMapPin(c, p[0], p[1], '#e9dcc0', '!'); bx(p[0] - 5, p[1] - 15, 11, 16); if (inR(p[0] - 5, p[1] - 15, 11, 16)) TOWN.tip = [['WORD ON THE ROAD', '#e9dcc0'], ['day ' + q[0] + ': ' + q[1], q[2] || '#b9bdd0', null, 1], ['nobody of yours has been there', '#8b8fa3']]; } }
+  { let n = 0; for (const q of S.news) { const a = q[3]; if (n >= HMAPC().news) break; if (!a || hPlaceKnown({ reg: hRegAt(a[0], a[1]).id, x: a[0], y: a[1] })) continue; n++; const p = P(a[0], a[1]); hMapPin(c, p[0], p[1], '#e9dcc0', '!'); bx(p[0] - 5, p[1] - 15, 11, 16); if (inR(p[0] - 5, p[1] - 15, 11, 16)) TOWN.tip = [['WORD ON THE ROAD', '#e9dcc0'], ['day ' + q[0] + ': ' + q[1], q[2] || '#b9bdd0', null, 1], ['nobody of yours has been there', '#8b8fa3']]; } }
   // the roads your people are on: a dotted line to where they are bound, and where they are along it
   for (const M of S.missions) {
     const out = M.st === 'out', a = out ? P(M.x0, M.y0) : P(M.x1, M.y1), z = out ? P(M.x1, M.y1) : P(hMid(), 184), f = min(1, M.t / (out ? M.t0 : M.tb)), col = M.sq & 15 ? HSQ[M.sq & 1 ? 0 : M.sq & 2 ? 1 : M.sq & 4 ? 2 : 3].col : '#e9dcc0', n = max(1, floor(hypot(z[0] - a[0], z[1] - a[1]) / 4));
@@ -36388,7 +36408,7 @@ function hTableNames(c, mx, my, rw, rh, B) {
 // has no room for them)
 function hTableWords(s, R, seen) {
   const S = HS, out = [];
-  if (!s) { if (!seen) return [['Nobody of yours has been there. Scouts would put it on the map, and say who holds what.', '#b9bdd0']]; const n = HC.sites.filter(q => q.reg === R.id).length; return [['It gives ' + Object.keys(HFORAGE[R.bio] || HFORAGE.vale).join(', ') + ' to those who work it. ' + (R.home ? 'Your own vale.' : ['Quiet ground.', 'Not safe ground.', 'Dangerous ground.', 'Deadly ground: the far borderlands.'][min(3, R.ring | 0)]) + ' ' + n + (n === 1 ? ' place' : ' places') + ' known in it.', '#b9bdd0']]; }
+  if (!s) { if (!seen) return [['Nobody of yours has been there. Scouts would put it on the map, and say who holds what.', '#b9bdd0']]; const n = HC.sites.filter(q => q.reg === R.id && hPlaceKnown(q)).length; return [['It gives ' + Object.keys(HFORAGE[R.bio] || HFORAGE.vale).join(', ') + ' to those who work it. ' + (R.home ? 'Your own vale.' : ['Quiet ground.', 'Not safe ground.', 'Dangerous ground.', 'Deadly ground: the far borderlands.'][min(3, R.ring | 0)]) + (n ? ' ' + n + (n === 1 ? ' place' : ' places') + ' known in it.' : ' No place is known in it.'), '#b9bdd0']]; }
   const L = S.land[s.id], rv = s.kind === 'hold' ? hRivalOf(s) : null, held = hSiteHeld(s);
   const K = s.kind !== 'grove' && hCastleOf(s), behind = K ? ', behind ' + (K.tier === 'stockade' ? 'a stockade' : K.tier === 'fort' ? 'the stakes of a fort' : 'the walls of a ' + K.tier) : '';
   if (rv) { if (rv.out) return [['Yours. Its carts come in each morning, and its bows are yours.', '#7ddc6f']]; out.push(['Held by ' + hSiteWho(s) + behind + '.' + (rv.truce ? ' There is peace between you: this would break it.' : ''), rv.truce ? '#ff9a8a' : '#e9dcc0']); const AO = hArmyOddsLine(s); if (AO) out.push([cap1(AO[0]), AO[1]]); out.push(['Their raids ' + hRivalComes(rv).replace('comes', 'come') + ': ' + hStrWord(rv) + '.', '#e9dcc0'], [cap1(hTakeWords(s)), '#8b8fa3'], [rv.n + ': ' + HRT[rv.trait].d + '.', HRCOL[rv.col][0]]); return out; }   // (1.5: how many they come with, the odds for your whole army, what taking it gives)
@@ -36487,7 +36507,7 @@ const hTableOutW = () => max(112, ...HS.missions.map(M => 118 + HSQ.reduce((w, q
 function hTableWardens(c, x, y, w, h) {
   const S = HS, cut = h < 41 + S.rivals.length * 30, roomy = !cut && h >= 62 + S.rivals.length * 39, rh = cut ? 20 : roomy ? 39 : 30; hBox(c, x, y, w, h, '#ff9a8a'); textS(c, 'THE OTHER WARDENS', x + 6, y + 5, '#ff9a8a', min(1, (w - 12) / textW('THE OTHER WARDENS'))); let ly = y + 19;   // (cut short, two lines each: where each one's hall is, is under the pointer)
   for (const r of S.rivals) {
-    if (ly + rh - 3 > y + h) break; const st = HC.sites[r.site], seen = st && S.seen[st.reg], col = HRCOL[r.col][0];
+    if (ly + rh - 3 > y + h) break; const st = HC.sites[r.site], seen = st && hPlaceKnown(st), col = HRCOL[r.col][0];
     c.fillStyle = INK; c.fillRect(x + 5, ly - 1, 7, 9); c.fillStyle = r.out ? '#7ddc6f' : col; c.fillRect(x + 6, ly, 5, 7); drawText(c, r.n, x + 15, ly, r.out ? '#8b8fa3' : col); const sw = r.out ? 'gone' : hStrWord(r); drawText(c, sw, x + w - 6 - textW(sw) - (cut && !r.out && !r.truce ? 44 : 0), ly, '#b9bdd0');
     if (!cut) { const wh = st ? (seen ? HC.regs[st.reg].name : hWay(st.x, st.y)) : '', full = 'of ' + r.hold + (wh ? ', ' + wh : ''); drawText(c, textW(full) <= w - 12 ? full : touchFitLabel('of ' + r.hold, w - 12), x + 6, ly + 9, '#8b8fa3'); }
     if (seen && !r.out) hit(x, ly - 2, w, rh - 1, () => { HWT.sel = { site: st.id, reg: st.reg }; sfx('ui'); }, false, 'btn:warden ' + r.n);
@@ -41115,29 +41135,33 @@ HDRAW.poi = function (K, lv, o) {
 //  your scouts have put on the map; and once drawn back it stays back. The home vale is known from the first.
 //    HFOG.bits    one byte to each 64-pixel square of the country: 1, seen        hFogReveal  draw it back from a circle
 //    hFogSave     the squares, packed a bit to each into letters (HS.witch.fog)   hFogDraw    the fog over the view
-//    hFogMini     the same over the corner map (gone, once the council knows      hFogRegion  a whole region, seen
-//                 cartography: the map is drawn, though the ground is not seen)
+//    hInkDraw     black ink over it on every map (thinned, once the council       hFogRegion  a whole region, seen
+//                 knows cartography: the land shows through, though its ground    hPlaceKnown whether a place may be marked
+//                 is not seen)                                                                on the maps
 // ============================================================
-const HFOG = { cell: 64, cw: 0, ch: 0, bits: null, cv: null, g: null, dirty: true, key: null, col: '', n: 0 };
+const HFOG = { cell: 64, cw: 0, ch: 0, bits: null, cv: null, g: null, dirty: true, key: null, col: '', n: 0, v: 0 };   // (v: goes up by one whenever what has been seen changes. The maps' ink goes by it)
 const hFogOn = () => !!(HFOG.bits && HFOG.key === HC.key);
 function hFogInit() {
   const F = HFOG, C = HC; F.cw = ceil(C.W / F.cell); F.ch = ceil(C.H / F.cell); F.bits = new Uint8Array(F.cw * F.ch);
-  const m = mk(F.cw, F.ch); F.cv = m[0]; F.g = m[1]; F.dirty = true; F.key = C.key; F.n = 0; F.col = '';
+  const m = mk(F.cw, F.ch); F.cv = m[0]; F.g = m[1]; F.dirty = true; F.key = C.key; F.n = 0; F.col = ''; F.v++;
 }
 // a world has opened (28-witch.js asks): the fog as it was left, or (a world from before there was fog, or a new one)
 // all the land already walked or scouted known, and the rest under it
 function hFogBegin() {
-  const C = HC, W = HS && HS.witch; if (!C.k || !W) return; hFogInit();
-  const ok = hFogLoad(W.fog); for (const R of C.regs) if (R.home || (!ok && HS.seen[R.id])) hFogRegion(R);
+  const C = HC, S = HS, W = S && S.witch; if (!C.k || !W) return; hFogInit();
+  // (a world from before the maps were inked, W.told.ink not set: a region seen whole ended in straight lines, and is run
+  // out unevenly, once; and a place taken or cleared there keeps its mark, for its ground is seen)
+  const ok = hFogLoad(W.fog), old = !W.told.ink, L = C.regs.filter(R => R.home || (ok ? old && hFogWhole(R) : S.seen[R.id])); W.told.ink = 1; for (const R of L) hFogRegion(R);
+  if (old) for (const s of C.sites) { const l = S.land[s.id]; if (l && (l.own || l.c) && S.seen[s.reg]) hFogReveal(...hSiteMid(s), 260); }
   // (and all the ground the street may come to stand on: at its longest it runs out past the sides of its own region)
   const F = HFOG, s = F.cell, at = (v, a, n) => clamp(floor((v - a) / s), 0, n - 1);
-  for (let j = at(HPLAN.top, C.y0, F.ch); j <= at(HPLAN.bot, C.y0, F.ch); j++) for (let i = at(hMid() - HPLAN.half - 60, C.x0, F.cw); i <= at(hMid() + HPLAN.half + 60, C.x0, F.cw); i++) F.bits[j * F.cw + i] = 1;
+  hFogBlot(at(hMid() - HPLAN.half - 60, C.x0, F.cw), at(HPLAN.top, C.y0, F.ch), at(hMid() + HPLAN.half + 60, C.x0, F.cw) + 1, at(HPLAN.bot, C.y0, F.ch) + 1);
 }
 function hFogLoad(s) {
   const F = HFOG, n = F.cw * F.ch, nb = ceil(n / 8); if (typeof s !== 'string' || !s || !/^[A-Za-z0-9+/]+=*$/.test(s)) return false;
   let b; try { b = atob(s); } catch (e) { return false; } if (b.length !== nb) return false;
-  for (let i = 0; i < n; i++) F.bits[i] = (b.charCodeAt(i >> 3) >> (i & 7)) & 1;
-  F.dirty = true; return true;
+  for (let i = 0; i < n; i++) F.bits[i] |= (b.charCodeAt(i >> 3) >> (i & 7)) & 1;   // (laid over what is seen already: a friend's own ground, over the town's. 98-together.js)
+  F.dirty = true; F.v++; return true;
 }
 function hFogSave() {
   const F = HFOG, W = HS && HS.witch; if (!hFogOn()) return W ? W.fog : ''; const n = F.cw * F.ch, a = new Uint8Array(ceil(n / 8));
@@ -41150,13 +41174,29 @@ function hFogReveal(x, y, R) {
   const F = HFOG, C = HC; if (!hFogOn()) return 0; const s = F.cell, i0 = max(0, floor((x - R - C.x0) / s)), i1 = min(F.cw - 1, floor((x + R - C.x0) / s)), j0 = max(0, floor((y - R - C.y0) / s)), j1 = min(F.ch - 1, floor((y + R - C.y0) / s));
   let n = 0;
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const o = j * F.cw + i; if (F.bits[o]) continue; const dx = C.x0 + (i + .5) * s - x, dy = (C.y0 + (j + .5) * s - y) * 1.2; if (dx * dx + dy * dy < R * R) { F.bits[o] = 1; n++; } }
-  if (n) { F.dirty = true; F.n += n; G.dirty = true; } return n;
+  if (n) { F.dirty = true; F.v++; F.n += n; G.dirty = true; } return n;
 }
-// a whole region seen at once: the home vale, or one your scouts have mapped (18-wartable.js asks)
-function hFogRegion(R) {
-  const F = HFOG, C = HC; if (!hFogOn() || !R) return; const s = F.cell;
-  for (let j = floor((R.y - C.y0) / s); j < ceil((R.y + HREG.h - C.y0) / s); j++) for (let i = floor((R.x - C.x0) / s); i < ceil((R.x + HREG.w - C.x0) / s); i++) if (i >= 0 && j >= 0 && i < F.cw && j < F.ch) F.bits[j * F.cw + i] = 1;
-  F.dirty = true; G.dirty = true;
+// a whole region seen at once: the home vale, or one your scouts have mapped (18-wartable.js asks). It is opened a little
+// way past its sides too, further here and nearer there, or it would lie on the map as a square with ruled sides
+function hFogRegion(R) { if (!hFogOn() || !R) return; hFogBlot(...hFogBox(R)); G.dirty = true; }
+// a region's squares: from, and up to but not with
+const hFogBox = R => { const C = HC, s = HFOG.cell; return [floor((R.x - C.x0) / s), floor((R.y - C.y0) / s), ceil((R.x + HREG.w - C.x0) / s), ceil((R.y + HREG.h - C.y0) / s)]; };
+function hFogWhole(R) { const F = HFOG, [i0, j0, i1, j1] = hFogBox(R); for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) if (!F.bits[j * F.cw + i]) return false; return true; }
+// the squares i0 to i1 - 1, j0 to j1 - 1 seen, and an uneven rim of what lies round them. By the world's own seed, so it is
+// the same rim each time, and in everybody's game. Where something the maps would mark stands on the rim (N: a place, a
+// waystone, a thing by the road: the square of the box nearest to it, and how far out from that it is), the rim stops short
+// of it, a square to each side: what is out there is for whoever goes to look. (It is a bay in the edge like any other: that
+// one square alone left black was a round hole in the seen ground, and as good as a mark)
+function hFogBlot(i0, j0, i1, j1) {
+  const F = HFOG, C = HC, s = F.cell, [a, b] = BALANCE_CONFIG.cam.fog.past, m = ceil(b), N = [], X = i => clamp(i, i0, i1 - 1), Y = j => clamp(j, j0, j1 - 1);
+  const put = (x, y) => { const i = floor((x - C.x0) / s), j = floor((y - C.y0) / s), d = hypot(i - X(i), j - Y(j)); if (d && d < m + 1) N.push([X(i), Y(j), d]); };
+  for (const q of C.sites) { put(q.x, q.y); put(...hSiteMid(q)); }
+  for (const L of [C.way && C.way.stones, C.way && C.way.spots, C.sanct && C.sanct.list]) for (const p of L || []) put(p.x, p.y);
+  for (let j = max(0, j0 - m); j < min(F.ch, j1 + m); j++) for (let i = max(0, i0 - m); i < min(F.cw, i1 + m); i++) {
+    const d = hypot(i - X(i), j - Y(j));
+    if (!d || (d < lerp(a, b, clamp((vnoise(i * .27 + 40, j * .27 + 40) * .65 + vnoise(i * .61 + 90, j * .61 + 90) * .35 - .25) / .5, 0, 1)) && !N.some(q => d > q[2] - .5 && hypot(X(i) - q[0], Y(j) - q[1]) < 1.6))) F.bits[j * F.cw + i] = 1;
+  }
+  F.dirty = true; F.v++;
 }
 // whether a point of the world has been seen
 function hFogSeen(x, y) { const F = HFOG, C = HC; if (!hFogOn()) return true; const i = floor((x - C.x0) / F.cell), j = floor((y - C.y0) / F.cell); return i < 0 || j < 0 || i >= F.cw || j >= F.ch || !!F.bits[j * F.cw + i]; }
@@ -41202,10 +41242,65 @@ function hFogDraw(c, left, top, vw, vh) {
   }
   c.globalAlpha = 1;
 }
-// the corner map (8-panels.js asks): what has been seen of a region known, and what has not
-function hFogMini(c, x, y, w, h, sx, sy) {
-  const F = HFOG; if (!hFogOn() || hTech('maps')) return; hFogFresh();
-  const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.globalAlpha = .62; c.drawImage(F.cv, sx / 4, sy / 4, w / 4, h / 4, x, y, w, h); c.globalAlpha = 1; c.imageSmoothingEnabled = sm;
+
+// ---------------- the maps ----------------
+// may a place of the country, or a waystone, be marked on the maps? Once its own ground has been seen (to have set foot in
+// its land is neither enough nor needed), or it is yours, or the council knows cartography. What the game has told you of is
+// marked whether this says so or not: a lit waystone, the word on the road, a raid
+function hPlaceKnown(s) { const L = s.stone ? null : HS.land[s.id]; return !!(hTech('maps') || (L && L.own) || (hFogOn() && (hFogSeen(s.x, s.y) || hFogSeen(...hSiteMid(s))))); }   // (s.stone: a waystone, whose number is counted apart from the places')
+// the middle of what stands at a place: of its stronghold, which may have been built some way from the point the place is
+// marked at, where there was dry ground for it (41-castles.js hCastleSpot); else that point itself
+function hSiteMid(s) { const K = s.stone ? null : hCastleOf(s); return K ? [K.x, K.y] : [s.x, s.y]; }
+// the ink: one picture of the whole country, a pixel to a tile as hCountryMap is, black where nobody of yours has seen and
+// clear where they have, its edge soft and uneven as a blot's. Every map lays it over the land and under its marks.
+//   HINK   v: the count of HFOG it was painted for. was: the squares seen when it was. grain: how unevenly the ink runs
+const HINK = { key: '', v: -1, cv: null, g: null, was: null, grain: null };
+// (128 by 128, from 0 to 1, and it comes round again at its edges)
+function hInkGrain() {
+  if (HINK.grain) return HINK.grain; const N = 128, A = new Float32Array(N * N); let lo = 9, hi = -9;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let s = 0; for (const [c, k] of [[16, .3], [8, .4], [4, .3]]) { const n = N / c, fx = x / c, fy = y / c, i = floor(fx), j = floor(fy), u = smooth(fx - i), v = smooth(fy - j), q = (a, b) => hh(a % n, b % n, 600 + c); s += k * lerp(lerp(q(i, j), q(i + 1, j), u), lerp(q(i, j + 1), q(i + 1, j + 1), u), v); }
+    A[y * N + x] = s; lo = min(lo, s); hi = max(hi, s);
+  }
+  for (let o = 0; o < N * N; o++) A[o] = (A[o] - lo) / (hi - lo); return HINK.grain = A;
+}
+// the squares i0 to i1, j0 to j1 painted, both ends with them. A square that has been seen is worth how much of what lies
+// round it has been (two squares each way, the near ones counting most: 1, if all of it); one that has not is worth .1, so
+// little that no part of it is ever thinned by its neighbours. That runs on smoothly from square to square, and the ink is
+// whole where it falls to .6, or sooner, by the grain: its edge wanders half a square to one and a half in over what has
+// been seen, and so never lies along the squares
+function hInkPaint(i0, i1, j0, j1) {
+  const F = HFOG, B = F.bits, cw = F.cw, ch = F.ch, I = BALANCE_CONFIG.map.ink, K = [1, 4, 6, 4, 1], N = hInkGrain(), nw = i1 - i0 + 3, V = new Float32Array(nw * (j1 - j0 + 3)), at = (i, j) => B[clamp(j, 0, ch - 1) * cw + clamp(i, 0, cw - 1)];
+  for (let j = j0 - 1, o = 0; j <= j1 + 1; j++) for (let i = i0 - 1; i <= i1 + 1; i++, o++) {
+    if (!at(i, j)) { V[o] = .1; continue; }
+    let s = 0; for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (at(i + x, j + y)) s += K[x + 2] * K[y + 2]; V[o] = s / 256;
+  }
+  const w = (i1 - i0 + 1) * 4, h = (j1 - j0 + 1) * 4, img = HINK.g.createImageData(w, h), d = img.data, [r, g, b] = I.col;
+  for (let y = 0, o = 0; y < h; y++) {
+    const fy = (y + .5) / 4 + .5, j = floor(fy), v = fy - j, gy = ((j0 * 4 + y) & 127) * 128;
+    for (let x = 0; x < w; x++, o += 4) {
+      const fx = (x + .5) / 4 + .5, i = floor(fx), u = fx - i, q = j * nw + i, s = lerp(lerp(V[q], V[q + 1], u), lerp(V[q + nw], V[q + nw + 1], u), v);
+      d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = round(255 * (1 - smooth((s - .6 - I.creep * N[gy + ((i0 * 4 + x) & 127)]) / I.soft)));
+    }
+  }
+  HINK.g.putImageData(img, i0 * 4, j0 * 4);
+}
+// the picture made up to date: black all over for a new country, and from then on painted only about the squares that have
+// been seen since the last look, a small box to each patch of them (one box about them all would be nearly the whole country
+// whenever two people far apart each saw something new)
+function hInkFresh() {
+  const F = HFOG, I = HINK, B = F.bits, cw = F.cw, ch = F.ch; if (I.v === F.v) return; I.v = F.v;
+  if (!I.cv || I.key !== F.key || I.cv.width !== cw * 4 || I.cv.height !== ch * 4) { const m = mk(cw * 4, ch * 4); I.cv = m[0]; I.g = m[1]; I.key = F.key; I.was = new Uint8Array(cw * ch); I.g.fillStyle = rgb(BALANCE_CONFIG.map.ink.col); I.g.fillRect(0, 0, cw * 4, ch * 4); }
+  const W = I.was, L = [];
+  for (let o = 0, n = cw * ch; o < n; o++) if (B[o] !== W[o]) { const i = o % cw, j = (o - i) / cw, q = L.find(q => i >= q[0] - 8 && i <= q[1] + 8 && j <= q[3] + 8); if (q) { q[0] = min(q[0], i); q[1] = max(q[1], i); q[3] = j; } else L.push([i, i, j, j]); }
+  W.set(B); for (const q of L) hInkPaint(max(0, q[0] - 3), min(cw - 1, q[1] + 3), max(0, q[2] - 3), min(ch - 1, q[3] + 3));   // (3: as far as a square's being seen reaches in the painting)
+}
+// the ink over a map: the box of the screen the map fills, and, in tiles, the part of the country it shows (all of it, if
+// that is not said)
+function hInkDraw(c, x, y, w, h, sx = 0, sy = 0, sw = HC.tw, sh = HC.th) {
+  if (!hFogOn()) { c.fillStyle = rgb(BALANCE_CONFIG.map.ink.col); c.fillRect(x, y, w, h); return; }
+  hInkFresh(); const a = c.globalAlpha, sm = c.imageSmoothingEnabled;
+  c.globalAlpha = hTech('maps') ? BALANCE_CONFIG.map.ink.thin : 1; c.imageSmoothingEnabled = w !== sw; c.drawImage(HINK.cv, sx, sy, sw, sh, x, y, w, h); c.globalAlpha = a; c.imageSmoothingEnabled = sm;
 }
 
 // ============================================================
@@ -46714,17 +46809,17 @@ function hWayGlow(c, al) {
   for (const p of C.way.spots) one(p); for (const p of HWAY.tmp) one(p);
   for (const s of C.way.stones) if (inV(s) && HS.way.lit[s.reg]) hGlowDot(c, s.x, s.y - 38, 18, '255,170,80', .2 + .4 * nk + .05 * sin(t * .2 + s.seed));
 }
-// on the small map: the waystones (lit, or cold where the region is known), and what is by the roads once seen (8-panels.js asks)
+// on the small map: the waystones (lit, or cold once found), and what is by the roads once seen (8-panels.js asks)
 function hWayMini(dot, P) {
   const C = HC; if (!C.way || !HS || !HS.way) return; const S = HS;
-  for (const s of C.way.stones) { const lit = S.way.lit[s.reg]; if (lit) dot(P(s.x, s.y), '#ffb347', 3); else if (S.seen[s.reg]) dot(P(s.x, s.y), '#8b8fa3', 2); }
+  for (const s of C.way.stones) { const lit = S.way.lit[s.reg]; if (lit) dot(P(s.x, s.y), '#ffb347', 3); else if (hPlaceKnown(s)) dot(P(s.x, s.y), '#8b8fa3', 2); }
   const one = p => { if (hWaySt(p) >= 2 || !hFogSeen(p.x, p.y)) return; const k = hWayKind(p); dot(P(p.x, p.y), k === 'ambush' || k === 'patrol' || k === 'shrine' ? '#ff9a8a' : '#e9dcc0', 2); };
   for (const p of C.way.spots) one(p); for (const p of HWAY.tmp) one(p);
 }
 // on the war table: the waystones, lit and cold (18-wartable.js asks)
 function hWayTable(c, P) {
   const C = HC; if (!C.way || !HS || !HS.way) return;
-  for (const s of C.way.stones) { if (!HS.seen[s.reg]) continue; const p = P(s.x, s.y), lit = HS.way.lit[s.reg]; c.fillStyle = INK; c.fillRect(p[0] - 2, p[1] - 3, 5, 6); c.fillStyle = lit ? '#ffb347' : '#5a5468'; c.fillRect(p[0] - 1, p[1] - 2, 3, 4); if (lit) { c.fillStyle = '#ffd35a'; c.fillRect(p[0], p[1] - 2, 1, 1); } }
+  for (const s of C.way.stones) { const lit = HS.way.lit[s.reg]; if (!lit && !hPlaceKnown(s)) continue; const p = P(s.x, s.y); c.fillStyle = INK; c.fillRect(p[0] - 2, p[1] - 3, 5, 6); c.fillStyle = lit ? '#ffb347' : '#5a5468'; c.fillRect(p[0] - 1, p[1] - 2, 3, 4); if (lit) { c.fillStyle = '#ffd35a'; c.fillRect(p[0], p[1] - 2, 1, 1); } }
 }
 
 // ---------------- what can be done at each ----------------
@@ -46799,7 +46894,7 @@ function hWayFree(p) {
 function hWayBivouac(p) { const T = BALANCE_CONFIG.travel.patrol; hWaySet(p, 2); hWildLoot(p, { food: T.food, iron: 1 }); sfx('pickup', 0); hSay('The scouts have not come back to it. What they left is yours.', '#d8c8a0'); return false; }
 // what a traveler or a scout's map tells you: the nearest place you do not know yet goes on your map
 function hWayTip(p, said) {
-  const S = HS; let best = null, bd = 1e9; for (const s of HC.sites) { if (S.seen[s.reg] && hFogSeen(s.x, s.y)) continue; const d = hypot(s.x - p.x, s.y - p.y); if (d < bd) { bd = d; best = s; } }
+  const S = HS; let best = null, bd = 1e9; for (const s of HC.sites) { if (hFogSeen(s.x, s.y) || hFogSeen(...hSiteMid(s))) continue; const d = hypot(s.x - p.x, s.y - p.y); if (d < bd) { bd = d; best = s; } }
   if (!best) return false; S.seen[best.reg] = 1; if (typeof hFogReveal === 'function') hFogReveal(best.x, best.y, 360); G.dirty = true;
   hSay(said + hSiteName(best) + ', ' + hWayDir(p.x, p.y, best.x, best.y) + '. It is on your map now.', '#ffd35a'); return true;
 }
@@ -47205,7 +47300,7 @@ function drawTravel(c) {
   else { const aw = uw - lw - 28; k = min(aw / C.tw, (uh - 28 - 74) / C.th); mx = 10 + round((aw - C.tw * k) / 2); my = 18; lx = uw - lw - 10; ly = 18; lh = uh - ly - 7; cardH = uh - 7 - (my + round(C.th * k) + 6); }
   const mw = round(C.tw * k), mh = round(C.th * k), P = (wx, wy) => [round(mx + (wx - C.x0) / 16 * k), round(my + (wy - C.y0) / 16 * k)];
   c.fillStyle = INK; c.fillRect(mx - 1, my - 1, mw + 2, mh + 2); c.drawImage(hCountryMap(), mx, my, mw, mh);
-  for (const R of C.regs) if (!S.seen[R.id]) { const p0 = P(R.x, R.y), p1 = P(R.x + HREG.w, R.y + HREG.h); c.fillStyle = 'rgba(12,9,20,.82)'; c.fillRect(p0[0], p0[1], p1[0] - p0[0], p1[1] - p0[1]); }
+  hInkDraw(c, mx, my, mw, mh);   // (what nobody of yours has seen, black: 32-fog.js)
   hWayTable(c, P);
   const sel = D[HWAY.sel], f0 = P(F.x, F.y);
   if (sel) { const z = P(sel.x, sel.y), n = max(1, floor(hypot(z[0] - f0[0], z[1] - f0[1]) / 3)); c.fillStyle = '#ffd35a'; for (let i = 0; i <= n; i++) if (((i + (G.time >> 2)) & 3) < 2) c.fillRect(round(f0[0] + (z[0] - f0[0]) * i / n), round(f0[1] + (z[1] - f0[1]) * i / n), 1, 1); }
@@ -50583,7 +50678,7 @@ function hRivalMood(rv) { const d = hTownDay(); return rv.out ? ['yours', '#7ddc
 // the town's code for a bare one)
 function hRivalLine(rv) {
   const S = HS, s = HC.sites && HC.sites[rv.site], d = hTownDay(); if (rv.out) return cap1(rv.hold) + ' is yours: its fire burns for Hearthhold.';
-  const where = s ? cap1(rv.hold) + ' lies ' + hWay(s.x, s.y) + (S.seen[s.reg] ? ' (war table)' : ' (not on your war table yet)') : cap1(rv.hold), why = hRelWhyOf(rv);
+  const where = s ? cap1(rv.hold) + ' lies ' + hWay(s.x, s.y) + (hPlaceKnown(s) ? ' (war table)' : ' (not on your war table yet)') : cap1(rv.hold), why = hRelWhyOf(rv);
   const mood = rv.truce ? 'at peace with you until day ' + rv.truce : hRivalMood(rv)[0];
   return where + ': strength ' + r1(rv.str) + ', ' + mood + (why && !rv.truce && (rv.grudge > 0 || rv.cowed > d) ? ' because ' + why : rv.grudge > 0 && !rv.truce ? ' because you stand in their way' : '') + '.';
 }
@@ -50699,7 +50794,7 @@ function hRivalEnvoyBack(E) {
   const S = HS, r = S.rivals[E.ri], N = HENV().rival; if (!r || r.out) return; const s = HC.sites[r.site], changed = [], g0 = r.grudge;
   const said = { bold: r.n + ' heard you out standing, and said Hearthhold will be met on the road like anyone else, and no worse.', wary: r.n + ' asked a great many questions about your walls, and said a quiet road suits ' + r.hold + ' well enough.', sly: r.n + ' was all smiles, and said there is room in the country for two fires, for now.', cruel: r.n + ' laughed, and said your envoy may keep their tongue this time.' }[r.trait];
   if (r.grudge > 0) { r.grudge = max(0, r.grudge - N.ease); changed.push('their grudge eased, ' + r1(g0) + ' to ' + r1(r.grudge)); }
-  if (s && !S.seen[s.reg]) { S.seen[s.reg] = 1; if (typeof hFogRegion === 'function') hFogRegion(HC.regs[s.reg]); changed.push(r.hold + ' is on your war table now'); }
+  if (s && !(S.seen[s.reg] && hPlaceKnown(s))) { S.seen[s.reg] = 1; hFogRegion(HC.regs[s.reg]); hCoMapped({ rg: [s.reg] }); changed.push(r.hold + ' is on your war table now'); }
   const h = hRivalHouse(E.ri); if (h >= 0) changed.push(HHOUSE[h].n.toLowerCase() + ' rides with them');
   changed.push(hRivalRest(r)[0]);
   hReport('YOUR ENVOY IS BACK FROM ' + r.hold.toUpperCase(), hRiderCol(r), [['They said: "' + said + '"', '#e9dcc0'], ['What changed: ' + changed.join('; ') + '.', '#7ddc6f'], [hRivalLine(r), '#b9bdd0']], 20);
@@ -51401,7 +51496,9 @@ function hWheelHint(c, uw, uh) { const A = HARMY, foe = A.foeT > HU.t && !(A.hin
 //    rain     a few thin streaks, up to a shower that veils the land. The drops are seen to land, on the ground and on
 //             the leaves of the trees
 //    fog      a thin mist, up to a fog that closes in about you: a few steps are seen, and nobody beyond them. Thicker
-//             in the marshes, and the world blurred behind it
+//             in the marshes, and the world blurred behind it. It is made of banks, like low clouds, that go by on the wind
+//             with clear air between them; where each is at a moment is a matter of the world's clock (hMistAt), so that
+//             everyone in a shared town sees the same ones over the same ground
 //    storm    heavy rain, a dark sky, lightning; everyone goes slower in it. A strike is seen coming (the ground glows
 //             where it will land for a second). Dead under it hardly anyone lives; a step or two off it burns, less with
 //             every step; and what it comes down on is alight: a tree burns, and stands withered ever after; a roof has
@@ -51417,7 +51514,7 @@ function hWheelHint(c, uw, uh) { const A = HARMY, foe = A.foeT > HU.t && !(A.hin
 //  hWeatherDraw: over the world and under the HUD (14-view.js). The blur can be turned off (UI SETTINGS, 63-calm.js).
 //  Its numbers: BALANCE_CONFIG.weather. And the light of the day itself, going and coming slowly: hDarkK, at the end
 // ============================================================
-const HWX = { s: null, k: 'clear', nk: '', amt: 0, t: 0, end: 0, flash: 0, hits: [], fires: [], scorch: [], spl: [], said: 0, tor: null, torAsk: false, boltT: 0, rumble: 0, drops: [], flakes: [], stones: [], bits: [], lt: 0, cx: 0, cy: 0, small: null, veil: null, fog: null, wind: 0, rain: 0, hail: 0, pace: 1, most: 1, clock: 1 };   // (most: how heavy this one may get; clock: the hour at the last tick; pace: how much of their speed the weather leaves everyone)
+const HWX = { s: null, k: 'clear', nk: '', amt: 0, t: 0, end: 0, flash: 0, hits: [], fires: [], scorch: [], spl: [], said: 0, tor: null, torAsk: false, boltT: 0, rumble: 0, drops: [], flakes: [], stones: [], bits: [], lt: 0, cx: 0, cy: 0, small: null, veil: null, clouds: null, mist: null, banks: null, mt: 0, mg: 0, wind: 0, rain: 0, hail: 0, pace: 1, most: 1, clock: 1 };   // (most: how heavy this one may get; clock: the hour at the last tick; pace: how much of their speed the weather leaves everyone)
 // how likely each weather is, by the land. In the cold what would be rain falls as snow, and there is no thunder
 const HWX_W = {
   vale: { clear: 6, rain: 3, storm: .5, fog: 2, hail: .4, sleet: .2, gale: .8 }, wood: { clear: 5, rain: 3, storm: .5, fog: 3, hail: .3, sleet: .2, gale: .5 }, moor: { clear: 4, rain: 2, storm: 1, fog: 3, hail: .5, sleet: .4, gale: 1.2 },
@@ -51435,7 +51532,7 @@ const hWxHarm = o => onlineCanBuild() && (netGuest() ? o === HU.cmd : !o.partner
 // clock, so that everyone in a shared town has the same wind: a light air even under a clear sky, and the weather's own
 // on top of it (HWX.wind, below)
 const hWindN = (t, s) => { const i = floor(t), f = t - i, e = f * f * (3 - 2 * f); return hh(i, s, 91) * (1 - e) + hh(i + 1, s, 91) * e; };
-const hWindAng = () => hWindN(worldDays() * 2.3, 3) * TAU * 2;
+const hWindAng = (d = worldDays()) => hWindN(d * 2.3, 3) * TAU * 2;
 const hWindAmt = () => clamp(.06 + .2 * hWindN(worldDays() * 6.1, 5) + HWX.wind, 0, 1);
 // the last of the steps of a table that v has reached ([[from, what], ...]; 0 before the first)
 const hWxStep = (T, v) => { let r = 0; for (const [at, x] of T) if (v >= at) r = x; return r; };
@@ -51622,16 +51719,70 @@ function hWxVeil(c, col, a, r, ux, uy) {
   g.globalCompositeOperation = 'destination-out'; const gr = g.createRadialGradient(X, Y, R * .3, X, Y, R); gr.addColorStop(0, 'rgba(0,0,0,.94)'); gr.addColorStop(.55, 'rgba(0,0,0,.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(X - R, Y - R, R * 2, R * 2);
   g.globalCompositeOperation = 'source-over'; c.save(); c.imageSmoothingEnabled = true; c.drawImage(v[0], 0, 0, SW, SH); c.restore();
 }
-// banks of fog: soft blotches that tile, made once
-function hWxFogTex() {
-  if (HWX.fog) return HWX.fog; const N = 96, m = mk(N, N), g = m[1], img = g.createImageData(N, N), a = img.data, C = 8, cell = N / C;
-  const v = (i, j) => hh(((i % C) + C) % C, ((j % C) + C) % C, 91);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const fx = x / cell, fy = y / cell, i = floor(fx), j = floor(fy), sx = fx - i, sy = fy - j, ux = sx * sx * (3 - 2 * sx), uy = sy * sy * (3 - 2 * sy);
-    const n = lerp(lerp(v(i, j), v(i + 1, j), ux), lerp(v(i, j + 1), v(i + 1, j + 1), ux), uy), o = (y * N + x) * 4;
-    a[o] = 226; a[o + 1] = 230; a[o + 2] = 236; a[o + 3] = round(clamp((n - .35) * 1.9, 0, 1) * 255);
+// ---- the banks of mist a fog is made of (BALANCE_CONFIG.weather.mist) ----
+// six clouds, each painted once: a row of great puffs, small ones round their edge, melted into one another; white above and
+// a little blue below, and nothing at all of them at the picture's own edges
+function hMistClouds() {
+  if (HWX.clouds) return HWX.clouds; const W = 144, H = 80, out = [];
+  for (let n = 0; n < 6; n++) {
+    const R = mulberry32(9100 + n * 37), D = new Float32Array(W * H).fill(1), m = mk(W, H), img = m[1].createImageData(W, H), a = img.data;
+    for (let i = 0; i < 16; i++) {
+      const big = i < 5; let r, x, y;
+      if (big) { r = 13 + 12 * (1 - abs(i - 2) / 2) + R() * 6; x = W * (.24 + .13 * i) + (R() - .5) * 8; y = H * .56 + (R() - .5) * 10; }
+      else { r = 6 + R() * 9; const t = PI + (R() < .7 ? 1 : -1) * R() * PI; x = W * .5 + cos(t) * W * (.24 + .13 * R()); y = H * .56 + sin(t) * H * (.18 + .14 * R()); }
+      x = clamp(x, r + 1, W - r - 1); y = clamp(y, r * .9 + 1, H - r * .9 - 1);
+      for (let j = max(0, floor(y - r)); j <= min(H - 1, ceil(y + r)); j++) for (let q = max(0, floor(x - r)); q <= min(W - 1, ceil(x + r)); q++) { const dx = q - x, dy = (j - y) / .9, e = 1 - (dx * dx + dy * dy) / (r * r); if (e > 0) D[j * W + q] *= 1 - (big ? .8 : .62) * e; }
+    }
+    for (let o = 0; o < W * H; o++) { const v = floor(o / W) / H; a[o * 4] = round(lerp(250, 206, v)); a[o * 4 + 1] = round(lerp(252, 213, v)); a[o * 4 + 2] = round(lerp(254, 223, v)); a[o * 4 + 3] = round(255 * smooth((1 - D[o] - .06) / .86)); }
+    m[1].putImageData(img, 0, 0); out.push(m[0]);
   }
-  g.putImageData(img, 0, 0); return HWX.fog = m[0];
+  return HWX.clouds = out;
+}
+// the moment the mist is drawn for, in ticks of the world's own clock. A friend's game is told that clock now and then, in
+// steps: it runs on by itself in between, at the pace the clock goes at just now (90-flow.js hPace: a long day is a slow
+// one), and is drawn gently to what it is told, so that the banks glide there too
+function hMistNow() {
+  const W = HWX, t = worldDays() * HDAY; if (!netGuest() && ONLINE.role !== 'visitor') return W.mt = t;
+  const d = clamp(G.time - W.mg, 0, 30) * hPace(G.clock); W.mg = G.time; W.mt = abs(t - W.mt) > 300 ? t : W.mt + d + (t - W.mt) * min(1, d * .02); return W.mt;
+}
+// every bank that is about at moment t and comes near a stretch of the country in its life. It goes by the moment and the
+// place alone, and nothing is kept: whoever asks is told the same. Each stretch of mist.cell has two places in it a bank can
+// rise from, half a life apart; each time one rises there it is another: elsewhere, of another size, with the wind of its
+// own hour. few: how thick the fog must be before it is there at all
+function hMistAt(t, x0, y0, x1, y1) {
+  const M = BALANCE_CONFIG.weather.mist, [cw, ch] = M.cell, T = M.life * 60, far = M.speed[1] * .6 * M.life, big = M.size[2][1] * .75, out = [];
+  for (let j = floor((y0 - far - big) / ch) - 1; j <= floor((y1 + far + big) / ch); j++) for (let i = floor((x0 - far - big) / cw) - 1; i <= floor((x1 + far + big) / cw); i++) for (let g = 0; g < 2; g++) {
+    const c = hh(i, j, 501) + g / 2, n = floor(t / T + c), r = k => hh(i + (n * 2 + g) * 7919, j, k), z = M.size[r(503) < .4 ? 0 : r(503) < .78 ? 1 : 2], w = lerp(z[0], z[1], r(504)), x = (i + r(505)) * cw, y = (j + r(506)) * ch, R = far + w * .75;
+    if (x + R < x0 || x - R > x1 || y + R < y0 || y - R > y1) continue;
+    const at = (n - c) * T, d = (at + T / 2) / HDAY, A = hWindAng(d), go = lerp(M.speed[0], M.speed[1], hWindN(d * 6.1, 5)) * lerp(.8, 1.2, r(507)) * M.life, k = floor(r(510) * 6);
+    out.push({ id: i + ',' + j + ',' + (n * 2 + g), at, x, y, vx: cos(A) * go, vy: sin(A) * go * .8, w, h: lerp(.46, .58, r(508)), few: r(502), most: lerp(.6, 1, r(509)), k, k2: (k + 1 + floor(r(511) * 5)) % 6 });
+  }
+  return out;
+}
+// one of them at moment t, in a fog as heavy as a: [x, y, how wide, how high, how much of it there is, how far its two
+// clouds have slid apart], or null: it is not there
+function hMistBank(b, t, a) {
+  const M = BALANCE_CONFIG.weather.mist, e = (t - b.at) / (M.life * 60), on = clamp((lerp(M.many[0], M.many[1], a) - b.few) * 4, 0, 1) * smooth(min(e, 1 - e) * 3.5) * b.most; if (!(on > .01)) return null;
+  const w = b.w * lerp(.88, 1.12, e); return [b.x + b.vx * (e - .5), b.y + b.vy * (e - .5), w, w * b.h, on, (e - .5) * w * .3];
+}
+// those about the view: looked for once a second, or when the view has gone past what was looked at
+function hMistNear(t, left, top, vw, vh) {
+  let K = HWX.banks; if (!K || abs(t - K.t) > 60 || left < K.x0 || top < K.y0 || left + vw > K.x1 || top + vh > K.y1) { const p = 160; K = HWX.banks = { t, x0: left - p, y0: top - p, x1: left + vw + p, y1: top + vh + p }; K.L = hMistAt(t, K.x0, K.y0, K.x1, K.y1); } return K.L;
+}
+// the banks over the view, drawn small and laid on large, as what a fog hides is. a: how heavy the fog is; op: how solid
+// they are; lit: 1 by day, 0 by night; and a round about the warden left open in them as in the veil under them (at ux, uy,
+// r pixels of the screen out; gap: how open)
+function hMistDraw(c, left, top, vw, vh, a, op, lit, ux, uy, r, gap) {
+  const SW = VS.W, SH = VS.H, w = max(1, ceil(SW / 4)), h = max(1, ceil(SH / 4)), k = (TOWN.z || 2) / 4, t = hMistNow(); let v = HWX.mist; if (!v || v[0].width !== w || v[0].height !== h) v = HWX.mist = mk(w, h, LIVE);
+  const g = v[1], C = hMistClouds(), put = (n, x, y, W, H, al) => { g.globalAlpha = al; g.drawImage(C[n], x - W / 2, y - H / 2, W, H); };
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.imageSmoothingEnabled = true; g.clearRect(0, 0, w, h);
+  for (const q of hMistNear(t, left, top, vw, vh)) {
+    const b = hMistBank(q, t, a); if (!b) continue; const x = (b[0] - left) * k, y = (b[1] - top) * k, W = b[2] * k, H = b[3] * k, s = b[5] * k; if (x + W * .75 < 0 || x - W * .75 > w || y + H < 0 || y - H > h) continue;
+    put(q.k, x - s, y, W, H, b[4] * .72); if (W > 40) put(q.k2, x + s, y + H * .1, W * .8, H * .8, b[4] * .6);   // (a small one seen from far up is one cloud, not two: nobody could tell, and there are many)
+  }
+  g.globalAlpha = 1; if (lit < 1) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(70,78,100,${(.85 * (1 - lit)).toFixed(3)})`; g.fillRect(0, 0, w, h); }
+  if (gap > .01) { const X = ux / 4, Y = uy / 4, R = max(4, r / 4), gr = g.createRadialGradient(X, Y, R * .3, X, Y, R); gr.addColorStop(0, `rgba(0,0,0,${gap.toFixed(3)})`); gr.addColorStop(.55, `rgba(0,0,0,${(gap * .7).toFixed(3)})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = gr; g.fillRect(X - R, Y - R, R * 2, R * 2); }
+  g.globalCompositeOperation = 'source-over'; c.save(); c.imageSmoothingEnabled = true; c.globalAlpha = op; c.drawImage(v[0], 0, 0, SW, SH); c.restore();
 }
 // where lightning is about to land, and the bolt when it does (in the world's own pixels)
 function hWxWorldDraw(c, now) {
@@ -51711,21 +51862,22 @@ function hWeatherDraw(c, left, top, vw, vh, al) {
   if (fogA > .01) hWxBlur(c, min(.8, fogA * .9), 4); else if (rains > .01) hWxBlur(c, .2 * rains, 2);
   if (storm > .01) { c.fillStyle = `rgba(14,16,30,${(.4 * storm).toFixed(3)})`; c.fillRect(0, 0, SW, SH); }
   else if (hail > .01 || sleet > .01 || gale > .01) { c.fillStyle = `rgba(30,34,48,${(.2 * max(hail, sleet, gale * .5)).toFixed(3)})`; c.fillRect(0, 0, SW, SH); }   // (the sky is over: the light goes grey)
-  // fog: the grey over everything, and banks of it drifting
-  if (fogA > .01) {
-    const col = day > .4 ? '205,209,216' : '44,48,62'; c.fillStyle = `rgba(${col},${(fogA * .44).toFixed(3)})`; c.fillRect(0, 0, SW, SH);
-    const F = hWxFogTex(), tw = F.width * Z * 4, ox = (((-left * Z - now * .01 * Z) % tw) + tw) % tw - tw, oy = (((-top * Z) % tw) + tw) % tw - tw;
-    c.save(); c.imageSmoothingEnabled = true; c.globalAlpha = fogA * (.35 + .35 * day); for (let y = oy; y < SH; y += tw) for (let x = ox; x < SW; x += tw) c.drawImage(F, x, y, tw, tw); c.restore();
-  }
+  // fog: an even grey over everything, thin under the banks of a mist (they come after what a fog hides, below), and a
+  // little of it in a storm. Its colour goes slowly from the day's to the night's
+  const lit = smooth((day - .2) / .4), fogC = [[44, 205], [48, 209], [62, 216]].map(q => round(lerp(q[0], q[1], lit))).join();
+  if (fogA > .01) { c.fillStyle = `rgba(${fogC},${(fogA * (k === 'fog' ? B.mist.grey : .44)).toFixed(3)})`; c.fillRect(0, 0, SW, SH); }
   // what it hides: a thick fog closes in about you, to a few steps at its thickest; driven snow and a heavy shower hide
   // the land further off
+  let gap = 0, gapR = 0;   // (how open the banks are about you, and how far out)
   if (u) {
     let va = 0, vr = 0, col = '';
-    if (k === 'fog' && a > B.fog.from) { const q = Math.pow((a - B.fog.from) / (1 - B.fog.from), .7); va = B.fog.hide * q; vr = lerp(B.fog.far, B.fog.near, q); col = day > .4 ? '205,209,216' : '44,48,62'; }
+    if (k === 'fog' && a > B.fog.from) { const q = Math.pow((a - B.fog.from) / (1 - B.fog.from), .7); va = B.fog.hide * q; vr = lerp(B.fog.far, B.fog.near, q); col = fogC; gap = q * .92; gapR = vr * 1.15; }
     else if (snows > B.snow.from) { const q = (snows - B.snow.from) / (1 - B.snow.from); va = B.snow.hide * q; vr = lerp(B.snow.far, B.snow.near, q); col = day > .4 ? '232,236,244' : '70,76,96'; }
     else if (rains > B.rain.from) { const q = (rains - B.rain.from) / (1 - B.rain.from); va = B.rain.hide * q; vr = lerp(B.rain.far, B.rain.near, q); col = day > .4 ? '128,140,158' : '40,46,62'; }
     if (va > .01) hWxVeil(c, col, va, vr * Z, (u.x - left) * Z, (u.y - 10 - top) * Z);
   }
+  // the banks of mist, going by over it
+  if (k === 'fog' && fogA > .01) hMistDraw(c, left, top, vw, vh, a, min(1, a * 4) * lerp(B.mist.thick[0], B.mist.thick[1], a) * (fogA / a) * lerp(.6, 1, lit), lit, u ? (u.x - left) * Z : 0, u ? (u.y - 10 - top) * Z : 0, gapR * Z, gap);
   if (W.tor || HTOR.deb.length) { c.setTransform(Z, 0, 0, Z, -left * Z, -top * Z); hWxTornadoDraw(c, now); c.setTransform(1, 0, 0, 1, 0, 0); }   // (and what it has flung up, still coming down: 65-whirlwind.js)
   // rain: streaks, leaning with the wind. A light rain is a few of them, thin; a shower many, and longer; a storm's lean most
   if (rains > .01) {
@@ -52476,7 +52628,7 @@ function hTakeWords(s) {
 // after a beaten raid: their hall can be answered only when the odds there are at least FAIR and the war table knows
 // where it lies; else what it would take
 function hHallWord(rv) {
-  const S = HS, st = HC.sites[rv.site]; if (!st || rv.out) return ''; const seen = !!S.seen[st.reg];
+  const S = HS, st = HC.sites[rv.site]; if (!st || rv.out) return ''; const seen = hPlaceKnown(st);
   if (!seen) return ' Their hall lies somewhere ' + hWay(st.x, st.y) + ': scouts would put it on the map.';
   const W = hMissionWho(15), type = hSiteType(st, 'take'), foe = hMissionFoe('take', st), us = hMissionPow(W[0], W[1], type), p = foe > 0 ? hOdds(us / foe) : 1, T = HODDS();
   if (p >= T.fair) return ' Their hall could be answered now: the war table' + (mobileDevice ? '' : ' (' + hTableWay() + ')') + ' shows where it lies.';   // (6.8: M is the map, the table one tab over. 6.5: the letters from the key table)
@@ -53895,7 +54047,7 @@ function hFirstHourTick() {
 // ---------------- the hearth card's picture: the land the light claims, and what the next fire adds (2.9) ----------------
 function hFirePreview(c, x, y, w, h) {
   const S = HS, C = HC, m = hCountryMap(), K = 16, cx = hMid(), cy = 184, sx = clamp(round((cx - C.x0) / K - w / 2), 0, C.tw - w), sy = clamp(round((cy - C.y0) / K - h / 2), 0, C.th - h);
-  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.drawImage(m, sx, sy, w, h, x, y, w, h);
+  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.drawImage(m, sx, sy, w, h, x, y, w, h); hInkDraw(c, x, y, w, h, sx, sy, w, h);
   const P = (wx, wy) => [x + (wx - C.x0) / K - sx, y + (wy - C.y0) / K - sy];
   const oval = (A, col, dash, fill) => { const p = P(A.cx, A.cy); c.beginPath(); c.ellipse(p[0], p[1], max(1, A.rx / K), max(1, A.ry / K), 0, 0, TAU); if (fill) { c.fillStyle = fill; c.fill(); } c.setLineDash(dash ? [2, 2] : []); c.strokeStyle = col; c.lineWidth = 1; c.stroke(); c.setLineDash([]); };
   const f0 = S.fire; let next = null; try { S.fire = f0 + 1; next = Object.assign({}, hClaim()); } finally { S.fire = f0; } const now = hClaim();   // (the claim is cached by the fire's level: asked for the next, then for this one again)
@@ -59931,7 +60083,7 @@ function hKingGuestTick() { hCourtEase(); }
 //  and back; a click on either tab at its top does the same; M again, or Esc, shuts it. The day waits while either page
 //  is open (1-hearth.js hearthSpeed), and a card coming shuts it (63-director.js).
 //    the map     the country close about you, at a scale the wheel (or + and -) chooses: the land, its rivers and roads,
-//                the fog over what nobody of yours has seen, the places you know, the waystones (lit and cold), the walls
+//                black ink over what nobody of yours has seen, the places you know, the waystones (lit and cold), the walls
 //                and their gateways, the fire, the goal's place (a gold flag), and a pin for each of the
 //                nearest places folk say a spell or a rune is found (the "found:" hints of SPELLS and RUNES, 34-grimoire.js)
 //    HMAP        what the map looks at (never saved): its scale, its middle, a drag, what was drawn where (the marks)
@@ -60058,25 +60210,27 @@ function hMapView(c, vx, vy, w, h) {
   const ox = vx + w / 2 - (M.cx - C.x0) / 16 * k, oy = vy + h / 2 - (M.cy - C.y0) / 16 * k, P = (wx, wy) => [round(ox + (wx - C.x0) / 16 * k), round(oy + (wy - C.y0) / 16 * k)];
   const inV = (p, m = 0) => p[0] >= vx - m && p[0] < vx + w + m && p[1] >= vy - m && p[1] < vy + h + m, marks = [], mk = (kd, p, n, tip, dy = 0) => marks.push({ k: kd, x: p[0], y: p[1], hy: p[1] + dy, n, tip });
   M.view = [vx, vy, w, h, k]; M.marks = marks;
-  c.fillStyle = INK; c.fillRect(vx - 1, vy - 1, w + 2, h + 2); c.save(); c.beginPath(); c.rect(vx, vy, w, h); c.clip(); c.fillStyle = '#0d0a14'; c.fillRect(vx, vy, w, h);
-  { const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.drawImage(hCountryMap(), round(ox), round(oy), round(C.tw * k), round(C.th * k)); c.imageSmoothingEnabled = sm; }
-  // the rivers and the roads drawn over the land, so that they read at any scale (the fog dims them where nobody has been)
-  { const line = (pts, col, lw) => { c.beginPath(); pts.forEach((q, i) => { const X = ox + (q[0] - C.x0) / 16 * k, Y = oy + (q[1] - C.y0) / 16 * k; if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }); c.strokeStyle = col; c.lineWidth = lw; c.stroke(); };
+  c.fillStyle = INK; c.fillRect(vx - 1, vy - 1, w + 2, h + 2); c.save(); c.beginPath(); c.rect(vx, vy, w, h); c.clip(); c.fillStyle = rgb(HMAPC().ink.col); c.fillRect(vx, vy, w, h);
+  const land = [round(ox), round(oy), round(C.tw * k), round(C.th * k)];   // (the country's own box on the screen)
+  { const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.drawImage(hCountryMap(), ...land); c.imageSmoothingEnabled = sm; }
+  // the rivers and the roads drawn over the land, so that they read at any scale (inside the country's own box: one that
+  // runs off its edge would show on the black beside it)
+  { c.save(); c.beginPath(); c.rect(...land); c.clip(); const line = (pts, col, lw) => { c.beginPath(); pts.forEach((q, i) => { const X = ox + (q[0] - C.x0) / 16 * k, Y = oy + (q[1] - C.y0) / 16 * k; if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }); c.strokeStyle = col; c.lineWidth = lw; c.stroke(); };
     c.lineJoin = 'round'; c.lineCap = 'round'; for (const pts of C.rivers || []) line(pts, 'rgba(110,178,226,.8)', max(1, k * 1.6)); for (const r of C.roads || []) line(r.pts, 'rgba(232,206,150,.75)', max(1, k * (r.hw >= 10 ? 1.1 : .7)));
     // (and the trails of the home vale, thinner and broken, so that they are not taken for roads: 79-trails.js)
     if (k >= 2 && C.trails && C.trails.length) { c.setLineDash([max(2, k), max(2, k)]); for (const t of C.trails) line(t.pts, 'rgba(244,226,178,.8)', max(1, k * .45)); c.setLineDash([]); }
-    M.drawn = { roads: (C.roads || []).length, rivers: (C.rivers || []).length, trails: k >= 2 ? (C.trails || []).length : 0, k }; }
-  // the regions' bounds, faint; the fog over what nobody of yours has seen (thinner once the council knows cartography)
-  for (const R of C.regs) { const a = P(R.x, R.y); c.fillStyle = 'rgba(255,255,255,.2)'; if (R.i && !R.j) c.fillRect(a[0], vy, 1, h); if (R.j && !R.i) c.fillRect(vx, a[1], w, 1); }
-  if (hFogOn()) { hFogFresh(); const F = HFOG, q = F.cell / 16 * k; c.globalAlpha = hTech('maps') ? .45 : .92; c.drawImage(F.cv, round(ox), round(oy), round(F.cw * q), round(F.ch * q)); c.globalAlpha = 1; }
-  else for (const R of C.regs) if (!S.seen[R.id]) { const a = P(R.x, R.y), z = P(R.x + HREG.w, R.y + HREG.h); c.fillStyle = 'rgba(14,11,20,.74)'; c.fillRect(a[0], a[1], z[0] - a[0], z[1] - a[1]); }
-  // the places known: the country's own (where scouts or you have been), the old places found, those about the hearth
-  for (const s of C.sites) { if (!S.seen[s.reg]) continue; const p = P(s.x, s.y); if (!inV(p, 8)) continue; const q = hSiteMapCol(s); hTableIcon(c, p[0], p[1], s.kind, q[0]); mk('site', p, hSiteName(s), [[hSiteName(s).toUpperCase(), q[0]], [q[1], '#e9dcc0']], -2); }
+    M.drawn = { roads: (C.roads || []).length, rivers: (C.rivers || []).length, trails: k >= 2 ? (C.trails || []).length : 0, k }; c.restore(); }
+  // the regions' bounds, faint; and black ink over all that nobody of yours has seen, their roads and rivers with it
+  // (32-fog.js. Thinned, once the council knows cartography)
+  for (const R of C.regs) { const a = P(R.x, R.y); c.fillStyle = 'rgba(255,255,255,.2)'; if (R.i && !R.j) c.fillRect(a[0], land[1], 1, land[3]); if (R.j && !R.i) c.fillRect(land[0], a[1], land[2], 1); }
+  hInkDraw(c, ...land);
+  // the places known: the country's own (whose ground somebody has seen), the old places found, those about the hearth
+  for (const s of C.sites) { if (!hPlaceKnown(s)) continue; const p = P(s.x, s.y); if (!inV(p, 8)) continue; const q = hSiteMapCol(s); hTableIcon(c, p[0], p[1], s.kind, q[0]); mk('site', p, hSiteName(s), [[hSiteName(s).toUpperCase(), q[0]], [q[1], '#e9dcc0']], -2); }
   if (W && C.wild) for (const p of C.wild) { const st = W.wild[p.id] | 0; if (!st) continue; const q = P(p.x, p.y); if (!inV(q, 6)) continue; const col = st >= 2 ? '#8b8fa3' : p.k === 'lair' ? '#e2483b' : '#c58cf2'; hMapGem(c, q[0], q[1], col); mk('wild', q, hWildName(p), [[hWildName(p).toUpperCase(), col], [st >= 2 ? 'done: nothing more is to be had there' : 'found: go and see what it keeps', '#e9dcc0']]); }
   if (C.sanct && S.sanct) for (const p of C.sanct.list) { if ((p.k === 'oldfire' && (S.sanct.lit || hSanctBuried(p))) || !hFogSeen(p.x, p.y)) continue; const q = P(p.x, p.y); if (!inV(q, 6)) continue; const col = p.k === 'runes' ? '#8fd8ff' : p.k === 'oldfire' ? '#ff9a3d' : '#d8c8a0'; hMapDot(c, q, col, 3); mk('sanct', q, HSANCT_N[p.k] || 'a place', [[(HSANCT_N[p.k] || 'a place').toUpperCase(), col]]); }
-  // the waystones (lit, or cold where the region is known), and what is by the roads once seen (49-wayside.js)
+  // the waystones (lit, or cold once found), and what is by the roads once seen (49-wayside.js)
   if (C.way && S.way) {
-    for (const s of C.way.stones) { const lit = S.way.lit[s.reg]; if (!lit && !S.seen[s.reg]) continue; const p = P(s.x, s.y); if (!inV(p, 6)) continue; c.fillStyle = INK; c.fillRect(p[0] - 2, p[1] - 4, 5, 7); c.fillStyle = lit ? '#ffb347' : '#5a5468'; c.fillRect(p[0] - 1, p[1] - 3, 3, 5); if (lit) { c.fillStyle = '#fff1a8'; c.fillRect(p[0], p[1] - 3, 1, 1); } mk(lit ? 'stone lit' : 'stone', p, 'a waystone', [['A WAYSTONE, ' + (lit ? 'LIT' : 'COLD'), lit ? '#ffb347' : '#8b8fa3'], [lit ? 'safe ground about it, and the road can bring you here' : 'light it, and the road can bring you here', '#e9dcc0']]); }
+    for (const s of C.way.stones) { const lit = S.way.lit[s.reg]; if (!lit && !hPlaceKnown(s)) continue; const p = P(s.x, s.y); if (!inV(p, 6)) continue; c.fillStyle = INK; c.fillRect(p[0] - 2, p[1] - 4, 5, 7); c.fillStyle = lit ? '#ffb347' : '#5a5468'; c.fillRect(p[0] - 1, p[1] - 3, 3, 5); if (lit) { c.fillStyle = '#fff1a8'; c.fillRect(p[0], p[1] - 3, 1, 1); } mk(lit ? 'stone lit' : 'stone', p, 'a waystone', [['A WAYSTONE, ' + (lit ? 'LIT' : 'COLD'), lit ? '#ffb347' : '#8b8fa3'], [lit ? 'safe ground about it, and the road can bring you here' : 'light it, and the road can bring you here', '#e9dcc0']]); }
     for (const p of C.way.spots.concat(HWAY.tmp)) { if (hWaySt(p) >= 2 || !hFogSeen(p.x, p.y)) continue; const q = P(p.x, p.y); if (!inV(q, 4)) continue; const kd = hWayKind(p), bad = kd === 'ambush' || kd === 'patrol' || kd === 'shrine', n = HWAY_N[kd] || 'something by the road'; hMapDot(c, q, bad ? '#ff9a8a' : '#e9dcc0', 3); mk('spot', q, n, [[n.toUpperCase(), bad ? '#ff9a8a' : '#e9dcc0']]); }
   }
   // the town: its walls (once raised) and a gateway on each road, and the fire
@@ -60867,10 +61021,10 @@ function hCraftShown(first, narrow) {
 const hCraftLeftN = () => { let n = 0; for (const key in HCRAFT) if (!HS.craft.known[key]) n++; return n; };
 
 // ---------------- the goal that asks for a plan (U.5) ----------------
-// the nearest old place not yet made quiet, in country you have seen: where a lost blueprint might lie
+// the nearest old place not yet made quiet, of those on your map: where a lost blueprint might lie
 function hCraftOld() {
   const u = HU.cmd; if (!u) return null; let b = null, bd = 1e9;
-  for (const s of HC.sites) { if ((s.kind !== 'ruin' && s.kind !== 'barrow' && s.kind !== 'mine') || hLandOf(s).c || !HS.seen[s.reg]) continue; const d = hypot(s.x - u.x, s.y - u.y); if (d < bd) { bd = d; b = s; } }
+  for (const s of HC.sites) { if ((s.kind !== 'ruin' && s.kind !== 'barrow' && s.kind !== 'mine') || hLandOf(s).c || !hPlaceKnown(s)) continue; const d = hypot(s.x - u.x, s.y - u.y); if (d < bd) { bd = d; b = s; } }
   return b ? [b.x, b.y] : null;
 }
 function hCraftGoal(kind) {
@@ -61353,7 +61507,7 @@ function hCoKit(banked) {
     for (const g of HCO.gifts.values()) if (g.k === 'salve' || g.k === 'pots') gear[g.k] = min(9, (gear[g.k] | 0) + g.n); else pack[g.k] = (pack[g.k] | 0) + g.n;
     if (banked) for (const r of HRES) { let v = max(0, S.stock[r] - (HCO.stk[r] || 0)); for (const q of HCO.pend) if (!q.rpc) v += max(0, q.d[r] || 0); v = floor(v + .01); if (v > 0) pack[r] = (pack[r] | 0) + v; }
   }
-  return { v: 1, at: Date.now(), pack, gear, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, told: S.told, seen: S.seen, orders: hOrdersSave(), weary: S.weary | 0, hp: r2(u.hp / u.maxhp) };
+  return { v: 1, at: Date.now(), pack, gear, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, told: S.told, seen: S.seen, fog: hFogSave(), orders: hOrdersSave(), weary: S.weary | 0, hp: r2(u.hp / u.maxhp) };
 }
 function hCoKitSave() {
   if (!HCO.in || !HS || !HU.cmd || !WORLD.id) return;
@@ -61371,6 +61525,7 @@ function hCoGuestBegin() {
   S.drop = null; if (sv && sv.drop && isFinite(sv.drop.x) && isFinite(sv.drop.y) && sv.drop.pack) { S.drop = { x: +sv.drop.x, y: +sv.drop.y, k: 'bundle', seed: 0, pack: hPackBlank() }; for (const r of HRES) S.drop.pack[r] = max(0, sv.drop.pack[r] | 0); }
   S.told = Object.assign({}, S.told, sv && sv.told && typeof sv.told === 'object' ? sv.told : null);   // (the hints the host has had are not said again to you)
   if (sv && sv.seen && typeof sv.seen === 'object') for (const k in sv.seen) S.seen[k] = 1;
+  if (sv && sv.fog) hFogLoad(sv.fog);   // (and the ground you had seen yourself, laid over the town's: 32-fog.js)
   hOrdersLoad(S, sv && Array.isArray(sv.orders) ? sv.orders : []); S.weary = sv ? max(0, sv.weary | 0) : 0;   // (and how weary you are is your own)
   for (const q of HU.list) if (q !== u) q.gone = true; HU.list = [u]; HU.projs = []; HQ.list = []; u.id = 9000001; HU.id = max(HU.id, 1000000); HWD.gkey = ''; hCmdGear(); u.hp = max(1, round(u.maxhp * clamp(num(sv && sv.hp, 1), .1, 1)));
   Object.assign(HCO, { in: 1, due: 0, appT: 0, seq: 0, pend: [], rpcN: 0, rpcT: 0, give: null, open: null, openT: 0, form: 'tall', calls: [], tosses: [], meN: 0, meKey: '', hostW: 0, saidDown: {}, held: -999 }); HCO.pups.clear(); HCO.gifts.clear();
@@ -61384,7 +61539,7 @@ function hCoGuestBegin() {
 const hCoGroundKey = () => hBlockKey() + '|' + HS.cut.length + ':' + (HS.burnt ? HS.burnt.length : 0) + ':' + JSON.stringify(HS.fell) + ':' + (HS.lid | 0) + ':' + JSON.stringify(HS.life ? HS.life.pave : 0);
 // the town as the host last told it, with everything of your own, and what is told oftener than the town, as it stands here
 function hCoTownMerged() {
-  const cur = hearthSave(), d = Object.assign({}, HCO.blob); for (const k of HCO_OWN) d[k] = cur[k]; for (const k of HCO_LIGHT) if (cur[k] !== undefined) d[k] = cur[k];
+  const cur = hearthSave(), d = Object.assign({}, HCO.blob); for (const k of HCO_OWN) d[k] = cur[k]; for (const k of HCO_LIGHT) if (cur[k] !== undefined) d[k] = cur[k]; if (d.tech && d.tech.maps) { d.seen = Object.assign({}, d.seen); for (const R of HC.regs) d.seen[R.id] = 1; }   // (cartography is the town's: every land has its name, in everybody's game)
   if (d.lots) { const lots = {}; for (const k in d.lots) { const L = d.lots[k], c = cur.lots[k]; lots[k] = c && L && L.up && c.up ? Object.assign({}, L, { b: c.b }) : L; } d.lots = lots; }
   if (d.witch && cur.witch) d.witch = Object.assign({}, d.witch, { ess: cur.witch.ess, bag: cur.witch.bag, fog: cur.witch.fog, seen: Object.assign({}, cur.witch.seen, d.witch.seen), told: Object.assign({}, cur.witch.told, d.witch.told) });   // (the map you have walked is your own, and so is what you have met)
   return d;
@@ -62162,10 +62317,14 @@ function hCoShown(m) {
   for (const q of arr(m.pops, 8)) hPopAt(num(q[0], u.x), num(q[1], u.y - 20), String(q[2] || '').slice(0, 40), col(q[3]) || '#fff1a8');
   for (const q of arr(m.fo, 6)) hFogReveal(num(q[0], 0), num(q[1], 0), clamp(num(q[2], 0), 0, 1200));
   for (const k of Array.isArray(m.se) ? m.se.slice(0, 60) : []) if (HC.regs && HC.regs[k | 0]) S.seen[k | 0] = 1;
+  for (const k of Array.isArray(m.rg) ? m.rg.slice(0, 60) : []) { const R = HC.regs && HC.regs[k | 0]; if (R) { S.seen[R.id] = 1; hFogRegion(R); } }   // (a whole stretch the town's scouts have mapped)
   if (Array.isArray(m.b)) G.banner = { text: String(m.b[0] || '').slice(0, 80), sub: String(m.b[1] || '').slice(0, 200), t: 0 };
   if (m.fl > 0) { G.flash = max(G.flash, clamp(+m.fl, 0, .5)); G.flashCol = String(m.flc || '255,255,255').replace(/[^0-9,]/g, '').slice(0, 12); } if (m.sh > 0) G.shake = max(G.shake, clamp(+m.sh, 0, 6));
 }
 function hCoLootIn(m) { hCoShown(m); }
+// what the town's own scouts, parties and envoys have found goes on the map of every friend who is in it, not the host's
+// alone (18-wartable.js, 63-director.js ask). m: rg, whole stretches; se, stretches known; fo, ground seen [x, y, how far]
+function hCoMapped(m) { if (hCoHost()) for (const P of hCoPeers()) sendTo(P, Object.assign({ t: 'Hloot' }, m)); }
 
 // ---------------- the host does it, as theirs ----------------
 // For as long as fn takes, a friend's warden is the one warden and what they carry is what is carried; what is said, shown,
@@ -63026,7 +63185,7 @@ function hMemKitPick(sv) {
   try {
     if (hMemShelf() || !WORLD.id) return sv; const raw = LS.get(profileKey('w.' + WORLD.id)); if (!raw) return sv;
     const d = JSON.parse(raw), t = d && d.town; if (!t || typeof t !== 'object' || !d.hearth || !((+d.savedAt || 0) > ((sv && +sv.at) || 0))) return sv;
-    return { v: 1, at: +d.savedAt, pack: t.pack, gear: t.gear, drop: t.drop || 0, told: t.told, seen: t.seen, orders: t.orders, weary: t.weary | 0, hp: t.cmd && isFinite(t.cmd.hp) ? +t.cmd.hp : 1 };
+    return { v: 1, at: +d.savedAt, pack: t.pack, gear: t.gear, drop: t.drop || 0, told: t.told, seen: t.seen, fog: t.witch && t.witch.fog, orders: t.orders, weary: t.weary | 0, hp: t.cmd && isFinite(t.cmd.hp) ? +t.cmd.hp : 1 };
   } catch (e) { return sv; }
 }
 // where the town runs: someone has come in with its code, and from now on it is a town its members keep

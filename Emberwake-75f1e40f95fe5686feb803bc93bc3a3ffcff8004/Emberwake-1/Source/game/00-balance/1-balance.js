@@ -703,7 +703,9 @@ const BALANCE_CONFIG = {
     panMost: 6,   // from above (TAB) the keys move the view 13 pixels of the screen each 60th of a second, whatever the frames: after a stall of the page, no more than this many 60ths at once
     // fog: by day what nobody of yours has seen lies under a light mist (alpha `day`, colour dayCol), not the near-dark
     // it is by night (it was .9 of a dark grey at noon too: from above, at 10 in the morning, the land looked like night)
-    fog: { day: .5, dayCol: [96, 98, 116] }
+    // past: a stretch known at one stroke (the home vale, or one your scouts have mapped) is opened unevenly past its straight
+    // sides, so that it does not end in ruled lines: so many squares of 64 world pixels further, at the least and at the most
+    fog: { day: .5, dayCol: [96, 98, 116], past: [.6, 4.6] }
   },
   // ---- menus and pausing (6.12; 16-hearth/83-holds.js) ----
   hold: {
@@ -1013,7 +1015,15 @@ const BALANCE_CONFIG = {
     news: 6,   // pins on the war table for places WORD ON THE ROAD named that are still in fog, at most this many
     here: 120,   // world pixels: a place nearer you than this is "here" on the map's side column, not "a short way" off
     look: 30,   // ticks between looks at how wide the walls stand: "the walls are wider" comes at most this late after they move
-    bright: .16   // how much the war table lifts the land of a region you have seen (0: as dark as the map)
+    bright: .16,   // how much the war table lifts the land you have seen (0: as dark as the map)
+    // the black ink over what nobody of yours has seen, on every map (32-fog.js hInkPaint). creep and soft together no more
+    // than .4, or ground that has been seen is never quite clear of it
+    ink: {
+      col: [7, 6, 10],   // its colour
+      thin: .42,         // how much of it is left once the council knows cartography (1: all of it)
+      creep: .26,        // how far it runs in over the edge of what has been seen, more here and less there (0: evenly)
+      soft: .14          // how soft its edge is (never 0: the smaller, the sharper)
+    }
   },
   //
   // ---- raids with a decision in them (brief 4.9: 78-twists.js) ----
@@ -1790,6 +1800,16 @@ const BALANCE_CONFIG = {
     // what hides the land: fog thicker than `from` closes in about you. At its thickest `hide` of everything further off
     // than `near` world pixels is hidden; just past `from`, a little of what is further off than `far`
     fog: { from: .55, hide: .93, far: 260, near: 52 },
+    // the banks of mist a fog is made of: low clouds, going by on the wind (16-hearth/65-weather.js hMistAt)
+    mist: {
+      cell: [200, 125],   // world pixels: up to two banks rise from each stretch of the country this wide and this high
+      size: [[90, 140], [160, 240], [280, 420]],   // how wide a small one is, a middling one and a great one: the least and the most (each is about half as high)
+      life: 60,           // seconds from a bank's first wisp to its last
+      speed: [3, 9],      // world pixels a second it goes with the wind: in still air, and in a brisk one
+      many: [.3, 1.15],   // how many of those that could rise do: in the thinnest fog, and in the thickest (over 1: every one; from 1.25 on, every one at its full strength)
+      thick: [.3, .9],    // how much a bank hides, likewise
+      grey: .16           // the even grey over everything, under the banks
+    },
     snow: { from: .7, hide: .8, far: 300, near: 110 },   // driven snow, likewise
     rain: { from: .6, hide: .45, far: 380, near: 190 },  // ...and a heavy shower
     dusk: [.48, .65],    // the hours of the day (0 to 1) over which the light goes...

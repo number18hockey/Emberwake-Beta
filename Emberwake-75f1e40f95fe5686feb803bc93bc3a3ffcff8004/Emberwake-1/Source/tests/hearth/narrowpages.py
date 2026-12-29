@@ -149,7 +149,7 @@ def board(sizes):
     sizes = [s for s in sizes if not want or '%dx%d' % s in want or 'board' in want]
     if not sizes: return
     t = Town(size=sizes[0], phone=True, plans=False, quests=False); t.bad += bad; t.errs[:0] = errs
-    t.step(20); t.js(T.TIDY); t.js("for (const R of HC.regs) HS.seen[R.id] = 1; HS.nextRaid = 1e12; HS.come = 1e12; 0")   # (every land seen, as scouts make it in time: set by hand)
+    t.step(20); t.js(T.TIDY); t.js("for (const R of HC.regs) { HS.seen[R.id] = 1; hFogRegion(R); } HS.nextRaid = 1e12; HS.come = 1e12; 0")   # (every land seen, as scouts make it in time: set by hand)
     for size in sizes:
         t.resize(*size); t.step(3); t.pg.evaluate(T.GO, 'table'); t.look(); found = t.js("__tidy()"); names = t.js(NAMES); b = t.js(BOARD) or {'behind': 9, 'under': [], 'foot': [], 'board': [0, 0, 0, 0], 'screen': [0, 0], 'near': [-1, '', 0, 0]}
         q, sc = b['board'], b['screen']

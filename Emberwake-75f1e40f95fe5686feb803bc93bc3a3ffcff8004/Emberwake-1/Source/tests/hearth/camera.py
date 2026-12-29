@@ -179,7 +179,7 @@ t.check('the task at hand is there from above too, its name whole', 'btn:quest' 
 FOG = """(clock => { G.clock = clock; for (let i = 0; i < 3; i++) tick(); HFOG.bits.fill(0); hFogReveal(HU.cmd.x, HU.cmd.y, 200); HFOG.dirty = true;
   const P = CanvasRenderingContext2D.prototype, _d = P.drawImage, a = []; P.drawImage = function (img) { if (img === HFOG.cv) a.push(+this.globalAlpha.toFixed(3)); return _d.apply(this, arguments); };
   try { render(1); } finally { P.drawImage = _d; } return [a.length ? a[0] : null, HFOG.col, +hNightK().toFixed(2)]; })"""
-# (the first of the fog's pictures drawn in a frame is the one over the world; the corner map's comes after)
+# (the fog's picture is drawn once in a frame, over the world: the maps have an ink of their own, 32-fog.js hInkDraw)
 day = t.pg.evaluate(FOG, .3)
 t.shot('camera_command_day.png')
 night = t.pg.evaluate(FOG, .8)

@@ -306,7 +306,7 @@ function hMemKitPick(sv) {
   try {
     if (hMemShelf() || !WORLD.id) return sv; const raw = LS.get(profileKey('w.' + WORLD.id)); if (!raw) return sv;
     const d = JSON.parse(raw), t = d && d.town; if (!t || typeof t !== 'object' || !d.hearth || !((+d.savedAt || 0) > ((sv && +sv.at) || 0))) return sv;
-    return { v: 1, at: +d.savedAt, pack: t.pack, gear: t.gear, drop: t.drop || 0, told: t.told, seen: t.seen, orders: t.orders, weary: t.weary | 0, hp: t.cmd && isFinite(t.cmd.hp) ? +t.cmd.hp : 1 };
+    return { v: 1, at: +d.savedAt, pack: t.pack, gear: t.gear, drop: t.drop || 0, told: t.told, seen: t.seen, fog: t.witch && t.witch.fog, orders: t.orders, weary: t.weary | 0, hp: t.cmd && isFinite(t.cmd.hp) ? +t.cmd.hp : 1 };
   } catch (e) { return sv; }
 }
 // where the town runs: someone has come in with its code, and from now on it is a town its members keep

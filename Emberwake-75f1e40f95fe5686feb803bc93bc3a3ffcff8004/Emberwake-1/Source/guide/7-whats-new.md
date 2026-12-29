@@ -2,6 +2,16 @@
 
 Newest first.
 
+## A map that keeps its secrets, and mist like clouds
+
+- **Black where nobody has been.** What none of yours has seen is black on every map: the corner map, **M**, the war table and THE ROAD. No land, river or road shows through it, and its edge runs like ink. It was a grey veil, with every road in the country to be read through it.
+- **Places are found, not given.** A den, a camp or a hall goes on your maps when its own ground has been seen, by you, a soldier, a scout or a tower. Stepping over a border used to give away everything beyond it.
+- **What you are told of is still there.** A waystone you have lit, a place on **WORD ON THE ROAD** and a raid on its road are marked on the black.
+- **CARTOGRAPHY** thins the black, so that the land shows through, and marks every place in the country.
+- **Mist like low clouds.** Fog is made of banks of mist now, small and great, soft at their edges, that go by on the wind, swell and thin out, with clear air between them. It lay in squares and corridors. The thickest fog still closes in about you.
+- **With friends.** You both see the same banks over the same ground. What the town's scouts find goes on everybody's map, and the ground you have seen yourself in a friend's town is there when you come back.
+- **What to know.** An old world keeps all it had seen. A place in a land you had only crossed a corner of is not marked any more until somebody looks: send scouts to that stretch from the war table.
+
 ## A fire that comes to life
 
 - **While your town opens, a fire wakes.** The words and the dots are gone. There is a spark in the dark. It all but dies, catches, grows and dances, draws one breath and goes up with a soft poof, and you stand in your town.

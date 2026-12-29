@@ -32,14 +32,14 @@ t.js("(() => { HWX.k = 'fog'; HWX.amt = 1; return 1; })()"); t.step(20)   # (fog
 t.key('Escape'); t.js("render(1); render(1)"); t.key('Escape'); t.js("render(1); render(1)")   # (the menu and back: its veil)
 t.js("(() => { HWX.k = 'clear'; HWX.amt = 0; G.clock = .3; return 1; })()"); t.step(30)
 W = t.js("""(() => { const at = c => c.getContext('2d').getContextAttributes().willReadFrequently, a = mk(4, 4), b = mk(4, 4, LIVE);
-  const live = __all.filter(c => !at(c)), known = [cv, acv, lcv, fcv, gcv, glcv, TOWN.ncv, HWX.small && HWX.small[0], HWX.veil && HWX.veil[0], VEIL.cv, VEIL.ui, BLM && BLM.a[0], BLM && BLM.b[0], BLM && BLM.d[0], b[0]].filter(Boolean);
+  const live = __all.filter(c => !at(c)), known = [cv, acv, lcv, fcv, gcv, glcv, TOWN.ncv, HWX.small && HWX.small[0], HWX.veil && HWX.veil[0], HWX.mist && HWX.mist[0], VEIL.cv, VEIL.ui, BLM && BLM.a[0], BLM && BLM.b[0], BLM && BLM.d[0], b[0]].filter(Boolean);
   const ch = [...HC.chunks.values()], art = [...HART.values()].filter(s => s && s.cv);
   return { made: __all.length, live: live.length, stray: live.filter(c => !known.includes(c)).map(c => c.width + 'x' + c.height), mk: [a[0].kept === 1, at(a[0]) === true, !b[0].kept, at(b[0]) === false],
     marked: __all.filter(c => at(c) && !c.kept && c.width !== 8 && c.width !== 96).length, ground: ch.length && ch.every(q => q.cv.kept), art: art.length && art.every(s => s.cv.kept), screen: at(cv) === false, night: !!TOWN.ncv && at(TOWN.ncv) === false, fog: !!HWX.small && at(HWX.small[0]) === false, veil: !!HWX.veil && at(HWX.veil[0]) === false }; })()""")
 t.check('a picture that is kept lives in ordinary memory; one made to be drawn afresh each frame, in graphics memory', all(W['mk']), W)
 t.check('the ground, and every picture of the town and the country, is kept so', W['ground'] and W['art'] and W['made'] > 1000, W)
 t.check('in graphics memory: the screen, the night over the town, the fog\'s blur and what a thick fog hides', W['screen'] and W['night'] and W['fog'] and W['veil'], W)
-t.check('and nothing else but the few canvases drawn afresh each frame: none that holds a picture', W['stray'] == [] and W['live'] <= 15, W)
+t.check('and nothing else but the few canvases drawn afresh each frame: none that holds a picture', W['stray'] == [] and W['live'] <= 16, W)
 
 # ---------------------------------------------------------------- the graphics reset, and back
 R = t.js("""__still(shot => { const A = shot(), before = [GFX.lost, GFX.back], layer = acv; VEIL.frozen = true; BLM = { a: mk(2, 2, LIVE), b: mk(2, 2, LIVE), d: mk(2, 2, LIVE) };

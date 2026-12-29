@@ -6,7 +6,9 @@
 //    rain     a few thin streaks, up to a shower that veils the land. The drops are seen to land, on the ground and on
 //             the leaves of the trees
 //    fog      a thin mist, up to a fog that closes in about you: a few steps are seen, and nobody beyond them. Thicker
-//             in the marshes, and the world blurred behind it
+//             in the marshes, and the world blurred behind it. It is made of banks, like low clouds, that go by on the wind
+//             with clear air between them; where each is at a moment is a matter of the world's clock (hMistAt), so that
+//             everyone in a shared town sees the same ones over the same ground
 //    storm    heavy rain, a dark sky, lightning; everyone goes slower in it. A strike is seen coming (the ground glows
 //             where it will land for a second). Dead under it hardly anyone lives; a step or two off it burns, less with
 //             every step; and what it comes down on is alight: a tree burns, and stands withered ever after; a roof has
@@ -22,7 +24,7 @@
 //  hWeatherDraw: over the world and under the HUD (14-view.js). The blur can be turned off (UI SETTINGS, 63-calm.js).
 //  Its numbers: BALANCE_CONFIG.weather. And the light of the day itself, going and coming slowly: hDarkK, at the end
 // ============================================================
-const HWX = { s: null, k: 'clear', nk: '', amt: 0, t: 0, end: 0, flash: 0, hits: [], fires: [], scorch: [], spl: [], said: 0, tor: null, torAsk: false, boltT: 0, rumble: 0, drops: [], flakes: [], stones: [], bits: [], lt: 0, cx: 0, cy: 0, small: null, veil: null, fog: null, wind: 0, rain: 0, hail: 0, pace: 1, most: 1, clock: 1 };   // (most: how heavy this one may get; clock: the hour at the last tick; pace: how much of their speed the weather leaves everyone)
+const HWX = { s: null, k: 'clear', nk: '', amt: 0, t: 0, end: 0, flash: 0, hits: [], fires: [], scorch: [], spl: [], said: 0, tor: null, torAsk: false, boltT: 0, rumble: 0, drops: [], flakes: [], stones: [], bits: [], lt: 0, cx: 0, cy: 0, small: null, veil: null, clouds: null, mist: null, banks: null, mt: 0, mg: 0, wind: 0, rain: 0, hail: 0, pace: 1, most: 1, clock: 1 };   // (most: how heavy this one may get; clock: the hour at the last tick; pace: how much of their speed the weather leaves everyone)
 // how likely each weather is, by the land. In the cold what would be rain falls as snow, and there is no thunder
 const HWX_W = {
   vale: { clear: 6, rain: 3, storm: .5, fog: 2, hail: .4, sleet: .2, gale: .8 }, wood: { clear: 5, rain: 3, storm: .5, fog: 3, hail: .3, sleet: .2, gale: .5 }, moor: { clear: 4, rain: 2, storm: 1, fog: 3, hail: .5, sleet: .4, gale: 1.2 },
@@ -40,7 +42,7 @@ const hWxHarm = o => onlineCanBuild() && (netGuest() ? o === HU.cmd : !o.partner
 // clock, so that everyone in a shared town has the same wind: a light air even under a clear sky, and the weather's own
 // on top of it (HWX.wind, below)
 const hWindN = (t, s) => { const i = floor(t), f = t - i, e = f * f * (3 - 2 * f); return hh(i, s, 91) * (1 - e) + hh(i + 1, s, 91) * e; };
-const hWindAng = () => hWindN(worldDays() * 2.3, 3) * TAU * 2;
+const hWindAng = (d = worldDays()) => hWindN(d * 2.3, 3) * TAU * 2;
 const hWindAmt = () => clamp(.06 + .2 * hWindN(worldDays() * 6.1, 5) + HWX.wind, 0, 1);
 // the last of the steps of a table that v has reached ([[from, what], ...]; 0 before the first)
 const hWxStep = (T, v) => { let r = 0; for (const [at, x] of T) if (v >= at) r = x; return r; };
@@ -227,16 +229,70 @@ function hWxVeil(c, col, a, r, ux, uy) {
   g.globalCompositeOperation = 'destination-out'; const gr = g.createRadialGradient(X, Y, R * .3, X, Y, R); gr.addColorStop(0, 'rgba(0,0,0,.94)'); gr.addColorStop(.55, 'rgba(0,0,0,.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(X - R, Y - R, R * 2, R * 2);
   g.globalCompositeOperation = 'source-over'; c.save(); c.imageSmoothingEnabled = true; c.drawImage(v[0], 0, 0, SW, SH); c.restore();
 }
-// banks of fog: soft blotches that tile, made once
-function hWxFogTex() {
-  if (HWX.fog) return HWX.fog; const N = 96, m = mk(N, N), g = m[1], img = g.createImageData(N, N), a = img.data, C = 8, cell = N / C;
-  const v = (i, j) => hh(((i % C) + C) % C, ((j % C) + C) % C, 91);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const fx = x / cell, fy = y / cell, i = floor(fx), j = floor(fy), sx = fx - i, sy = fy - j, ux = sx * sx * (3 - 2 * sx), uy = sy * sy * (3 - 2 * sy);
-    const n = lerp(lerp(v(i, j), v(i + 1, j), ux), lerp(v(i, j + 1), v(i + 1, j + 1), ux), uy), o = (y * N + x) * 4;
-    a[o] = 226; a[o + 1] = 230; a[o + 2] = 236; a[o + 3] = round(clamp((n - .35) * 1.9, 0, 1) * 255);
+// ---- the banks of mist a fog is made of (BALANCE_CONFIG.weather.mist) ----
+// six clouds, each painted once: a row of great puffs, small ones round their edge, melted into one another; white above and
+// a little blue below, and nothing at all of them at the picture's own edges
+function hMistClouds() {
+  if (HWX.clouds) return HWX.clouds; const W = 144, H = 80, out = [];
+  for (let n = 0; n < 6; n++) {
+    const R = mulberry32(9100 + n * 37), D = new Float32Array(W * H).fill(1), m = mk(W, H), img = m[1].createImageData(W, H), a = img.data;
+    for (let i = 0; i < 16; i++) {
+      const big = i < 5; let r, x, y;
+      if (big) { r = 13 + 12 * (1 - abs(i - 2) / 2) + R() * 6; x = W * (.24 + .13 * i) + (R() - .5) * 8; y = H * .56 + (R() - .5) * 10; }
+      else { r = 6 + R() * 9; const t = PI + (R() < .7 ? 1 : -1) * R() * PI; x = W * .5 + cos(t) * W * (.24 + .13 * R()); y = H * .56 + sin(t) * H * (.18 + .14 * R()); }
+      x = clamp(x, r + 1, W - r - 1); y = clamp(y, r * .9 + 1, H - r * .9 - 1);
+      for (let j = max(0, floor(y - r)); j <= min(H - 1, ceil(y + r)); j++) for (let q = max(0, floor(x - r)); q <= min(W - 1, ceil(x + r)); q++) { const dx = q - x, dy = (j - y) / .9, e = 1 - (dx * dx + dy * dy) / (r * r); if (e > 0) D[j * W + q] *= 1 - (big ? .8 : .62) * e; }
+    }
+    for (let o = 0; o < W * H; o++) { const v = floor(o / W) / H; a[o * 4] = round(lerp(250, 206, v)); a[o * 4 + 1] = round(lerp(252, 213, v)); a[o * 4 + 2] = round(lerp(254, 223, v)); a[o * 4 + 3] = round(255 * smooth((1 - D[o] - .06) / .86)); }
+    m[1].putImageData(img, 0, 0); out.push(m[0]);
   }
-  g.putImageData(img, 0, 0); return HWX.fog = m[0];
+  return HWX.clouds = out;
+}
+// the moment the mist is drawn for, in ticks of the world's own clock. A friend's game is told that clock now and then, in
+// steps: it runs on by itself in between, at the pace the clock goes at just now (90-flow.js hPace: a long day is a slow
+// one), and is drawn gently to what it is told, so that the banks glide there too
+function hMistNow() {
+  const W = HWX, t = worldDays() * HDAY; if (!netGuest() && ONLINE.role !== 'visitor') return W.mt = t;
+  const d = clamp(G.time - W.mg, 0, 30) * hPace(G.clock); W.mg = G.time; W.mt = abs(t - W.mt) > 300 ? t : W.mt + d + (t - W.mt) * min(1, d * .02); return W.mt;
+}
+// every bank that is about at moment t and comes near a stretch of the country in its life. It goes by the moment and the
+// place alone, and nothing is kept: whoever asks is told the same. Each stretch of mist.cell has two places in it a bank can
+// rise from, half a life apart; each time one rises there it is another: elsewhere, of another size, with the wind of its
+// own hour. few: how thick the fog must be before it is there at all
+function hMistAt(t, x0, y0, x1, y1) {
+  const M = BALANCE_CONFIG.weather.mist, [cw, ch] = M.cell, T = M.life * 60, far = M.speed[1] * .6 * M.life, big = M.size[2][1] * .75, out = [];
+  for (let j = floor((y0 - far - big) / ch) - 1; j <= floor((y1 + far + big) / ch); j++) for (let i = floor((x0 - far - big) / cw) - 1; i <= floor((x1 + far + big) / cw); i++) for (let g = 0; g < 2; g++) {
+    const c = hh(i, j, 501) + g / 2, n = floor(t / T + c), r = k => hh(i + (n * 2 + g) * 7919, j, k), z = M.size[r(503) < .4 ? 0 : r(503) < .78 ? 1 : 2], w = lerp(z[0], z[1], r(504)), x = (i + r(505)) * cw, y = (j + r(506)) * ch, R = far + w * .75;
+    if (x + R < x0 || x - R > x1 || y + R < y0 || y - R > y1) continue;
+    const at = (n - c) * T, d = (at + T / 2) / HDAY, A = hWindAng(d), go = lerp(M.speed[0], M.speed[1], hWindN(d * 6.1, 5)) * lerp(.8, 1.2, r(507)) * M.life, k = floor(r(510) * 6);
+    out.push({ id: i + ',' + j + ',' + (n * 2 + g), at, x, y, vx: cos(A) * go, vy: sin(A) * go * .8, w, h: lerp(.46, .58, r(508)), few: r(502), most: lerp(.6, 1, r(509)), k, k2: (k + 1 + floor(r(511) * 5)) % 6 });
+  }
+  return out;
+}
+// one of them at moment t, in a fog as heavy as a: [x, y, how wide, how high, how much of it there is, how far its two
+// clouds have slid apart], or null: it is not there
+function hMistBank(b, t, a) {
+  const M = BALANCE_CONFIG.weather.mist, e = (t - b.at) / (M.life * 60), on = clamp((lerp(M.many[0], M.many[1], a) - b.few) * 4, 0, 1) * smooth(min(e, 1 - e) * 3.5) * b.most; if (!(on > .01)) return null;
+  const w = b.w * lerp(.88, 1.12, e); return [b.x + b.vx * (e - .5), b.y + b.vy * (e - .5), w, w * b.h, on, (e - .5) * w * .3];
+}
+// those about the view: looked for once a second, or when the view has gone past what was looked at
+function hMistNear(t, left, top, vw, vh) {
+  let K = HWX.banks; if (!K || abs(t - K.t) > 60 || left < K.x0 || top < K.y0 || left + vw > K.x1 || top + vh > K.y1) { const p = 160; K = HWX.banks = { t, x0: left - p, y0: top - p, x1: left + vw + p, y1: top + vh + p }; K.L = hMistAt(t, K.x0, K.y0, K.x1, K.y1); } return K.L;
+}
+// the banks over the view, drawn small and laid on large, as what a fog hides is. a: how heavy the fog is; op: how solid
+// they are; lit: 1 by day, 0 by night; and a round about the warden left open in them as in the veil under them (at ux, uy,
+// r pixels of the screen out; gap: how open)
+function hMistDraw(c, left, top, vw, vh, a, op, lit, ux, uy, r, gap) {
+  const SW = VS.W, SH = VS.H, w = max(1, ceil(SW / 4)), h = max(1, ceil(SH / 4)), k = (TOWN.z || 2) / 4, t = hMistNow(); let v = HWX.mist; if (!v || v[0].width !== w || v[0].height !== h) v = HWX.mist = mk(w, h, LIVE);
+  const g = v[1], C = hMistClouds(), put = (n, x, y, W, H, al) => { g.globalAlpha = al; g.drawImage(C[n], x - W / 2, y - H / 2, W, H); };
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.imageSmoothingEnabled = true; g.clearRect(0, 0, w, h);
+  for (const q of hMistNear(t, left, top, vw, vh)) {
+    const b = hMistBank(q, t, a); if (!b) continue; const x = (b[0] - left) * k, y = (b[1] - top) * k, W = b[2] * k, H = b[3] * k, s = b[5] * k; if (x + W * .75 < 0 || x - W * .75 > w || y + H < 0 || y - H > h) continue;
+    put(q.k, x - s, y, W, H, b[4] * .72); if (W > 40) put(q.k2, x + s, y + H * .1, W * .8, H * .8, b[4] * .6);   // (a small one seen from far up is one cloud, not two: nobody could tell, and there are many)
+  }
+  g.globalAlpha = 1; if (lit < 1) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(70,78,100,${(.85 * (1 - lit)).toFixed(3)})`; g.fillRect(0, 0, w, h); }
+  if (gap > .01) { const X = ux / 4, Y = uy / 4, R = max(4, r / 4), gr = g.createRadialGradient(X, Y, R * .3, X, Y, R); gr.addColorStop(0, `rgba(0,0,0,${gap.toFixed(3)})`); gr.addColorStop(.55, `rgba(0,0,0,${(gap * .7).toFixed(3)})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = gr; g.fillRect(X - R, Y - R, R * 2, R * 2); }
+  g.globalCompositeOperation = 'source-over'; c.save(); c.imageSmoothingEnabled = true; c.globalAlpha = op; c.drawImage(v[0], 0, 0, SW, SH); c.restore();
 }
 // where lightning is about to land, and the bolt when it does (in the world's own pixels)
 function hWxWorldDraw(c, now) {
@@ -316,21 +372,22 @@ function hWeatherDraw(c, left, top, vw, vh, al) {
   if (fogA > .01) hWxBlur(c, min(.8, fogA * .9), 4); else if (rains > .01) hWxBlur(c, .2 * rains, 2);
   if (storm > .01) { c.fillStyle = `rgba(14,16,30,${(.4 * storm).toFixed(3)})`; c.fillRect(0, 0, SW, SH); }
   else if (hail > .01 || sleet > .01 || gale > .01) { c.fillStyle = `rgba(30,34,48,${(.2 * max(hail, sleet, gale * .5)).toFixed(3)})`; c.fillRect(0, 0, SW, SH); }   // (the sky is over: the light goes grey)
-  // fog: the grey over everything, and banks of it drifting
-  if (fogA > .01) {
-    const col = day > .4 ? '205,209,216' : '44,48,62'; c.fillStyle = `rgba(${col},${(fogA * .44).toFixed(3)})`; c.fillRect(0, 0, SW, SH);
-    const F = hWxFogTex(), tw = F.width * Z * 4, ox = (((-left * Z - now * .01 * Z) % tw) + tw) % tw - tw, oy = (((-top * Z) % tw) + tw) % tw - tw;
-    c.save(); c.imageSmoothingEnabled = true; c.globalAlpha = fogA * (.35 + .35 * day); for (let y = oy; y < SH; y += tw) for (let x = ox; x < SW; x += tw) c.drawImage(F, x, y, tw, tw); c.restore();
-  }
+  // fog: an even grey over everything, thin under the banks of a mist (they come after what a fog hides, below), and a
+  // little of it in a storm. Its colour goes slowly from the day's to the night's
+  const lit = smooth((day - .2) / .4), fogC = [[44, 205], [48, 209], [62, 216]].map(q => round(lerp(q[0], q[1], lit))).join();
+  if (fogA > .01) { c.fillStyle = `rgba(${fogC},${(fogA * (k === 'fog' ? B.mist.grey : .44)).toFixed(3)})`; c.fillRect(0, 0, SW, SH); }
   // what it hides: a thick fog closes in about you, to a few steps at its thickest; driven snow and a heavy shower hide
   // the land further off
+  let gap = 0, gapR = 0;   // (how open the banks are about you, and how far out)
   if (u) {
     let va = 0, vr = 0, col = '';
-    if (k === 'fog' && a > B.fog.from) { const q = Math.pow((a - B.fog.from) / (1 - B.fog.from), .7); va = B.fog.hide * q; vr = lerp(B.fog.far, B.fog.near, q); col = day > .4 ? '205,209,216' : '44,48,62'; }
+    if (k === 'fog' && a > B.fog.from) { const q = Math.pow((a - B.fog.from) / (1 - B.fog.from), .7); va = B.fog.hide * q; vr = lerp(B.fog.far, B.fog.near, q); col = fogC; gap = q * .92; gapR = vr * 1.15; }
     else if (snows > B.snow.from) { const q = (snows - B.snow.from) / (1 - B.snow.from); va = B.snow.hide * q; vr = lerp(B.snow.far, B.snow.near, q); col = day > .4 ? '232,236,244' : '70,76,96'; }
     else if (rains > B.rain.from) { const q = (rains - B.rain.from) / (1 - B.rain.from); va = B.rain.hide * q; vr = lerp(B.rain.far, B.rain.near, q); col = day > .4 ? '128,140,158' : '40,46,62'; }
     if (va > .01) hWxVeil(c, col, va, vr * Z, (u.x - left) * Z, (u.y - 10 - top) * Z);
   }
+  // the banks of mist, going by over it
+  if (k === 'fog' && fogA > .01) hMistDraw(c, left, top, vw, vh, a, min(1, a * 4) * lerp(B.mist.thick[0], B.mist.thick[1], a) * (fogA / a) * lerp(.6, 1, lit), lit, u ? (u.x - left) * Z : 0, u ? (u.y - 10 - top) * Z : 0, gapR * Z, gap);
   if (W.tor || HTOR.deb.length) { c.setTransform(Z, 0, 0, Z, -left * Z, -top * Z); hWxTornadoDraw(c, now); c.setTransform(1, 0, 0, 1, 0, 0); }   // (and what it has flung up, still coming down: 65-whirlwind.js)
   // rain: streaks, leaning with the wind. A light rain is a few of them, thin; a shower many, and longer; a storm's lean most
   if (rains > .01) {

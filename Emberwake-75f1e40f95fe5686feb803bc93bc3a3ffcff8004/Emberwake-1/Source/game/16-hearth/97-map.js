@@ -4,7 +4,7 @@
 //  and back; a click on either tab at its top does the same; M again, or Esc, shuts it. The day waits while either page
 //  is open (1-hearth.js hearthSpeed), and a card coming shuts it (63-director.js).
 //    the map     the country close about you, at a scale the wheel (or + and -) chooses: the land, its rivers and roads,
-//                the fog over what nobody of yours has seen, the places you know, the waystones (lit and cold), the walls
+//                black ink over what nobody of yours has seen, the places you know, the waystones (lit and cold), the walls
 //                and their gateways, the fire, the goal's place (a gold flag), and a pin for each of the
 //                nearest places folk say a spell or a rune is found (the "found:" hints of SPELLS and RUNES, 34-grimoire.js)
 //    HMAP        what the map looks at (never saved): its scale, its middle, a drag, what was drawn where (the marks)
@@ -131,25 +131,27 @@ function hMapView(c, vx, vy, w, h) {
   const ox = vx + w / 2 - (M.cx - C.x0) / 16 * k, oy = vy + h / 2 - (M.cy - C.y0) / 16 * k, P = (wx, wy) => [round(ox + (wx - C.x0) / 16 * k), round(oy + (wy - C.y0) / 16 * k)];
   const inV = (p, m = 0) => p[0] >= vx - m && p[0] < vx + w + m && p[1] >= vy - m && p[1] < vy + h + m, marks = [], mk = (kd, p, n, tip, dy = 0) => marks.push({ k: kd, x: p[0], y: p[1], hy: p[1] + dy, n, tip });
   M.view = [vx, vy, w, h, k]; M.marks = marks;
-  c.fillStyle = INK; c.fillRect(vx - 1, vy - 1, w + 2, h + 2); c.save(); c.beginPath(); c.rect(vx, vy, w, h); c.clip(); c.fillStyle = '#0d0a14'; c.fillRect(vx, vy, w, h);
-  { const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.drawImage(hCountryMap(), round(ox), round(oy), round(C.tw * k), round(C.th * k)); c.imageSmoothingEnabled = sm; }
-  // the rivers and the roads drawn over the land, so that they read at any scale (the fog dims them where nobody has been)
-  { const line = (pts, col, lw) => { c.beginPath(); pts.forEach((q, i) => { const X = ox + (q[0] - C.x0) / 16 * k, Y = oy + (q[1] - C.y0) / 16 * k; if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }); c.strokeStyle = col; c.lineWidth = lw; c.stroke(); };
+  c.fillStyle = INK; c.fillRect(vx - 1, vy - 1, w + 2, h + 2); c.save(); c.beginPath(); c.rect(vx, vy, w, h); c.clip(); c.fillStyle = rgb(HMAPC().ink.col); c.fillRect(vx, vy, w, h);
+  const land = [round(ox), round(oy), round(C.tw * k), round(C.th * k)];   // (the country's own box on the screen)
+  { const sm = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false; c.drawImage(hCountryMap(), ...land); c.imageSmoothingEnabled = sm; }
+  // the rivers and the roads drawn over the land, so that they read at any scale (inside the country's own box: one that
+  // runs off its edge would show on the black beside it)
+  { c.save(); c.beginPath(); c.rect(...land); c.clip(); const line = (pts, col, lw) => { c.beginPath(); pts.forEach((q, i) => { const X = ox + (q[0] - C.x0) / 16 * k, Y = oy + (q[1] - C.y0) / 16 * k; if (i) c.lineTo(X, Y); else c.moveTo(X, Y); }); c.strokeStyle = col; c.lineWidth = lw; c.stroke(); };
     c.lineJoin = 'round'; c.lineCap = 'round'; for (const pts of C.rivers || []) line(pts, 'rgba(110,178,226,.8)', max(1, k * 1.6)); for (const r of C.roads || []) line(r.pts, 'rgba(232,206,150,.75)', max(1, k * (r.hw >= 10 ? 1.1 : .7)));
     // (and the trails of the home vale, thinner and broken, so that they are not taken for roads: 79-trails.js)
     if (k >= 2 && C.trails && C.trails.length) { c.setLineDash([max(2, k), max(2, k)]); for (const t of C.trails) line(t.pts, 'rgba(244,226,178,.8)', max(1, k * .45)); c.setLineDash([]); }
-    M.drawn = { roads: (C.roads || []).length, rivers: (C.rivers || []).length, trails: k >= 2 ? (C.trails || []).length : 0, k }; }
-  // the regions' bounds, faint; the fog over what nobody of yours has seen (thinner once the council knows cartography)
-  for (const R of C.regs) { const a = P(R.x, R.y); c.fillStyle = 'rgba(255,255,255,.2)'; if (R.i && !R.j) c.fillRect(a[0], vy, 1, h); if (R.j && !R.i) c.fillRect(vx, a[1], w, 1); }
-  if (hFogOn()) { hFogFresh(); const F = HFOG, q = F.cell / 16 * k; c.globalAlpha = hTech('maps') ? .45 : .92; c.drawImage(F.cv, round(ox), round(oy), round(F.cw * q), round(F.ch * q)); c.globalAlpha = 1; }
-  else for (const R of C.regs) if (!S.seen[R.id]) { const a = P(R.x, R.y), z = P(R.x + HREG.w, R.y + HREG.h); c.fillStyle = 'rgba(14,11,20,.74)'; c.fillRect(a[0], a[1], z[0] - a[0], z[1] - a[1]); }
-  // the places known: the country's own (where scouts or you have been), the old places found, those about the hearth
-  for (const s of C.sites) { if (!S.seen[s.reg]) continue; const p = P(s.x, s.y); if (!inV(p, 8)) continue; const q = hSiteMapCol(s); hTableIcon(c, p[0], p[1], s.kind, q[0]); mk('site', p, hSiteName(s), [[hSiteName(s).toUpperCase(), q[0]], [q[1], '#e9dcc0']], -2); }
+    M.drawn = { roads: (C.roads || []).length, rivers: (C.rivers || []).length, trails: k >= 2 ? (C.trails || []).length : 0, k }; c.restore(); }
+  // the regions' bounds, faint; and black ink over all that nobody of yours has seen, their roads and rivers with it
+  // (32-fog.js. Thinned, once the council knows cartography)
+  for (const R of C.regs) { const a = P(R.x, R.y); c.fillStyle = 'rgba(255,255,255,.2)'; if (R.i && !R.j) c.fillRect(a[0], land[1], 1, land[3]); if (R.j && !R.i) c.fillRect(land[0], a[1], land[2], 1); }
+  hInkDraw(c, ...land);
+  // the places known: the country's own (whose ground somebody has seen), the old places found, those about the hearth
+  for (const s of C.sites) { if (!hPlaceKnown(s)) continue; const p = P(s.x, s.y); if (!inV(p, 8)) continue; const q = hSiteMapCol(s); hTableIcon(c, p[0], p[1], s.kind, q[0]); mk('site', p, hSiteName(s), [[hSiteName(s).toUpperCase(), q[0]], [q[1], '#e9dcc0']], -2); }
   if (W && C.wild) for (const p of C.wild) { const st = W.wild[p.id] | 0; if (!st) continue; const q = P(p.x, p.y); if (!inV(q, 6)) continue; const col = st >= 2 ? '#8b8fa3' : p.k === 'lair' ? '#e2483b' : '#c58cf2'; hMapGem(c, q[0], q[1], col); mk('wild', q, hWildName(p), [[hWildName(p).toUpperCase(), col], [st >= 2 ? 'done: nothing more is to be had there' : 'found: go and see what it keeps', '#e9dcc0']]); }
   if (C.sanct && S.sanct) for (const p of C.sanct.list) { if ((p.k === 'oldfire' && (S.sanct.lit || hSanctBuried(p))) || !hFogSeen(p.x, p.y)) continue; const q = P(p.x, p.y); if (!inV(q, 6)) continue; const col = p.k === 'runes' ? '#8fd8ff' : p.k === 'oldfire' ? '#ff9a3d' : '#d8c8a0'; hMapDot(c, q, col, 3); mk('sanct', q, HSANCT_N[p.k] || 'a place', [[(HSANCT_N[p.k] || 'a place').toUpperCase(), col]]); }
-  // the waystones (lit, or cold where the region is known), and what is by the roads once seen (49-wayside.js)
+  // the waystones (lit, or cold once found), and what is by the roads once seen (49-wayside.js)
   if (C.way && S.way) {
-    for (const s of C.way.stones) { const lit = S.way.lit[s.reg]; if (!lit && !S.seen[s.reg]) continue; const p = P(s.x, s.y); if (!inV(p, 6)) continue; c.fillStyle = INK; c.fillRect(p[0] - 2, p[1] - 4, 5, 7); c.fillStyle = lit ? '#ffb347' : '#5a5468'; c.fillRect(p[0] - 1, p[1] - 3, 3, 5); if (lit) { c.fillStyle = '#fff1a8'; c.fillRect(p[0], p[1] - 3, 1, 1); } mk(lit ? 'stone lit' : 'stone', p, 'a waystone', [['A WAYSTONE, ' + (lit ? 'LIT' : 'COLD'), lit ? '#ffb347' : '#8b8fa3'], [lit ? 'safe ground about it, and the road can bring you here' : 'light it, and the road can bring you here', '#e9dcc0']]); }
+    for (const s of C.way.stones) { const lit = S.way.lit[s.reg]; if (!lit && !hPlaceKnown(s)) continue; const p = P(s.x, s.y); if (!inV(p, 6)) continue; c.fillStyle = INK; c.fillRect(p[0] - 2, p[1] - 4, 5, 7); c.fillStyle = lit ? '#ffb347' : '#5a5468'; c.fillRect(p[0] - 1, p[1] - 3, 3, 5); if (lit) { c.fillStyle = '#fff1a8'; c.fillRect(p[0], p[1] - 3, 1, 1); } mk(lit ? 'stone lit' : 'stone', p, 'a waystone', [['A WAYSTONE, ' + (lit ? 'LIT' : 'COLD'), lit ? '#ffb347' : '#8b8fa3'], [lit ? 'safe ground about it, and the road can bring you here' : 'light it, and the road can bring you here', '#e9dcc0']]); }
     for (const p of C.way.spots.concat(HWAY.tmp)) { if (hWaySt(p) >= 2 || !hFogSeen(p.x, p.y)) continue; const q = P(p.x, p.y); if (!inV(q, 4)) continue; const kd = hWayKind(p), bad = kd === 'ambush' || kd === 'patrol' || kd === 'shrine', n = HWAY_N[kd] || 'something by the road'; hMapDot(c, q, bad ? '#ff9a8a' : '#e9dcc0', 3); mk('spot', q, n, [[n.toUpperCase(), bad ? '#ff9a8a' : '#e9dcc0']]); }
   }
   // the town: its walls (once raised) and a gateway on each road, and the fire

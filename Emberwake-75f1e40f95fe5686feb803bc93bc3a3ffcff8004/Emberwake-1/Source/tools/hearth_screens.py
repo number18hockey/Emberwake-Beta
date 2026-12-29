@@ -127,7 +127,7 @@ def map_(t):
 @picture('moon_next', grown=True, size=WIDE)
 def moon_next(t):
     t.js("""(() => { HS.fire = 4; HS.day = 4; G.clock = .45; HS.nextRaid = 0; for (const r of HS.rivals) { r.truce = 0; r.cd = 1; } for (let i = 0; i < 12; i++) tick(); TOWN.report = null; TOWN.repq = []; TOWN.ask = null;
-      const h = HC.regs.find(R => R.home); for (const R of HC.regs) if (Math.abs(R.i - h.i) <= 1 && Math.abs(R.j - h.j) <= 1) HS.seen[R.id] = 1; return 1; })()"""); t.js(HUSH)
+      const h = HC.regs.find(R => R.home); for (const R of HC.regs) if (Math.abs(R.i - h.i) <= 1 && Math.abs(R.j - h.j) <= 1) { HS.seen[R.id] = 1; hFogRegion(R); } return 1; })()"""); t.js(HUSH)
     t.js("hBoardToggle('table'); 0"); away(t); t.step(4); return shot(t)
 
 

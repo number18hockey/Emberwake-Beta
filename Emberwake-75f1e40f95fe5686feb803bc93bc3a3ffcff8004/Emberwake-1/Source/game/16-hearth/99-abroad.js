@@ -70,10 +70,14 @@ function hCoShown(m) {
   for (const q of arr(m.pops, 8)) hPopAt(num(q[0], u.x), num(q[1], u.y - 20), String(q[2] || '').slice(0, 40), col(q[3]) || '#fff1a8');
   for (const q of arr(m.fo, 6)) hFogReveal(num(q[0], 0), num(q[1], 0), clamp(num(q[2], 0), 0, 1200));
   for (const k of Array.isArray(m.se) ? m.se.slice(0, 60) : []) if (HC.regs && HC.regs[k | 0]) S.seen[k | 0] = 1;
+  for (const k of Array.isArray(m.rg) ? m.rg.slice(0, 60) : []) { const R = HC.regs && HC.regs[k | 0]; if (R) { S.seen[R.id] = 1; hFogRegion(R); } }   // (a whole stretch the town's scouts have mapped)
   if (Array.isArray(m.b)) G.banner = { text: String(m.b[0] || '').slice(0, 80), sub: String(m.b[1] || '').slice(0, 200), t: 0 };
   if (m.fl > 0) { G.flash = max(G.flash, clamp(+m.fl, 0, .5)); G.flashCol = String(m.flc || '255,255,255').replace(/[^0-9,]/g, '').slice(0, 12); } if (m.sh > 0) G.shake = max(G.shake, clamp(+m.sh, 0, 6));
 }
 function hCoLootIn(m) { hCoShown(m); }
+// what the town's own scouts, parties and envoys have found goes on the map of every friend who is in it, not the host's
+// alone (18-wartable.js, 63-director.js ask). m: rg, whole stretches; se, stretches known; fo, ground seen [x, y, how far]
+function hCoMapped(m) { if (hCoHost()) for (const P of hCoPeers()) sendTo(P, Object.assign({ t: 'Hloot' }, m)); }
 
 // ---------------- the host does it, as theirs ----------------
 // For as long as fn takes, a friend's warden is the one warden and what they carry is what is carried; what is said, shown,

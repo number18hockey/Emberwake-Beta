@@ -123,10 +123,10 @@ function hCraftShown(first, narrow) {
 const hCraftLeftN = () => { let n = 0; for (const key in HCRAFT) if (!HS.craft.known[key]) n++; return n; };
 
 // ---------------- the goal that asks for a plan (U.5) ----------------
-// the nearest old place not yet made quiet, in country you have seen: where a lost blueprint might lie
+// the nearest old place not yet made quiet, of those on your map: where a lost blueprint might lie
 function hCraftOld() {
   const u = HU.cmd; if (!u) return null; let b = null, bd = 1e9;
-  for (const s of HC.sites) { if ((s.kind !== 'ruin' && s.kind !== 'barrow' && s.kind !== 'mine') || hLandOf(s).c || !HS.seen[s.reg]) continue; const d = hypot(s.x - u.x, s.y - u.y); if (d < bd) { bd = d; b = s; } }
+  for (const s of HC.sites) { if ((s.kind !== 'ruin' && s.kind !== 'barrow' && s.kind !== 'mine') || hLandOf(s).c || !hPlaceKnown(s)) continue; const d = hypot(s.x - u.x, s.y - u.y); if (d < bd) { bd = d; b = s; } }
   return b ? [b.x, b.y] : null;
 }
 function hCraftGoal(kind) {

@@ -663,13 +663,14 @@ function hRaidWay(c, x, y, sd) { for (const m of [1, 0]) { c.fillStyle = m ? INK
 // (4.1) the bell rings, wherever the warden is, once a raid is called and the first of them is raid.warn.bell seconds off
 function hRaidBellDue() { const R = HS && HS.raid; return !!(R && R.seen && R.st === 'march' && !R.called && hRaidEta1(R) <= BALANCE_CONFIG.raid.warn.bell); }
 // (4.1) the minimap: each band on its road, as a red arrow pointing the way it goes, and the road it has still to come by
-// in a dotted line to the gate. Before the horn, dim and still; once called, bright, the arrow blinking
+// in a dotted line to the gate, as far as that ground has been seen (the black of the map gives no road away). Before the
+// horn, dim and still; once called, bright, the arrow blinking
 function hRaidMini(c, P, inb, b) {
   const R = HS.raid; if (!R) return;
   for (const g of R.groups) {
     if (g.st !== 'march') continue; const seen = !!R.seen, p = P(g.x, g.y), nx = g.pts[min(g.pi, g.pts.length - 1)], a = atan2(nx[1] - g.y, nx[0] - g.x) || 0;
     c.fillStyle = seen ? 'rgba(255,107,107,.55)' : 'rgba(255,107,107,.25)'; let x = g.x, y = g.y, k = 0;
-    for (let i = g.pi; i < g.pts.length; i++) { const q = g.pts[i], d = hypot(q[0] - x, q[1] - y); for (let s = 0; s < d; s += 32) { if (++k % 3) continue; const m = P(x + (q[0] - x) * s / d, y + (q[1] - y) * s / d); if (inb(m)) c.fillRect(m[0], m[1], 1, 1); } x = q[0]; y = q[1]; }
+    for (let i = g.pi; i < g.pts.length; i++) { const q = g.pts[i], d = hypot(q[0] - x, q[1] - y); for (let s = 0; s < d; s += 32) { if (++k % 3) continue; const X = x + (q[0] - x) * s / d, Y = y + (q[1] - y) * s / d, m = P(X, Y); if (inb(m) && (hTech('maps') || hFogSeen(X, Y))) c.fillRect(m[0], m[1], 1, 1); } x = q[0]; y = q[1]; }
     if (!inb(p) || (seen && !b)) continue; const ca = cos(a), sa = sin(a), pt = (f, s) => [round(p[0] + ca * f - sa * s), round(p[1] + sa * f + ca * s)];
     c.fillStyle = INK; for (const [f, s] of [[3, 0], [2, 0], [1, -1], [1, 1], [0, -2], [0, 2], [0, 0], [-1, 0], [-2, 0]]) { const q = pt(f, s); c.fillRect(q[0] - 1, q[1] - 1, 3, 3); }
     c.fillStyle = seen ? '#ff6b6b' : '#a0605a'; for (const [f, s] of [[3, 0], [2, 0], [1, -1], [1, 0], [1, 1], [0, -2], [0, -1], [0, 0], [0, 1], [0, 2], [-1, 0], [-2, 0]]) { const q = pt(f, s); c.fillRect(q[0], q[1], 1, 1); }

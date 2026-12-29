@@ -284,7 +284,7 @@ function hCoKit(banked) {
     for (const g of HCO.gifts.values()) if (g.k === 'salve' || g.k === 'pots') gear[g.k] = min(9, (gear[g.k] | 0) + g.n); else pack[g.k] = (pack[g.k] | 0) + g.n;
     if (banked) for (const r of HRES) { let v = max(0, S.stock[r] - (HCO.stk[r] || 0)); for (const q of HCO.pend) if (!q.rpc) v += max(0, q.d[r] || 0); v = floor(v + .01); if (v > 0) pack[r] = (pack[r] | 0) + v; }
   }
-  return { v: 1, at: Date.now(), pack, gear, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, told: S.told, seen: S.seen, orders: hOrdersSave(), weary: S.weary | 0, hp: r2(u.hp / u.maxhp) };
+  return { v: 1, at: Date.now(), pack, gear, drop: S.drop ? { x: S.drop.x, y: S.drop.y, pack: S.drop.pack } : 0, told: S.told, seen: S.seen, fog: hFogSave(), orders: hOrdersSave(), weary: S.weary | 0, hp: r2(u.hp / u.maxhp) };
 }
 function hCoKitSave() {
   if (!HCO.in || !HS || !HU.cmd || !WORLD.id) return;
@@ -302,6 +302,7 @@ function hCoGuestBegin() {
   S.drop = null; if (sv && sv.drop && isFinite(sv.drop.x) && isFinite(sv.drop.y) && sv.drop.pack) { S.drop = { x: +sv.drop.x, y: +sv.drop.y, k: 'bundle', seed: 0, pack: hPackBlank() }; for (const r of HRES) S.drop.pack[r] = max(0, sv.drop.pack[r] | 0); }
   S.told = Object.assign({}, S.told, sv && sv.told && typeof sv.told === 'object' ? sv.told : null);   // (the hints the host has had are not said again to you)
   if (sv && sv.seen && typeof sv.seen === 'object') for (const k in sv.seen) S.seen[k] = 1;
+  if (sv && sv.fog) hFogLoad(sv.fog);   // (and the ground you had seen yourself, laid over the town's: 32-fog.js)
   hOrdersLoad(S, sv && Array.isArray(sv.orders) ? sv.orders : []); S.weary = sv ? max(0, sv.weary | 0) : 0;   // (and how weary you are is your own)
   for (const q of HU.list) if (q !== u) q.gone = true; HU.list = [u]; HU.projs = []; HQ.list = []; u.id = 9000001; HU.id = max(HU.id, 1000000); HWD.gkey = ''; hCmdGear(); u.hp = max(1, round(u.maxhp * clamp(num(sv && sv.hp, 1), .1, 1)));
   Object.assign(HCO, { in: 1, due: 0, appT: 0, seq: 0, pend: [], rpcN: 0, rpcT: 0, give: null, open: null, openT: 0, form: 'tall', calls: [], tosses: [], meN: 0, meKey: '', hostW: 0, saidDown: {}, held: -999 }); HCO.pups.clear(); HCO.gifts.clear();
@@ -315,7 +316,7 @@ function hCoGuestBegin() {
 const hCoGroundKey = () => hBlockKey() + '|' + HS.cut.length + ':' + (HS.burnt ? HS.burnt.length : 0) + ':' + JSON.stringify(HS.fell) + ':' + (HS.lid | 0) + ':' + JSON.stringify(HS.life ? HS.life.pave : 0);
 // the town as the host last told it, with everything of your own, and what is told oftener than the town, as it stands here
 function hCoTownMerged() {
-  const cur = hearthSave(), d = Object.assign({}, HCO.blob); for (const k of HCO_OWN) d[k] = cur[k]; for (const k of HCO_LIGHT) if (cur[k] !== undefined) d[k] = cur[k];
+  const cur = hearthSave(), d = Object.assign({}, HCO.blob); for (const k of HCO_OWN) d[k] = cur[k]; for (const k of HCO_LIGHT) if (cur[k] !== undefined) d[k] = cur[k]; if (d.tech && d.tech.maps) { d.seen = Object.assign({}, d.seen); for (const R of HC.regs) d.seen[R.id] = 1; }   // (cartography is the town's: every land has its name, in everybody's game)
   if (d.lots) { const lots = {}; for (const k in d.lots) { const L = d.lots[k], c = cur.lots[k]; lots[k] = c && L && L.up && c.up ? Object.assign({}, L, { b: c.b }) : L; } d.lots = lots; }
   if (d.witch && cur.witch) d.witch = Object.assign({}, d.witch, { ess: cur.witch.ess, bag: cur.witch.bag, fog: cur.witch.fog, seen: Object.assign({}, cur.witch.seen, d.witch.seen), told: Object.assign({}, cur.witch.told, d.witch.told) });   // (the map you have walked is your own, and so is what you have met)
   return d;

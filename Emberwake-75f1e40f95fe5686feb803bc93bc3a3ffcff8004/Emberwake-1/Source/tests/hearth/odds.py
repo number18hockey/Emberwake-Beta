@@ -69,8 +69,8 @@ t.check('the banner never says the fight is lost while the numbers say it is not
 t.js("if (HS.raid) hRaidCallOff(HS.raid); for (let i = 0; i < 60; i++) tick(); TOWN.report = null; TOWN.repq = []; G.banner = null; G.bannerQ.length = 0")
 
 # ---------------- the hall invitation ----------------
-hw = t.js("""(() => { const out = []; for (const rv of HS.rivals) { const st = HC.sites[rv.site]; if (!st) continue; HS.seen[st.reg] = 1; const W = hMissionWho(15), foe = hMissionFoe('take', st), us = hMissionPow(W[0], W[1], hSiteType(st, 'take')), p = foe > 0 ? hOdds(us / foe) : 1; out.push([rv.hold, Math.round(p * 100), hHallWord(rv)]); }
-  const rv = HS.rivals[0], st = HC.sites[rv.site]; HS.seen[st.reg] = 0; out.push(['unseen', 0, hHallWord(rv)]); HS.seen[st.reg] = 1; return out; })()""")
+hw = t.js("""(() => { const out = []; for (const rv of HS.rivals) { const st = HC.sites[rv.site]; if (!st) continue; HS.seen[st.reg] = 1; hFogReveal(st.x, st.y, 200); const W = hMissionWho(15), foe = hMissionFoe('take', st), us = hMissionPow(W[0], W[1], hSiteType(st, 'take')), p = foe > 0 ? hOdds(us / foe) : 1; out.push([rv.hold, Math.round(p * 100), hHallWord(rv)]); }
+  const rv = HS.rivals[0], st = HC.sites[rv.site]; const F = HFOG.bits.slice(); HS.seen[st.reg] = 0; HFOG.bits.fill(0); out.push(['unseen', 0, hHallWord(rv)]); HFOG.bits.set(F); HS.seen[st.reg] = 1; return out; })()""")
 fair = T['fair'] * 100
 t.check("'their hall could be answered now' is said only when the odds there are at least FAIR", all((('could be answered' in r[2]) == (r[1] >= fair)) for r in hw if r[0] != 'unseen'), hw)
 t.check("when the odds are short the words say what it would take; when the hall is not on the map, that scouts would find it", all(("You'd want about" in r[2] or 'burn their stores' in r[2]) for r in hw if r[0] != 'unseen' and r[1] < fair) and any('scouts would put it on the map' in r[2] for r in hw if r[0] == 'unseen'), hw)

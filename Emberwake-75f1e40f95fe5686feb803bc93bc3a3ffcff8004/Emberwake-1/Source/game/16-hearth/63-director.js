@@ -224,7 +224,7 @@ function hRivalMood(rv) { const d = hTownDay(); return rv.out ? ['yours', '#7ddc
 // the town's code for a bare one)
 function hRivalLine(rv) {
   const S = HS, s = HC.sites && HC.sites[rv.site], d = hTownDay(); if (rv.out) return cap1(rv.hold) + ' is yours: its fire burns for Hearthhold.';
-  const where = s ? cap1(rv.hold) + ' lies ' + hWay(s.x, s.y) + (S.seen[s.reg] ? ' (war table)' : ' (not on your war table yet)') : cap1(rv.hold), why = hRelWhyOf(rv);
+  const where = s ? cap1(rv.hold) + ' lies ' + hWay(s.x, s.y) + (hPlaceKnown(s) ? ' (war table)' : ' (not on your war table yet)') : cap1(rv.hold), why = hRelWhyOf(rv);
   const mood = rv.truce ? 'at peace with you until day ' + rv.truce : hRivalMood(rv)[0];
   return where + ': strength ' + r1(rv.str) + ', ' + mood + (why && !rv.truce && (rv.grudge > 0 || rv.cowed > d) ? ' because ' + why : rv.grudge > 0 && !rv.truce ? ' because you stand in their way' : '') + '.';
 }
@@ -340,7 +340,7 @@ function hRivalEnvoyBack(E) {
   const S = HS, r = S.rivals[E.ri], N = HENV().rival; if (!r || r.out) return; const s = HC.sites[r.site], changed = [], g0 = r.grudge;
   const said = { bold: r.n + ' heard you out standing, and said Hearthhold will be met on the road like anyone else, and no worse.', wary: r.n + ' asked a great many questions about your walls, and said a quiet road suits ' + r.hold + ' well enough.', sly: r.n + ' was all smiles, and said there is room in the country for two fires, for now.', cruel: r.n + ' laughed, and said your envoy may keep their tongue this time.' }[r.trait];
   if (r.grudge > 0) { r.grudge = max(0, r.grudge - N.ease); changed.push('their grudge eased, ' + r1(g0) + ' to ' + r1(r.grudge)); }
-  if (s && !S.seen[s.reg]) { S.seen[s.reg] = 1; if (typeof hFogRegion === 'function') hFogRegion(HC.regs[s.reg]); changed.push(r.hold + ' is on your war table now'); }
+  if (s && !(S.seen[s.reg] && hPlaceKnown(s))) { S.seen[s.reg] = 1; hFogRegion(HC.regs[s.reg]); hCoMapped({ rg: [s.reg] }); changed.push(r.hold + ' is on your war table now'); }
   const h = hRivalHouse(E.ri); if (h >= 0) changed.push(HHOUSE[h].n.toLowerCase() + ' rides with them');
   changed.push(hRivalRest(r)[0]);
   hReport('YOUR ENVOY IS BACK FROM ' + r.hold.toUpperCase(), hRiderCol(r), [['They said: "' + said + '"', '#e9dcc0'], ['What changed: ' + changed.join('; ') + '.', '#7ddc6f'], [hRivalLine(r), '#b9bdd0']], 20);
