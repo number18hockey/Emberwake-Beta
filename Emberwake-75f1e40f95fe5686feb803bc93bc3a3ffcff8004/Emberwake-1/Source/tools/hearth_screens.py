@@ -195,7 +195,7 @@ def builders_night(t):
     print('laid out', r)
     if not r['lit'] or not r['dark']: raise SystemExit('hearth_builders_night.jpg: no room for the two blueprints: %s' % r)
     x, y = (r['at'][0] + r['dk'][0]) / 2, (r['at'][1] + r['dk'][1]) / 2; t.js(QUIET)
-    t.pg.evaluate(STAND, [x + (150 if r['dk'][0] <= r['at'][0] else -150), y, -math.pi / 2])   # (off to a side: a warden beside either has the ring their hands count inside drawn round it)
+    t.pg.evaluate(STAND, [min(r['at'][0], r['dk'][0]) - 130, y, -math.pi / 2])   # (off to the left of both: a warden beside either has the ring their hands count inside drawn round it, and on the left of the picture the squads' list would lie over the lower one)
     t.until("(k => { const L = HS.lots[k]; return !L || !L.up || L.b > .35; })('%s')" % r['lit'], 5000, 20); t.js(QUIET); away(t); t.step(6)
     return shot(t)
 
@@ -225,9 +225,10 @@ def king(t):
 @picture('hamlet', grown=True)
 def hamlet(t):
     # (the village outside another warden's hall, or outside an outlaws' camp where that one is the larger, on an evening of
-    # its third week: everyone round the fire. There is a truce, so nobody runs in from the warden who has come to look)
+    # its third week: everyone round the fire. There is a truce, so nobody runs in from the warden who has come to look.
+    # One on green ground is taken before a larger one in the ash or the snow)
     v = t.js("""(() => { const S = HS; S.day = 16; G.clock = .49; updateSun(); hHamFresh(); hHamPeace = () => true; for (const r of S.rivals) hTruce(r, 9); let best = null, n = 0;
-      for (const id in HC.castles) { const s = HC.sites[id], V = HHAM.V[id] = hHamPlan(s, HC.castles[id]), k = V.T.length + (s.kind === 'hold' ? .5 : 0); if (k > n) { n = k; best = V; } } if (!best) return null; hFogRegion(HC.regs[HC.sites[best.id].reg]); return [best.id, best.x, best.y, best.T.length]; })()""")
+      for (const id in HC.castles) { const s = HC.sites[id], V = HHAM.V[id] = hHamPlan(s, HC.castles[id]), bare = [-240, -120, 0, 120, 240].filter(d => hRegAt(V.x + d, V.y).bio === 'ash' || hColdAt(V.x + d, V.y + d / 2) > .3).length, k = V.T.length + (s.kind === 'hold' ? .5 : 0) - bare * 2; if (!best || k > n) { n = k; best = V; } } if (!best) return null; hFogRegion(HC.regs[HC.sites[best.id].reg]); return [best.id, best.x, best.y, best.T.length]; })()""")
     if not v: raise SystemExit('hearth_hamlet.jpg: no village')
     # (whoever else is about is sent away, but not the hall's own men: with none of them left the place would have fallen, and its village with it)
     GONE = "(id => { const S = HSITE.live[id], own = new Set(S ? S.units : []); for (const u of HU.list) if (u.team !== 0 && !own.has(u)) u.gone = true; return 1; })(%d)" % v[0]

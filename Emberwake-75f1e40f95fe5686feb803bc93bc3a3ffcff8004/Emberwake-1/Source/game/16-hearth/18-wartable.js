@@ -367,10 +367,9 @@ function hTableMap(c, mx, my, k) {
   const B = [], bx = (x, y, w, h) => B.push([x, y, w, h]), lift = HMAPC().bright;
   if (lift > 0) { c.globalCompositeOperation = 'screen'; c.fillStyle = 'rgba(255,244,220,' + lift + ')'; c.fillRect(mx, my, mw, mh); c.globalCompositeOperation = 'source-over'; }   // (6.8: the land you know, lit up enough to be read)
   hInkDraw(c, mx, my, mw, mh);   // (and what nobody of yours has seen, black: 32-fog.js)
-  for (const R of C.regs) {   // (a faint line between the stretches, and a '?' where nobody has been at all: each can be chosen, to send scouts to)
+  for (const R of C.regs) {   // (a '?' where nobody has been at all: each stretch can be chosen, to send scouts to; the one chosen, or under the pointer, is framed)
     const x = round(mx + R.i * rw), y = round(my + R.j * rh), w = round(mx + (R.i + 1) * rw) - x, h = round(my + (R.j + 1) * rh) - y;
     if (!S.seen[R.id] && touchClear(x + w / 2 - 4, y + h / 2 - 5, 8, 9)) textC(c, '?', x + w / 2, y + h / 2 - 4, '#4a4460', 1, drawText);
-    c.fillStyle = 'rgba(255,255,255,.08)'; if (R.i) c.fillRect(x, y, 1, h); if (R.j) c.fillRect(x, y, w, 1);
     if (sel && sel.site < 0 && sel.reg === R.id) hFrame(c, x + 2, y + 2, w - 4, h - 4, '#ffd35a', 7); else if (hv && hv.site < 0 && hv.reg === R.id) hFrame(c, x + 2, y + 2, w - 4, h - 4, 'rgba(255,255,255,.5)', 5);
   }
   for (const s of C.sites) {
@@ -401,9 +400,9 @@ function hTableMap(c, mx, my, k) {
   return [mw, mh];
 }
 // (6.8: each known region's name, outlined and drawn over the marks, and inside its own square, so that no two run into each
-// other: two words wider than that stand one over the other. One long word is drawn a hair smaller (down to
-// readable.mapName: outlined letters drawn smaller soon run together, and a name was drawn at six tenths of its size in a
-// thin window), and under that it is broken at its join, 'Bracken-' over 'mere'; without the mark where the mark is what
+// other: two words wider than that stand one over the other. One long word that does not fit (readable.mapName: outlined
+// letters drawn even a hair smaller run together, and a name was drawn at six tenths of its size in a thin window) is
+// broken at its join, 'Bracken-' over 'mere'; without the mark where the mark is what
 // would not fit (the small letter the second line begins with says that the word goes on). A line that still will not fit is
 // drawn smaller, though never smaller than is read (readable.shrink): a name that could not be read in its square is not
 // written on the map at all (the card of a place there names its land). Along the top of its

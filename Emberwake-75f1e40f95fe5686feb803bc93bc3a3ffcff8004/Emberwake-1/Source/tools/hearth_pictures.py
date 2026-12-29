@@ -375,19 +375,20 @@ def brief4(t):
 
 def wayside(t):
     if ONLY and not ONLY & WAY: return
-    # (the nearest of those with few tall trees about: the warden and the stone are both to be seen)
+    # (the nearest of those with few tall trees about, and not on the black ground of the ash: the warden and the stone are both to
+    # be seen. The bear at heel goes to its pen: it would stand in front of them)
     s = t.js("""(() => { const mid = hMid(), C = HC, L = C.way.stones.filter(s => C.regs[s.reg].ring === 1 && (C.way.lamps[s.reg] || []).length > 2);
       const tall = s => { let n = 0; for (let j = (s.y - 60 - C.y0) >> 8; j <= (s.y + 170 - C.y0) >> 8; j++) for (let i = (s.x - 130 - C.x0) >> 8; i <= (s.x + 170 - C.x0) >> 8; i++) { if (i < 0 || j < 0 || i > C.W >> 8 || j > C.H >> 8) continue; for (const q of hThings(i, j)) if (q[1] > s.x - 130 && q[1] < s.x + 170 && q[0] > s.y - 60 && q[0] < s.y + 170 && hearthSprite(q[2], q[3], q[4]).h > 18) n++; } return n; };
-      const at = new Map(L.map(s => [s, tall(s) * 120 + Math.hypot(s.x - mid, s.y - 184)])); L.sort((a, b) => at.get(a) - at.get(b)); return L.slice(0, 2).map(s => [s.x, s.y, s.reg]); })()""")
+      const at = new Map(L.map(s => [s, tall(s) * 120 + Math.hypot(s.x - mid, s.y - 184) + (C.regs[s.reg].bio === 'ash' ? 1500 : 0)])); L.sort((a, b) => at.get(a) - at.get(b)); return L.slice(0, 2).map(s => [s.x, s.y, s.reg]); })()""")
     if not s: return
     x, y, r = s[0]
     for q in s: t.js("(r => { HS.way.lit[r] = hTownDay(); HS.seen[r] = 1; hFogRegion(HC.regs[r]); })(%d)" % q[2])
-    t.js("hWayKeptFix(); TOWN.bkey = ''; HS.nextRaid = 1e9")
+    t.js("hWayKeptFix(); TOWN.bkey = ''; HS.nextRaid = 1e9; for (const b of HS.beasts) if (b.role === 'heel') { b.heelT = 1; hBeastRole(b, 'pen'); }")
     t.pg.evaluate(STAND, [x + 46, y + 40, math.pi]); t.js("(() => { G.clock = .62; for (let i = 0; i < 3; i++) tick(); })()"); t.pg.mouse.move(420, 260); t.step(40)
     t.js(CLEAR); t.js(QUIET); save(t, 'hearth_wayside.jpg'); t.pg.mouse.move(1118, 628)
     t.pg.evaluate(STAND, [x, y + 18, -math.pi / 2]); t.step(6); t.js(CLEAR)
     t.js("(() => { hTravelOpen({ k: 'stone', id: %d, x: %d, y: %d + 26 }); HWAY.sel = Math.min(1, (HWAY.dests || []).length - 1); })()" % (r, x, y)); t.step(2); save(t, 'hearth_travel.jpg')
-    t.key('Escape'); t.step(3); t.js(DAY)
+    t.key('Escape'); t.step(3); t.js(DAY); t.js("for (const b of HS.beasts) if (b.role === 'pen' && b.heelT === 1) { b.heelT = 0; hBeastRole(b, 'heel'); }")
     t.pg.evaluate(STAND, [t.js("hMid()") + 30, 191, 0]); t.step(20)
 
 
@@ -413,7 +414,7 @@ def strongholds(t):
         t.js("(id => { const K = HC.castles[id]; hCastleGateHurt(K.gb, 1e6, HU.cmd); for (const a of HS.army) if (a.u) a.u.inv = 1e9; })(%d)" % f); t.step(6)
         t.js("HARMY.sel = 15; hOrder('charge', %d, %d); HARMY.sel = 0" % (k['gx'], k['yS'] - 70))
         t.until("(id => { const K = HC.castles[id], V = HSITE.live[id]; return !!V && V.units.filter(u => hAlive(u) && u.hurtT > HU.t - 40 && u.y < K.yS - 10).length >= 3 && HS.army.filter(a => a.u && hAlive(a.u) && a.u.y < K.yS - 8).length >= 5; })(%d)" % f, 2000, 5)
-        t.pg.evaluate(STAND, [k['gx'], k['yS'] - 74, -math.pi / 2]); t.pg.mouse.move(560, 2); t.step(4); t.js(CLEAR); t.js(QUIET); save(t, 'hearth_fortress.jpg')
+        t.pg.evaluate(STAND, [k['gx'], k['yS'] - 74, -math.pi / 2]); t.pg.mouse.move(560, 61); t.step(4); t.js(CLEAR); t.js(QUIET); save(t, 'hearth_fortress.jpg')
         t.pg.mouse.move(1118, 628)
     # the fort: its garrison gone, its stores broken open, the squads holding the ground before its gate, and the warden inside
     # at its armoury, about to break it open (the war table's TAKE, or a banner raised by its fire, would make it yours)
@@ -427,7 +428,7 @@ def strongholds(t):
         t.js("(id => { const K = HC.castles[id], L = hLandOf(HC.sites[id]); for (const p of K.loot) if (p.role === 'store') L.lt = (L.lt | 0) | 1 << p.i; for (const r of HRES) HS.pack[r] = 0; G.clock = .5; })(%d)" % o)
         t.js("HARMY.sel = 15; hOrder('hold', %d, %d); HARMY.sel = 0" % (k['gx'], k['yS'] + 44)); t.step(160)
         arm = [p for p in k['loot'] if p[0] == 'armory'][0]
-        t.pg.evaluate(STAND, [arm[1] - 16, arm[2] - 4, 0]); t.pg.mouse.move(560, 2); t.step(30); t.js(CLEAR); t.js(QUIET); save(t, 'hearth_fort.jpg')
+        t.pg.evaluate(STAND, [arm[1] - 16, arm[2] - 4, 0]); t.pg.mouse.move(560, 61); t.step(30); t.js(CLEAR); t.js(QUIET); save(t, 'hearth_fort.jpg')
         t.pg.mouse.move(1118, 628)
         # and taken: the warden by its fire, your banner most of the way up its pole, and the card of what it opened
         t.js(POPUPS + '(1)')
@@ -452,7 +453,7 @@ def strongholds(t):
         t.pg.evaluate(STAND, [k['gx'] - 20, k['yS'] - 40, -math.pi / 2])
         t.js("""(id => { const V = HSITE.live[id], u = V && V.units.find(o => o.capS && hAlive(o)), c = HU.cmd; if (!u) return 0;
           u.x = u.px = c.x + 34; u.y = u.py = c.y - 56; u.calm = 0; u.capS.st = 2; hCapSet(u, 'ring', Math.atan2(c.y - u.y, c.x - u.x), BALANCE_CONFIG.siege.captain.cry); return 1; })(%d)""" % c)
-        t.pg.mouse.move(560, 2); t.step(28); t.js(CLEAR); t.js("TOWN.pops.length = 0"); save(t, 'hearth_siege.jpg')   # (the captain's bar kept, over the plate); t.pg.mouse.move(1118, 628)
+        t.pg.mouse.move(560, 61); t.step(28); t.js(CLEAR); t.js("TOWN.pops.length = 0"); save(t, 'hearth_siege.jpg')   # (the captain's bar kept, over the plate); t.pg.mouse.move(1118, 628)
 
 
 WORN = {'hearth_worn.jpg'}
@@ -537,9 +538,13 @@ def one_town():
         t.key('Tab'); t.step(20)
         # the fight: in at the charge
         t.pg.evaluate(PUT, [camp['sx'] - math.cos(ang) * (camp['r'] + 46), camp['sy'] - math.sin(ang) * (camp['r'] + 46), ang]); t.step(30); t.pg.mouse.move(560 + math.cos(ang) * 90, 315 + math.sin(ang) * 90)
-        # (once it is joined, the pointer at the top of the screen leans the view up onto the camp behind its stakes)
-        t.js("HARMY.sel = 15; hOrder('charge'); HARMY.sel = 0"); t.until("HU.list.filter(u => u.team !== 0 && !u.dead && !u.gone && u.onScreen && u.hurtT > HU.t - 60).length >= 2", 900, 10)
-        t.pg.mouse.move(560 + math.cos(ang) * 300, 315 + math.sin(ang) * 313); t.step(50); t.js(CLEAR); t.js(QUIET); save(t, 'hearth_battle.jpg'); t.pg.mouse.move(1118, 628)
+        # (the pointer near the top of the screen leans the view up onto the camp behind its stakes; under the bar, whose own words
+        # it would open. Taken while it is a fight: four foes or more to be seen, and two of them struck just now by somebody near)
+        t.js("HARMY.sel = 15; hOrder('charge'); HARMY.sel = 0"); t.step(30); t.pg.mouse.move(560 + math.cos(ang) * 300, 315 + math.sin(ang) * 240); t.step(20)
+        ok = t.until("""(() => { const E = HU.list.filter(u => u.team !== 0 && hAlive(u) && u.onScreen), F = HU.list.filter(u => u.team === 0 && hAlive(u));
+          return E.length >= 4 && E.filter(u => u.hurtT > HU.t - 40 && F.some(f => Math.hypot(f.x - u.x, f.y - u.y) < 44)).length >= 2; })()""", 900, 2)
+        print('the fight:', ok, flush=True)
+        t.step(4); t.js(CLEAR); t.js(QUIET); save(t, 'hearth_battle.jpg'); t.pg.mouse.move(1118, 628)
         # home again, whole
         t.js("(() => { for (const u of HU.list) if (u.team !== 0 && u.onScreen) u.gone = true; for (const a of HS.army) a.hp = 1; })()")
     t.pg.evaluate(PUT, [mid + 30, 191, 0]); t.js("HARMY.sel = 15; hOrder('post'); HARMY.sel = 0"); t.step(400); t.js(DAY); t.js(CLEAR)
