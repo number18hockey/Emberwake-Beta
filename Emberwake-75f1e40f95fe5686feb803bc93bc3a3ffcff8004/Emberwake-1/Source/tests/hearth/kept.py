@@ -65,7 +65,8 @@ def join(p, code):
 
 
 def calm(p):
-    p.evaluate("(() => { HS.nextRaid = 1e9; HS.told.night1 = 2; HWD.bankT = HU.t + 1e9; return 1; })()")
+    # (and nobody's load goes into the store, in this town or the next: they stand by the fire, and the packs are looked at)
+    p.evaluate("(() => { HS.nextRaid = 1e9; HS.told.night1 = 2; hBank = () => false; return 1; })()")
     p.evaluate(CLEAR_SKIES); p.evaluate(NO_FOX)
 
 
@@ -87,7 +88,7 @@ a = [A.evaluate("hMemList().map(q => q[0])"), B.evaluate("[HMEM.hk, HMEM.mk, hMe
 check('a friend comes in by the code: each is a member by their own browser\'s key, the town is from now on one its members keep, and the friend\'s game is to keep it',
       ok and a == [mids, [mids[0], mids[1], True]], [ok, a, mids])
 A.evaluate("(() => { HS.stock.stone = 77; for (const r of HRES) HS.pack[r] = 0; HS.pack.food = 5; HS.gear.salve = 6; hDirty(); return 1; })()")
-B.evaluate("(() => { for (const r of HRES) HS.pack[r] = 0; HS.pack.wood = 7; HWD.bankT = HU.t + 1e9; return 1; })()")
+B.evaluate("(() => { for (const r of HRES) HS.pack[r] = 0; HS.pack.wood = 7; hBank = () => false; return 1; })()")
 ok = wait(B, "HS.stock.stone === 77", 15000)
 
 # ---------------- the game the town ran on leaves ----------------

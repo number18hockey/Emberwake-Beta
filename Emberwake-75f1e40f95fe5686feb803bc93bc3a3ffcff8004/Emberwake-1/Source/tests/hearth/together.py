@@ -197,6 +197,10 @@ try:
         host.evaluate("window.__foe2.gone = true")
 
         # handing over: only to someone who stands beside you (a circle one longhouse wide about you)
+        # (they stand near the fire: nothing they carry goes into the store while this lasts. A line leaves the screen after
+        # a few seconds, and a busy computer may take longer than that between two looks: both games note each as it comes)
+        for page in (host, guest):
+            page.evaluate("(() => { HWD.bankT = 1e12; window.__said = new Set(); window.__heard = re => [...__said].some(s => re.test(s)); setInterval(() => { for (const f of TOWN.feed) __said.add(f.text); }, 30); return 1; })()")
         host.evaluate("(() => { for (const r of HRES) HS.pack[r] = 0; HS.pack.wood = 9; HS.pack.iron = 2; return 1; })()")
         pid = host.evaluate("hCoPeers()[0].id")
         far = host.evaluate("(() => { const u = HU.cmd, c = hCoPeers()[0].cu; hCoGive('%s', 'wood', 5); return [Math.round(Math.hypot(u.x - c.x, u.y - c.y)), HS.pack.wood, HCO.gifts.size]; })()" % pid)
@@ -209,17 +213,19 @@ try:
         host.evaluate("hCoGive('%s', 'wood', 5)" % pid)
         check('GIVE: five of the host\'s nine wood go from its pack to the friend\'s', wait(guest, "HS.pack.wood === 5") and host.evaluate("HS.pack.wood === 4"), [host.evaluate("HS.pack.wood"), guest.evaluate("HS.pack.wood")])
         check('and it is said in both games who handed what',
-              host.evaluate("TOWN.feed.some(f => /You hand GUESTB 5 wood/.test(f.text))") and guest.evaluate("TOWN.feed.some(f => /HOSTA hands you 5 wood/.test(f.text))"),
-              [host.evaluate("TOWN.feed.map(f => f.text)"), guest.evaluate("TOWN.feed.map(f => f.text)")])
+              wait(host, "__heard(/You hand GUESTB 5 wood/)") and wait(guest, "__heard(/HOSTA hands you 5 wood/)"),
+              [host.evaluate("[...__said]"), guest.evaluate("[...__said]")])
         guest.evaluate("hCoGive('h', 'salve', 1)")
         s0 = host.evaluate("HS.gear.salve")
-        check('GIVE the other way: a salve from the friend to the host', wait(host, "HS.gear.salve >= 1 && TOWN.feed.some(f => /GUESTB hands you 1 salve/.test(f.text))") and guest.evaluate("HS.gear.salve === 1"), [s0, host.evaluate("HS.gear.salve"), guest.evaluate("HS.gear.salve")])
+        check('GIVE the other way: a salve from the friend to the host', wait(host, "HS.gear.salve >= 1 && __heard(/GUESTB hands you 1 salve/)") and guest.evaluate("HS.gear.salve === 1"), [s0, host.evaluate("HS.gear.salve"), guest.evaluate("HS.gear.salve")])
         # (what does not fit comes back)
         guest.evaluate("(() => { const cap = hPackCap(); for (const r of HRES) HS.pack[r] = 0; HS.pack.stone = cap - 2; return cap; })()")
         host.evaluate("hCoGive('%s', 'wood', 4)" % pid)
         check('a friend with room for two takes two, and the other two come back to the giver',
-              wait(guest, "HS.pack.wood === 2") and wait(host, "HS.pack.wood === 2 && TOWN.feed.some(f => /had no room for 2 wood/.test(f.text))"), [host.evaluate("HS.pack.wood"), guest.evaluate("HS.pack.wood")])
+              wait(guest, "HS.pack.wood === 2") and wait(host, "HS.pack.wood === 2 && __heard(/had no room for 2 wood/)"), [host.evaluate("HS.pack.wood"), guest.evaluate("HS.pack.wood")])
         guest.evaluate("(() => { for (const r of HRES) HS.pack[r] = 0; HS.pack.wood = 6; return 1; })()")
+        # (the host's may be banked again; the friend's six wood are looked for once more at the very end)
+        host.evaluate("HWD.bankT = HU.t")
 
         # the card, drawn: the friend's plate under the map, GIVE opens the card, a press on 5 hands five over
         host.evaluate("(() => { for (const r of HRES) HS.pack[r] = 0; HS.pack.wood = 8; return 1; })()")
@@ -240,10 +246,10 @@ try:
         # calling
         guest.evaluate("(() => { HCO.callT = -9999; hCoCall(); return 1; })()")
         check('CALL: the friend\'s call is marked in the host\'s game, with their name, and said',
-              wait(host, "HCO.calls.some(q => q.n === 'GUESTB') && TOWN.feed.some(f => /GUESTB calls you/.test(f.text))"), host.evaluate("[HCO.calls, TOWN.feed.map(f => f.text)]"))
+              wait(host, "HCO.calls.some(q => q.n === 'GUESTB') && __heard(/GUESTB calls you/)"), host.evaluate("[HCO.calls, [...__said]]"))
         # chat
         guest.evaluate("chatSend('over here')")
-        check('what a friend says is in the news of both games', wait(host, "TOWN.feed.some(f => f.text === 'GUESTB: over here')") and guest.evaluate("TOWN.feed.some(f => f.text === 'GUESTB: over here')"), host.evaluate("TOWN.feed.map(f => f.text)"))
+        check('what a friend says is in the news of both games', wait(host, "__said.has('GUESTB: over here')") and wait(guest, "__said.has('GUESTB: over here')"), host.evaluate("[...__said]"))
 
         # the game, changed
         host.evaluate("TOWN.speed = 3"); guest.evaluate("TOWN.speed = 3")

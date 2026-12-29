@@ -478,17 +478,18 @@ function hSackBurn(R) {
   if (keys.length) { const L = S.lots[keys[0]]; hSetFire(keys[0]); return { n: hDef(L).n.toLowerCase(), how: 'alight' }; }
   return null;
 }
-// (they go on foot, out at the door they had shut behind them and off on the raiders' side: 96-hearts.js hWalker)
-function hSackTake(p, side) {
+// (they go on foot, out at the door they had shut behind them and off on the raiders' side: 96-hearts.js hWalker. ri: whose
+// people have them. Like anyone carried off, they come home with a peace made there, or when the hall is yours: 63-director.js hHeldHome)
+function hSackTake(p, side, ri) {
   const S = HS, at = S.folk.filter(f => !f.out); if (S.folk.length <= 4 || !at.length || Math.random() >= p) return '';
-  const f = at[at.length - 1]; if (hFolkGone(f)) { hWalker(f, 'leave'); f.away.sg = side; f.away.n = 0; hAwayAim(f); } return f.n;
+  const f = at[at.length - 1]; if (hFolkGone(f)) { hWalker(f, 'leave'); f.away.sg = side; f.away.n = 0; hAwayAim(f); } if (ri >= 0) hTies().held.push([ri, f.n, f.sk]); return f.n;
 }
 function hSack(R) {
   const S = HS, rv = S.rivals[R.ri], K = BALANCE_CONFIG.raid.sack; R.sacked = 1; R.lost = {};
   const keepW = ceil(K.keep * hFireDay()); R.left = {};   // (4.12: they never take the fire's wood for the day to come)
   for (const r of HRES) { let left = floor(S.stock[r] * (1 - K.share)); if (r === 'wood') left = max(left, min(floor(S.stock.wood), keepW)); const n = round(S.stock[r] - left); if (n > 0) R.lost[r] = n; S.stock[r] = left; R.left[r] = floor(left); }
   S.fuel = 0; S.low = 1; S.doused = K.doused; hRebuildStart(R);
-  R.hurt = K.burn > 0 ? hSackBurn(R) : null; R.taken = hSackTake(K.taken, R.side);
+  R.hurt = K.burn > 0 ? hSackBurn(R) : null; R.taken = hSackTake(K.taken, R.side, R.ri);
   const what = HRES.filter(r => R.lost[r] > 0).map(r => hResN(R.lost[r], r));
   G.banner = { keep: 1, text: 'THE HEARTH IS SACKED', sub: (what.length ? what.slice(0, 3).join(', ') + (what.length > 3 ? ' and more' : '') + ' gone down the road' : 'there was nothing in the store to take') + ', and the fire is out', t: 0 }; sfx('roar', 0); G.shake = max(G.shake, 5); G.dirty = true;
   hChron(rv.n + "'s people have the hearth. They take what they want and put the fire out." + (R.hurt ? (R.hurt.how === 'gutted' ? ' The ' + R.hurt.n + ' is gutted.' : ' The ' + R.hurt.n + ' is alight.') : '') + (R.taken ? ' ' + R.taken + ' is carried off down the road.' : ''), '#ff6b6b', { imp: 1 });   // (6.1: the banner and the card tell it. 6.11: kept in IMPORTANT)
@@ -609,7 +610,7 @@ function hNewDay(d) {
   hPostDay(d);   // (each outpost sends a cart down the road, told of when it comes in: 60-explore.js)
   if (carts) hSay('Carts in from what you hold: ' + carts + (carts === 1 ? ' place sends' : ' places send') + ' its share.', '#7ddc6f');
   S.nightN = 0;   // (1.7: a new night's count of raids)
-  S.rivals.forEach((r, i) => { if (r.out) return; const E = BALANCE_CONFIG.econ.rival; r.str = min(E.most, r.str + E.day); if (r.fade > 0) { const f = min(r.fade, E.fadeDay); r.str = max(E.floor, r.str - f); r.fade = max(0, r.fade - f); } if (r.grudge > 0) r.grudge = max(0, r.grudge - .5); });   // (a sack's gain fades, fadeDay a day; a truce ends in hTruceTick, never during a raid: 63-director.js)
+  S.rivals.forEach((r, i) => { if (r.out) { hHeldHome(r, ', free'); return; } const E = BALANCE_CONFIG.econ.rival; r.str = min(E.most, r.str + E.day); if (r.fade > 0) { const f = min(r.fade, E.fadeDay); r.str = max(E.floor, r.str - f); r.fade = max(0, r.fade - f); } if (r.grudge > 0) r.grudge = max(0, r.grudge - .5); });   // (a sack's gain fades, fadeDay a day; a truce ends in hTruceTick, never during a raid: 63-director.js. A hall that is yours holds nobody: one taken before that was so, or somebody brought there as it fell)
   if (live.length > 1 && Math.random() < .4) { const a = live[(Math.random() * live.length) | 0], rest = live.filter(r => r !== a), b = rest[(Math.random() * rest.length) | 0], win = Math.random() < a.str / (a.str + b.str); (win ? a : b).str = min(12, (win ? a : b).str + .3); (win ? b : a).str = max(1, (win ? b : a).str - .5); const t = a.n + ' of ' + a.hold + (win ? ' has raided ' + b.hold + ', and come away with carts.' : ' went against ' + b.hold + ', and was thrown back.'); hSay('Word on the road: ' + t, '#b9bdd0'); hNews(t); }
   if (live.length && Math.random() < .3) hRivalClears(fpick(live));
   hRidersDay(d);   // (4.10: no tribute is asked on the morning any more: a rider comes ahead of a band, or after a beating. 63-director.js)
@@ -644,7 +645,7 @@ function hEnvoy(r, kind, R) {
 }
 // a warden's hold is taken: their people scatter, and its carts come to you
 function hHoldTake(r) {
-  const S = HS; if (r.out) return; r.out = 1; r.truce = 0; delete HU.truce[3 + S.rivals.indexOf(r)]; hAdd('ember', 8); hAdd('iron', 14); hAdd('relics', hTech('relicl') ? 4 : 2); hDirty();
+  const S = HS; if (r.out) return; r.out = 1; r.truce = 0; delete HU.truce[3 + S.rivals.indexOf(r)]; hAdd('ember', 8); hAdd('iron', 14); hAdd('relics', hTech('relicl') ? 4 : 2); hDirty(); hHeldHome(r, ', free');
   { const s = HC.sites && HC.sites[r.site], K = s && hCastleOf(s); if (s) hTrophy(s, K ? HCT_RANK[K.tier] : 3); }   // (its trophy: 45-tiers.js)
   if (S.raid && S.rivals[S.raid.ri] === r) { for (const q of HQ.list) if (q.raid === S.raid && q.wb) hRaidLeave(q); for (const g of S.raid.groups) if (g.st === 'march') g.st = 'out'; }
   G.banner = { keep: 1, text: r.hold.toUpperCase() + ' IS YOURS', sub: 'its fire burns for Hearthhold now. carts will come in each morning', t: 0 }; G.flash = .5; G.flashCol = '255,170,80'; sfx('shrine', 0); sfx('fire', 0); G.shake = max(G.shake, 2);

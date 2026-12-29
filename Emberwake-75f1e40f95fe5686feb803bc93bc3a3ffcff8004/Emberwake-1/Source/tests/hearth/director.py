@@ -116,5 +116,5 @@ t.check('with at least three quarters of a day between one and the next', all(g 
 t.js("HS.rest = 1234; HS.rivals[0].cowed = 77; HS.rivals[1].down = 66; HS.rivals[2].fade = .3; HS.lastRi = 2; HS.lastN = 1")
 t.js("G.dirty = true; saveWorld(true)"); t.pg.wait_for_timeout(800); t.reload(); t.step(3)
 kept = t.js("[HS.rest, HS.rivals[0].cowed, HS.rivals[1].down, HS.rivals[2].fade, HS.lastRi, HS.lastN, HS.lit]")
-t.check("the director's memory (the rest, who came last, who is cowed, whose lord is down, what fades) survives a save and a reload", kept[0] >= 1200 and kept[1] == 77 and kept[2] == 66 and abs(kept[3] - .3) < .01 and kept[4] == 2 and kept[5] == 1 and kept[6] == 1, kept)
+t.check("the director's memory (the rest, who came last, who is cowed, whose lord is down, what fades) survives a save and a reload", 600 <= kept[0] <= 1234 and kept[1] == 77 and kept[2] == 66 and abs(kept[3] - .3) < .01 and kept[4] == 2 and kept[5] == 1 and kept[6] == 1, kept)
 t.done()

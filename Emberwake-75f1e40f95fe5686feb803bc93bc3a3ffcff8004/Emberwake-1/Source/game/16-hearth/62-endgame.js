@@ -111,7 +111,7 @@ function hRekindleGo() {
   const S = HS; if (!S || hRekindleWhy()) { sfx('deny'); return false; }
   const H = S.heir, carry = { embers: (H.embers | 0) + hLegacyNow(), nr: (H.nr | 0) + 1, gen: (H.gen | 0) + 1, lv: Object.assign({}, H.lv), mode: S.mode, plans: Object.keys(S.craft.known) };   /* (U: the plans the line has learned go with the heir: 98-craft.js) */
   H.done = 1; G.dirty = true; hLog('The ember of Hearthhold was carried on, into a new realm.', '#ffb347'); saveWorld(true);
-  HPEND.mode = carry.mode; HPEND.carry = carry; HPEND.hard = S.hard ? 1 : 0; sfx('quest', 0);   // (the heir's world has as many lives as this one: 63-calm.js)
+  HPEND.mode = carry.mode; HPEND.carry = carry; HPEND.hard = hHardOn() ? 1 : 0; sfx('quest', 0);   // (the heir's world has as many lives as this one: 63-calm.js)
   createWorld({ name: hRekindleName(carry.gen), seed: '', size: WORLD.size, shape: WORLD.shape, mode: WORLD.mode, skin: G.skin, hearth: 1 });
   return true;
 }

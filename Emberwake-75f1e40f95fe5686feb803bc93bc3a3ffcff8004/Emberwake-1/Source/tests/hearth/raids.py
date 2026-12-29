@@ -63,11 +63,22 @@ s1 = t.js("HS.rivals.map(r => r.str)"); news = t.js("HS.news.map(q => q[1])")
 t.check('left alone, they grow stronger by the day', sum(s1) > sum(s0), [s0, s1])
 t.check('and what they do to each other, and to the country, is heard of', len(news) >= 3, news)
 
+# however many are held in their halls, a save keeps them all
+n = t.js("(() => { const S = HS, was = JSON.parse(JSON.stringify(hTiesSave())), q = JSON.parse(JSON.stringify(was)); q.held = [...Array(14).keys()].map(i => [i % 3, 'Wat' + i, 20 + i % 8]); hTiesLoad(S, q); const n = hTies().held.length; hTiesLoad(S, was); return [n, hTies().held.length, was.held.length]; })()")
+t.check('fourteen of yours held in their halls are fourteen when the town is opened again', n[0] == 14 and n[1] == n[2], n)
+
 # a hall taken
+t.js("hTies().held.push([1, 'Wat', 21], [2, 'Moll', 22]); 0")   # (one of yours is held there, and one in another hall)
 r = t.js("(() => { G.banner = null; G.bannerQ.length = 0; const r = HS.rivals[1], s = HC.sites[r.site]; hLandOf(s).own = 1; hHoldTake(r); return {out: r.out, held: hSiteHeld(s).length, banner: G.banner && G.banner.text, name: r.hold.toUpperCase()}; })()")
 t.check('a hall whose fire you put out is yours', r['out'] == 1 and r['held'] == 0 and r['name'] in (r['banner'] or ''), r)
+HELD = "[['Wat', 'Moll', 'Per'].map(n => { const f = HS.folk.find(f => f.n === n); return f ? f.st : ''; }), hTies().held.map(h => h[1]), TOWN.log.map(e => e.text).filter(s => /home from .*, free\\.$/.test(s)).length]"
+h = t.js(HELD)
+t.check('whoever of yours was held there is free, and comes home; one held elsewhere is not', h == [['come', '', ''], ['Moll'], 1], h)
+t.js("hTies().held.push([1, 'Per', 23]); 0")   # (a town in which that hall was taken before anybody was let go; or somebody brought there as it fell)
 c = t.js("(() => { Object.assign(HS.stock, { wood: 10, stone: 10, food: 10, iron: 10, ember: 0 }); hNewDay(hTownDay() + 20); TOWN.ask = null; return HS.stock.wood; })()")
 t.check('its carts come in to you each morning', c > 10, c)
+h = t.js(HELD)
+t.check('and by the next morning nobody of yours is held there any more', h[0][2] == 'come' and h[1] == ['Moll'] and h[2] == 2, h)
 t.check('it comes against you no more', t.js("(() => { for (let i = 0; i < 12; i++) { HS.raid = null; hRaidStart(); if (HS.raid && HS.raid.ri === 1) return false; } HS.raid = null; return true; })()"))
 e = t.js("(() => { G.bannerQ.length = 0; G.banner = null; for (const r of HS.rivals) if (!r.out) { hLandOf(HC.sites[r.site]).own = 1; hHoldTake(r); } return [HS.rivals.every(r => r.out), [G.banner].concat(G.bannerQ || []).filter(Boolean).map(b => b.text)]; })()")
 t.check('when every hall burns your fire the country is yours', e[0] and 'THE COUNTRY IS YOURS' in e[1], e)

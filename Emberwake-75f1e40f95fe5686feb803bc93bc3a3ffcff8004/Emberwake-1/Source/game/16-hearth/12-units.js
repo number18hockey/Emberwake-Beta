@@ -78,6 +78,8 @@ function hClocksBegin(was) {
   HEC.said = HEC.saidW = HEC.warn = HEC.away = HEC.gw = null; HEC.eveDay = HEC.fullT = undefined;   // (90-flow.js: when the store was last said to run short, or to be too bare for the fire's night, or full; what came in while the warden was away; the wood the gates took)
   HARMY.t = HARMY.rally = HARMY.foeT = HARMY.hintT = 0; HARMY.promQ = [];   // (6-army.js. t: whoever led a squad leads it when the town opens, 96-leaders.js)
   HFH.hint = null; HJOB.pick = HJOB.follow = null; HHEART.festD = 0; HWORK.told = {}; HWORK.waitK = {}; HWORK.waitT = 0;   // (69-first-hour.js, 92-people.js, 96-hearts.js; 52-works.js: a building waits for hands, said once for each)
+  HGL.out.length = 0; HKIN.roarT = 0; HWORN.cur = null; if (G.saidAt) G.saidAt.clear();   // (93-goals.js: what goods last went on; 19-emberkin.js: the roar; 97-worn.js: the words over somebody; 68-messages.js: when each line was last said)
+  HCONQ.tal = {}; HCONQ.raise = []; HCONQ.surge = 0;   // (53-conquest.js: who stood at a siege's horn, a banner going up. HCONQ.old is the load's to say)
 }
 function hUnitsTick() {
   const U = HU; U.t++; hGridBuild(); let gone = false;

@@ -301,14 +301,21 @@ if 'revolt' in want:
       out.why = hMissionKinds(s, R).concat(['scout']).map(k => hMissionWhy(k, s, R, 1)); out.sent = [!!hMissionSend('scout', null, HC.regs.find(q => !q.home), 1), !!hRealmRaid(0, 1), S.missions.length - was[5]]; out.realm = S.realm.w.length ? hRealmRaidWhy(0, 1) : null;
       S.lots = Object.assign({}, S.lots, { '4s': { k: 'forge', lv: 1, up: 0, b: 0, seed: 5, acc: 0 } }); const o = { k: 'gear', ref: HGEAR_W[1].n, n: HGEAR_W[1].n, secs: 14, b: .4, m: 1, c: [], at: null, x: 0, y: 0 }; S.orders = [o];
       const L = S.folk.filter(q => q.st !== 'come'), f = L[0], g = L[1], keep = [f, g].map(q => [q.job, q.out, q.st, q.draft]); Object.assign(f, { job: '4s', out: 0, st: 'work', draft: 0 }); Object.assign(g, { job: null, out: 0, st: 'idle', draft: 0 });
-      const look = () => { HWORK.plan = { sites: ['3s'], n: {}, share: 2, most: 4, night: 0 }; HWORK.nwW = null; const w = hNightWords(); return [hOrderSmiths(o), +hTrainK().toFixed(2), hNightSmith(f), hNightCrew(g), w ? w[0] : null]; };
+      const look = () => { HWORK.plan = { sites: ['3s'], n: {}, share: 2, most: 4, night: 0 }; HWORK.nwW = null; const w = hNightWords(); return [hOrderSmiths(o), +hTrainK().toFixed(2), hNightSmith(f), hNightCrew(g), w ? w[0] : null, hOrderWords(o)]; };
       try { const both = () => { const a = look(); H.rev = 0; const b = look(); H.rev = was[4]; return [a, b]; }; G.clock = .3; updateSun(); out.day = both(); G.clock = .8; updateSun(); out.night = both(); }
       finally { [S.lots, S.orders, HWORK.plan, G.clock, H.rev] = was; [f, g].forEach((q, i) => { [q.job, q.out, q.st, q.draft] = keep[i]; }); HWORK.nwW = null; updateSun(); } return out; })()""")
     print('    what is done for you:', json.dumps(k), flush=True)
     RISEN = 'the town has risen: nobody will go for you'
     t.check('nobody goes for you: no party from the war table, whatever for, and none against a hearth of the realm', len(k['why']) >= 2 and all(w == RISEN for w in k['why']) and k['sent'] == [False, False, 0] and k['realm'] in (RISEN, None), k)
     t.check('an order at the forge stands still, and nobody drills, by day or by night (with no rising both go on)', [k['day'][0][0], k['day'][0][1], k['night'][0][0], k['night'][0][1]] == [0, 0, 0, 0] and k['day'][1][0] == 1 and k['day'][1][1] == 1 and 0 < k['night'][1][1] < 1, [k['day'], k['night']])
-    t.check('and no builder or smith stays at it after dark; the night is said to be a risen town\'s', k['night'][0][2:] == [False, False, 'NIGHT: the town is risen'] and k['night'][1][2:4] == [True, True] and 'risen' not in str(k['night'][1][4]), k['night'])
+    t.check('... and it is said to be the rising, not the want of a smith', 'the town has risen' in k['day'][0][5] and 'no smith' not in k['day'][0][5] and k['day'][1][5].startswith('1 smith'), [k['day'][0][5], k['day'][1][5]])
+    t.check('and no builder or smith stays at it after dark; the night is said to be a risen town\'s', k['night'][0][2:5] == [False, False, 'NIGHT: the town is risen'] and k['night'][1][2:4] == [True, True] and 'risen' not in str(k['night'][1][4]), k['night'])
+    # (a squad's drill and what the council is learning: both stand still, no new drill is begun, and both go on when it is over)
+    k = t.js("""(() => { const S = HS, H = S.hearts, Q = S.sq[0], was = [S.lots, S.res, Q.dt, Q.dp, Q.dl, H.rev], T = HTECH.find(q => !S.tech[q.id]), out = [];
+      S.lots = Object.assign({}, S.lots, { '4s': { k: 'barracks', lv: 1, up: 0, b: 0, seed: 5, acc: 0 }, '-4n': { k: 'council', lv: 1, up: 0, b: 0, seed: 5, acc: 0 } });
+      const look = () => { Q.dl = 1; Q.dt = 2; Q.dp = 0; S.res = { id: T.id, p: 0 }; for (let i = 0; i < 30; i++) hResearchTick(); hDrillTick(30); const r = [Q.dp > 0, !!S.res && S.res.p > 0]; Q.dt = 0; r.push(hDrillWhy(0)); return r; };
+      try { out.push(look()); H.rev = 0; out.push(look()); } finally { [S.lots, S.res, Q.dt, Q.dp, Q.dl, H.rev] = was; } return out; })()""")
+    t.check('no squad drills and the council learns nothing while it lasts, and no new drill is begun; when it is over both go on', k[0] == [False, False, 'the town has risen: nobody drills'] and k[1][:2] == [True, True] and 'risen' not in k[1][2], k)
     t.step(2); t.shot('hearts_rising.png')
     f = t.js("""(() => { const S = HS, n0 = S.folk.length, k0 = SAID.length; for (const q of S.folk) q.day0 = S.day; DICE(1, () => RND(0, hHeartMorning)); const hurt0 = S.folk.filter(hHurt).length; DICE(1, () => RND(0, hHurtAtWork));
       const r = { left: n0 - S.folk.length, hurt: S.folk.filter(hHurt).length - hurt0, said: SAID.slice(k0) }; for (const q of S.folk) q.day0 = 1; S.hearts.dawn = S.day; return r; })()""")
@@ -363,6 +370,10 @@ if 'leave' in want:
       S.folk.length = 4; const few = RND(0, () => hSackTake(1, 1)); return { out, few }; })()""")
     t.check("one the raiders carry off is not gone in a blink: off the roll, they walk away on the raiders' side with a bundle on their back. A town of four loses nobody so",
             all(r and r['name'] and r['who'] == r['name'] and r['n'][1] == r['n'][0] - 1 and r['act'] == ['leave', 'bundle', s] and not r['roll'] and not r['job'] and r['went'] > 100 and 0 < r['step'] < 1.6 for r, s in zip(c['out'], (-1, 1))) and c['few'] == '', c)
+    # (and like anyone carried off, they come home when peace is made with those who have them)
+    t.js("RESET(8, [['3s', 'farm', 1]])")
+    c = t.js("""(() => { const S = HS, r = S.rivals[1], n0 = S.folk.length, name = RND(0, () => hSackTake(1, 1, 1)), a = [S.folk.length - n0, hTies().held.some(h => h[0] === 1 && h[1] === name)], tr = r.truce; for (let i = 0; i < 90; i++) tick(); const g = HHEART.gone.find(q => q.n === name), at = g && [g.x, g.y]; hTruce(r, 2); const f = S.folk.find(q => q.n === name); r.truce = tr; return [!!name, a, !!f && f.st, hTies().held.some(h => h[1] === name), !!at && !!f && f.x === at[0] && f.y === at[1], HHEART.gone.some(q => q.n === name)]; })()""")
+    t.check('whoever was carried off in a sack comes home with a peace made with those who have them; and one still on the way there turns round where they are', c == [True, [-1, True], 'come', False, True, False], c)
     # the morning's chance, with the game's own dice and every throw the same: p for one who came today, by how they live
     t.js("RESET(8, [['3s', 'farm', 1]])")
     d = t.js("""(() => { const S = HS, B = BALANCE_CONFIG.hearts.leave, out = {}, f = S.folk[2], p0 = B.p * B.mood[hMoodOf(f)], n0 = S.folk.length, s0 = hSay; hSay = () => {};
@@ -397,10 +408,11 @@ if 'evil' in want:
     # (what a deed is, with nobody to see it: hEvilSeenAt is held false here, and tried by itself in the part "seen")
     t.js("RESET(8, [['3s', 'farm', 1]])")
     t.js("(() => { window.SEE0 = hEvilSeenAt; hEvilSeenAt = () => false; window.TURN = (w) => { const S = HS, f = window.E1 = S.folk.filter(q => !q.job).pop() || S.folk[S.folk.length - 1]; for (const q of S.folk) q.evil = 0; f.evil = 1; f.evD = 0; f.ev = null; f.loot = null; Object.assign(BALANCE_CONFIG.hearts.evil.w, { steal: 0, wreck: 0, torch: 0 }, w); return f.n; }; window.W0 = Object.assign({}, BALANCE_CONFIG.hearts.evil.w); return 1; })()")
+    # (the store is as it was when they get to the door, whatever was eaten or brought in while they walked there)
     c = t.js("""(() => { const S = HS, B = BALANCE_CONFIG.hearts.evil; TURN({ steal: 1 }); const f = E1, k0 = SAID.length; let n = 0; while (!f.ev && n < 90) { tick(); n++; } if (!f.ev) return { n, ev: null };
       const E = f.ev, door = hStoreDoor(f.x), r = E.r, have = hStockN(r); let go1 = 0; while (f.ev && f.ev.st === 'go' && go1 < 3000) { tick(); go1++; } const at = Math.round(Math.hypot(f.x - door[0], f.y - door[1]));
-      tick(); const act = f.act, mid = hStockN(r); go(f.x - 150, f.y + 30); render(1); let k = 1; while (f.ev && k < B.take + 50) { S.stock[r] = have; tick(); k++; }
-      return { n, k: E.k, r, have, at, act, during: mid === have, took: have - hStockN(r), want: Math.min(have, Math.max(B.steal[1], Math.min(B.steal[2], Math.round(have * B.steal[0])))), loot: f.loot, time: k, said: SAID.slice(k0), free: !f.ev, next: +((f.evD - hHeartNow()) * 36000).toFixed(0), still: S.folk.includes(f), now: hFolkNow(f, null) }; })()""")
+      S.stock[r] = have; tick(); const act = f.act, mid = hStockN(r); go(f.x - 150, f.y + 30); render(1); let k = 1; while (f.ev && k < B.take + 50) { S.stock[r] = have; tick(); k++; }
+      return { n, k: E.k, r, have, at, act, during: Math.abs(mid - have) < 2, took: have - hStockN(r), want: Math.min(have, Math.max(B.steal[1], Math.min(B.steal[2], Math.round(have * B.steal[0])))), loot: f.loot, time: k, said: SAID.slice(k0), free: !f.ev, next: +((f.evD - hHeartNow()) * 36000).toFixed(0), still: S.folk.includes(f), now: hFolkNow(f, null) }; })()""")
     print('    a theft:', json.dumps(c), flush=True)
     t.check('when it is time, and nobody is by, they go to the store\'s door and are at it there for %d ticks' % EV['take'], c.get('k') == 'steal' and c['at'] <= 8 and c['act'] == 'steal' and c['during'] and abs(c['time'] - EV['take']) <= 2, c)
     t.check('then the store is short (%g of what there was of it: at least %d, at most %d), they have it, and nobody is told' % tuple(EV['steal']), c['took'] == c['want'] and c['took'] >= EV['steal'][1] and c['loot'] == {c['r']: c['took']} and c['said'] == [] and c['free'] and c['still'] and c['next'] >= EV['deed'][0] - 5, c)

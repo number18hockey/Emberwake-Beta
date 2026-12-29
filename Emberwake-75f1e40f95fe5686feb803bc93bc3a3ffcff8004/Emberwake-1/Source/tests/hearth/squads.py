@@ -6,7 +6,8 @@
 # together on the army's page (JOIN I). While the wheel is open the world's tips and prompts are hidden; let go in the
 # middle it gives NO ORDER; its FORMATION slice reads as an order (FORM WEDGE); CHARGE with no foe pointed at gives no
 # order, and nothing is written to say how (kept plain); the squads' marks stand aside from the foe it was opened over. Followers far behind hurry. A squad at
-# its post goes out to a fight within about 250 px of it (nothing on the strip says so) and comes back after.
+# its post goes out to a fight within about 250 px of it (nothing on the strip says so), stays with it as far as its leash,
+# and comes back after.
 # Two fresh early soldiers beat a probe of two most of the time (10 fights a pair, at least 6 won).
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
@@ -219,6 +220,34 @@ t.shot('hearth_squads_post.png')
 dead = t.until("!HU.list.some(u => u.probe && hAlive(u))", 1800, 10)
 back = t.until("HARMY.q[1].ord !== 'charge' && hWallIn(HARMY.q[1].cx, -8)", 1800, 10)
 t.check('the foe dead, it goes back inside the gate to its post', dead and back and t.js("HS.sq[1].o") == 'post', [dead, back, t.js("[HARMY.q[1].ord, Math.round(HARMY.q[1].cx - hMid()), HS.sq[1].o]")])
+# (out at it, it stays with it when a blow or a few steps take it past the reach at which it was gone out to: it turned its
+# back on it. One that stands so far off to begin with it leaves alone)
+t.js(QUIET + "; for (const u of HU.list) if (u.probe || (u.team !== 0 && Math.hypot(u.x - hPostFor(1)[0], u.y - hPostFor(1)[1]) < 500)) u.gone = true"); t.step(60)
+w = t.js("(%s)(%s)" % (WOLF, json.dumps([gx + 200, 184, 0])))
+went = t.until("HARMY.q[1].ord === 'charge' && Math.hypot(HARMY.q[1].cx - %d, HARMY.q[1].cy - %d) < 90" % (w[0], w[1]), 900, 5)
+r = t.js("""(([x, y]) => { const q = HARMY.q[1], P = hPostFor(1), K = BALANCE_CONFIG.army.post, w = HU.list.find(u => u.probe && hAlive(u)); if (!w) return null; let at = null;
+  for (let dx = 44; dx < 70 && !at; dx += 4) for (const dy of [0, 8, -8, 16, -16, 24, -24, 32, -32]) if (!at && hFree(x + dx, y + dy, 5, 0) === 0) at = [x + dx, y + dy]; if (!at) return null;
+  w.x = w.px = at[0]; w.y = w.py = at[1]; const d = Math.hypot(at[0] - P[0], at[1] - P[1]), out = hPostFoe(q, 1) === w, was = [q.ord, q.sally]; q.ord = 'hold'; q.sally = 0; const home = hPostFoe(q, 1) === w; [q.ord, q.sally] = was;
+  return [Math.round(d), d > K.r && d < K.leash, out, home, was]; })(%s)""" % json.dumps(w))
+dead = t.until("!HU.list.some(u => u.probe && hAlive(u))", 1800, 10)
+back = t.until("HARMY.q[1].ord !== 'charge' && hWallIn(HARMY.q[1].cx, -8)", 1800, 10)
+t.check('knocked a few steps past that reach in the fight, it is still theirs, and they see it through; at home they leave it alone there', went and r and r[1] and r[2] and not r[3] and dead and back, [went, r, dead, back])
+# (the leash is for the road: one that comes to its gate from the far end of the street is further from it than the leash is
+# long, and was called back at every look, on its very way there. a: hBeatAt has let it be; b: so has hPostLeash; c: far down
+# the road each of them calls it back; d: and with nobody near it, and somebody at its post, it is let come home to them)
+r = t.js("""(() => { const q = HARMY.q[1], P = hPostFor(1), K = BALANCE_CONFIG.army.post, was = ['ord', 'sally', 'cx', 'cy', 'tgt', 'goal', 'ax', 'ay', 'form', 'key', 'fn', 'dir'].map(k => [k, q[k]]);
+  const at = (x, fn, f) => { q.ord = 'charge'; q.sally = 2; q.cx = x; q.cy = 184; q.fn = fn; return f(); }, beat = () => { hBeatAt(1, q, P); return q.ord; }, leash = foe => () => hPostLeash(q, 1, foe), far = hGateX(-1) + 60, out = P[0] + K.leash + 60;
+  const o = { d: Math.round(P[0] - far), a: at(far, 0, beat), b: at(far, 1, leash({})), c: [at(out, 1, beat), at(out, 1, leash({}))], e: at(out, 0, leash({})), f: at(out, 0, leash(null)), g: at(out, 1, () => { const w = { x: P[0] + 60, y: 184 }; return [hPostLeash(q, 1, w), q.tgt === w]; }) }; for (const [k, v] of was) q[k] = v; return o; })()""")
+t.check('from the far end of the street to its own gate nothing calls it back; far down the road it is, unless it is on the way home to a fight at its post', r['d'] > 360 and r['a'] == 'charge' and r['b'] is False and r['c'] == ['hold', True] and r['e'] is False and r['f'] is True, r)
+t.check('...and a foe at the post itself is gone to, whatever else is about on the way', r['g'] == [False, True], r['g'])
+# (a squad nobody leads, one soldier for instance: at something inside the walls, it followed it out at the gate and down the
+# road for as long as it lived, and the gate stood empty)
+r = t.js("""(() => { const lead = hLeadTick, q = HARMY.q[1], gx = hGateX(1), o = {}; hLeadTick = () => {}; q.led = null; for (const u of HU.list) if (u.probe) u.gone = true;
+  const w = hBeastUnit('wolf', gx - 60, 184, 2, { calm: 0 }); w.spd = 0; w.brain = () => {}; w.probe = 1; w.inv = 1e9; let n = 0;
+  while (n < 400 && !(q.ord === 'charge' && q.sally === 1)) { tick(); n++; } o.went = [q.ord, q.sally]; o.most = 0; o.home = 0;
+  for (let i = 1; i <= 1800; i++) { if (w.x < gx + 900) { w.x += 1.2; w.px = w.x; } tick(); o.most = Math.max(o.most, q.cx - gx); if (o.most > 60 && q.ord !== 'charge' && hWallIn(q.cx, -8)) { o.home = i; break; } }
+  o.alive = hAlive(w); o.at = Math.round(w.x - gx); w.gone = true; hLeadTick = lead; HDEF.foeT = -9999; o.most = Math.round(o.most); return o; })()""")
+t.check('a squad with nobody at its head goes at what is inside the walls, follows it out at the gate, and is home again though it still lives', r['went'] == ['charge', 1] and 60 < r['most'] < 400 and r['home'] > 0 and r['alive'], r)
 
 # ---------------- two squads put together, on the army's page ----------------
 t.js(QUIET + "; for (const u of HU.list) if (u.probe) u.gone = true")

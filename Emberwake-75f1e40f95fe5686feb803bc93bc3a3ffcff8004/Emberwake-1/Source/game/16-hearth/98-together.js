@@ -674,8 +674,9 @@ hReport = function (title, col, lines, wait) {
 const hCoTellLine = (text, col, k) => { if (HCO.says.length < 12) HCO.says.push([String(text).slice(0, k === 2 ? 600 : 240), typeof col === 'string' ? col.slice(0, 9) : '', k]); };
 const hCoPass = (text, col, k) => { if (HCO.tickOn && !HCO.own) hCoTellLine(text, col, k); };
 const hCoMum = f => { HCO.mum++; try { return f(); } finally { HCO.mum--; } };
-// what everyone in the town should hear for themselves, on the screen of every game (from the game the town runs in)
-function hCoAloud(text, col) { hCoWord(text, col, { long: 1 }); if (netHost()) sendAll({ t: 'Hword', s: String(text).slice(0, 240), c: col }); }
+// what everyone in the town should hear for themselves, on the screen of every game (from the game the town runs in). Each
+// game writes it into its own chronicle as it hears it, so nothing of it is passed on besides
+function hCoAloud(text, col) { hCoMum(() => hCoWord(text, col, { long: 1 })); if (netHost()) sendAll({ t: 'Hword', s: String(text).slice(0, 240), c: col }); }
 const hSay0 = hSay, hLog0 = hLog;
 hSay = function (text, col, o) { hCoMum(() => hSay0(text, col, o)); hCoPass(text, col, o && o.long ? 1 : 0); };
 hLog = function (text, col, imp) { hLog0(text, col, imp); if (!HCO.mum) hCoPass(text, col, 2); };
@@ -782,7 +783,7 @@ drawTownHud = function (c) {
   // (the members' panel: its name over the plates, how many of you there are, and the mark that folds the plates away)
   if (HCO.memAt && W.length) { const [hx, hy] = HCO.memAt; hPlate(c, hx, hy, pw, 11, 'hud'); own(hx, hy, pw, 11); textS(c, 'MEMBERS ' + (W.length + 1), hx + 4, hy + 2, HUI.dim); hFoldMark(c, hx + pw - 11, hy + 1, 'mem', 'btn:members fold'); }
   for (const w of W) {
-    // (their name, their life, GIVE and CALL; where they are is the arrow's to say, and the tip's. A line more only when they are down)
+    // (their name, their life, GIVE and CALL; where they are is the tip's to say, or an arrow's when they are down or call. A line more only when they are down)
     const u = w.u, down = u.st === 'down', form = HCO.form || 'tall', short = form === 'short', open = short && hCoPlateOpen(w.id), h = hCoPlateH(w, form);
     { const at = HCO.spots && HCO.spots[wi++]; if (HCO.spots && !at) { y += h + HUD_GAP; continue; } if (at) [px, y] = at; }   // (where it was settled it would stand, or waiting for an open card: hOpenMark above)
     hPlate(c, px, y, pw, h, 'hud', down ? '#e2483b' : undefined);
@@ -800,8 +801,8 @@ drawTownHud = function (c) {
     if (inR(px, y, pw, h) && !TOWN.tip) tip = [[w.n.toUpperCase(), HUI.gold], [hCoWhereShort(u.x, u.y), HUI.paper, null, 1]].concat(short && !open ? [[(mobileDevice ? 'touch' : 'click') + ': GIVE and CALL', HUI.mute]] : []);   // (their name is on the plate already: what is said is where they are)
     y += h + HUD_GAP;
   }
-  // out of sight: an arrow at the edge of the screen toward each who is down, and toward a call. (Where the others are is on
-  // the maps, and under the pointer on their plates.) Those that would stand by one another are one arrow with all their
+  // out of sight: an arrow at the edge of the screen toward each who is down, and toward a call. (Where the others are is
+  // said under the pointer, on their plates.) Those that would stand by one another are one arrow with all their
   // names; and each is clear of those drawn before it, and of what is being said
   const off = HCOV.box ? [HCOV.box] : [], far = [], k = (TOWN.z || 2) / VS.ui; HCO.signs = [];
   const sign = (x, yy, col, s) => {

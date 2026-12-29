@@ -232,10 +232,11 @@ function hSentryList(list, x0, x1, lv, cv, wx) {
 const HBEAT_K = [[-.5], [.5], [-.84, .84]];   // (each squad's far turn, as a share of the half street out from the middle)
 const hBeatCalm = (q, i) => i < 3 && q.n > 0 && !(HS.raid && HS.raid.seen) && !HDEF.on && G.dn > .3 && (q.ord === 'hold' || q.ord === 'move') && HU.t - (q.hurtT | 0) > 900;   // (move: on its way along the beat)
 // where a posted squad should be now (P: its post): its post, or on a quiet day the next stop of its beat. A squad that
-// went out after something at its gate is called back once it is a long way down the road
+// went out after something at its gate is called back once it is a long way down the road (outside the walls: one that
+// comes from the fire, or from the other gate, is on its way there)
 function hBeatAt(i, q, P) {
   const D = HDEF, B = D.beat[i] || (D.beat[i] = { k: 0, at: 0, on: 0 });
-  if (q.sally === 2 && q.ord === 'charge' && i < 2 && abs(q.cx - hGateX(P[0] < hMid() ? -1 : 1)) > 300) { q.ord = 'hold'; q.tgt = null; q.sally = 0; q.goal = null; q.ax = q.cx; q.ay = q.cy; q.form = HS.sq[i].form; q.key = ''; hBark(q.units.find(hAlive), 'Back to the gate.'); }
+  if (q.sally === 2 && q.ord === 'charge' && i < 2 && abs(q.cx - hGateX(P[0] < hMid() ? -1 : 1)) > 300 && !hInWalls({ x: q.cx, y: q.cy })) { q.ord = 'hold'; q.tgt = null; q.sally = 0; q.goal = null; q.ax = q.cx; q.ay = q.cy; q.form = HS.sq[i].form; q.key = ''; hBark(q.units.find(hAlive), 'Back to the gate.'); }
   if (!hBeatCalm(q, i)) { if (B.on) { B.on = 0; B.k = 0; B.at = 0; if (q.ord === 'hold' || q.ord === 'move') hSquadGo(q, P[0], P[1], P[2]); } return P; }
   const mid = hMid(), half = hTownHalf(), way = k => [mid + k * half, HPLAN.walk + (i === 2 ? 12 : -2), k < 0 ? PI : 0], K = HBEAT_K[i];
   const sd = i ? 1 : -1, pts = K.length > 1 ? [P, way(K[0]), P, way(K[1])] : hLedBy(q) ? [P, way(K[0]), P, [hGateX(sd) + sd * HLEAD().round, HPLAN.walk, sd < 0 ? PI : 0]] : [P, way(K[0])], n = pts.length, W = pts[B.k % n];   // (a leader's round goes some way down the road as well: 96-leaders.js)

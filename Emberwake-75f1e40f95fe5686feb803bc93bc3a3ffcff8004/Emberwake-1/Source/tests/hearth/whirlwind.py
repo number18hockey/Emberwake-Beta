@@ -81,6 +81,13 @@ if 'forms' in want:
     o = t.js("""(() => { const W = HWX, u = HU.cmd, x0 = u.x, y0 = u.y, f0 = hOnClaim, r = {}; go(hMid(), 300); SKY('storm', 1); W.tor = null; W.torAsk = true; hOnClaim = () => true; try { for (let i = 0; i < 400; i++) { W.torAsk = W.torAsk; hWeatherTick(); if (W.tor) break; } r.held = [W.torAsk, W.tor ? hInTown(W.tor.x - hMid(), W.tor.y) : false]; r.none = !W.tor; } finally { hOnClaim = f0; }
       W.tor = null; W.torAsk = true; let n = 0; while (!W.tor && n < 4000) { hWeatherTick(); n++; } r.came = [!!W.tor, W.torAsk, W.tor ? hOnTown(W.tor.x, W.tor.y) : null]; SKY('clear', 0); go(x0, y0); return r; })()""")
     t.check('with the town every way from the warden it waits, still to come; and it comes as soon as there is a place off the town for it', o['none'] and o['held'] == [True, False] and o['came'] == [True, False, False], o)
+    # (at home, by the fire of a town with the land of its level: that reaches further every way than a tornado used to look for
+    # a place, so that none ever came to who stayed at home. At every level it comes the moment it is asked for, past the land)
+    o = t.js("""(() => { const W = HWX, S = HS, u = HU.cmd, was = [S.fire, S.deep, u.x, u.y], r = []; const L = () => { HFREE.lt = -1; return hClaim(); };
+      try { S.deep = 1; for (const f of [1, 3, 5, 8]) { S.fire = f; L(); go(hMid(), HPLAN.fire + 24); let late = 0, on = 0, near = 0, far = 0; const N = 60; for (let i = 0; i < N; i++) { SKY('storm', 1); W.tor = null; W.torAsk = true; let n = 0; while (!W.tor && n < 50) { hWeatherTick(); n++; } if (n > 1) late++; const T = W.tor; if (!T) continue; if (hOnTown(T.x, T.y)) on++; if (hOnClaim(T.x, T.y, BALANCE_CONFIG.weather.tor.off - 1)) near++; far = Math.max(far, Math.round(Math.hypot(T.x - u.x, T.y - u.y))); }
+          r.push({ f, deep: hClaim().deep, late, on, near, far }); } } finally { [S.fire, S.deep] = was; L(); W.tor = null; W.torAsk = false; SKY('clear', 0); go(was[2], was[3]); } return r; })()""")
+    print('   ', o, flush=True)
+    t.check('it comes to a warden who stays at home by the fire too, at every level of it: past the land, and not half the country off', all(q['late'] == 0 and q['on'] == 0 and q['near'] == 0 and q['far'] < 1400 for q in o) and o[-1]['deep'] == 1, o)
     # (how many heavy storms raise one: the game's own dice, a storm begun of itself some thousands of times over)
     o = t.js("""(() => { const W = HWX, p0 = window.hWxPick, B = BALANCE_CONFIG.weather, N = 6000; let ask = 0, low = 9; window.hWxPick = () => 'storm'; const d0 = HS.day; try { for (let i = 0; i < N; i++) { SKY('clear', 0); W.nk = 'storm'; W.t = 0; W.amt = 0; hWeatherTick(); if (W.torAsk) { ask++; low = Math.min(low, W.most); } } HS.day = 2; let early = 0; for (let i = 0; i < 400; i++) { SKY('clear', 0); W.nk = 'storm'; W.t = 0; W.amt = 0; hWeatherTick(); if (W.torAsk) early++; }
         return { k: W.k, share: +(ask / N).toFixed(3), low, early, storms: B.tor.storms, at: B.tor.at }; } finally { window.hWxPick = p0; HS.day = d0; SKY('clear', 0); } })()""")
@@ -143,8 +150,9 @@ if 'pull' in want:
 
 # ---------------------------------------------------------------- town
 if 'town' in want:
-    # (a building of two levels, and a tornado of power 3 stood on it: the bell, a level off it, what flies; and never the last)
-    o = t.js("""(() => { const S = HS, u = HU.cmd, r = {}; go(hMid(), HPLAN.fire + 40); SKY('clear', 0); HOLD(true); for (let i = 0; i < 200; i++) tick();
+    # (a building of two levels, and a tornado of power 3 stood on it: the bell, a level off it, what flies; and never the last.
+    # First the bell is let go quiet: where the open ground lies near the town, one of the parts before this has rung it)
+    o = t.js("""(() => { const S = HS, u = HU.cmd, r = {}; go(hMid(), HPLAN.fire + 40); SKY('clear', 0); HOLD(true); for (let i = 0; i < 200; i++) tick(); HDEF.foeT = HDEF.wind = -9999; HDEF.hand = 0; for (let i = 0; i < 5; i++) tick();
       const key = Object.keys(S.lots).find(k => k !== HKEEP && S.lots[k].lv >= 1 && !S.lots[k].up && !HB[S.lots[k].k].decor && HB[S.lots[k].k].lv.length >= 2 && !S.lots[k].fire); if (!key) return null;
       const L = S.lots[key]; L.lv = 2; const nm2 = hDef(L).n.toLowerCase(), q = hLotRect(key), tx = q[0] + q[2] / 2, ty = q[1] + q[3] - 6; r.key = key; r.kind = L.k; r.bell0 = HDEF.on; TOWN.log.length = 0;
       const T = TOR(tx, ty, 3); for (let i = 0; i < 3; i++) tick(); r.lv = S.lots[key] ? S.lots[key].lv : 0; r.deb = HTOR.deb.length; r.said = TOWN.log.map(e => e.text).filter(s => /has torn/.test(s)); r.nm2 = nm2;

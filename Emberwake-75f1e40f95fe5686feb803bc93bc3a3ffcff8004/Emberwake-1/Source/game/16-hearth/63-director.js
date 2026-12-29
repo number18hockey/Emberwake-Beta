@@ -174,15 +174,19 @@ function hTermsAsk(r) {
     ['ASK FOR TERMS: ' + hTermsWord(half), () => hTermsSend(S.rivals.indexOf(r)), onRoad || !hTermsCan(half), onRoad ? 'a rider is already on the road' : 'not enough in the store, even for half'],
     ['NOT NOW', () => {}]], 1);
 }
+// the card with a rival's answer, while it stands: its price is looked at anew all the while, and it is taken back once there is
+// a peace with them, or their hall is yours (with friends in the town the day does not wait for a card: one of them may have
+// sued for the same peace meanwhile, and it was paid for twice)
+function hTermsCard(r, p) { const A = TOWN.ask; A.ok = () => { A.opts[0][2] = !hTermsCan(p); return !r.out && !r.truce; }; A.gone = 'The rider from ' + r.hold + ' has gone home.'; }
 // the answer to ASK FOR TERMS, by a rider (hEnvoy 'terms')
 function hTermsAnswer(r) {
   const S = HS, T = HTERMS(), col = HRCOL[r.col][0], p = r.termsP || hTermsPrice(r, 1), yes = Math.random() < hTermsYes(r); r.termsT = 0;
   if (r.truce) return;
-  if (hCoOn()) { const ok = yes && hTermsCan(p); if (ok) { hTermsPay(p); hTruce(r, T.days); } hCoAloud(ok ? r.n + ' of ' + r.hold + ' takes your terms: ' + hTermsWord(p) + ' from the store, for ' + T.days + ' days of peace.' : yes ? r.n + ' of ' + r.hold + ' would have taken your terms, but the store had not enough left for them.' : r.n + ' of ' + r.hold + ' sends your rider back: half is not enough.', ok ? '#7ddc6f' : '#ff9a8a'); return; }   // (with friends in the town: whoever asked may not be the one in whose game the answer comes, and a card there would stop the day for everybody. The word given when it was asked for stands)
-  if (yes) hAsk('A RIDER FROM ' + r.hold.toUpperCase(), col, [r.n + ' takes your terms: ' + hTermsWord(p) + ', and there are ' + T.days + ' days of peace between you. Seal it now, and the rider carries it home.', 'While it holds, their people will not touch yours, and yours must not touch theirs.'],
-    [['SEAL IT: ' + hTermsWord(p), () => { hTermsPay(p); hTruce(r, T.days); hSay('Sealed: ' + T.days + ' days of peace with ' + r.n + ' of ' + r.hold + ', for ' + hTermsWord(p) + '.', '#7ddc6f'); }, !hTermsCan(p), 'not enough in the store'], ['LET IT LAPSE', () => { r.grudge += .5; hRelWhy(r, 'you let their terms lapse'); hSay('The rider goes home with nothing sealed. ' + r.n + ' will remember the asking.', '#ff9a8a'); }]], 1);
+  if (hCoOn() && p.co) { const ok = yes && hTermsCan(p); if (ok) { for (const k of ['food', 'wood', 'iron']) hOvnNote(k, -p[k], 'peace with ' + r.n); hTermsPay(p); hTruce(r, T.days); } hCoAloud(ok ? r.n + ' of ' + r.hold + ' takes your terms: ' + hTermsWord(p) + ' from the store, for ' + T.days + ' days of peace.' : yes ? r.n + ' of ' + r.hold + ' would have taken your terms, but the store had not enough left for them.' : r.n + ' of ' + r.hold + ' sends your rider back: half is not enough.', ok ? '#7ddc6f' : '#ff9a8a'); return; }   // (with friends in the town: whoever asked may not be the one in whose game the answer comes, so no card is put before them. What was said when it was asked for stands: asked alone, it is sealed or let go by hand, whoever has come in since; asked together, but alone by the time it comes, it is put to you by hand too. 87-morning.js: a night's count has it by its own name)
+  if (yes) { hAsk('A RIDER FROM ' + r.hold.toUpperCase(), col, [r.n + ' takes your terms: ' + hTermsWord(p) + ', and there are ' + T.days + ' days of peace between you. Seal it now, and the rider carries it home.', 'While it holds, their people will not touch yours, and yours must not touch theirs.'],
+    [['SEAL IT: ' + hTermsWord(p), () => { hTermsPay(p); hTruce(r, T.days); hSay('Sealed: ' + T.days + ' days of peace with ' + r.n + ' of ' + r.hold + ', for ' + hTermsWord(p) + '.', '#7ddc6f'); }, !hTermsCan(p), 'not enough in the store'], ['LET IT LAPSE', () => { r.grudge += .5; hRelWhy(r, 'you let their terms lapse'); hSay('The rider goes home with nothing sealed. ' + r.n + ' will remember the asking.', '#ff9a8a'); }]], 1); hTermsCard(r, p); }
   else { const full = hTermsRefuse(r) ? hTermsCounter(r) : hTermsPrice(r); hAsk('A RIDER FROM ' + r.hold.toUpperCase(), col, [r.n + ' sends your rider back: half is not enough. ' + (r.trait === 'bold' ? r.n + ' does not haggle.' : r.trait === 'cruel' ? 'They will have the full price, or your roofs.' : 'The full price would be taken: ' + hTermsWord(full) + '.')],
-    [['SUE FOR PEACE: ' + hTermsWord(full), () => { hTermsPay(full); hTruce(r, T.days); hSay('Peace with ' + r.n + ' of ' + r.hold + ', for ' + T.days + ' days, at the full price.', '#7ddc6f'); }, !hTermsCan(full), 'not enough in the store'], ['NOT NOW', () => {}]], 1); }
+    [['SUE FOR PEACE: ' + hTermsWord(full), () => { hTermsPay(full); hTruce(r, T.days); hSay('Peace with ' + r.n + ' of ' + r.hold + ', for ' + T.days + ' days, at the full price.', '#7ddc6f'); }, !hTermsCan(full), 'not enough in the store'], ['NOT NOW', () => {}]], 1); hTermsCard(r, full); }
 }
 
 // ---------------- the riders, the rivals and their borders (brief 4.10) ----------------
@@ -206,7 +210,7 @@ function hTiesLoad(S, q) {
   for (const k of ['owed', 'sack', 'pb', 'cut', 'yd', 'eve', 'heart']) if (q[k] && typeof q[k] === 'object') for (const i in q[k]) if (ok(+i)) T[k][i | 0] = max(0, q[k][i] | 0);   // (9.6: an older save has none of pb, cut, yd, eve and heart: nothing owed, counted from nothing)
   if (Array.isArray(q.meek)) T.meek = q.meek.filter(ok).map(i => i | 0).slice(0, 6);
   if (['ram', 'grab', 'site', 'duel'].includes(q.tw)) T.tw = q.tw;
-  if (Array.isArray(q.held)) for (const h of q.held.slice(0, 8)) if (Array.isArray(h) && ok(h[0]) && typeof h[1] === 'string') T.held.push([h[0] | 0, h[1].slice(0, 20), h[2] | 0]);
+  if (Array.isArray(q.held)) for (const h of q.held.slice(0, 60)) if (Array.isArray(h) && ok(h[0]) && typeof h[1] === 'string') T.held.push([h[0] | 0, h[1].slice(0, 20), h[2] | 0]);
 }
 function hTiesSave() { const T = hTies(); return { why: T.why, env: T.env, debt: T.debt, worn: T.worn, owed: T.owed, sack: T.sack, meek: T.meek, tw: T.tw, held: T.held, pb: T.pb, cut: T.cut, yd: T.yd, eve: T.eve, heart: T.heart }; }
 // a reason for a grudge, kept so that it can be said
@@ -320,12 +324,13 @@ function hRiderMeek(r, R) {
      ['SEND THE RIDER BACK', () => { r.grudge += 1; hRelWhy(r, 'you sent their rider of peace back'); hSay('The rider goes back with nothing' + (R ? ', and the band comes on.' : '.'), '#ff9a8a'); }, 0, '', 'btn:SEND BACK']], 1);
   if (R) { TOWN.ask.ok = () => HS.raid === R && R.st === 'march'; TOWN.ask.gone = 'Too late for their rider: ' + r.n + "'s band is at your gate."; }
 }
-// your people carried off to a rival's hall come home with any peace made with them (78-twists.js hGrabGone)
-function hHeldHome(r) {
+// your people carried off to a rival's hall (78-twists.js hGrabGone, 7-raids.js hSackTake) come home with any peace made with
+// them, and are free once that hall is yours (how: the end of the line that says so). One still on the way there turns round
+function hHeldHome(r, how = ' with the peace') {
   const S = HS, T = hTies(), ri = S.rivals.indexOf(r), back = T.held.filter(h => h[0] === ri); if (!back.length) return; T.held = T.held.filter(h => h[0] !== ri);
   const s = HC.sites[r.site], sg = s && s.x < hMid() ? -1 : 1;
-  for (const h of back) { const f = hFolkNew(h[1], h[2], null); f.x = f.px = hGateX(sg) + sg * 142; f.st = 'come'; hGo(f, hMid() + sg * 30, HPLAN.fire + 6); S.folk.push(f); }
-  hAssign(); hSay(back.map(h => h[1]).join(' and ') + (back.length > 1 ? ' come' : ' comes') + ' home from ' + r.hold + ' with the peace.', '#7ddc6f'); G.dirty = true;
+  for (const h of back) { const f = hFolkNew(h[1], h[2], null), g = HHEART.gone.find(o => o.away && o.away.k === 'leave' && o.n === h[1]); f.x = f.px = g ? g.x : hGateX(sg) + sg * 142; if (g) { f.y = f.py = g.y; HHEART.gone.splice(HHEART.gone.indexOf(g), 1); } f.st = 'come'; hGo(f, hMid() + sg * 30, HPLAN.fire + 6); S.folk.push(f); }
+  hAssign(); hChron(back.map(h => h[1]).join(' and ') + (back.length > 1 ? ' come' : ' comes') + ' home from ' + r.hold + how + '.', '#7ddc6f'); G.dirty = true;   // (told in every game of the town, as it was when they were taken)
 }
 // an envoy of yours to a rival (R > HEARTHS): silver, a road there and back, and a card when they are home
 function hRivalEnvoyWhy(ri) {

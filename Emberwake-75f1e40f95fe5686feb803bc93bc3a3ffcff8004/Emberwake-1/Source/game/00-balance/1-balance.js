@@ -1191,7 +1191,7 @@ const BALANCE_CONFIG = {
     lead: { see: 360, out: 1.15, stay: .7, lost: .5, worse: .8, worst: .4, help: .9, calm: 300, bows: 210, deep: 60, round: 150, gap: 240, loss: 10, errand: 1.1 },
     squad: { room: 4 },   // a recruit with no squad chosen joins the first squad with anyone in it and fewer than this (or a third of the barracks' room, if more)
     follow: { far: 80, pace: 1.6 },   // a soldier on FOLLOW more than far pixels from their place in the march hurries at pace (times their speed) to catch up
-    post: { r: 250, leash: 360 },   // a squad at its post goes after any foe within r of the post, outside the walls or in, and goes back after (out on the road, from leash away)
+    post: { r: 250, leash: 360 },   // a squad at its post goes after any foe within r of the post, outside the walls or in, and goes back after (out on the road it stays with them, and turns back from leash away)
     drill: { every: 70, spread: 50 },   // a recruit drilling at the yard strikes the straw man every so many ticks, give or take half of spread
     onCall: 1,   // call to arms (8.2): once a drill yard stands, the town keeps this many hands free for TRAIN while the army has room
     toYard: { pace: .55, most: 2400 }   // one trained from wherever they stood walks to the yard at pace (pixels a tick, as the town walks), and drills when there; one still on the way after most ticks is there
@@ -1933,6 +1933,7 @@ const BALANCE_CONFIG = {
     tor: {
       storms: .6,                    // the share of the thunderstorms that raise one, from the town's third day on
       heavy: .92, at: .85,           // such a storm grows at least this heavy; and it comes once the storm is this heavy
+      off: 120,                      // how far past the town's land it comes up, at the least
       p: [40, 28, 18, 10, 4],        // how often each power comes, 1 to 5 (of a hundred)
       cap: [[0, 3], [6, 4], [12, 5]],   // ...and none stronger than this: [from which day of the town, the most]
       grow: 600, still: 480, fade: 600,   // ticks: it grows, stands that long before it sets off, and at the last dies away

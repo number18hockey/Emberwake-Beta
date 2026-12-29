@@ -197,7 +197,7 @@ t.check('the thing to act on is the mine: "THEY ARE AT YOUR MINE" (no arrow draw
 ok, got = marked(t.js("[P.tx, P.ty]"), 'THEY ARE AT YOUR MINE')
 t.check('the corner map marks it at its edge, on its side, and says what it is', ok, got)
 t.js("(() => { HMAP.z = 0; hBoardToggle('map'); hMapLook(P.tx, P.ty); render(1); })()")
-m = t.js("(() => { const q = HMAP.marks.find(m => m.k === 'trouble'); return q ? [q.x, q.hy, q.n] : null; })()")
+m = t.js("(() => { const q = HMAP.marks.find(m => m.k === 'edge trouble') || HMAP.marks.find(m => m.k === 'trouble'); return q ? [q.x, q.hy, q.n] : null; })()")   # (its mark at the edge, where the place itself lies off the view, or right under the edge)
 if m:
     ui = t.js("VS.ui"); t.pg.mouse.move(m[0] * ui, m[1] * ui)
 said = t.js(TIP); t.shot('hearth_twist_map.png'); t.pg.mouse.move(1180, 620); t.js("closeUI(); render(1)")

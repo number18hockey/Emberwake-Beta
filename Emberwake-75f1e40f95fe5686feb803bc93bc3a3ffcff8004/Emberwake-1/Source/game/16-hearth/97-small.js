@@ -4,7 +4,7 @@
 //  by day, peck about, and go up when someone walks at them; crows that go up on the side a raid is coming from, as the
 //  horn sounds; a butterfly or two over the grass on a fair day; rings on still water; fish under it, seen as shadows,
 //  that leap now and then (the one thing: a fish that comes down on a swimmer costs them a little); the wind's strokes
-//  across the water; on some nights, silver on it; hens that scatter from someone running. And the sounds of small
+//  across the water; on some days, silver on it; hens that scatter from someone running. And the sounds of small
 //  things: your own footfalls, by what is underfoot; a cock at dawn where hens are kept; your guard going up; a salve
 //  on the boil.
 //  None of it is saved and none of it told: a friend's game has its own. It is drawn from Math.random, never from the
@@ -17,7 +17,7 @@
 //  Its numbers: BALANCE_CONFIG.tiny
 // ============================================================
 // b, f, r: the birds, the butterflies, the rings. fi: the fish. wv: the wind's strokes on the water. sh, gl, shK: the
-// patches of silver on it, their glints, and how silver tonight is. st: which stars are seen in the water. raid: whether
+// patches of silver on it, their glints, and how silver it is now. st: which stars are seen in the water. raid: whether
 // a raid was known of a tick ago. day: the day it was then.
 // cock, crows: when a cock is next to be heard, and how often still. foot: the last footfall, counted by the walk's own picture
 const HTINY = { key: '', t: 0, b: [], f: [], r: [], fi: [], wv: [], sh: [], gl: [], shK: 0, st: [], si: 0, raid: false, day: 0, cock: 0, crows: 0, steam: 0, foot: 0, spr: {} };

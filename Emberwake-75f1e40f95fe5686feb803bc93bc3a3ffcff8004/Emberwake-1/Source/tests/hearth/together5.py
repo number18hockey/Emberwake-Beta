@@ -300,7 +300,7 @@ if 'names' in PARTS:
     stand(w, h, at[0], at[1], 12)
     SIGNS = "(() => { render(1); render(1); const L = (HCO.signs || []).map(q => q.lab).filter(Boolean), hit = (p, q) => p[0] < q[0] + q[2] && p[0] + p[2] > q[0] && p[1] < q[1] + q[3] && p[1] + p[3] > q[1]; let n = 0; for (let i = 0; i < L.length; i++) { for (let j = i + 1; j < L.length; j++) if (hit(L[i], L[j])) n++; for (const r of TOWN.hudR) if (hit(L[i], r)) n++; } return { signs: HCO.signs || [], n }; })()"
     r = h.evaluate(SIGNS)
-    w.check('friends far off are no arrows on the screen: where they are is on the maps, and on their plates', r['signs'] == [], r)
+    w.check('friends far off are no arrows on the screen: where they are is said on their plates', r['signs'] == [], r)
     CALL = "HCO.callT = -1e9; hCoCall(); 0"
     a.evaluate(CALL); b.evaluate(CALL); w.pump(); w.run(4, 4)
     r = h.evaluate(SIGNS)
@@ -503,7 +503,7 @@ if 'asks' in PARTS:
 if 'terms' in PARTS:
     # terms asked of a rival by a friend, in a town with friends in it. The answer is settled where the town runs, as it
     # comes: a yes is paid from the store there and then, and both games are told in the same words. No card is put before
-    # anybody (it stood before whoever's game runs the town, and stopped the day for everyone, though another had asked)
+    # anybody (it stood before whoever's game runs the town, though another had asked)
     w = Wire(setup=STILL)
     h, g = w.host, w.guest
     for p in (h, g): p.evaluate(CALM)
@@ -525,10 +525,29 @@ if 'terms' in PARTS:
     q = out[0]
     w.check('a friend asks a rival for terms, and the rider brings a yes: paid from the store at once, and there is peace, in both games', q['sent'] and q['ask'] == [None, None] and q['truce'][0] >= DAYS and q['truce'][1] == q['truce'][0] and q['paid'] == q['pay'], q)
     w.check('... and both are told so, in the same words', all(any('takes your terms: ' in s and 'from the store' in s for s in L) for L in q['said']), q['said'])
+    # (three answers have come by now, two of them of the same words on the same day only if they were the same answer)
+    n = [p.evaluate("['takes your terms', 'had not enough left', 'sends your rider back'].map(s => TOWN.log.filter(e => e.text.includes(s)).map(e => e.n || 1))") for p in (h, g)]
+    w.check('... and each answer stands once in the chronicle of either game', n == [[[1], [1], [1]]] * 2, n)
     q = out[1]
     w.check('a yes the store can no longer pay buys nothing, takes nothing, and is told in both games', q['sent'] and q['ask'] == [None, None] and q['truce'] == [0, 0] and q['paid'] == [0, 0, 0] and all(any('had not enough left' in s for s in L) for L in q['said']), q)
     q = out[2]
     w.check('... and so is a no', q['sent'] and q['ask'] == [None, None] and q['truce'] == [0, 0] and q['paid'] == [0, 0, 0] and all(any('sends your rider back' in s for s in L) for L in q['said']), q)
+    # (asked for alone, with the word that nothing is paid until it is sealed: a friend who has come in since changes nothing)
+    h.evaluate(FRESH + "(200)"); h.evaluate("hTermsSend(0); 0"); co = h.evaluate("(() => { const p = HS.rivals[0].termsP, c = p.co; p.co = 0; return c; })()"); pay = h.evaluate(PAY); s0 = h.evaluate(HAS); a = h.evaluate(ANSWER + "(0)"); s1 = h.evaluate(HAS)
+    seal = h.evaluate("(() => { const A = TOWN.ask; if (!A) return null; const o = A.opts[0]; TOWN.ask = null; o[1](); return [o[0], HS.rivals[0].truce > 0]; })()"); s2 = h.evaluate(HAS)
+    w.check('terms asked for alone are sealed by hand, as was said, though a friend has come in by then: nothing is paid before', co == 1 and str(a[1]).startswith('A RIDER FROM') and a[2] == 0 and s1 == s0 and bool(seal) and seal[0].startswith('SEAL IT') and seal[1] and [x - y for x, y in zip(s1, s2)] == pay, [co, a, pay, s0, s1, seal, s2])
+    # (the day goes on behind that card while a friend is in the town. The friend sues for the same peace meanwhile: it is
+    # paid for once, and the card is taken back. And a price the store can no longer pay goes grey, and comes back with it)
+    h.evaluate(FRESH + "(200)"); h.evaluate("hTermsSend(0); HS.rivals[0].termsP.co = 0; 0"); a = h.evaluate(ANSWER + "(0)"); grey = []
+    for food in (0, 200): h.evaluate("HS.stock.food = %d; for (let i = 0; i < 2; i++) tick(); 0" % food); grey.append(h.evaluate("TOWN.ask ? !!TOWN.ask.opts[0][2] : null"))
+    w.town(); s0 = h.evaluate(HAS); full = h.evaluate("(() => { const p = hTermsPrice(HS.rivals[0]); return [p.food, p.wood, p.iron]; })()"); h.evaluate("hTies().held.push([0, 'Wat', 21]); 0"); g.evaluate("hTermsSue(0); 0"); w.pump(); w.run(30); s1 = h.evaluate(HAS); left = h.evaluate("[TOWN.ask ? TOWN.ask.title : null, HS.rivals[0].truce > 0, HS.rivals[0].grudge]")
+    w.check('their answer stands before the host; a friend sues for the same peace meanwhile: it is paid for once, and the card is taken back', str(a[1]).startswith('A RIDER FROM') and [x - y for x, y in zip(s0, s1)] == full and left == [None, True, 0], [a, s0, s1, full, left])
+    w.check('... and while the store cannot pay, its button is grey', grey == [True, False], grey)
+    n = [p.evaluate("TOWN.log.filter(e => /^Wat comes home from .* with the peace\\.$/.test(e.text)).length") for p in (h, g)]
+    w.check('... and whoever comes home with that peace is told of once in both chronicles, whoever made it', n == [1, 1] and h.evaluate("HS.folk.some(f => f.n === 'Wat')"), n)
+    # (paid for at night: the morning's count has it by its own name, and not as a raid's doing)
+    o = h.evaluate("(() => { const O = HOVN, was = [O.on, O.by, O.noted, O.s0], r = HS.rivals[0]; r.truce = 0; for (const q of HRES) HS.stock[q] = 200; O.on = 1; O.by = {}; O.noted = {}; O.s0 = {}; for (const q of HRES) { O.by[q] = {}; O.noted[q] = 0; O.s0[q] = HS.stock[q]; } const p = hTermsPrice(r, 1); p.co = 1; r.termsP = p; r.owe = null; const r0 = Math.random; Math.random = () => 0; try { hOvnRun('the raid', () => hTermsAnswer(r)); } finally { Math.random = r0; } const by = O.by; [O.on, O.by, O.noted, O.s0] = was; return [Object.keys(by.food), by.food['peace with ' + r.n], -p.food, r.n]; })()")
+    w.check('paid for at night, the morning has it as the price of the peace', o[0] == ['peace with ' + o[3]] and o[1] == o[2], o)
     over(w)
 
 if 'story' in PARTS:

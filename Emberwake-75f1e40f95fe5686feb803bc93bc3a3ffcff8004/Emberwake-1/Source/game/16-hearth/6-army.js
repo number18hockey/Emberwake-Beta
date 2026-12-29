@@ -219,8 +219,9 @@ function hSquadKeep(i) {
     for (const o of HU.list) { if (!hAlive(o) || o.team === 0 || o.calm || o.flee > 0 || !hInWalls(o)) continue; const d = hypot(o.x - q.cx, o.y - q.cy); if (d < fd && hHostile(q.units[0], o, d)) { fd = d; foe = o; } }
     if (!foe && (foe = hInterceptFoe(q, i))) out = 1;   // (out of a raid, a gate squad goes out to whatever comes up the road to its gate)
     if (!foe && (foe = hPostFoe(q, i))) out = hInWalls(foe) ? 0 : 1;   // (4.6: and to any fight near its post, in a raid or out of one; back after it: 81-muster.js)
-    if (hPostLeash(q, i)) return;   // (out on the road, no further from the post than its leash: 81-muster.js)
+    if (hPostLeash(q, i, foe)) return;   // (out on the road, no further from the post than its leash: 81-muster.js)
     if (hLeadMind(q, i, foe, out)) return;   // (its leader has seen to it: out at them, or the gate held, or back to the fire. 96-leaders.js. With nobody at its head, at whatever comes near)
+    if (q.ord === 'charge' && q.sally === 1 && hAlive(q.tgt) && q.tgt !== q.cry && !hInWalls(q.tgt)) q.sally = 2;   // (what was inside has gone out at the gate with them after it: from now on the leash holds)
     if (foe) { if (q.ord !== 'charge') { q.ord = 'charge'; q.sally = out ? 2 : 1; q.goal = null; hBark(q.units.find(hAlive), out ? 'At the gate! With me!' : 'They are inside!', '#ff9a8a'); } q.tgt = hAlive(q.tgt) ? q.tgt : foe; }
     else if (q.ord === 'hold' && !q.goal && hypot(q.ax - P[0], q.ay - P[1]) > 8) hSquadGo(q, P[0], P[1], P[2]);
     else if (q.ord === 'follow') { hSquadGo(q, P[0], P[1], P[2]); }
@@ -232,7 +233,7 @@ function hSquadKeep(i) {
 // learned at the barracks, a squad at a time, while the squad goes on keeping the town; a war college teaches twice as fast
 const hDrillDays = n => HDRILL[n].days / (hBarLv() >= 5 ? 2 : 1) / (hCreed('drill') ? 1.33 : 1) / hTreeDrillK();
 function hDrillWhy(i) {
-  const Q = HS.sq[i], D = HDRILL[(Q.dl || 1) + 1]; if (!D) return 'as well drilled as soldiers get'; if (Q.dt) return 'drilling now';
+  const Q = HS.sq[i], D = HDRILL[(Q.dl || 1) + 1]; if (!D) return 'as well drilled as soldiers get'; if (Q.dt) return 'drilling now'; if (hRevolt()) return 'the town has risen: nobody drills';
   if (hBarLv() < D.bar) return hNmNeed('barracks', D.bar);   // (8.3: named and priced, as its card's RAISE asks it; with no yard, 'needs a DRILL YARD (BUILD: ...)')
   if (!HS.army.some(a => a.sq === i)) return 'nobody in the squad to drill'; return hLackSay(D.c);
 }
@@ -243,7 +244,7 @@ function hDrill(i) {
   hSay('Squad ' + HSQ[i].n + ' goes to the yard to drill: ' + HDRILL[n].n.toLowerCase() + '.', '#8ff5e6'); sfx('drum', 0); hDirty(); return true;
 }
 function hDrillTick(n) {
-  const S = HS; if (hBarLv() < 1) return;   // (no yard: the drill waits)
+  const S = HS; if (hBarLv() < 1 || hRevolt()) return;   // (no yard, or a town that has risen: the drill waits. 96-hearts.js)
   for (let i = 0; i < 3; i++) {
     const Q = S.sq[i]; if (!Q.dt) continue; Q.dp += n / (hDrillDays(Q.dt) * 36000); if (Q.dp < 1) continue;
     Q.dl = Q.dt; Q.dt = 0; Q.dp = 0; const D = HDRILL[Q.dl], q = HARMY.q[i]; if (q) { q.dl = Q.dl; q.key = ''; }

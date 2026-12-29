@@ -44,7 +44,8 @@ function hWxTornadoTick(mine, storm) {
   const W = HWX, u = HU.cmd, B = BALANCE_CONFIG.weather.tor;
   if (HTOR.s !== HS) { HTOR.s = HS; HTOR.deb.length = 0; }
   if (mine && W.torAsk && !W.tor && storm > B.at && u) {
-    const a = Math.random() * TAU, v = hCoAny(); let x = v.x + cos(a) * 340, y = v.y + sin(a) * 230; x = clamp(x, HC.x0 + 60, HC.x0 + HC.W - 60); y = clamp(y, HC.y0 + 60, HC.y0 + HC.H - 60);
+    const a = Math.random() * TAU, v = hCoAny(); let x, y, k = 1;
+    do { x = clamp(v.x + cos(a) * 340 * k, HC.x0 + 60, HC.x0 + HC.W - 60); y = clamp(v.y + sin(a) * 230 * k, HC.y0 + 60, HC.y0 + HC.H - 60); k += .25; } while (k <= 5 && (hOnTown(x, y) || hOnClaim(x, y, B.off)));   // (a grown town's land reaches further than that ring, every way from its fire: further out, then, until it is well past it)
     if (!hOnTown(x, y)) { W.torAsk = false; W.tor = hTorMake(x, y, hTorPower(), Math.random() * TAU); }   // (never on the town itself: some other way from there, a tick later)
   }
   const T = W.tor;

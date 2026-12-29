@@ -147,7 +147,7 @@ function hResearch(T) {
 // twice as slow. a village: more heads round the table)
 const hResearchDays = T => HTECH_DAYS[T.tier] / max(.5, 1 + .25 * (hHallLv() - T.tier)) / (hTierHas(3) ? 1.2 : 1) / hScribeK();   // (the scribes at the hall's door: 54-trades.js)
 function hResearchTick() {
-  const R = HS.res; if (!R) return; const T = hTechOf(R.id); if (!T || hTech(T.id)) { HS.res = null; return; } if (hHallLv() < 1 && !hEarlyOk(T)) return;   // (no hall: the work waits, but for what the elders can learn at the fire: 96-seen.js)
+  const R = HS.res; if (!R || hRevolt()) return; const T = hTechOf(R.id); if (!T || hTech(T.id)) { HS.res = null; return; } if (hHallLv() < 1 && !hEarlyOk(T)) return;   // (no hall: the work waits, but for what the elders can learn at the fire: 96-seen.js. In a town that has risen it waits too)
   R.p += 1 / (hResearchDays(T) * 36000);
   if (R.p >= 1) {
     HS.res = null; HS.tech[T.id] = 1; hDirty(); sfx('shrine', 0);

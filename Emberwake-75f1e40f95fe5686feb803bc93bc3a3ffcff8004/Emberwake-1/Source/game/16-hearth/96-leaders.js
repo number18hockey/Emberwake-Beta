@@ -109,7 +109,7 @@ function hLeadMind(q, i, foe, out) {
   }
   // at them
   if (q.ord !== 'charge') { q.ord = 'charge'; q.sally = out ? 2 : 1; q.goal = null; q.path = null; q.way = null; if (out) hLeadSay(u, 'out'); else hBark(u, 'They are inside! With me!', '#ff9a8a'); hLeadForm(q, own === 'line' && q.n > 2 && q.fd > 70 ? 'wedge' : own); }
-  M.st = out ? 'out' : 'in'; if (!q.fn && !hAlive(q.tgt)) q.tgt = M.go = foe; else if (q.fn && M.go) { if (q.tgt === M.go) q.tgt = null; M.go = null; }   // (too far off yet to pick from: at the first of them, until they are there. One you have marked stays marked)
+  M.st = out ? 'out' : 'in'; q.sally = out ? 2 : 1; if (!q.fn && !hAlive(q.tgt)) q.tgt = M.go = foe; else if (q.fn && M.go) { if (q.tgt === M.go) q.tgt = null; M.go = null; }   // (too far off yet to pick from: at the first of them, until they are there. One you have marked stays marked)
   hLeadMark(q, u, M, W); return 1;
 }
 // a squad with you, or where you put it: how it stands, unless you have chosen, and whom it strikes first

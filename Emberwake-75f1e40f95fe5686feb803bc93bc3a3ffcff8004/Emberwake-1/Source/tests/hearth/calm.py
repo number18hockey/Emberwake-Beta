@@ -149,11 +149,12 @@ g = t.js("""(() => { const C = HC, u = HU.cmd; let best = null, bd = 1e9; for (l
 if g:
     t.js("(" + TP + ")(%s)" % json.dumps([g[1] - 40, g[0]]))
     t.js("(() => { keys.KeyD = true; for (let i = 0; i < 40; i++) tick(); keys.KeyD = false; render(1); })()")
-    n = t.js("HNAT.flat.size")
+    n = t.js("(window.__trod = [...HNAT.flat.keys()]).length")
     t.shot('hearth_calm_grass.png')
     t.js("for (const f of HNAT.flat.values()) f[0] -= f[2] + 1")   # (as though minutes had gone by)
-    up = t.until("HNAT.flat.size === 0", 400, 20)
-    t.check('tall grass walked through lies flat, and rises again in a few minutes', n > 0 and up, [n, t.js("HNAT.flat.size")])
+    # (that very grass: what somebody else out there treads meanwhile lies flat for as long again)
+    up = t.until("!__trod.some(k => HNAT.flat.has(k))", 400, 20)
+    t.check('tall grass walked through lies flat, and rises again in a few minutes', n > 0 and up, [n, t.js("[__trod.filter(k => HNAT.flat.has(k)).length, HNAT.flat.size]")])
 else:
     t.check('tall grass walked through lies flat, and rises again in a few minutes', False, 'no grass found')
 

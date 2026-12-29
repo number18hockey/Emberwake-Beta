@@ -286,9 +286,10 @@ function hStatusTick() {
   }
   hComboTick();   // (what has gone up, and the set pieces' marks: 50-combat.js)
 }
-// a wound that is not a blow: it can kill, and what it is weak to counts; but nothing is shoved, and nothing blocks it
+// a wound that is not a blow: it can kill, and what it is weak to counts; but nothing is shoved, and nothing blocks it (and a
+// warden who only looks on takes none, nor from what they caught before they did: a burn, a hex. 15-warden.js: ghost)
 function hWound(v, n, by, dt) {
-  if (!hAlive(v) || v.inv > 0 || n <= 0) return 0; n *= hWoundK(v, dt); if (v.ws && v.ws.hex > HU.t && dt !== 'hex') n *= 1.2; if (v.ws && v.ws.ward > HU.t) n *= .6;
+  if (!hAlive(v) || v.inv > 0 || n <= 0 || (v === HU.cmd && v.ghost)) return 0; n *= hWoundK(v, dt); if (v.ws && v.ws.hex > HU.t && dt !== 'hex') n *= 1.2; if (v.ws && v.ws.ward > HU.t) n *= .6;
   v.hp -= n; v.flash = max(v.flash, 2); v.hurtT = HU.t; if (by && !by.gone) { v.hurtBy = by; if (by.team !== v.team) v.calm = 0; }
   const s = v.ws || (v.ws = {}); s.acc = (s.acc || 0) + n;
   if (s.acc >= 3 && (by === HU.cmd || v === HU.cmd) && v.onScreen) { hDmgPop(v, round(s.acc), v === HU.cmd ? '#ff9a8a' : dt === 'fire' ? '#ffb04a' : dt === 'hex' || dt === 'rot' ? '#c58cf2' : '#fff1a8'); s.acc = 0; }

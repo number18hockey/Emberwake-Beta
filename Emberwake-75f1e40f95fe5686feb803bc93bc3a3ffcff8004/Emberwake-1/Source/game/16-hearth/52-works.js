@@ -186,7 +186,7 @@ function hOrderGive(o) {
   // 5-folk.js); none, and it is said so; a raid on, and they start after it)
   const n = sm ? hOrderCrew(q) : 0, W = BALANCE_CONFIG.work, all = W.crew.reduce((a, b) => a + b, 0); let k = 0; for (let i = 0; i < min(n, W.crew.length); i++) k += W.crew[i];
   const you = hSecsWord(q.secs * all / W.warden), at = ahead ? 'in line at ' + hOrderPlace(q) + ': ' + ahead + ' ahead of it' : !sm ? 'at ' + hOrderPlace(q) + ': stand by it and work it, about ' + hSecsWord(q.secs)
-    : !n ? 'at the forge: no smith works it. stand at it yourself (about ' + you + '), or give it hands' : 'at the forge: about ' + hSecsWord(q.secs * all / k) + ' with ' + n + ' smith' + (n > 1 ? 's' : '') + (hRaidOn() ? ', once the raid is over' : '') + '. stand by to help';
+    : !n ? 'at the forge: no smith works it. stand at it yourself (about ' + you + '), or give it hands' : 'at the forge: about ' + hSecsWord(q.secs * all / k) + ' with ' + n + ' smith' + (n > 1 ? 's' : '') + (hRaidOn() ? ', once the raid is over' : hRevolt() ? ', once the town is quiet' : '') + '. stand by to help';
   hToast(q.n, at, HUI.gold, HUI_IC.hammer || null);
   sfx('place', 0); G.dirty = true; return true;
 }
@@ -235,6 +235,7 @@ function hOrderWords(o) {
   const left = hOrderLeft(o), sm = hOrderSmiths(o), wd = hOrderWarden(o);
   if (left > 0) return (sm ? sm + ' smith' + (sm > 1 ? 's' : '') + (wd ? ' and you' : '') : 'you') + ': about ' + hSecsWord(left);
   const W = BALANCE_CONFIG.work, you = hSecsWord((1 - o.b) * o.secs / (W.warden / W.crew.reduce((a, b) => a + b, 0)));   // (2.12: how long it takes if you work it yourself)
+  if (hOrderCrew(o)) return (hRevolt() ? 'the town has risen' : 'nobody is at it') + ': stand at ' + hOrderPlace(o) + ' yourself (about ' + you + ')';   // (its smiths are there, and not at it: a rising, or raiders in the town. More hands would not be)
   return hStation(o) === 'forge' && hKindOn('forge') ? ('no smith: stand at ' + hOrderPlace(o) + ' yourself (about ' + you + '), or give it hands') : 'stand at ' + hOrderPlace(o) + ' to work it: about ' + you;
 }
 // over the place where the head of each line is worked: a bar, and whether anyone is at it

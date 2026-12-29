@@ -34,14 +34,16 @@ function hSelAdd(i) { const A = HARMY; let m = A.sel ^ (1 << i); if (![0, 1, 2, 
 // where a squad at its post stands, as the strip says it
 function hPostWord(i) { return i > 1 ? 'BY THE FIRE' : hPostFor(i)[0] < hMid() ? 'AT THE WEST GATE' : 'AT THE EAST GATE'; }
 // out of a raid or in one: the nearest thing that means harm within reach of a squad's post, wherever it is (in the
-// walls or out on the road). Out on the road, the squad goes no further from its post than the leash
+// walls or out on the road). Out on the road, the squad goes no further from its post than the leash (foe: what it is after
+// now. With nobody near them and somebody at their post they are on the way home to it, and nothing calls them back)
 function hPostFoe(q, i) {
-  const K = HARMYK().post, P = hPostFor(i), u0 = q.units.find(hAlive); if (!u0) return null; let foe = null, fd = K.r;
+  const K = HARMYK().post, P = hPostFor(i), u0 = q.units.find(hAlive); if (!u0) return null; let foe = null, fd = q.ord === 'charge' && q.sally === 2 ? K.leash : K.r;   // (once out at them, as far as the leash: one knocked or run a step past the reach is not let be half way through)
   for (const o of HU.list) { if (!hAlive(o) || o.team === 0 || o.calm || o.flee > 0 || o.prey || o.onlineRemote) continue; const d = hypot(o.x - P[0], o.y - P[1]); if (d < fd && hHostile(u0, o, d)) { fd = d; foe = o; } }
   return foe;
 }
-function hPostLeash(q, i) {
-  const K = HARMYK().post, P = hPostFor(i); if (q.ord !== 'charge' || q.sally !== 2 || hypot(q.cx - P[0], q.cy - P[1]) < K.leash) return false;
+function hPostLeash(q, i, foe) {
+  const K = HARMYK().post, P = hPostFor(i); if (q.ord !== 'charge' || q.sally !== 2 || hypot(q.cx - P[0], q.cy - P[1]) < K.leash || hInWalls({ x: q.cx, y: q.cy }) || (foe && !q.fn)) return false;
+  if (foe && hypot(foe.x - P[0], foe.y - P[1]) < K.r) { q.tgt = foe; if (q.mind) q.mind.go = null; return false; }   // (it is at the post itself: that one first, and home to it at a run)
   q.ord = 'hold'; q.tgt = null; q.sally = 0; q.goal = null; q.ax = q.cx; q.ay = q.cy; q.form = HS.sq[i].form; q.key = ''; hBark(q.units.find(hAlive), 'Back to our post.'); return true;
 }
 // ---------------- squads put together ----------------

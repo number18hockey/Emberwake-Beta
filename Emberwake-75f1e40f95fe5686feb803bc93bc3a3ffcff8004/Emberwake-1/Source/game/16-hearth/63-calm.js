@@ -72,7 +72,7 @@ function hManual() {
     'A sword goes blunt with use. Hold ' + E + ' at a forge to sharpen it.',
     'What you carry slows you down.',
     'A hardcore world has one life. Fall, and it is gone.'
-  ];
+  ].slice(0, G.state === 'play' && HS && HS.hard && !hHardOn() ? -1 : 99);   // (nobody's fall ends a town that friends share: hHardOn)
 }
 const HCTL = [['W A S D', 'move'], ['SHIFT', 'run'], ['CLICK', 'attack'], ['RIGHT CLICK', 'block'], ['SPACE', 'roll'], [hKeyLetter('use'), 'use'], [hKeyLetter('salve'), 'heal'], [hKeyLetter('pot'), 'throw fire'], ['5', 'throw a stone'],
   [hKeyLetter('build'), 'build'], [hKeyLetter('town'), 'town'], [hKeyLetter('people'), 'people'], [hKeyLetter('army'), 'army'], [hKeyLetter('forge'), 'forge'], [hKeyLetter('upgrades'), 'upgrades'], [hKeyLetter('quests'), 'quests'], [hKeyLetter('map'), 'map'],

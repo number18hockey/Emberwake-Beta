@@ -296,6 +296,16 @@ if 'hear' in PARTS:
     n = g.evaluate(SENT)
     w.pump()
     w.check("a sound of the game that is not the warden's own doing (a press on a card, the town's news) is told to nobody", n == 0, n)
+    # ---- nothing of it is lost: a runner's every step (a foot comes down each 130 thousandths of a second), a roll begun as a
+    # foot comes down, and the steps of two who walk in time with one another
+    n = g.evaluate("(() => { const f0 = sendTo, p0 = Object.getOwnPropertyDescriptor(performance, 'now'); let T = 1e6, n = 0; performance.now = () => T; sendTo = (P, m) => { if (m.t === 'Hsnd') n++; }; HEAR.last = {}; try { for (let i = 0; i < 10; i++) { T += 130; hHearTell('footgrass'); } } finally { sendTo = f0; if (p0) Object.defineProperty(performance, 'now', p0); else delete performance.now; } return n; })()")
+    w.check("each step of a friend who runs is told, not every other one", n == 10, n)
+    n = h.evaluate("(() => { const P = [...COOP.peers.values()].find(q => q.cu); P.sndT = 0; window.__heard.length = 0; for (const s of ['footgrass', 'dodge', 'guard', 'footgrass']) hHearIn(P, { n: s }, true); return window.__heard.splice(0).map(q => q[0]); })()")
+    w.pump()
+    w.check('a roll or a guard as their foot comes down is heard with the step; the same sound at once is heard once', n == ['footgrass', 'dodge', 'guard'], n)
+    n = h.evaluate("(() => { const L = hCoPeers().map(P => P.cu), was = [AC, master, SFX.footgrass, muted, sfxHush]; let n = 0; for (const k of Object.keys(sfxLast)) if (k.startsWith('footgrass')) delete sfxLast[k]; AC = { createGain: () => ({ gain: { value: 0 }, connect() {} }) }; master = {}; muted = sfxHush = false; SFX.footgrass = () => { n++; }; try { for (const u of L) { u.x = HU.cmd.x + 20; u.y = HU.cmd.y; hHeard('footgrass', u); } const two = n; hHeard('footgrass', L[0]); return [L.length, two, n]; } finally { [AC, master, SFX.footgrass, muted, sfxHush] = was; } })()")
+    w.check("one friend's step does not silence another's that comes down with it", n == [2, 2, 2], n)
+    for p in P3: p.evaluate(FRESH)
     # ---- the setting: each game's own
     rows = h.evaluate("hCalmRows().map(r => [r[0], r[1]])")
     off = h.evaluate("""(() => { const row = () => hCalmRows().find(r => r[0] === "OTHERS' SOUNDS"); row()[2](); return [hHearOn(), row()[1]]; })()""")

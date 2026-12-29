@@ -38,10 +38,16 @@ t.check('heirlooms bought with banked embers do what they say, and are not given
 t.check('a realm made new makes the dark stronger; THE TOWN, LEGACY shows the ember and the heirlooms', o[7] == o[8] and o[9] and o[10], o)
 
 # ---------------- rekindled ----------------
-o = t.js("""(async () => { HS.fire = BALANCE_CONFIG.rekindle.fire; HS.heir.v5 = hTownDay() - BALANCE_CONFIG.rekindle.hold; HS.mode = 'nomad'; const old = WORLD.id, worth = hLegacyNow(), banked = HS.heir.embers, nr = HS.heir.nr, lv = Object.assign({}, HS.heir.lv);
+o = t.js("""(async () => { HS.fire = BALANCE_CONFIG.rekindle.fire; HS.heir.v5 = hTownDay() - BALANCE_CONFIG.rekindle.hold; HS.mode = 'nomad'; HS.hard = 1; WORLD.sh = 1; const old = WORLD.id, worth = hLegacyNow(), banked = HS.heir.embers, nr = HS.heir.nr, lv = Object.assign({}, HS.heir.lv);
   const went = hRekindleGo(); for (let i = 0; i < 200 && (WORLD.id === old || G.state !== 'play' || !HS); i++) await new Promise(r => setTimeout(r, 100)); G.manual = true;
   const H = HS.heir, back = JSON.parse(LS.get(profileKey('w.' + old)) || 'null');
-  return [went, WORLD.id !== old, H.embers, banked + worth, H.nr, nr + 1, H.gen, Object.keys(BALANCE_CONFIG.rekindle.heir).every(k => (H.lv[k] | 0) === (lv[k] | 0)), HS.mode, H.done, HS.fire, back && back.town && back.town.heir && back.town.heir.done]; })()""")
+  return [went, WORLD.id !== old, H.embers, banked + worth, H.nr, nr + 1, H.gen, Object.keys(BALANCE_CONFIG.rekindle.heir).every(k => (H.lv[k] | 0) === (lv[k] | 0)), HS.mode, H.done, HS.fire, back && back.town && back.town.heir && back.town.heir.done, HS.hard, WORLD.sh | 0]; })()""")
 t.check('rekindled: a new world, carrying the embers, a New Realm+ further on, the heirlooms and the way of play', o[0] and o[1] and o[2] == o[3] and o[4] == o[5] and o[6] == 1 and o[7] and o[8] == 'nomad' and o[9] == 0 and o[10] == 0, o)
 t.check('and the old town is kept, its ember marked as passed on', o[11] == 1, o)
+# (the town was begun with one life, but a friend had come into it by its code, and nobody's fall ended it any more)
+t.check("the heir's town has as many lives as the old one had by then: it is not one of one life", o[12:] == [0, 0], o)
+p = t.js("""(() => { const f0 = createWorld, was = [HS.hard, WORLD.sh, HS.fire, HS.heir.done, HPEND.hard, HPEND.mode, HPEND.carry], out = []; createWorld = () => {};
+  try { for (const sh of [0, 1]) { HS.hard = 1; WORLD.sh = sh; HS.fire = BALANCE_CONFIG.rekindle.wait.fire; HS.heir.done = 0; HPEND.hard = -1; const went = hRekindleGo(); out.push([went, HPEND.hard]); } }
+  finally { createWorld = f0; [HS.hard, WORLD.sh, HS.fire, HS.heir.done, HPEND.hard, HPEND.mode, HPEND.carry] = was; } return out; })()""")
+t.check('rekindled from a town of one life it has one life; from one that friends share, no end of them', p == [[True, 1], [True, 0]], p)
 t.done()

@@ -123,9 +123,10 @@ if 'sky' in PARTS:
     b = g.evaluate("[r2(HS.mud || 0), r2(HS.dry || 0), HTOR.deb.length]")
     w.check('what a tornado tears off a building flies in a friend\'s game too; and the ground is as wet for them, and as long dry', abs(b[0] - .5) < .03 and abs(b[1] - 1.5) < .1 and b[2] > 0, b)
     h.evaluate("HS.mud = 0; HS.dry = 0; 0"); w.run(20)
-    # ---- who only looks on cannot be touched by any of it
-    role(w, 'g1', 'spectator'); MG = g.evaluate(LIFE); xy = g.evaluate("[HU.cmd.x, HU.cmd.y]"); h.evaluate(BOLT, xy); w.run(90, 5)
-    w.check('a spectator is not struck', g.evaluate("HU.cmd.maxhp - HU.cmd.hp") < .5 and g.evaluate("HU.cmd.st") == 'idle', g.evaluate("[HU.cmd.hp, HU.cmd.st]"))
+    # ---- who only looks on cannot be touched by any of it; nor does a burn from before go on (they may have been in the grass
+    # the lightning set alight: it burned them a little longer, though nothing was to touch them)
+    role(w, 'g1', 'spectator'); MG = g.evaluate(LIFE); g.evaluate("hStatus(HU.cmd, 'burn', 90, null, { bd: 2 }); 0"); xy = g.evaluate("[HU.cmd.x, HU.cmd.y]"); h.evaluate(BOLT, xy); w.run(90, 5)
+    w.check('a spectator is not struck, nor burned any further', g.evaluate("HU.cmd.maxhp - HU.cmd.hp") < .5 and g.evaluate("HU.cmd.st") == 'idle', g.evaluate("[HU.cmd.hp, HU.cmd.st]"))
     over(w)
 
 if 'water' in PARTS:
@@ -235,8 +236,11 @@ if 'work' in PARTS:
     w = Wire(setup=STREET + "; HS.stock.iron = 20; HS.stock.food = 40; for (let i = 0; i < 6; i++) hFolkCome(); HS.folk.forEach((f, i) => { if (i < 2) { f.job = '4n'; f.st = 'start'; } else if (i < 4) { f.job = '-3s'; f.st = 'start'; } else hJobFreeOne(f); }); 0"); h, g = w.host, w.guest
     h.evaluate(CALM); a = h.evaluate("hLotAt('4n')"); put(h, a[0] - 20, a[1] + 30); put(g, a[0] + 20, a[1] + 30); w.run(60); h.evaluate("HVIL.fest = 0; 0")
     w.until(h, "HS.folk.slice(0, 2).every(f => f.st === 'field')", 900); w.run(120); h.evaluate("HVIL.fest = 0; 0")
-    h.evaluate(HEAR); g.evaluate(HEAR); w.run(700)
-    a, b = h.evaluate("window.__snd"), g.evaluate("window.__snd")
+    # (some smiths are at the bellows most of a minute: listened to until each page has heard two blows, or for as long as three such spells)
+    h.evaluate(HEAR); g.evaluate(HEAR)
+    for _ in range(3):
+        w.run(700); a, b = h.evaluate("window.__snd"), g.evaluate("window.__snd")
+        if min(a.get('anvil', 0), b.get('anvil', 0)) >= 2: break
     w.check('the forge at work is heard by whoever stands by it, on both pages', a.get('anvil', 0) >= 2 and b.get('anvil', 0) >= 2, [a, b])
     # ---- what each of them is said to be doing, and how they look at it, hour by hour
     LOOK = "() => HS.folk.map(f => [f.n, hFolkDoing(f).join(', '), hMarkOf(f), !!hEating(f), !!hLanternOn(f)])"

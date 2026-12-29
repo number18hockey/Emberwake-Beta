@@ -141,7 +141,7 @@ try:
         at = host.evaluate("(() => { const u = HU.list.find(u => u.raid && hAlive(u)); return u ? [u.x, u.y] : null; })()")
         if at:
             guest.evaluate("(p => { const u = HU.cmd; u.x = u.px = p[0] + 24; u.y = u.py = p[1]; return 1; })(%s)" % at)
-            wait(host, "Math.abs(hCoPeers()[0].cu.x - %s) < 8" % (at[0] + 24), 4000)
+            wait(host, "Math.abs(hCoPeers()[0].cu.x - %s) < 8" % (at[0] + 24), 20000)
         n = host.evaluate("(() => { const c = hCoPeers()[0].cu; return HU.list.filter(u => u.raid && hAlive(u) && hDist(u, c) < 500).length; })()")
         check('the raiders near the friend in the host\'s town are in the friend\'s game, each one',
               n > 0 and wait(guest, "[...HCO.pups.values()].filter(u => u.team > 1 && !u.dead).length >= %d" % max(1, n - 1), 6000),

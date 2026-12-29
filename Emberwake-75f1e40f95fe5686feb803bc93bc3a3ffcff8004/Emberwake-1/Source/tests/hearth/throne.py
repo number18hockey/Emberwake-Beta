@@ -297,7 +297,8 @@ if 'look' in want:
 
 if 'word' in want:
     a = t.js("""(() => { const S = HS, out = {}; RESET(8); ENTHRONE(); HOME(); NOON(); for (let i = 0; i < 5; i++) tick(); const [x0, y0] = LANE(), C = hCourt(), K = C[0], g = C[1];
-      C.forEach((f, i) => { f.x = f.px = f.tx = x0 + 150 + (i ? f.side * 22 : 0); f.y = f.py = f.ty = y0; f.rt = null; f.mv = 0; }); K.go = 0; K.wt = 1e6;
+      const bare = x => [-28, 0, 28].every(d => { go(x + d, y0 + 2); hNearScan(); return !HWD.near || /^talk to/.test(HWD.near.label); }), bx = [150, 120, 180, 90, 210, 60, 240, 270, 300, 330].map(d => x0 + d).find(bare) || x0 + 150;
+      C.forEach((f, i) => { f.x = f.px = f.tx = bx + (i ? f.side * 22 : 0); f.y = f.py = f.ty = y0; f.rt = null; f.mv = 0; }); K.go = 0; K.wt = 1e6;
       for (const f of S.folk) if (Math.hypot(f.x - K.x, f.y - K.y) < 60) { f.x = f.px = x0 + 20; f.tx = f.x; }
       TOLD.length = 0; hCourtTalk(K); hCourtTalk(g); out.told = TOLD.slice(); out.names = [K.n, g.n]; out.king = HCOURT_SAY.king; out.guard = HCOURT_SAY.guard;
       go(K.x + 3, K.y + 2); hNearScan(); out.near = HWD.near ? HWD.near.label : null; TOLD.length = 0; keys.KeyE = true; pressed.KeyE = true; tick(); pressed.KeyE = false; tick(); tick(); keys.KeyE = false; tick(); tick(); out.e = TOLD.slice();

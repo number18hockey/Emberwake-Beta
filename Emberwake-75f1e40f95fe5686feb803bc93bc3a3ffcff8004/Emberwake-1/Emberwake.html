@@ -1257,7 +1257,7 @@ const BALANCE_CONFIG = {
     lead: { see: 360, out: 1.15, stay: .7, lost: .5, worse: .8, worst: .4, help: .9, calm: 300, bows: 210, deep: 60, round: 150, gap: 240, loss: 10, errand: 1.1 },
     squad: { room: 4 },   // a recruit with no squad chosen joins the first squad with anyone in it and fewer than this (or a third of the barracks' room, if more)
     follow: { far: 80, pace: 1.6 },   // a soldier on FOLLOW more than far pixels from their place in the march hurries at pace (times their speed) to catch up
-    post: { r: 250, leash: 360 },   // a squad at its post goes after any foe within r of the post, outside the walls or in, and goes back after (out on the road, from leash away)
+    post: { r: 250, leash: 360 },   // a squad at its post goes after any foe within r of the post, outside the walls or in, and goes back after (out on the road it stays with them, and turns back from leash away)
     drill: { every: 70, spread: 50 },   // a recruit drilling at the yard strikes the straw man every so many ticks, give or take half of spread
     onCall: 1,   // call to arms (8.2): once a drill yard stands, the town keeps this many hands free for TRAIN while the army has room
     toYard: { pace: .55, most: 2400 }   // one trained from wherever they stood walks to the yard at pace (pixels a tick, as the town walks), and drills when there; one still on the way after most ticks is there
@@ -1999,6 +1999,7 @@ const BALANCE_CONFIG = {
     tor: {
       storms: .6,                    // the share of the thunderstorms that raise one, from the town's third day on
       heavy: .92, at: .85,           // such a storm grows at least this heavy; and it comes once the storm is this heavy
+      off: 120,                      // how far past the town's land it comes up, at the least
       p: [40, 28, 18, 10, 4],        // how often each power comes, 1 to 5 (of a hundred)
       cap: [[0, 3], [6, 4], [12, 5]],   // ...and none stronger than this: [from which day of the town, the most]
       grow: 600, still: 480, fade: 600,   // ticks: it grows, stands that long before it sets off, and at the last dies away
@@ -31063,8 +31064,9 @@ function hSquadKeep(i) {
     for (const o of HU.list) { if (!hAlive(o) || o.team === 0 || o.calm || o.flee > 0 || !hInWalls(o)) continue; const d = hypot(o.x - q.cx, o.y - q.cy); if (d < fd && hHostile(q.units[0], o, d)) { fd = d; foe = o; } }
     if (!foe && (foe = hInterceptFoe(q, i))) out = 1;   // (out of a raid, a gate squad goes out to whatever comes up the road to its gate)
     if (!foe && (foe = hPostFoe(q, i))) out = hInWalls(foe) ? 0 : 1;   // (4.6: and to any fight near its post, in a raid or out of one; back after it: 81-muster.js)
-    if (hPostLeash(q, i)) return;   // (out on the road, no further from the post than its leash: 81-muster.js)
+    if (hPostLeash(q, i, foe)) return;   // (out on the road, no further from the post than its leash: 81-muster.js)
     if (hLeadMind(q, i, foe, out)) return;   // (its leader has seen to it: out at them, or the gate held, or back to the fire. 96-leaders.js. With nobody at its head, at whatever comes near)
+    if (q.ord === 'charge' && q.sally === 1 && hAlive(q.tgt) && q.tgt !== q.cry && !hInWalls(q.tgt)) q.sally = 2;   // (what was inside has gone out at the gate with them after it: from now on the leash holds)
     if (foe) { if (q.ord !== 'charge') { q.ord = 'charge'; q.sally = out ? 2 : 1; q.goal = null; hBark(q.units.find(hAlive), out ? 'At the gate! With me!' : 'They are inside!', '#ff9a8a'); } q.tgt = hAlive(q.tgt) ? q.tgt : foe; }
     else if (q.ord === 'hold' && !q.goal && hypot(q.ax - P[0], q.ay - P[1]) > 8) hSquadGo(q, P[0], P[1], P[2]);
     else if (q.ord === 'follow') { hSquadGo(q, P[0], P[1], P[2]); }
@@ -31076,7 +31078,7 @@ function hSquadKeep(i) {
 // learned at the barracks, a squad at a time, while the squad goes on keeping the town; a war college teaches twice as fast
 const hDrillDays = n => HDRILL[n].days / (hBarLv() >= 5 ? 2 : 1) / (hCreed('drill') ? 1.33 : 1) / hTreeDrillK();
 function hDrillWhy(i) {
-  const Q = HS.sq[i], D = HDRILL[(Q.dl || 1) + 1]; if (!D) return 'as well drilled as soldiers get'; if (Q.dt) return 'drilling now';
+  const Q = HS.sq[i], D = HDRILL[(Q.dl || 1) + 1]; if (!D) return 'as well drilled as soldiers get'; if (Q.dt) return 'drilling now'; if (hRevolt()) return 'the town has risen: nobody drills';
   if (hBarLv() < D.bar) return hNmNeed('barracks', D.bar);   // (8.3: named and priced, as its card's RAISE asks it; with no yard, 'needs a DRILL YARD (BUILD: ...)')
   if (!HS.army.some(a => a.sq === i)) return 'nobody in the squad to drill'; return hLackSay(D.c);
 }
@@ -31087,7 +31089,7 @@ function hDrill(i) {
   hSay('Squad ' + HSQ[i].n + ' goes to the yard to drill: ' + HDRILL[n].n.toLowerCase() + '.', '#8ff5e6'); sfx('drum', 0); hDirty(); return true;
 }
 function hDrillTick(n) {
-  const S = HS; if (hBarLv() < 1) return;   // (no yard: the drill waits)
+  const S = HS; if (hBarLv() < 1 || hRevolt()) return;   // (no yard, or a town that has risen: the drill waits. 96-hearts.js)
   for (let i = 0; i < 3; i++) {
     const Q = S.sq[i]; if (!Q.dt) continue; Q.dp += n / (hDrillDays(Q.dt) * 36000); if (Q.dp < 1) continue;
     Q.dl = Q.dt; Q.dt = 0; Q.dp = 0; const D = HDRILL[Q.dl], q = HARMY.q[i]; if (q) { q.dl = Q.dl; q.key = ''; }
@@ -32210,17 +32212,18 @@ function hSackBurn(R) {
   if (keys.length) { const L = S.lots[keys[0]]; hSetFire(keys[0]); return { n: hDef(L).n.toLowerCase(), how: 'alight' }; }
   return null;
 }
-// (they go on foot, out at the door they had shut behind them and off on the raiders' side: 96-hearts.js hWalker)
-function hSackTake(p, side) {
+// (they go on foot, out at the door they had shut behind them and off on the raiders' side: 96-hearts.js hWalker. ri: whose
+// people have them. Like anyone carried off, they come home with a peace made there, or when the hall is yours: 63-director.js hHeldHome)
+function hSackTake(p, side, ri) {
   const S = HS, at = S.folk.filter(f => !f.out); if (S.folk.length <= 4 || !at.length || Math.random() >= p) return '';
-  const f = at[at.length - 1]; if (hFolkGone(f)) { hWalker(f, 'leave'); f.away.sg = side; f.away.n = 0; hAwayAim(f); } return f.n;
+  const f = at[at.length - 1]; if (hFolkGone(f)) { hWalker(f, 'leave'); f.away.sg = side; f.away.n = 0; hAwayAim(f); } if (ri >= 0) hTies().held.push([ri, f.n, f.sk]); return f.n;
 }
 function hSack(R) {
   const S = HS, rv = S.rivals[R.ri], K = BALANCE_CONFIG.raid.sack; R.sacked = 1; R.lost = {};
   const keepW = ceil(K.keep * hFireDay()); R.left = {};   // (4.12: they never take the fire's wood for the day to come)
   for (const r of HRES) { let left = floor(S.stock[r] * (1 - K.share)); if (r === 'wood') left = max(left, min(floor(S.stock.wood), keepW)); const n = round(S.stock[r] - left); if (n > 0) R.lost[r] = n; S.stock[r] = left; R.left[r] = floor(left); }
   S.fuel = 0; S.low = 1; S.doused = K.doused; hRebuildStart(R);
-  R.hurt = K.burn > 0 ? hSackBurn(R) : null; R.taken = hSackTake(K.taken, R.side);
+  R.hurt = K.burn > 0 ? hSackBurn(R) : null; R.taken = hSackTake(K.taken, R.side, R.ri);
   const what = HRES.filter(r => R.lost[r] > 0).map(r => hResN(R.lost[r], r));
   G.banner = { keep: 1, text: 'THE HEARTH IS SACKED', sub: (what.length ? what.slice(0, 3).join(', ') + (what.length > 3 ? ' and more' : '') + ' gone down the road' : 'there was nothing in the store to take') + ', and the fire is out', t: 0 }; sfx('roar', 0); G.shake = max(G.shake, 5); G.dirty = true;
   hChron(rv.n + "'s people have the hearth. They take what they want and put the fire out." + (R.hurt ? (R.hurt.how === 'gutted' ? ' The ' + R.hurt.n + ' is gutted.' : ' The ' + R.hurt.n + ' is alight.') : '') + (R.taken ? ' ' + R.taken + ' is carried off down the road.' : ''), '#ff6b6b', { imp: 1 });   // (6.1: the banner and the card tell it. 6.11: kept in IMPORTANT)
@@ -32341,7 +32344,7 @@ function hNewDay(d) {
   hPostDay(d);   // (each outpost sends a cart down the road, told of when it comes in: 60-explore.js)
   if (carts) hSay('Carts in from what you hold: ' + carts + (carts === 1 ? ' place sends' : ' places send') + ' its share.', '#7ddc6f');
   S.nightN = 0;   // (1.7: a new night's count of raids)
-  S.rivals.forEach((r, i) => { if (r.out) return; const E = BALANCE_CONFIG.econ.rival; r.str = min(E.most, r.str + E.day); if (r.fade > 0) { const f = min(r.fade, E.fadeDay); r.str = max(E.floor, r.str - f); r.fade = max(0, r.fade - f); } if (r.grudge > 0) r.grudge = max(0, r.grudge - .5); });   // (a sack's gain fades, fadeDay a day; a truce ends in hTruceTick, never during a raid: 63-director.js)
+  S.rivals.forEach((r, i) => { if (r.out) { hHeldHome(r, ', free'); return; } const E = BALANCE_CONFIG.econ.rival; r.str = min(E.most, r.str + E.day); if (r.fade > 0) { const f = min(r.fade, E.fadeDay); r.str = max(E.floor, r.str - f); r.fade = max(0, r.fade - f); } if (r.grudge > 0) r.grudge = max(0, r.grudge - .5); });   // (a sack's gain fades, fadeDay a day; a truce ends in hTruceTick, never during a raid: 63-director.js. A hall that is yours holds nobody: one taken before that was so, or somebody brought there as it fell)
   if (live.length > 1 && Math.random() < .4) { const a = live[(Math.random() * live.length) | 0], rest = live.filter(r => r !== a), b = rest[(Math.random() * rest.length) | 0], win = Math.random() < a.str / (a.str + b.str); (win ? a : b).str = min(12, (win ? a : b).str + .3); (win ? b : a).str = max(1, (win ? b : a).str - .5); const t = a.n + ' of ' + a.hold + (win ? ' has raided ' + b.hold + ', and come away with carts.' : ' went against ' + b.hold + ', and was thrown back.'); hSay('Word on the road: ' + t, '#b9bdd0'); hNews(t); }
   if (live.length && Math.random() < .3) hRivalClears(fpick(live));
   hRidersDay(d);   // (4.10: no tribute is asked on the morning any more: a rider comes ahead of a band, or after a beating. 63-director.js)
@@ -32376,7 +32379,7 @@ function hEnvoy(r, kind, R) {
 }
 // a warden's hold is taken: their people scatter, and its carts come to you
 function hHoldTake(r) {
-  const S = HS; if (r.out) return; r.out = 1; r.truce = 0; delete HU.truce[3 + S.rivals.indexOf(r)]; hAdd('ember', 8); hAdd('iron', 14); hAdd('relics', hTech('relicl') ? 4 : 2); hDirty();
+  const S = HS; if (r.out) return; r.out = 1; r.truce = 0; delete HU.truce[3 + S.rivals.indexOf(r)]; hAdd('ember', 8); hAdd('iron', 14); hAdd('relics', hTech('relicl') ? 4 : 2); hDirty(); hHeldHome(r, ', free');
   { const s = HC.sites && HC.sites[r.site], K = s && hCastleOf(s); if (s) hTrophy(s, K ? HCT_RANK[K.tier] : 3); }   // (its trophy: 45-tiers.js)
   if (S.raid && S.rivals[S.raid.ri] === r) { for (const q of HQ.list) if (q.raid === S.raid && q.wb) hRaidLeave(q); for (const g of S.raid.groups) if (g.st === 'march') g.st = 'out'; }
   G.banner = { keep: 1, text: r.hold.toUpperCase() + ' IS YOURS', sub: 'its fire burns for Hearthhold now. carts will come in each morning', t: 0 }; G.flash = .5; G.flashCol = '255,170,80'; sfx('shrine', 0); sfx('fire', 0); G.shake = max(G.shake, 2);
@@ -34531,6 +34534,8 @@ function hClocksBegin(was) {
   HEC.said = HEC.saidW = HEC.warn = HEC.away = HEC.gw = null; HEC.eveDay = HEC.fullT = undefined;   // (90-flow.js: when the store was last said to run short, or to be too bare for the fire's night, or full; what came in while the warden was away; the wood the gates took)
   HARMY.t = HARMY.rally = HARMY.foeT = HARMY.hintT = 0; HARMY.promQ = [];   // (6-army.js. t: whoever led a squad leads it when the town opens, 96-leaders.js)
   HFH.hint = null; HJOB.pick = HJOB.follow = null; HHEART.festD = 0; HWORK.told = {}; HWORK.waitK = {}; HWORK.waitT = 0;   // (69-first-hour.js, 92-people.js, 96-hearts.js; 52-works.js: a building waits for hands, said once for each)
+  HGL.out.length = 0; HKIN.roarT = 0; HWORN.cur = null; if (G.saidAt) G.saidAt.clear();   // (93-goals.js: what goods last went on; 19-emberkin.js: the roar; 97-worn.js: the words over somebody; 68-messages.js: when each line was last said)
+  HCONQ.tal = {}; HCONQ.raise = []; HCONQ.surge = 0;   // (53-conquest.js: who stood at a siege's horn, a banner going up. HCONQ.old is the load's to say)
 }
 function hUnitsTick() {
   const U = HU; U.t++; hGridBuild(); let gone = false;
@@ -37873,7 +37878,7 @@ function hResearch(T) {
 // twice as slow. a village: more heads round the table)
 const hResearchDays = T => HTECH_DAYS[T.tier] / max(.5, 1 + .25 * (hHallLv() - T.tier)) / (hTierHas(3) ? 1.2 : 1) / hScribeK();   // (the scribes at the hall's door: 54-trades.js)
 function hResearchTick() {
-  const R = HS.res; if (!R) return; const T = hTechOf(R.id); if (!T || hTech(T.id)) { HS.res = null; return; } if (hHallLv() < 1 && !hEarlyOk(T)) return;   // (no hall: the work waits, but for what the elders can learn at the fire: 96-seen.js)
+  const R = HS.res; if (!R || hRevolt()) return; const T = hTechOf(R.id); if (!T || hTech(T.id)) { HS.res = null; return; } if (hHallLv() < 1 && !hEarlyOk(T)) return;   // (no hall: the work waits, but for what the elders can learn at the fire: 96-seen.js. In a town that has risen it waits too)
   R.p += 1 / (hResearchDays(T) * 36000);
   if (R.p >= 1) {
     HS.res = null; HS.tech[T.id] = 1; hDirty(); sfx('shrine', 0);
@@ -40477,9 +40482,10 @@ function hStatusTick() {
   }
   hComboTick();   // (what has gone up, and the set pieces' marks: 50-combat.js)
 }
-// a wound that is not a blow: it can kill, and what it is weak to counts; but nothing is shoved, and nothing blocks it
+// a wound that is not a blow: it can kill, and what it is weak to counts; but nothing is shoved, and nothing blocks it (and a
+// warden who only looks on takes none, nor from what they caught before they did: a burn, a hex. 15-warden.js: ghost)
 function hWound(v, n, by, dt) {
-  if (!hAlive(v) || v.inv > 0 || n <= 0) return 0; n *= hWoundK(v, dt); if (v.ws && v.ws.hex > HU.t && dt !== 'hex') n *= 1.2; if (v.ws && v.ws.ward > HU.t) n *= .6;
+  if (!hAlive(v) || v.inv > 0 || n <= 0 || (v === HU.cmd && v.ghost)) return 0; n *= hWoundK(v, dt); if (v.ws && v.ws.hex > HU.t && dt !== 'hex') n *= 1.2; if (v.ws && v.ws.ward > HU.t) n *= .6;
   v.hp -= n; v.flash = max(v.flash, 2); v.hurtT = HU.t; if (by && !by.gone) { v.hurtBy = by; if (by.team !== v.team) v.calm = 0; }
   const s = v.ws || (v.ws = {}); s.acc = (s.acc || 0) + n;
   if (s.acc >= 3 && (by === HU.cmd || v === HU.cmd) && v.onScreen) { hDmgPop(v, round(s.acc), v === HU.cmd ? '#ff9a8a' : dt === 'fire' ? '#ffb04a' : dt === 'hex' || dt === 'rot' ? '#c58cf2' : '#fff1a8'); s.acc = 0; }
@@ -45283,10 +45289,11 @@ function hSentryList(list, x0, x1, lv, cv, wx) {
 const HBEAT_K = [[-.5], [.5], [-.84, .84]];   // (each squad's far turn, as a share of the half street out from the middle)
 const hBeatCalm = (q, i) => i < 3 && q.n > 0 && !(HS.raid && HS.raid.seen) && !HDEF.on && G.dn > .3 && (q.ord === 'hold' || q.ord === 'move') && HU.t - (q.hurtT | 0) > 900;   // (move: on its way along the beat)
 // where a posted squad should be now (P: its post): its post, or on a quiet day the next stop of its beat. A squad that
-// went out after something at its gate is called back once it is a long way down the road
+// went out after something at its gate is called back once it is a long way down the road (outside the walls: one that
+// comes from the fire, or from the other gate, is on its way there)
 function hBeatAt(i, q, P) {
   const D = HDEF, B = D.beat[i] || (D.beat[i] = { k: 0, at: 0, on: 0 });
-  if (q.sally === 2 && q.ord === 'charge' && i < 2 && abs(q.cx - hGateX(P[0] < hMid() ? -1 : 1)) > 300) { q.ord = 'hold'; q.tgt = null; q.sally = 0; q.goal = null; q.ax = q.cx; q.ay = q.cy; q.form = HS.sq[i].form; q.key = ''; hBark(q.units.find(hAlive), 'Back to the gate.'); }
+  if (q.sally === 2 && q.ord === 'charge' && i < 2 && abs(q.cx - hGateX(P[0] < hMid() ? -1 : 1)) > 300 && !hInWalls({ x: q.cx, y: q.cy })) { q.ord = 'hold'; q.tgt = null; q.sally = 0; q.goal = null; q.ax = q.cx; q.ay = q.cy; q.form = HS.sq[i].form; q.key = ''; hBark(q.units.find(hAlive), 'Back to the gate.'); }
   if (!hBeatCalm(q, i)) { if (B.on) { B.on = 0; B.k = 0; B.at = 0; if (q.ord === 'hold' || q.ord === 'move') hSquadGo(q, P[0], P[1], P[2]); } return P; }
   const mid = hMid(), half = hTownHalf(), way = k => [mid + k * half, HPLAN.walk + (i === 2 ? 12 : -2), k < 0 ? PI : 0], K = HBEAT_K[i];
   const sd = i ? 1 : -1, pts = K.length > 1 ? [P, way(K[0]), P, way(K[1])] : hLedBy(q) ? [P, way(K[0]), P, [hGateX(sd) + sd * HLEAD().round, HPLAN.walk, sd < 0 ? PI : 0]] : [P, way(K[0])], n = pts.length, W = pts[B.k % n];   // (a leader's round goes some way down the road as well: 96-leaders.js)
@@ -48760,7 +48767,7 @@ function hOrderGive(o) {
   // 5-folk.js); none, and it is said so; a raid on, and they start after it)
   const n = sm ? hOrderCrew(q) : 0, W = BALANCE_CONFIG.work, all = W.crew.reduce((a, b) => a + b, 0); let k = 0; for (let i = 0; i < min(n, W.crew.length); i++) k += W.crew[i];
   const you = hSecsWord(q.secs * all / W.warden), at = ahead ? 'in line at ' + hOrderPlace(q) + ': ' + ahead + ' ahead of it' : !sm ? 'at ' + hOrderPlace(q) + ': stand by it and work it, about ' + hSecsWord(q.secs)
-    : !n ? 'at the forge: no smith works it. stand at it yourself (about ' + you + '), or give it hands' : 'at the forge: about ' + hSecsWord(q.secs * all / k) + ' with ' + n + ' smith' + (n > 1 ? 's' : '') + (hRaidOn() ? ', once the raid is over' : '') + '. stand by to help';
+    : !n ? 'at the forge: no smith works it. stand at it yourself (about ' + you + '), or give it hands' : 'at the forge: about ' + hSecsWord(q.secs * all / k) + ' with ' + n + ' smith' + (n > 1 ? 's' : '') + (hRaidOn() ? ', once the raid is over' : hRevolt() ? ', once the town is quiet' : '') + '. stand by to help';
   hToast(q.n, at, HUI.gold, HUI_IC.hammer || null);
   sfx('place', 0); G.dirty = true; return true;
 }
@@ -48809,6 +48816,7 @@ function hOrderWords(o) {
   const left = hOrderLeft(o), sm = hOrderSmiths(o), wd = hOrderWarden(o);
   if (left > 0) return (sm ? sm + ' smith' + (sm > 1 ? 's' : '') + (wd ? ' and you' : '') : 'you') + ': about ' + hSecsWord(left);
   const W = BALANCE_CONFIG.work, you = hSecsWord((1 - o.b) * o.secs / (W.warden / W.crew.reduce((a, b) => a + b, 0)));   // (2.12: how long it takes if you work it yourself)
+  if (hOrderCrew(o)) return (hRevolt() ? 'the town has risen' : 'nobody is at it') + ': stand at ' + hOrderPlace(o) + ' yourself (about ' + you + ')';   // (its smiths are there, and not at it: a rising, or raiders in the town. More hands would not be)
   return hStation(o) === 'forge' && hKindOn('forge') ? ('no smith: stand at ' + hOrderPlace(o) + ' yourself (about ' + you + '), or give it hands') : 'stand at ' + hOrderPlace(o) + ' to work it: about ' + you;
 }
 // over the place where the head of each line is worked: a bar, and whether anyone is at it
@@ -49186,7 +49194,7 @@ function hKeepK(which) {
 // shuts; the herbalist, the scribes and the beastkeeper the day (supper takes them, as it takes the yards: 55-homes.js)
 function hPostTick(f, i, day) {
   const key = f.post, L = key && HS.lots[key]; if (!L || f.job) return false;
-  const k = L.k, raid = hVilAlarm(), on = !raid && L.lv > 0 && (k === 'tower' ? !day : k === 'tavern' ? G.clock >= .02 && G.clock < HPUB_LATE : k === 'council' && HS.res ? true : day);   // (the council at its books after dark while it learns: 5.2)
+  const k = L.k, raid = hVilAlarm(), on = !raid && L.lv > 0 && (k === 'tower' ? !day : k === 'tavern' ? G.clock >= .02 && G.clock < HPUB_LATE : k === 'council' && HS.res && !hRevolt() ? true : day);   // (the council at its books after dark while it learns: 5.2)
   if (!on) { if (f.st === 'post') { f.st = 'idle'; f.in = 0; f.tool = null; f.t = 0; f.wait = 20 + (i * 23) % 90; } return false; }
   if (f.st !== 'post') { f.st = 'post'; f.in = 0; f.pub = null; f.shop = 0; f.chat = null; f.carry = null; f.n8 = 0; f.t = 0; }
   const [mx, by] = hLotAt(key), s = hearthSprite(k, L.lv, L.seed), door = mx - s.ax + s.door, ph = TOWN.t + f.seed * 7;
@@ -50914,7 +50922,7 @@ function hRekindleGo() {
   const S = HS; if (!S || hRekindleWhy()) { sfx('deny'); return false; }
   const H = S.heir, carry = { embers: (H.embers | 0) + hLegacyNow(), nr: (H.nr | 0) + 1, gen: (H.gen | 0) + 1, lv: Object.assign({}, H.lv), mode: S.mode, plans: Object.keys(S.craft.known) };   /* (U: the plans the line has learned go with the heir: 98-craft.js) */
   H.done = 1; G.dirty = true; hLog('The ember of Hearthhold was carried on, into a new realm.', '#ffb347'); saveWorld(true);
-  HPEND.mode = carry.mode; HPEND.carry = carry; HPEND.hard = S.hard ? 1 : 0; sfx('quest', 0);   // (the heir's world has as many lives as this one: 63-calm.js)
+  HPEND.mode = carry.mode; HPEND.carry = carry; HPEND.hard = hHardOn() ? 1 : 0; sfx('quest', 0);   // (the heir's world has as many lives as this one: 63-calm.js)
   createWorld({ name: hRekindleName(carry.gen), seed: '', size: WORLD.size, shape: WORLD.shape, mode: WORLD.mode, skin: G.skin, hearth: 1 });
   return true;
 }
@@ -51048,7 +51056,7 @@ function hManual() {
     'A sword goes blunt with use. Hold ' + E + ' at a forge to sharpen it.',
     'What you carry slows you down.',
     'A hardcore world has one life. Fall, and it is gone.'
-  ];
+  ].slice(0, G.state === 'play' && HS && HS.hard && !hHardOn() ? -1 : 99);   // (nobody's fall ends a town that friends share: hHardOn)
 }
 const HCTL = [['W A S D', 'move'], ['SHIFT', 'run'], ['CLICK', 'attack'], ['RIGHT CLICK', 'block'], ['SPACE', 'roll'], [hKeyLetter('use'), 'use'], [hKeyLetter('salve'), 'heal'], [hKeyLetter('pot'), 'throw fire'], ['5', 'throw a stone'],
   [hKeyLetter('build'), 'build'], [hKeyLetter('town'), 'town'], [hKeyLetter('people'), 'people'], [hKeyLetter('army'), 'army'], [hKeyLetter('forge'), 'forge'], [hKeyLetter('upgrades'), 'upgrades'], [hKeyLetter('quests'), 'quests'], [hKeyLetter('map'), 'map'],
@@ -51385,15 +51393,19 @@ function hTermsAsk(r) {
     ['ASK FOR TERMS: ' + hTermsWord(half), () => hTermsSend(S.rivals.indexOf(r)), onRoad || !hTermsCan(half), onRoad ? 'a rider is already on the road' : 'not enough in the store, even for half'],
     ['NOT NOW', () => {}]], 1);
 }
+// the card with a rival's answer, while it stands: its price is looked at anew all the while, and it is taken back once there is
+// a peace with them, or their hall is yours (with friends in the town the day does not wait for a card: one of them may have
+// sued for the same peace meanwhile, and it was paid for twice)
+function hTermsCard(r, p) { const A = TOWN.ask; A.ok = () => { A.opts[0][2] = !hTermsCan(p); return !r.out && !r.truce; }; A.gone = 'The rider from ' + r.hold + ' has gone home.'; }
 // the answer to ASK FOR TERMS, by a rider (hEnvoy 'terms')
 function hTermsAnswer(r) {
   const S = HS, T = HTERMS(), col = HRCOL[r.col][0], p = r.termsP || hTermsPrice(r, 1), yes = Math.random() < hTermsYes(r); r.termsT = 0;
   if (r.truce) return;
-  if (hCoOn()) { const ok = yes && hTermsCan(p); if (ok) { hTermsPay(p); hTruce(r, T.days); } hCoAloud(ok ? r.n + ' of ' + r.hold + ' takes your terms: ' + hTermsWord(p) + ' from the store, for ' + T.days + ' days of peace.' : yes ? r.n + ' of ' + r.hold + ' would have taken your terms, but the store had not enough left for them.' : r.n + ' of ' + r.hold + ' sends your rider back: half is not enough.', ok ? '#7ddc6f' : '#ff9a8a'); return; }   // (with friends in the town: whoever asked may not be the one in whose game the answer comes, and a card there would stop the day for everybody. The word given when it was asked for stands)
-  if (yes) hAsk('A RIDER FROM ' + r.hold.toUpperCase(), col, [r.n + ' takes your terms: ' + hTermsWord(p) + ', and there are ' + T.days + ' days of peace between you. Seal it now, and the rider carries it home.', 'While it holds, their people will not touch yours, and yours must not touch theirs.'],
-    [['SEAL IT: ' + hTermsWord(p), () => { hTermsPay(p); hTruce(r, T.days); hSay('Sealed: ' + T.days + ' days of peace with ' + r.n + ' of ' + r.hold + ', for ' + hTermsWord(p) + '.', '#7ddc6f'); }, !hTermsCan(p), 'not enough in the store'], ['LET IT LAPSE', () => { r.grudge += .5; hRelWhy(r, 'you let their terms lapse'); hSay('The rider goes home with nothing sealed. ' + r.n + ' will remember the asking.', '#ff9a8a'); }]], 1);
+  if (hCoOn() && p.co) { const ok = yes && hTermsCan(p); if (ok) { for (const k of ['food', 'wood', 'iron']) hOvnNote(k, -p[k], 'peace with ' + r.n); hTermsPay(p); hTruce(r, T.days); } hCoAloud(ok ? r.n + ' of ' + r.hold + ' takes your terms: ' + hTermsWord(p) + ' from the store, for ' + T.days + ' days of peace.' : yes ? r.n + ' of ' + r.hold + ' would have taken your terms, but the store had not enough left for them.' : r.n + ' of ' + r.hold + ' sends your rider back: half is not enough.', ok ? '#7ddc6f' : '#ff9a8a'); return; }   // (with friends in the town: whoever asked may not be the one in whose game the answer comes, so no card is put before them. What was said when it was asked for stands: asked alone, it is sealed or let go by hand, whoever has come in since; asked together, but alone by the time it comes, it is put to you by hand too. 87-morning.js: a night's count has it by its own name)
+  if (yes) { hAsk('A RIDER FROM ' + r.hold.toUpperCase(), col, [r.n + ' takes your terms: ' + hTermsWord(p) + ', and there are ' + T.days + ' days of peace between you. Seal it now, and the rider carries it home.', 'While it holds, their people will not touch yours, and yours must not touch theirs.'],
+    [['SEAL IT: ' + hTermsWord(p), () => { hTermsPay(p); hTruce(r, T.days); hSay('Sealed: ' + T.days + ' days of peace with ' + r.n + ' of ' + r.hold + ', for ' + hTermsWord(p) + '.', '#7ddc6f'); }, !hTermsCan(p), 'not enough in the store'], ['LET IT LAPSE', () => { r.grudge += .5; hRelWhy(r, 'you let their terms lapse'); hSay('The rider goes home with nothing sealed. ' + r.n + ' will remember the asking.', '#ff9a8a'); }]], 1); hTermsCard(r, p); }
   else { const full = hTermsRefuse(r) ? hTermsCounter(r) : hTermsPrice(r); hAsk('A RIDER FROM ' + r.hold.toUpperCase(), col, [r.n + ' sends your rider back: half is not enough. ' + (r.trait === 'bold' ? r.n + ' does not haggle.' : r.trait === 'cruel' ? 'They will have the full price, or your roofs.' : 'The full price would be taken: ' + hTermsWord(full) + '.')],
-    [['SUE FOR PEACE: ' + hTermsWord(full), () => { hTermsPay(full); hTruce(r, T.days); hSay('Peace with ' + r.n + ' of ' + r.hold + ', for ' + T.days + ' days, at the full price.', '#7ddc6f'); }, !hTermsCan(full), 'not enough in the store'], ['NOT NOW', () => {}]], 1); }
+    [['SUE FOR PEACE: ' + hTermsWord(full), () => { hTermsPay(full); hTruce(r, T.days); hSay('Peace with ' + r.n + ' of ' + r.hold + ', for ' + T.days + ' days, at the full price.', '#7ddc6f'); }, !hTermsCan(full), 'not enough in the store'], ['NOT NOW', () => {}]], 1); hTermsCard(r, full); }
 }
 
 // ---------------- the riders, the rivals and their borders (brief 4.10) ----------------
@@ -51417,7 +51429,7 @@ function hTiesLoad(S, q) {
   for (const k of ['owed', 'sack', 'pb', 'cut', 'yd', 'eve', 'heart']) if (q[k] && typeof q[k] === 'object') for (const i in q[k]) if (ok(+i)) T[k][i | 0] = max(0, q[k][i] | 0);   // (9.6: an older save has none of pb, cut, yd, eve and heart: nothing owed, counted from nothing)
   if (Array.isArray(q.meek)) T.meek = q.meek.filter(ok).map(i => i | 0).slice(0, 6);
   if (['ram', 'grab', 'site', 'duel'].includes(q.tw)) T.tw = q.tw;
-  if (Array.isArray(q.held)) for (const h of q.held.slice(0, 8)) if (Array.isArray(h) && ok(h[0]) && typeof h[1] === 'string') T.held.push([h[0] | 0, h[1].slice(0, 20), h[2] | 0]);
+  if (Array.isArray(q.held)) for (const h of q.held.slice(0, 60)) if (Array.isArray(h) && ok(h[0]) && typeof h[1] === 'string') T.held.push([h[0] | 0, h[1].slice(0, 20), h[2] | 0]);
 }
 function hTiesSave() { const T = hTies(); return { why: T.why, env: T.env, debt: T.debt, worn: T.worn, owed: T.owed, sack: T.sack, meek: T.meek, tw: T.tw, held: T.held, pb: T.pb, cut: T.cut, yd: T.yd, eve: T.eve, heart: T.heart }; }
 // a reason for a grudge, kept so that it can be said
@@ -51531,12 +51543,13 @@ function hRiderMeek(r, R) {
      ['SEND THE RIDER BACK', () => { r.grudge += 1; hRelWhy(r, 'you sent their rider of peace back'); hSay('The rider goes back with nothing' + (R ? ', and the band comes on.' : '.'), '#ff9a8a'); }, 0, '', 'btn:SEND BACK']], 1);
   if (R) { TOWN.ask.ok = () => HS.raid === R && R.st === 'march'; TOWN.ask.gone = 'Too late for their rider: ' + r.n + "'s band is at your gate."; }
 }
-// your people carried off to a rival's hall come home with any peace made with them (78-twists.js hGrabGone)
-function hHeldHome(r) {
+// your people carried off to a rival's hall (78-twists.js hGrabGone, 7-raids.js hSackTake) come home with any peace made with
+// them, and are free once that hall is yours (how: the end of the line that says so). One still on the way there turns round
+function hHeldHome(r, how = ' with the peace') {
   const S = HS, T = hTies(), ri = S.rivals.indexOf(r), back = T.held.filter(h => h[0] === ri); if (!back.length) return; T.held = T.held.filter(h => h[0] !== ri);
   const s = HC.sites[r.site], sg = s && s.x < hMid() ? -1 : 1;
-  for (const h of back) { const f = hFolkNew(h[1], h[2], null); f.x = f.px = hGateX(sg) + sg * 142; f.st = 'come'; hGo(f, hMid() + sg * 30, HPLAN.fire + 6); S.folk.push(f); }
-  hAssign(); hSay(back.map(h => h[1]).join(' and ') + (back.length > 1 ? ' come' : ' comes') + ' home from ' + r.hold + ' with the peace.', '#7ddc6f'); G.dirty = true;
+  for (const h of back) { const f = hFolkNew(h[1], h[2], null), g = HHEART.gone.find(o => o.away && o.away.k === 'leave' && o.n === h[1]); f.x = f.px = g ? g.x : hGateX(sg) + sg * 142; if (g) { f.y = f.py = g.y; HHEART.gone.splice(HHEART.gone.indexOf(g), 1); } f.st = 'come'; hGo(f, hMid() + sg * 30, HPLAN.fire + 6); S.folk.push(f); }
+  hAssign(); hChron(back.map(h => h[1]).join(' and ') + (back.length > 1 ? ' come' : ' comes') + ' home from ' + r.hold + how + '.', '#7ddc6f'); G.dirty = true;   // (told in every game of the town, as it was when they were taken)
 }
 // an envoy of yours to a rival (R > HEARTHS): silver, a road there and back, and a card when they are home
 function hRivalEnvoyWhy(ri) {
@@ -52865,7 +52878,8 @@ function hWxTornadoTick(mine, storm) {
   const W = HWX, u = HU.cmd, B = BALANCE_CONFIG.weather.tor;
   if (HTOR.s !== HS) { HTOR.s = HS; HTOR.deb.length = 0; }
   if (mine && W.torAsk && !W.tor && storm > B.at && u) {
-    const a = Math.random() * TAU, v = hCoAny(); let x = v.x + cos(a) * 340, y = v.y + sin(a) * 230; x = clamp(x, HC.x0 + 60, HC.x0 + HC.W - 60); y = clamp(y, HC.y0 + 60, HC.y0 + HC.H - 60);
+    const a = Math.random() * TAU, v = hCoAny(); let x, y, k = 1;
+    do { x = clamp(v.x + cos(a) * 340 * k, HC.x0 + 60, HC.x0 + HC.W - 60); y = clamp(v.y + sin(a) * 230 * k, HC.y0 + 60, HC.y0 + HC.H - 60); k += .25; } while (k <= 5 && (hOnTown(x, y) || hOnClaim(x, y, B.off)));   // (a grown town's land reaches further than that ring, every way from its fire: further out, then, until it is well past it)
     if (!hOnTown(x, y)) { W.torAsk = false; W.tor = hTorMake(x, y, hTorPower(), Math.random() * TAU); }   // (never on the town itself: some other way from there, a tick later)
   }
   const T = W.tor;
@@ -56599,14 +56613,16 @@ function hSelAdd(i) { const A = HARMY; let m = A.sel ^ (1 << i); if (![0, 1, 2, 
 // where a squad at its post stands, as the strip says it
 function hPostWord(i) { return i > 1 ? 'BY THE FIRE' : hPostFor(i)[0] < hMid() ? 'AT THE WEST GATE' : 'AT THE EAST GATE'; }
 // out of a raid or in one: the nearest thing that means harm within reach of a squad's post, wherever it is (in the
-// walls or out on the road). Out on the road, the squad goes no further from its post than the leash
+// walls or out on the road). Out on the road, the squad goes no further from its post than the leash (foe: what it is after
+// now. With nobody near them and somebody at their post they are on the way home to it, and nothing calls them back)
 function hPostFoe(q, i) {
-  const K = HARMYK().post, P = hPostFor(i), u0 = q.units.find(hAlive); if (!u0) return null; let foe = null, fd = K.r;
+  const K = HARMYK().post, P = hPostFor(i), u0 = q.units.find(hAlive); if (!u0) return null; let foe = null, fd = q.ord === 'charge' && q.sally === 2 ? K.leash : K.r;   // (once out at them, as far as the leash: one knocked or run a step past the reach is not let be half way through)
   for (const o of HU.list) { if (!hAlive(o) || o.team === 0 || o.calm || o.flee > 0 || o.prey || o.onlineRemote) continue; const d = hypot(o.x - P[0], o.y - P[1]); if (d < fd && hHostile(u0, o, d)) { fd = d; foe = o; } }
   return foe;
 }
-function hPostLeash(q, i) {
-  const K = HARMYK().post, P = hPostFor(i); if (q.ord !== 'charge' || q.sally !== 2 || hypot(q.cx - P[0], q.cy - P[1]) < K.leash) return false;
+function hPostLeash(q, i, foe) {
+  const K = HARMYK().post, P = hPostFor(i); if (q.ord !== 'charge' || q.sally !== 2 || hypot(q.cx - P[0], q.cy - P[1]) < K.leash || hInWalls({ x: q.cx, y: q.cy }) || (foe && !q.fn)) return false;
+  if (foe && hypot(foe.x - P[0], foe.y - P[1]) < K.r) { q.tgt = foe; if (q.mind) q.mind.go = null; return false; }   // (it is at the post itself: that one first, and home to it at a run)
   q.ord = 'hold'; q.tgt = null; q.sally = 0; q.goal = null; q.ax = q.cx; q.ay = q.cy; q.form = HS.sq[i].form; q.key = ''; hBark(q.units.find(hAlive), 'Back to our post.'); return true;
 }
 // ---------------- squads put together ----------------
@@ -60423,7 +60439,7 @@ function hLeadMind(q, i, foe, out) {
   }
   // at them
   if (q.ord !== 'charge') { q.ord = 'charge'; q.sally = out ? 2 : 1; q.goal = null; q.path = null; q.way = null; if (out) hLeadSay(u, 'out'); else hBark(u, 'They are inside! With me!', '#ff9a8a'); hLeadForm(q, own === 'line' && q.n > 2 && q.fd > 70 ? 'wedge' : own); }
-  M.st = out ? 'out' : 'in'; if (!q.fn && !hAlive(q.tgt)) q.tgt = M.go = foe; else if (q.fn && M.go) { if (q.tgt === M.go) q.tgt = null; M.go = null; }   // (too far off yet to pick from: at the first of them, until they are there. One you have marked stays marked)
+  M.st = out ? 'out' : 'in'; q.sally = out ? 2 : 1; if (!q.fn && !hAlive(q.tgt)) q.tgt = M.go = foe; else if (q.fn && M.go) { if (q.tgt === M.go) q.tgt = null; M.go = null; }   // (too far off yet to pick from: at the first of them, until they are there. One you have marked stays marked)
   hLeadMark(q, u, M, W); return 1;
 }
 // a squad with you, or where you put it: how it stands, unless you have chosen, and whom it strikes first
@@ -61342,7 +61358,7 @@ function hEdgeArrow(c, uw, uh, sx, sy, col, lab, dy) {
 //  by day, peck about, and go up when someone walks at them; crows that go up on the side a raid is coming from, as the
 //  horn sounds; a butterfly or two over the grass on a fair day; rings on still water; fish under it, seen as shadows,
 //  that leap now and then (the one thing: a fish that comes down on a swimmer costs them a little); the wind's strokes
-//  across the water; on some nights, silver on it; hens that scatter from someone running. And the sounds of small
+//  across the water; on some days, silver on it; hens that scatter from someone running. And the sounds of small
 //  things: your own footfalls, by what is underfoot; a cock at dawn where hens are kept; your guard going up; a salve
 //  on the boil.
 //  None of it is saved and none of it told: a friend's game has its own. It is drawn from Math.random, never from the
@@ -61355,7 +61371,7 @@ function hEdgeArrow(c, uw, uh, sx, sy, col, lab, dy) {
 //  Its numbers: BALANCE_CONFIG.tiny
 // ============================================================
 // b, f, r: the birds, the butterflies, the rings. fi: the fish. wv: the wind's strokes on the water. sh, gl, shK: the
-// patches of silver on it, their glints, and how silver tonight is. st: which stars are seen in the water. raid: whether
+// patches of silver on it, their glints, and how silver it is now. st: which stars are seen in the water. raid: whether
 // a raid was known of a tick ago. day: the day it was then.
 // cock, crows: when a cock is next to be heard, and how often still. foot: the last footfall, counted by the walk's own picture
 const HTINY = { key: '', t: 0, b: [], f: [], r: [], fi: [], wv: [], sh: [], gl: [], shK: 0, st: [], si: 0, raid: false, day: 0, cock: 0, crows: 0, steam: 0, foot: 0, spr: {} };
@@ -62877,8 +62893,9 @@ hReport = function (title, col, lines, wait) {
 const hCoTellLine = (text, col, k) => { if (HCO.says.length < 12) HCO.says.push([String(text).slice(0, k === 2 ? 600 : 240), typeof col === 'string' ? col.slice(0, 9) : '', k]); };
 const hCoPass = (text, col, k) => { if (HCO.tickOn && !HCO.own) hCoTellLine(text, col, k); };
 const hCoMum = f => { HCO.mum++; try { return f(); } finally { HCO.mum--; } };
-// what everyone in the town should hear for themselves, on the screen of every game (from the game the town runs in)
-function hCoAloud(text, col) { hCoWord(text, col, { long: 1 }); if (netHost()) sendAll({ t: 'Hword', s: String(text).slice(0, 240), c: col }); }
+// what everyone in the town should hear for themselves, on the screen of every game (from the game the town runs in). Each
+// game writes it into its own chronicle as it hears it, so nothing of it is passed on besides
+function hCoAloud(text, col) { hCoMum(() => hCoWord(text, col, { long: 1 })); if (netHost()) sendAll({ t: 'Hword', s: String(text).slice(0, 240), c: col }); }
 const hSay0 = hSay, hLog0 = hLog;
 hSay = function (text, col, o) { hCoMum(() => hSay0(text, col, o)); hCoPass(text, col, o && o.long ? 1 : 0); };
 hLog = function (text, col, imp) { hLog0(text, col, imp); if (!HCO.mum) hCoPass(text, col, 2); };
@@ -62985,7 +63002,7 @@ drawTownHud = function (c) {
   // (the members' panel: its name over the plates, how many of you there are, and the mark that folds the plates away)
   if (HCO.memAt && W.length) { const [hx, hy] = HCO.memAt; hPlate(c, hx, hy, pw, 11, 'hud'); own(hx, hy, pw, 11); textS(c, 'MEMBERS ' + (W.length + 1), hx + 4, hy + 2, HUI.dim); hFoldMark(c, hx + pw - 11, hy + 1, 'mem', 'btn:members fold'); }
   for (const w of W) {
-    // (their name, their life, GIVE and CALL; where they are is the arrow's to say, and the tip's. A line more only when they are down)
+    // (their name, their life, GIVE and CALL; where they are is the tip's to say, or an arrow's when they are down or call. A line more only when they are down)
     const u = w.u, down = u.st === 'down', form = HCO.form || 'tall', short = form === 'short', open = short && hCoPlateOpen(w.id), h = hCoPlateH(w, form);
     { const at = HCO.spots && HCO.spots[wi++]; if (HCO.spots && !at) { y += h + HUD_GAP; continue; } if (at) [px, y] = at; }   // (where it was settled it would stand, or waiting for an open card: hOpenMark above)
     hPlate(c, px, y, pw, h, 'hud', down ? '#e2483b' : undefined);
@@ -63003,8 +63020,8 @@ drawTownHud = function (c) {
     if (inR(px, y, pw, h) && !TOWN.tip) tip = [[w.n.toUpperCase(), HUI.gold], [hCoWhereShort(u.x, u.y), HUI.paper, null, 1]].concat(short && !open ? [[(mobileDevice ? 'touch' : 'click') + ': GIVE and CALL', HUI.mute]] : []);   // (their name is on the plate already: what is said is where they are)
     y += h + HUD_GAP;
   }
-  // out of sight: an arrow at the edge of the screen toward each who is down, and toward a call. (Where the others are is on
-  // the maps, and under the pointer on their plates.) Those that would stand by one another are one arrow with all their
+  // out of sight: an arrow at the edge of the screen toward each who is down, and toward a call. (Where the others are is
+  // said under the pointer, on their plates.) Those that would stand by one another are one arrow with all their
   // names; and each is clear of those drawn before it, and of what is being said
   const off = HCOV.box ? [HCOV.box] : [], far = [], k = (TOWN.z || 2) / VS.ui; HCO.signs = [];
   const sign = (x, yy, col, s) => {
@@ -64009,7 +64026,7 @@ function hTermsSue(ri) {
   hTermsPay(full); hTruce(r, T.days); r.termsT = 0; hSay('Your rider rides for ' + r.hold + ' with ' + hTermsWord(full) + '. Peace with ' + r.n + ', for ' + T.days + ' days.', '#7ddc6f'); hNews('Hearthhold bought peace with ' + r.n + ' of ' + r.hold + '.', '#7ddc6f'); return true;
 }
 function hTermsSend(ri) {
-  const S = HS, r = S.rivals[ri], T = HTERMS(); if (!r || r.out || r.truce || r.termsT > 0) { sfx('deny'); return false; } const half = hTermsPrice(r, 1); if (!hTermsCan(half)) { sfx('deny'); return false; }
+  const S = HS, r = S.rivals[ri], T = HTERMS(); if (!r || r.out || r.truce || r.termsT > 0) { sfx('deny'); return false; } const half = hTermsPrice(r, 1); if (!hTermsCan(half)) { sfx('deny'); return false; } half.co = hCoOn() ? 1 : 0;   // (co: asked with friends in the town, when a yes is paid for as it comes: 63-director.js hTermsAnswer)
   const left = max(600, round((1 - (S.dayP || 0)) * HDAY) - 300); r.termsT = HU.t + min(round(T.answer * HDAY), left); r.termsP = half;
   hSay('Your rider goes to ' + r.hold + ' to ask for terms: ' + hTermsWord(half) + ' for ' + T.days + ' days of peace. An answer comes within the day.', '#ffd35a'); return true;
 }
@@ -64090,15 +64107,16 @@ for (const n in HMEM_ASK) {
 // the game the town runs on passes it on to whoever else is in earshot. OTHERS' SOUNDS in the settings (63-calm.js) is
 // each game's own: off, the others go about without a sound, as they did. (Their blows, their swimming and their falls
 // were heard already, where they are on the screen: 98-together.js hCoSetSt, 66-lands.js hSwimSee)
-const HEAR = { near: 40, far: 320, gap: 140, own: 0, last: {} };
+const HEAR = { near: 40, far: 320, gap: 90, own: 0, last: {} };   // (gap: a foot comes down every 130 ms at a run)
 const HEAR_N = new Set(['rustle', 'step', 'dodge', 'guard', 'heal', 'pickup', 'footgrass', 'footearth', 'footleaf', 'footsnow', 'footstone', 'footwood', 'footmud', 'footwade']);   // (foot...: 97-small.js hTinyFoot)
 function hHearOn() { return SETTINGS.hHear !== false; }
 // how loud a thing at (x, y) comes to your own ears: 1 beside you, 0 out of earshot
 function hHearK(x, y) { const c = HU.cmd; if (!c) return 0; const d = hypot(x - c.x, y - c.y); if (d <= HEAR.near) return 1; if (d >= HEAR.far) return 0; const k = 1 - (d - HEAR.near) / (HEAR.far - HEAR.near); return k * k; }
-// a sound of the game from somewhere else, as loud as k says: through a tap of its own on the way to the speakers
-function sfxFar(n, k, cd = 60) {
+// a sound of the game from somewhere else, as loud as k says: through a tap of its own on the way to the speakers (who:
+// whose it is. The same sound of somebody else is not held back by it)
+function sfxFar(n, k, who = '', cd = 60) {
   if (!AC || muted || sfxHush || !(k > .03)) return false; if (typeof hSfxSwap === 'function') { n = hSfxSwap(n); if (!n) return false; }
-  const key = n + '~', now = performance.now(); if (sfxLast[key] && now - sfxLast[key] < cd) return false; sfxLast[key] = now;
+  const key = n + '~' + who, now = performance.now(); if (sfxLast[key] && now - sfxLast[key] < cd) return false; sfxLast[key] = now;
   const m = master; try { const g = AC.createGain(); g.gain.value = min(1, k); g.connect(m); master = g; if (SFX[n]) SFX[n](); } catch (e) { } finally { master = m; } return true;
 }
 // what is sounded while your own warden's tick runs, while its body does what a fight asks of it (a roll, a blow turned),
@@ -64118,11 +64136,11 @@ function hHearTell(n) {
 function hHearIn(P, m, H) {
   const n = m.n; if (typeof n !== 'string' || !HEAR_N.has(n)) return;
   if (H) {
-    const u = P.cu; if (!u) return; const t = performance.now(); if (t - (P.sndT || 0) < 50) return; P.sndT = t; hHeard(n, u);
+    const u = P.cu; if (!u) return; const t = performance.now(), K = P.sndT || (P.sndT = {}); if (t - (K[n] || 0) < 50) return; K[n] = t; hHeard(n, u);
     for (const Q of hCoPeers()) if (Q !== P && hypot(Q.cu.x - u.x, Q.cu.y - u.y) < HEAR.far + 60) sendTo(Q, { t: 'Hsnd', n, id: u.id });
   } else if (P === hCoHP()) { const u = HCO.pups.get(m.id | 0); if (u && u.coW) hHeard(n, u); }
 }
-function hHeard(n, u) { if (!hHearOn() || !u || u.gone) return false; return sfxFar(n, hHearK(u.x, u.y)); }
+function hHeard(n, u) { if (!hHearOn() || !u || u.gone) return false; return sfxFar(n, hHearK(u.x, u.y), u.id); }
 
 // a building being moved is put down: in a friend's game that is asked of the town by where, not by what this game saw there
 { const f0 = hConMovePut; hConMovePut = function (P, g) { if (!hCoGuest() || HCO.inRpc) return f0(P, g); if (!HS.lots[P.move] || g.why) { sfx('deny'); return false; } TOWN.place = null; return hConMoveTo(P.move, round(g.x), round(g.y), P.seed | 0); }; }

@@ -144,7 +144,7 @@ function hTermsSue(ri) {
   hTermsPay(full); hTruce(r, T.days); r.termsT = 0; hSay('Your rider rides for ' + r.hold + ' with ' + hTermsWord(full) + '. Peace with ' + r.n + ', for ' + T.days + ' days.', '#7ddc6f'); hNews('Hearthhold bought peace with ' + r.n + ' of ' + r.hold + '.', '#7ddc6f'); return true;
 }
 function hTermsSend(ri) {
-  const S = HS, r = S.rivals[ri], T = HTERMS(); if (!r || r.out || r.truce || r.termsT > 0) { sfx('deny'); return false; } const half = hTermsPrice(r, 1); if (!hTermsCan(half)) { sfx('deny'); return false; }
+  const S = HS, r = S.rivals[ri], T = HTERMS(); if (!r || r.out || r.truce || r.termsT > 0) { sfx('deny'); return false; } const half = hTermsPrice(r, 1); if (!hTermsCan(half)) { sfx('deny'); return false; } half.co = hCoOn() ? 1 : 0;   // (co: asked with friends in the town, when a yes is paid for as it comes: 63-director.js hTermsAnswer)
   const left = max(600, round((1 - (S.dayP || 0)) * HDAY) - 300); r.termsT = HU.t + min(round(T.answer * HDAY), left); r.termsP = half;
   hSay('Your rider goes to ' + r.hold + ' to ask for terms: ' + hTermsWord(half) + ' for ' + T.days + ' days of peace. An answer comes within the day.', '#ffd35a'); return true;
 }
@@ -225,15 +225,16 @@ for (const n in HMEM_ASK) {
 // the game the town runs on passes it on to whoever else is in earshot. OTHERS' SOUNDS in the settings (63-calm.js) is
 // each game's own: off, the others go about without a sound, as they did. (Their blows, their swimming and their falls
 // were heard already, where they are on the screen: 98-together.js hCoSetSt, 66-lands.js hSwimSee)
-const HEAR = { near: 40, far: 320, gap: 140, own: 0, last: {} };
+const HEAR = { near: 40, far: 320, gap: 90, own: 0, last: {} };   // (gap: a foot comes down every 130 ms at a run)
 const HEAR_N = new Set(['rustle', 'step', 'dodge', 'guard', 'heal', 'pickup', 'footgrass', 'footearth', 'footleaf', 'footsnow', 'footstone', 'footwood', 'footmud', 'footwade']);   // (foot...: 97-small.js hTinyFoot)
 function hHearOn() { return SETTINGS.hHear !== false; }
 // how loud a thing at (x, y) comes to your own ears: 1 beside you, 0 out of earshot
 function hHearK(x, y) { const c = HU.cmd; if (!c) return 0; const d = hypot(x - c.x, y - c.y); if (d <= HEAR.near) return 1; if (d >= HEAR.far) return 0; const k = 1 - (d - HEAR.near) / (HEAR.far - HEAR.near); return k * k; }
-// a sound of the game from somewhere else, as loud as k says: through a tap of its own on the way to the speakers
-function sfxFar(n, k, cd = 60) {
+// a sound of the game from somewhere else, as loud as k says: through a tap of its own on the way to the speakers (who:
+// whose it is. The same sound of somebody else is not held back by it)
+function sfxFar(n, k, who = '', cd = 60) {
   if (!AC || muted || sfxHush || !(k > .03)) return false; if (typeof hSfxSwap === 'function') { n = hSfxSwap(n); if (!n) return false; }
-  const key = n + '~', now = performance.now(); if (sfxLast[key] && now - sfxLast[key] < cd) return false; sfxLast[key] = now;
+  const key = n + '~' + who, now = performance.now(); if (sfxLast[key] && now - sfxLast[key] < cd) return false; sfxLast[key] = now;
   const m = master; try { const g = AC.createGain(); g.gain.value = min(1, k); g.connect(m); master = g; if (SFX[n]) SFX[n](); } catch (e) { } finally { master = m; } return true;
 }
 // what is sounded while your own warden's tick runs, while its body does what a fight asks of it (a roll, a blow turned),
@@ -253,11 +254,11 @@ function hHearTell(n) {
 function hHearIn(P, m, H) {
   const n = m.n; if (typeof n !== 'string' || !HEAR_N.has(n)) return;
   if (H) {
-    const u = P.cu; if (!u) return; const t = performance.now(); if (t - (P.sndT || 0) < 50) return; P.sndT = t; hHeard(n, u);
+    const u = P.cu; if (!u) return; const t = performance.now(), K = P.sndT || (P.sndT = {}); if (t - (K[n] || 0) < 50) return; K[n] = t; hHeard(n, u);
     for (const Q of hCoPeers()) if (Q !== P && hypot(Q.cu.x - u.x, Q.cu.y - u.y) < HEAR.far + 60) sendTo(Q, { t: 'Hsnd', n, id: u.id });
   } else if (P === hCoHP()) { const u = HCO.pups.get(m.id | 0); if (u && u.coW) hHeard(n, u); }
 }
-function hHeard(n, u) { if (!hHearOn() || !u || u.gone) return false; return sfxFar(n, hHearK(u.x, u.y)); }
+function hHeard(n, u) { if (!hHearOn() || !u || u.gone) return false; return sfxFar(n, hHearK(u.x, u.y), u.id); }
 
 // a building being moved is put down: in a friend's game that is asked of the town by where, not by what this game saw there
 { const f0 = hConMovePut; hConMovePut = function (P, g) { if (!hCoGuest() || HCO.inRpc) return f0(P, g); if (!HS.lots[P.move] || g.why) { sfx('deny'); return false; } TOWN.place = null; return hConMoveTo(P.move, round(g.x), round(g.y), P.seed | 0); }; }

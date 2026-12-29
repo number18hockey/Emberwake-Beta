@@ -105,6 +105,8 @@ t.key('Escape'); t.step(2); t.js("TOWN.sel = null; 0"); t.pg.mouse.move(640, 300
 # the manual
 press('manual'); w = t.js(WORDS); whole = ' '.join(w).lower()
 t.check('the manual is ten short lines, and says nothing of drowning, of lightning or of a tornado', t.js("UI.open") == 'hman' and t.js("hManual().length") == 10 and not any(k in whole for k in ('swim', 'sink', 'drown', 'lightning', 'tornado')) and 'gather.' in whole, w[:6])
+o = t.js("(() => { const was = [WORLD.sh, HS.hard], L = [[0, 1], [1, 1], [0, 0]].map(q => { [WORLD.sh, HS.hard] = q; const M = hManual(); return [M.length, M.some(s => /one life/.test(s))]; }); [WORLD.sh, HS.hard] = was; return L; })()")
+t.check("in a town of one life that a friend has come into by its code the manual says nothing of one life: nobody's fall ends it", o == [[10, True], [9, False], [10, True]], o)
 t.key('Escape'); t.step(2)
 
 # ---------------- the settings: the sound ----------------

@@ -5,16 +5,18 @@ Newest first.
 ## Small things put right
 
 - **One town after another.** Open a second town in the same sitting and it starts clean. Things in it could wait for as long as the first town had been played: a stone would not fly, a load would not go into the store, nobody said that the wood was running out.
-- **Playing together.** You hear each other's steps. An arrow points only at a friend who is down or who calls. Terms you ask a warden for are settled as soon as they say yes. And in a hardcore town a friend has come into by its code, nobody's fall ends the town.
+- **Playing together.** You hear each other's steps. An arrow points only at a friend who is down or who calls. Terms you ask a warden for together are settled as soon as they say yes. And in a hardcore town a friend has come into by its code, nobody's fall ends the town, nor the new realm you carry its ember to.
 - **Tornadoes come.** Many of them found no room to begin in and never came. And lightning that comes down beside you no longer picks the roof you stand by.
-- **A town that has risen does nothing for you.** Nobody works on after dark, drills, or goes on a mission until it is over.
+- **A town that has risen does nothing for you.** Nobody works on after dark, drills, learns, or goes on a mission until it is over.
 - **Silver on the water by day too,** a little of it, on the days it lies there.
 - **A dire wolf leaves meat.** Hold **E** by it.
+- **Home again.** Whoever is carried off when a town is sacked comes home once you make peace there, like anyone else they have taken. And when you take the hall they are held in, they are free.
 - **Quiet when you are elsewhere.** With the game behind another window or tab, the rain, the birds and the wind fall silent.
 - **The light tells the hour.** The pause menu and **SAVE** say the day, and no hour.
 
 ## Ways round, and deeds that count
 
+- **A squad sees it through.** Out at its gate, a squad stays with what it went out for, as far as it may go from its post. It used to turn its back on a wolf that a blow had knocked a step too far.
 - **Everybody finds the way round.** Raids, squads and bands go round a lake or a great mountain wherever there is a way. Some of them gave up half way, or walked straight on.
 - **Carts on the road.** An outpost's cart comes home by the roads and over the bridges. The mule you send home finds its own way too, round water and rock and in at the gate. They went in a straight line, over lakes and through mountains.
 - **What a party does counts.** A stronghold that a party takes from the war table is a trophy, and counts toward the town's next tier. A den it hunts empty teaches the kennel, and the first old place it makes quiet holds a lost blueprint. It used to count only if you were there yourself.
