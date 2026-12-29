@@ -257,7 +257,7 @@ function cairnInteract(L) { if (!cairnHere()) return; const c = G.cairn; L.push(
 function cairnTake() {
   const c = G.cairn; if (!c || !cairnHere()) return; G.cairn = null; G.dirty = true;
   for (const [id, n] of c.items) { const left = addItem(id, n); if (left > 0) spawnDrop(id, left, c.x, c.y - 6); }
-  sfx('pick', 0); burst(c.x, c.y - 3, 16, ['#5f5a69', '#8d8794', '#ff7a2a'], 1.6, 30, { g: .03 });
+  sfx('pickup', 0); burst(c.x, c.y - 3, 16, ['#5f5a69', '#8d8794', '#ff7a2a'], 1.6, 30, { g: .03 });
 }
 function cairnTick() { const c = G.cairn; if (!c || !cairnHere() || G.time % 9 || abs(c.x - G.p.x) > 400) return; P(c.x + frand(-3, 3), c.y - 4, frand(-.1, .1), -.35, 34, fpick(['#ff7a2a', '#ffd35a']), { glow: 1, g: -.005 }); }
 // the heap: drawn in the world with the rest (lit), and its ember on the glowing layer

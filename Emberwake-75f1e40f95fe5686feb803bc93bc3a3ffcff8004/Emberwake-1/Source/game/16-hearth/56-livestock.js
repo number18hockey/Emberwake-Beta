@@ -65,9 +65,9 @@ function hAnimTick() {
   }
 }
 // the beasts as things that stand
-function hAnimList(list, lights, x0, x1) {
+function hAnimList(list, lights, x0, x1, y0, y1) {
   const al = TOWN.al || 1;
-  for (const a of HANIM.list) { if (a.x < x0 || a.x > x1) continue; const x = lerp(a.px, a.x, al), y = lerp(a.py, a.y, al); list.push([a.y, 2, () => hAnimDraw(a, x, y)]); }
+  for (const a of HANIM.list) { if (a.x < x0 || a.x > x1 || a.y < y0 || a.y > y1) continue; const x = lerp(a.px, a.x, al), y = lerp(a.py, a.y, al); list.push([a.y, 2, () => hAnimDraw(a, x, y)]); }
 }
 function hAnimDraw(a, x, y) {
   const t = TOWN.t + a.seed, hop = a.pat > 0 ? -abs(sin(t * .3)) * 2 : a.bark > 0 ? -abs(sin(t * .5)) * 1.5 : a.mv ? -abs(sin(a.ph * .9)) * .8 : 0;

@@ -414,11 +414,11 @@ function hPath(x0, y0, x1, y1, o) {
   mark[start] = run; g[start] = 0; f[start] = hE(start); from[start] = -1; push(start); let seen = 0, best = start, bestH = f[start], found = false;
   while (hn) {
     const cur = pop(); if (key > f[cur]) continue; if (cur === goal) { found = true; break; } if (++seen > most) break;   // (an old entry for a tile since found a better way to)
-    const cx = cur % tw, cy = (cur / tw) | 0, hc = f[cur] - g[cur]; if (hc < bestH) { bestH = hc; best = cur; }
+    const cx = cur % tw, cy = (cur / tw) | 0, hc = f[cur] - g[cur]; if (hc < bestH) { bestH = hc; best = cur; } f[cur] = -1;   // (looked at, and once is enough: a slightly cheaper way to it that turns up later is let go. Opened again for every such gain, the tiles of a long way round were looked at twenty times and more each, and a search gave up with the way in reach; the ways are a hundredth dearer for it)
     for (let d = 0; d < 8; d++) {
       const ex = HPF_DX[d], ey = HPF_DY[d], X = cx + ex, Y = cy + ey; if (X < 0 || Y < 0 || X >= tw || Y >= th) continue; const nb = Y * tw + X, c0 = hTileCost(nb, light, team); if (!c0 || (ko && ko(C.x0 + X * 16 + 8, C.y0 + Y * 16 + 8))) continue; const c = dz && dz[nb] ? c0 * dzk : c0;
       if (ex && ey && (!hTileCost(cy * tw + X, light, team) || !hTileCost(Y * tw + cx, light, team))) continue;   // (no cutting a corner)
-      const ng = g[cur] + c * (ex && ey ? 1.414 : 1); if (mark[nb] === run && ng >= g[nb]) continue;
+      const ng = g[cur] + c * (ex && ey ? 1.414 : 1); if (mark[nb] === run && (f[nb] < 0 || ng > g[nb] - .001)) continue;   // (g is kept in 32 bits: a sum that is less only by that rounding is no better way)
       mark[nb] = run; g[nb] = ng; f[nb] = ng + hE(nb); from[nb] = cur; push(nb);
     }
   }

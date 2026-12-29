@@ -159,7 +159,7 @@ function hFishSwim(m, F, u) {
   return true;
 }
 function hFishUp(m, K) {
-  const far = K.far * frand(.8, 1.2), ca = cos(m.a), sa = sin(m.a) * .7, x1 = m.x + ca * far, y1 = m.y + sa * far; if (hTinyDeep(x1, y1) < K.deep || hTinyDeep(x1 + ca * 10, y1 + sa * 10) < K.deep) return;   // (it comes down in water deep enough for it, with room to swim on)
+  const far = K.far * frand(.8, 1.2), ca = cos(m.a), sa = sin(m.a) * .7, x1 = m.x + ca * far, y1 = m.y + sa * far; if (hTinyDeep(x1, y1) < K.deep || hTinyDeep(x1 + ca * 10, y1 + sa * 10) < K.deep || (HMTN.k === HC.k && (hMtnHides(m.x, m.y) || hMtnHides(x1, y1)))) return;   // (it comes down in water deep enough for it, with room to swim on)
   hFishFly(m, x1, y1, round(18 + K.up * 1.2), K.up * frand(.85, 1.15), 0); hFishSplash(m.x, m.y, m.sz, .5);
 }
 // (through the air from where it is to (x1, y1), in T ticks, h high at the top of it. b: it has bounced off someone already.
@@ -231,7 +231,7 @@ function hShineTick(A, Q, L, T, vw, vh) {
   A.gl = A.gl.filter(m => ++m.t < m.life);
 }
 // (a glint lies on open water: none on an island or a bank, and none where the trees of the near bank stand over it)
-const hShineOpen = (x, y) => hTinyDeep(x, y) > 1 && hKindAt(x, y + 14) !== HK.wood && hKindAt(x, y + 30) !== HK.wood;
+const hShineOpen = (x, y) => hTinyDeep(x, y) > 1 && hKindAt(x, y + 14) !== HK.wood && hKindAt(x, y + 30) !== HK.wood && !(HMTN.k === HC.k && hMtnHides(x, y));
 // a patch of it about (x, y), as wide as the water there has room for: its rim lies on water, and so does all of its picture
 function hShinePatch(A, Q, x, y) {
   if (hTinyDeep(x, y) < Q.deep || A.sh.some(p => hypot(p.x - x, p.y - y) < p.r + Q.r[0])) return;
@@ -252,6 +252,7 @@ function hShinePic(p) {
     for (let i = a, run = -1; i <= b; i++) { const dry = i < b && hDepthAt(x0 + i, y0 + j) <= 0; if (dry) { if (run < 0) run = i; } else if (run >= 0) { g.fillRect(run, j, i - run, 1); run = -1; } }
   }
   const list = []; hThingsList(list, [], x0 - 60, x0 + w + 60, y0, y0 + h + 110); for (const e of list) if (e[1] === 0) { const t = e[2], s = hearthSprite(t[2], t[3], t[4]); g.drawImage(s.cv, t[1] - s.ax - x0, t[0] - s.h - y0); }
+  { const C = HC; if (HMTN.k === C.k) for (let i = max(0, (x0 - C.x0) >> 4); i <= min(C.tw - 1, (x0 + w - C.x0) >> 4); i++) for (const r of HMTN.col[i]) if (r.cv) g.drawImage(r.cv, C.x0 + i * 16 - x0, C.y0 + r.top - y0); }   // (and the mountains: 66-mountains.js)
   g.globalCompositeOperation = 'source-over'; p.cv = cv; p.x0 = x0; p.y0 = y0;
 }
 // (over the night, so that it is as bright as it is: hTinySky. The water under each patch a little lighter, and its glints)

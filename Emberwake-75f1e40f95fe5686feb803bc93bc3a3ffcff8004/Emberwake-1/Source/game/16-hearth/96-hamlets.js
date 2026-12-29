@@ -128,8 +128,9 @@ function hHamLook(V) {
   for (const T of V.T) { T.no = hOnClaim(T.x, T.y, 24) || T.k !== 'farm' && mine.some(b => hBoxHit(b, [T.x - T.w / 2 + 4, T.y - T.d, T.x + T.w / 2 - 4, T.y - 1])) ? 1 : 0; V.S[T.i] = T.no ? [0, 0, 0] : hHamAt(s, T, now); const up = hHamUp(V, T); sig += up ? 1 : 0; if (up && !T.cut) { T.cut = 1; hHamClear(T); hHamAway(T); } }
   if (sig !== V.sig) { V.sig = sig; V.cv = null; }
 }
-// the ground a thing keeps clear: its own, and a strip before it, so that no tree hides its door
-const hHamYardOf = T => [T.x - T.w / 2 - 9, T.y - T.d - 4, T.x + T.w / 2 + 9, T.y + (T.k === 'farm' ? 6 : 30)];
+// the ground a thing keeps clear: its own (the tile its foot is on at the least: a stall is thin), and a strip before it, so
+// that no tree hides its door
+const hHamYardOf = T => [T.x - T.w / 2 - 9, T.y - max(T.d, 9) - 4, T.x + T.w / 2 + 9, T.y + (T.k === 'farm' ? 6 : 30)];
 // the wood cut back where it comes to stand
 function hHamClear(T) {
   const C = HC, b = hHamYardOf(T), i0 = max(0, (floor(b[0]) - C.x0) >> 4), i1 = min(C.tw - 1, (ceil(b[2]) - C.x0) >> 4), j0 = max(0, (floor(b[1]) - C.y0) >> 4), j1 = min(C.th - 1, (ceil(b[3]) - C.y0) >> 4);

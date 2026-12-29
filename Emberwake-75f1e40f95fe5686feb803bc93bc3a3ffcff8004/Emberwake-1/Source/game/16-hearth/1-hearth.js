@@ -328,7 +328,7 @@ function hBuilt(key) {
 }
 // what is seen and heard of it (and in a friend's game, when the host's town has one more standing: 99-alive.js)
 function hBuiltSeen(key) {
-  const L = HS.lots[key]; sfx('craft', 0); hFeelBuilt(key); hConBuilt(key); if (L.k === 'keep') sfx('quest', 0);   // (it settles onto its footings: 59-construct.js)
+  const L = HS.lots[key]; if (L.lv < 2) TOWN.bkey = ''; sfx('craft', 0); hFeelBuilt(key); hConBuilt(key); if (L.k === 'keep') sfx('quest', 0);   // (it settles onto its footings: 59-construct.js. TOWN.bkey: the paths to the doors are laid only to what stands, and hBlockKey reads the same before and after)
   const [rx, ry] = hLotAt(key); hFx('ring', rx, ry - 6, { life: 26, r: 30, col: '#ffd35a' }); hVilCheer(rx);
   // (2.6: a moment of its own. dust off the footings, the hammer's last blow, a bounce, and what it gives floating up)
   for (let i = 0; i < 5; i++) hFx('dust', rx + frand(-14, 14), ry - frand(0, 6), { life: 22 + i * 2 }); sfx('thud', 0); L.bT = TOWN.t;

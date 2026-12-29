@@ -75,6 +75,7 @@ function hFogTick() {
   const F = HFOG, c = HU.cmd; if (!hFogOn()) { if (HC.k && HS && HS.witch) hFogBegin(); return; } if (!c || HU.t % 15) return;
   hFogReveal(c.x, c.y, max(HWITCH.night > HU.t ? 440 : 300, HWD.perk.see ? 520 : 0) * hTraitK('see'));   // (a hawk at heel sees further than you)
   if (HU.t % 60 === 0) for (const u of HU.list) if (u.team === 0 && u !== c && !u.dead && !u.gone && u.a) hFogReveal(u.x, u.y, 170);
+  if (HU.t % 60 === 0 && hCoGuest()) for (const q of HARMY.q.slice(0, 3)) if (q.n) hFogReveal(q.cx, q.cy, 200);   // (a friend's game: its soldiers are pictures, and only those near it are told at all; but where each squad's middle is it always knows: 99-alive.js hCoLifeIn)
 }
 // the fog's picture: a pixel for each square, softened at its edges, and laid over the world smoothed out
 function hFogPaint(col) {

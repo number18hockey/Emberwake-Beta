@@ -5,8 +5,8 @@
 # the screen and it takes up much of the picture, with no tile of rock in view left bare. Behind one, what of it stands
 # over the land there thins out about the warden, eased there and back, and they are seen whole; its body, over its own
 # rock, stays whole. Elsewhere a foe behind it is seen through it, faintly, and a deer is not. A quiet band of trees is
-# still drawn as one strip where a mountain's foot is on it, and the picture is the same with the strips as without. The
-# pictures kept stay within their number. Where rock lies: in a new world in a few ranges of great masses clear of the rivers, with
+# still drawn as one strip where a mountain's foot is on it, and the picture is the same with the strips as without. One
+# that is painted is drawn in every frame, whatever else is still to be painted. The pictures kept stay within their number. Where rock lies: in a new world in a few ranges of great masses clear of the rivers, with
 # everything still to be walked to and no water in the middle of one; in a world from before, tile for tile where it was (the numbers in
 # GOLD were taken from the game as it was before the mountains were made anew). Pictures: mountains_*.png.
 import os, sys, json
@@ -68,6 +68,12 @@ SAME = """(n => { const now = performance.now, t0 = now.call(performance); perfo
   return { same: ab, differ: ac, over: big, bands: st, px: A.length / 4, rock: HSIGHT.tall.filter(e => e[7]).length }; })"""
 KEPT = """(P => { const M = BALANCE_CONFIG.mountains, was = M.keep; M.keep = 1; let most = 0, ok = true; for (const [x, y] of P) { const u = HU.cmd; u.x = u.px = x; u.y = u.py = y; TOWN.snap = 1; hCamTick(); render(1); render(1); render(1);
   const T = HMTN, use = T.all.filter(r => r.use >= T.f - 1).reduce((s, r) => s + 16 * r.cv.height, 0); ok = ok && T.px === T.all.reduce((s, r) => s + 16 * r.cv.height, 0) && T.px <= Math.max(1e6, use) + M.count * 16 * 1300; most = Math.max(most, T.px); } M.keep = was; return [ok, most, HMTN.all.length]; })"""
+# a column of rock with one mountain close behind another: the one behind not painted, and a frame with no time to paint it.
+# [whether each of the two is listed: as things stood; in that frame; in the next], and how many there are in view each time
+HELD = """() => { const C = HC, T = HMTN, M = BALANCE_CONFIG.mountains, most = M.most, man = G.manual; hMtnMake(); let at = null;
+  for (let i = 0; i < C.tw && !at; i++) { const c = T.col[i]; for (let k = 1; k < c.length; k++) if (c[k].y - c[k - 1].y < 400) { at = [i, c[k - 1], c[k]]; break; } } if (!at) return null;
+  const [i, a, b] = at, box = [C.x0 + i * 16 - 200, C.x0 + i * 16 + 216, C.y0 + a.y - 100, C.y0 + b.y + 40], list = () => { const L = []; hMtnList(L, ...box); return [L.length, [a, b].map(r => L.some(e => e[2] === r))]; }, one = list();
+  T.px -= 16 * a.cv.height; T.all.splice(T.all.indexOf(a), 1); a.cv = null; M.most = -1; G.manual = false; const two = list(); M.most = most; G.manual = man; return [one, two, list()]; }"""
 HASH = "([seed, cv]) => { SEED = seed; hearthLoad(null); HS.cv = cv; hCountrySize(cv); HC.key = null; hCountryMake(); let h = 2166136261; const k = HC.k; for (let i = 0; i < k.length; i++) h = Math.imul(h ^ k[i], 16777619); return h >>> 0; }"
 GOLD = {'101/1': 1206517075, '101/2': 245287337, '101/3': 1447139039, '303/1': 1895136339, '303/2': 1066246170, '303/3': 2578563407}
 
@@ -115,6 +121,7 @@ for cv, name in ((0, 'new'), (3, 'old')):
             t.js("(([x, y]) => { window.__foe = hRaider('brute', x, y, 9, 3, 2, 0, { pk: 'brute', name: 'an outlaw' }); window.__doe = hBeastUnit('doe', x - 12, y, 1, { calm: 1, brain: hPreyBrain, onDie: hWildDie }); for (const u of [__foe, __doe]) { u.px = u.x; u.py = u.y; } return 1; })(%s)" % json.dumps(b[:2]))
             o = t.pg.evaluate(OVER); t.check(name + ': a foe behind one is seen through it, faintly, and a deer is not', o.get('foe') == t.js("BALANCE_CONFIG.view.through") and 'doe' not in o, [q, o])
             t.js("(() => { __foe.gone = __doe.gone = true; return 1; })()"); t.step(1)
+    r = t.pg.evaluate(HELD); t.check(name + ': a mountain that is painted is drawn in every frame, also in one with no time left to paint the one behind it', r is None or (r[0][1] == [True, True] and r[1] == [r[0][0] - 1, [False, True]] and r[2] == r[0]), r)
     P = t.js("HC.sites.filter((s, i) => i % 18 === 0).map(s => [s.x, s.y + 10])"); r = t.js(KEPT + "(%s)" % json.dumps(P))
     t.check(name + ': no more of the pictures are kept than their number, but for what the view needs', r[0] and r[2] > 0, r)
 

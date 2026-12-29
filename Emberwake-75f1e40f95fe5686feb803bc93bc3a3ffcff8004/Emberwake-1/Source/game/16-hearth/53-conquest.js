@@ -74,11 +74,11 @@ function hConquer(s, K, x, y) {
   const S = HS, Q = S && S.conq; if (!Q || !s || Q.sites[s.id] !== undefined) return null;
   const C = BALANCE_CONFIG.conquest, rank = K ? HCT_RANK[K.tier] : 3, was = [hFlankHeld(-1, s), hFlankHeld(1, s)], R = HC.regs[s.reg], got = [], rv = s.kind === 'hold' ? hRivalOf(s) : null;
   const fl0 = hForgeArms(), cart0 = hCartSum(s.id), card = [];   // (4.8: what the forge could make, and what the carts brought, before: the card says what changed)
-  Q.sites[s.id] = hTownDay(); HCONQ.regs = null; hDirty();
+  Q.sites[s.id] = hTownDay(); HCONQ.regs = null; hDirty(); if (K && s.kind === 'camp') hTrophy(s, rank);   // (its trophy, where it has none yet: one that a party raided or burned out, and that was empty when your banner went up. 45-tiers.js)
   // the land about it: the dark pulls back, and its waystone is lit
   got.push(['The dark pulls back from ' + R.name + ': the wild hunts there far less, and the night falls lighter.', '#8fd8ff']);
   const st = HC.way && HC.way.stones ? HC.way.stones.find(w => w.reg === s.reg) : null;
-  if (st && S.way && !S.way.lit[s.reg]) { S.way.lit[s.reg] = hTownDay(); hWayKeptFix(); S.seen[s.reg] = 1; TOWN.bkey = ''; if (typeof hFogReveal === 'function') hFogReveal(st.x, st.y, BALANCE_CONFIG.travel.stone.see); got.push(['The waystone of ' + R.name + ' is lit for you.', '#ffb347']); card.push(['THE ' + R.name.toUpperCase() + ' WAYSTONE: travel there from any waystone', '#ffb347', HUI_IC.map]); }
+  if (st && S.way && !S.way.lit[s.reg]) { S.way.lit[s.reg] = hTownDay(); hWayKeptFix(); S.seen[s.reg] = 1; TOWN.bkey = ''; if (typeof hFogReveal === 'function') hFogReveal(st.x, st.y, BALANCE_CONFIG.travel.stone.see); hCoMapped({ se: [s.reg], fo: [[st.x, st.y, BALANCE_CONFIG.travel.stone.see]] }); got.push(['The waystone of ' + R.name + ' is lit for you.', '#ffb347']); card.push(['THE ' + R.name.toUpperCase() + ' WAYSTONE: travel there from any waystone', '#ffb347', HUI_IC.map]); }
   hMatSpoils(rank, got, x, y);   // (blacksteel and ember-heart crystals out of its vaults: 60-explore.js)
   // its smiths' craft
   if (rank >= C.metal.rank && Q.metal < C.metal.most) {

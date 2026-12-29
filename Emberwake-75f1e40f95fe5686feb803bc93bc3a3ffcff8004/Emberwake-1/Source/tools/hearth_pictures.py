@@ -32,7 +32,7 @@ GROWN = """(() => {
   const mk = (k, role, xp) => HS.beasts.push({ id: ++HS.bid, n: fpick(HBN), k, xp, hp: 1, role, tr: 0, w: 0, kl: 0, u: null, aw: 0 });
   mk('hound', 'pack', 9); mk('boar', 'pack', 5); mk('hawk', 'pack', 3); mk('bear', 'heel', 14);
   HS.gate.w = { lv: 3, hp: HGATE[3].hp }; HS.gate.e = { lv: 3, hp: HGATE[3].hp }; HS.nextRaid = 1e9; HS.gear.salve = 2; HS.gear.pots = 1;
-  for (const k of ['z', 'raid', 'kin', 'down', 'gate', 'table', 'fire', 'cmd', 'beast', 'site']) HS.told[k] = 1;
+  for (const k of ['z', 'raid', 'kin', 'down', 'gate', 'table', 'fire', 'cmd', 'beast', 'site', 'leash']) HS.told[k] = 1;   // (leash: nobody asks whether the squads come along, out in the country: the card would stand over the picture)
   HS.tech = { axes: 1, plough: 1, saws: 1, lamps: 1, packs: 1, steel: 1 }; HS.res = { id: 'seams', p: .45 }; HS.gear.t = 1; HS.made = { planks: 140, iron: 60, blocks: 30, steel: 4 }; HS.ever.ore = 90; HS.ever.crystal = 2;
   for (const D of HDEED) if (!HS.deeds[D.id] && D.ok(HS)) { HS.deeds[D.id] = 1; HS.renown += D.rn; }
   hBlocksBuild(); return [HS.folk.length, HS.army.length, HS.beasts.length];
@@ -375,8 +375,10 @@ def brief4(t):
 
 def wayside(t):
     if ONLY and not ONLY & WAY: return
-    s = t.js("""(() => { const mid = hMid(), L = HC.way.stones.filter(s => HC.regs[s.reg].ring === 1 && (HC.way.lamps[s.reg] || []).length > 2);
-      L.sort((a, b) => Math.hypot(a.x - mid, a.y - 184) - Math.hypot(b.x - mid, b.y - 184)); return L.slice(0, 2).map(s => [s.x, s.y, s.reg]); })()""")
+    # (the nearest of those with few tall trees about: the warden and the stone are both to be seen)
+    s = t.js("""(() => { const mid = hMid(), C = HC, L = C.way.stones.filter(s => C.regs[s.reg].ring === 1 && (C.way.lamps[s.reg] || []).length > 2);
+      const tall = s => { let n = 0; for (let j = (s.y - 60 - C.y0) >> 8; j <= (s.y + 170 - C.y0) >> 8; j++) for (let i = (s.x - 130 - C.x0) >> 8; i <= (s.x + 170 - C.x0) >> 8; i++) { if (i < 0 || j < 0 || i > C.W >> 8 || j > C.H >> 8) continue; for (const q of hThings(i, j)) if (q[1] > s.x - 130 && q[1] < s.x + 170 && q[0] > s.y - 60 && q[0] < s.y + 170 && hearthSprite(q[2], q[3], q[4]).h > 18) n++; } return n; };
+      const at = new Map(L.map(s => [s, tall(s) * 120 + Math.hypot(s.x - mid, s.y - 184)])); L.sort((a, b) => at.get(a) - at.get(b)); return L.slice(0, 2).map(s => [s.x, s.y, s.reg]); })()""")
     if not s: return
     x, y, r = s[0]
     for q in s: t.js("(r => { HS.way.lit[r] = hTownDay(); HS.seen[r] = 1; hFogRegion(HC.regs[r]); })(%d)" % q[2])

@@ -28,7 +28,6 @@ const hInGlow = o => hypot(o.x - hMid(), o.y - HPLAN.fire) < hFireGlow();
 // the town's part of what stands: [y, 2, fn] for each thing, and its lights
 function hTownList(list, lights, shine, x0, x1) {
   const S = HS, mid = hMid(), reach = hReach();
-  for (const key in S.lots) { const [mx, by] = hLotAt(key); if (mx >= x0 - 64 && mx <= x1 + 64 && by > TOWN.vt - 130 && by < TOWN.vt + TOWN.vh + 230) hLotList(list, lights, shine, key, true); }
   for (const key in S.ruins) if (!S.lots[key]) { const i = hKeyI(key), mx = hLotPx(i); if (mx >= x0 && mx <= x1 && !(hWallLv() && hWallOn(hRuinBox(key), BALANCE_CONFIG.build.wall.small).length)) hLotList(list, lights, shine, key, abs(i) <= reach); }   // (the old walls where the street's plots were: not one the town's own wall stands on now)
   if (mid > x0 && mid < x1) { const s = hHearthSpr(); list.push([HPLAN.fire, 2, () => { ctx.drawImage(s.cv, mid - s.ax, HPLAN.fire - s.h); if (S.fire && !S.low) hSmoke(ctx, mid, HPLAN.fire - s.h - 3, 3); }]); }
   if (S.fire) {
@@ -40,8 +39,6 @@ function hTownList(list, lights, shine, x0, x1) {
     hNightList(list, lights, x0, x1);   // (torches at the drill yard while recruits drill after dark: 91-builders.js)
   }
   hVilList(list, lights, shine, x0, x1);
-  hAnimList(list, lights, x0, x1);   // (the hens, the pigs, the horses at the stables, the dogs: 56-livestock.js)
-  hSideList(list, x0, x1);   // (the bedrolls by the fire, and the hearth's dog: 56-fireside.js)
 }
 // one lot's part: what stands on it and its lights, or pegs where something could (lot: the light reaches it), or a ruin
 function hLotList(list, lights, shine, key, lot) {
@@ -92,7 +89,12 @@ function hearthRenderOver(al) {
   // everything that stands, back to front
   const list = [], lights = [], shine = [], x0 = left - 70, x1 = left + vw + 70, y0 = top - 12, y1 = top + vh + 76;
   const F = BALANCE_CONFIG.firelight, flames = n => { for (let i = n; i < lights.length; i++) if (lights[i][3] === undefined) lights[i][3] = F.lamp; };   // (the town's lights are all of them fire, and so are those of a camp or a hall: 33-firelight.js hLightWarm. The hearth's own is hHearthGlow's; an obelisk's or a rune's is no fire, and stays cold)
-  { const [tn, ts] = hTownSpan(); if (x1 > mid - 900 && x0 < mid + 900 && y1 > min(tn - 20, HWALL.n - 60) && y0 < max(ts + 20, HWALL.s + 60)) hTownList(list, lights, shine, x0, x1); } flames(0);   // (hTownSpan: from where to where down the country its ground may lie, 47-land.js)
+  // (what may stand outside the town's own ground, each by where it is: the buildings (a wayfire burns anywhere in the
+  // country, a border brazier's ring goes out past the walls); the hens, the pigs, the horses at the stables and the dogs,
+  // 56-livestock.js; the bedrolls by the fire, and the hearth's dog, which goes out with you: 56-fireside.js)
+  for (const key in S.lots) { const [mx, by] = hLotAt(key); if (mx >= x0 - 64 && mx <= x1 + 64 && by > top - 130 && by < top + vh + 230) hLotList(list, lights, shine, key, true); }
+  hAnimList(list, lights, x0, x1, y0, y1); hSideList(list, x0, x1, y0, y1);
+  { const [tn, ts] = hTownSpan(); if (x1 > mid - 900 && x0 < mid + 900 && y1 > min(tn - 20, HWALL.n - 60) && y0 < max(ts + 20, HWALL.s + 60) || hClaim().rings.some(r => r[0] + r[2] > x0 && r[0] - r[2] < x1 && r[1] + r[2] > y0 && r[1] - r[2] < y1)) hTownList(list, lights, shine, x0, x1); } flames(0);   // (hTownSpan: from where to where down the country its ground may lie, 47-land.js. Or wherever a border brazier's ring is in view: children at a door there, a drill yard's torches)
   hThingsList(list, lights, x0, x1, y0, y1); hMtnList(list, x0, x1, y0, y1); hNatList(list, x0, x1, y0, y1);   // (the mountains: 66-mountains.js; the grass, the flowers and the leaves: 67-nature.js)
   { const n = lights.length; hSitesList(list, lights, shine, x0, x1, y0, y1); flames(n); } hWildList(list, lights, shine, x0, x1, y0, y1); hSanctList(list, lights, shine, x0, x1, y0, y1); hWayList(list, lights, shine, x0, x1, y0, y1); hArmyList(list, x0, x1, y0, y1);
   hExploreList(list, lights, x0, x1, y0, y1); hChestList(list, x0, x1, y0, y1);   // (the mule, the outposts and their carts: 60-explore.js; the camp: 61-modes.js; the old chests: 95-loot.js)

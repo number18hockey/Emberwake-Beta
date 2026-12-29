@@ -169,4 +169,4 @@ function hEndLoad(S, d) {
   if (e && e.best > 0 && !S.heir.done) S.heir.embers += min(99, e.best | 0); if (S.told) for (const k of ['riftQK', 'riftQAt', 'cubWait']) delete S.told[k];
 }
 function hEndSave() { const S = HS, E = S.endg; return { endg: { moon: E.moon, moonDay: E.moonDay, moons: E.moons }, heir: S.heir }; }
-const hSaysRift = s => /\brift\b/i.test(s);   // (a line about a shadow rift in an old town's news or chronicle: it is not read in any more. 18-wartable.js, 35-ledger.js)
+const hSaysRift = s => /\brift\b|Clear its waves, then seal its heart|; then come back for a |can come home now \(|bring a young one home|^A (wolf cub|piglet|bear cub): /i.test(s);   // (a line about a shadow rift, or a young one that waited in a den, in an old town's news or chronicle: it is not read in any more. 18-wartable.js, 35-ledger.js)

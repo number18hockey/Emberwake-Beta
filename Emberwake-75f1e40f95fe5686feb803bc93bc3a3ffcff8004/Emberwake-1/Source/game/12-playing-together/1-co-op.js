@@ -274,7 +274,7 @@ function hostWelcome(P) {
   if (!P.permission) P.permission = coopPermission(COOP.defaultPermission);
   const b = worldBlob(); b.drops = [];
   const p = G.p, pos = [r1(p.x + (Math.random() < .5 ? -14 : 14)), r1(p.y)];
-  const town = WORLD.hearth ? hearthSave() : null;
+  const town = WORLD.hearth ? hearthSave() : null; if (town && town.post) town.post.at = HU.t;   // (when the outposts' carts were where they are told to be: 16-hearth/98-together.js hCoTownMerged)
   sendTo(P, { t: 'welcome', v: NETV, id: P.id, host: coopName(), permission: P.permission, world: { id: WORLD.id, name: WORLD.name, seed: WORLD.seed, size: WORLD.size, shape: WORLD.shape, mode: WORLD.mode, land: WORLD.land || 1, fork: WORLD.fork ? 1 : 0, hearth: WORLD.hearth ? 1 : 0, gates: WORLD.gates || null, legacy: WORLD.legacy || {}, dimv: WORLD.dimv || '', gc: WORLD.hearth ? WORLD.gcode || '' : '', hm: WORLD.hearth ? coopMid() : '' }, town, hg: gateState(), gf: armGates(), dim: DIM, blob: b, pos, clock: G.clock, ev: G.ev, dev: G.dev, devT: G.devT, cu: loreCuList(),
     players: [...COOP.peers.values()].filter(Q => Q.ok && Q !== P).map(Q => ({ id: Q.id, n: Q.name })) });
   P.ok = true; P.seen = new Map(); P.hseen = new Set(); makeRemote(P, { x: pos[0], y: pos[1], n: P.name, sk: P.skin, ht: P.hat });

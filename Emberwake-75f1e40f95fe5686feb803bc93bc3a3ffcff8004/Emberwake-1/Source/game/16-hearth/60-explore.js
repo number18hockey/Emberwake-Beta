@@ -81,14 +81,15 @@ function hMatTake(n, D) {
   sfx(D.snd, 0); hFx('dust', n.x, n.y - 4, { life: 16 }); hFeelStrike(n, true); G.dirty = true;
   return hNodeLeft(n) > 0;
 }
-// a ruin, a barrow or a mine is quiet (17-sites.js hSiteCleared asks): now and then an old book or plan in it
+// a ruin, a barrow or a mine is quiet (17-sites.js hSiteCleared asks, and 18-wartable.js for a party): now and then an old
+// book or plan in it. Gives what was found, as { grimoire: 1, blueprint: 1 }
 function hMatRuin(s) {
-  const Rn = HEXP.ruin; if (s.kind !== 'ruin' && s.kind !== 'barrow' && s.kind !== 'mine') return;
+  const Rn = HEXP.ruin, got = {}, put = (r, n, y) => { const k = hMatAdd(r, n, s.x, s.y - y); if (k) got[r] = k; }; if (s.kind !== 'ruin' && s.kind !== 'barrow' && s.kind !== 'mine') return got;
   const k = HC.regs[s.reg] && HC.regs[s.reg].bio === 'crag' ? Rn.crag : 1;
-  if (Math.random() < Rn.grimoire * k) hMatAdd('grimoire', 1, s.x, s.y - 30);
+  if (Math.random() < Rn.grimoire * k) put('grimoire', 1, 30);
   // (U.3: the first old place made quiet always holds a plan, now that plans teach buildings: 98-craft.js)
   const first = !HCRAFTS.all && !(HS.mat && HS.mat.got.blueprint) ? BALANCE_CONFIG.craft.first : 0;
-  if (first) hMatAdd('blueprint', first, s.x, s.y - 40); else if (Math.random() < Rn.blueprint * k) hMatAdd('blueprint', 1, s.x, s.y - 40);
+  if (first) put('blueprint', first, 40); else if (Math.random() < Rn.blueprint * k) put('blueprint', 1, 40); return got;
 }
 // a stronghold is taken (53-conquest.js hConquer asks): what was in its vaults, by its rank
 function hMatSpoils(rank, got, x, y) {
@@ -280,14 +281,15 @@ function hMuleNew(S, u) {
 }
 function hMuleTick(S, u) {
   const M = HEXP.mule; if (!S.mule) { if (u && TOWN.t % 60 === 0 && (hModeIs('nomad') || hKindOn('stables'))) hMuleNew(S, u); return; }
-  const m = S.mule; m.px = m.x; m.py = m.y; m.mv = 0;
+  const m = S.mule; m.px = m.x; m.py = m.y; m.mv = 0; if (m.st === 'heel' || m.st === 'wait') HMULEW.m = null;   // (where it has got to, the way it came by is done with: the next one is asked for from where it stands then)
   if (!m.wagon && !hKindOn('stables')) { for (const r of HRES) if (m.load[r]) hAdd(r, m.load[r]); S.mule = null; hSay('With the stables gone, the mule has gone with them.', '#b9bdd0'); return; }
   const step = (tx, ty, k, stop) => { const dx = tx - m.x, dy = ty - m.y, d = hypot(dx, dy); if (d <= stop) return true; const v = min(d - stop, M.speed * k); m.x += dx / d * v; m.y += dy / d * v; m.mv = 1; m.ph++; if (abs(dx) > 1) m.face = dx > 0 ? 1 : -1; return d - v <= stop; };
   if (m.st === 'heel' || m.st === 'back') {
     if (!u) return; const d = hypot(u.x - m.x, u.y - m.y);
     if (d > (m.st === 'heel' ? 700 : 4000)) { m.x = m.px = u.x - 16 * (u.face || 1); m.y = m.py = u.y + 4; m.st = 'heel'; return; }   // (left far behind, or you woke somewhere else: it finds you)
+    if (m.st === 'back' && d > 90) { const at = hMuleWay(m, u.x, u.y); if (at) { step(at[0], at[1], 1.8, 0); return; } }
     if (step(u.x - 10 * (u.face || 1), u.y + 3, d > 120 ? 1.8 : 1, M.follow) && m.st === 'back') { m.st = 'heel'; hSay('The ' + (m.wagon ? 'wagon' : 'mule') + ' is back at your heel.', '#d9a066'); }
-  } else if (m.st === 'home') { const [hx, hy] = hMuleHome(m); if (step(hx, hy, 1.4, 3)) m.st = 'wait'; }
+  } else if (m.st === 'home') { const [hx, hy] = hMuleHome(m), at = hMuleWay(m, hx, hy); if (at) step(at[0], at[1], 1.4, 0); else if (step(hx, hy, 1.4, 3)) m.st = 'wait'; }
   else if (m.st === 'wait' && TOWN.t % 30 === 0) {
     const got = []; for (const r of HRES) { const n = m.load[r] | 0; if (!n) continue; const k = min(n, max(0, hCap() - S.stock[r])); if (k <= 0) continue; S.stock[r] += k; m.load[r] -= k; hEver(r, k); got.push('+' + hResN(k, r)); }
     if (got.length) { hSay('The ' + (m.wagon ? 'wagon' : 'mule') + ' is home: ' + got.join(', ') + '.', '#7ddc6f'); G.dirty = true; }
@@ -295,6 +297,14 @@ function hMuleTick(S, u) {
   }
 }
 const hMuleHome = m => [hMid() + (m.x < hMid() ? -1 : 1) * 34, HPLAN.fire + 24];
+// sent home, or on its way back to you, it finds its own way: round water and rock, and in at a gate. The next bend of that
+// way, or null once it is past the last. (Kept here and not on the mule, which is written down, and told to friends, as it
+// is. Asked for again when where it is bound has moved far, no oftener than every four seconds)
+const HMULEW = { m: null, st: '', P: [], i: 0, tx: 0, ty: 0, t: 0 };
+function hMuleWay(m, tx, ty) {
+  const W = HMULEW; if (W.m !== m || W.st !== m.st || (hypot(W.tx - tx, W.ty - ty) > 200 && HU.t - W.t > 240)) Object.assign(W, { m, st: m.st, P: hPath(m.x, m.y, tx, ty, { team: 0, most: HC.tw * HC.th }) || [], i: 0, tx, ty, t: HU.t });
+  while (W.i < W.P.length && hypot(W.P[W.i][0] - m.x, W.P[W.i][1] - m.y) < 3) W.i++; return W.P[W.i] || null;
+}
 function hMuleSend() {
   const S = HS, m = S.mule; if (!m || m.st !== 'heel') return false; if (!hPackN()) { sfx('deny'); hSay('Your pack is empty: there is nothing to send home.', '#ff9a8a'); return false; }
   for (const r of HRES) { m.load[r] = (m.load[r] | 0) + S.pack[r]; S.pack[r] = 0; } m.st = 'home'; G.dirty = true; sfx('pickup', 0);
@@ -334,8 +344,23 @@ function hPostDay(d) {
   S.post.list.forEach((p, i) => { if (p.d >= d || S.post.carts.length >= 12) return; const R = HC.regs[p.reg], bio = R ? R.bio : 'vale', F = O.finds[bio] || [], f = F.length && Math.random() < O.find ? F[(Math.random() * F.length) | 0] : ''; S.post.carts.push({ i, t: 0, g: Object.assign({}, O.cart[bio] || O.cart.vale), f }); });
 }
 const hCartHome = p => { const sd = p.x < hMid() ? -1 : 1; return [hGateX(sd) + sd * 22, 184]; };
-const hCartLen = p => { const [hx, hy] = hCartHome(p); return max(60, hypot(hx - p.x, hy - p.y) / HEXP.outpost.speed); };
-const hCartPos = (p, q) => { const [hx, hy] = hCartHome(p), k = clamp(q.t / hCartLen(p), 0, 1); return [lerp(p.x, hx, k), lerp(p.y + 10, hy, k)]; };
+// the way a cart takes from its outpost to the gate on its side: the way-finder's, so by the roads, round water and rock, and
+// past no den or camp there is a way round. Found once for each outpost and for where that gate stands, and no more than one
+// in a tick (null until then)
+const HCARTW = { of: new Map(), t: -1 };
+function hCartWay(p) {
+  const [hx, hy] = hCartHome(p), key = HC.key + ':' + p.x + ':' + p.y + ':' + hx, W0 = HCARTW.of.get(key); if (W0 || HCARTW.t === HU.t) return W0 || null; HCARTW.t = HU.t;
+  const P = hPath(p.x, p.y + 10, hx, hy, { team: 0, most: BALANCE_CONFIG.world.raidSearch[HC.cv] || 60000 }), pts = [[p.x, p.y + 10], ...(P || [])], e = pts[pts.length - 1], at = [0]; if (hypot(e[0] - hx, e[1] - hy) > 1) pts.push([hx, hy]);
+  for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  if (HCARTW.of.size > 40) HCARTW.of.clear(); const W = { pts, at, len: at[at.length - 1] }; HCARTW.of.set(key, W); return W;
+}
+const hCartLen = p => { const W = hCartWay(p); return W ? max(60, W.len / HEXP.outpost.speed) : 1e9; };   // (how many ticks it is on the road)
+function hCartOn(W, d) { let i = 1; while (i < W.pts.length - 1 && W.at[i] < d) i++; const a = W.pts[i - 1], b = W.pts[i], k = clamp((d - W.at[i - 1]) / ((W.at[i] - W.at[i - 1]) || 1), 0, 1); return [lerp(a[0], b[0], k), lerp(a[1], b[1], k)]; }
+// where one is, and which way it faces: [x, y, face], or null while its way is not known. (It faces the way it has come over
+// the last steps and goes over the next, so that a road up or down the country does not turn it about at every bend)
+function hCartPos(p, q) { const W = hCartWay(p); if (!W) return null; const d = clamp(q.t * HEXP.outpost.speed, 0, W.len), at = hCartOn(W, d), dx = hCartOn(W, d + 40)[0] - hCartOn(W, d - 40)[0]; return [at[0], at[1], abs(dx) > 14 ? (dx > 0 ? 1 : -1) : hCartHome(p)[0] > p.x ? 1 : -1]; }
+// in a friend's game the carts go on from where they were told to be; the town that runs them says when one is in (99-alive.js)
+function hCartsOn() { if (HS && HS.post) for (const q of HS.post.carts) q.t++; }
 function hCartsTick(S) {
   const C = S.post.carts; for (let k = C.length - 1; k >= 0; k--) {
     const q = C[k], p = S.post.list[q.i]; if (!p) { C.splice(k, 1); continue; } if (++q.t < hCartLen(p)) continue; C.splice(k, 1);
@@ -371,7 +396,7 @@ function hExploreList(list, lights, x0, x1, y0, y1) {
   const S = HS; if (!S || !S.post) return; const al = TOWN.al || 1, m = S.mule;
   if (m && m.x > x0 && m.x < x1 && m.y > y0 && m.y < y1 + 20) { const x = lerp(m.px === undefined ? m.x : m.px, m.x, al), y = lerp(m.py === undefined ? m.y : m.py, m.y, al); list.push([m.y, 2, () => hMuleDraw(m, x, y)]); }
   for (const p of S.post.list) { if (p.x < x0 - 30 || p.x > x1 + 30 || p.y < y0 || p.y > y1 + 50) continue; list.push([p.y, 2, () => hPostDraw(p)]); list.push([p.y + 4, 2, () => hBrazierDraw(p.x - 16, p.y + 4, 1)]); lights.push([p.x - 16, p.y - 6, 58, BALANCE_CONFIG.firelight.lamp]); }
-  for (const q of S.post.carts) { const p = S.post.list[q.i]; if (!p) continue; const [x, y] = hCartPos(p, q); if (x < x0 || x > x1 || y < y0 || y > y1 + 20) continue; const face = hCartHome(p)[0] > p.x ? 1 : -1; list.push([y, 2, () => hCartDraw(x, y, face, q.t)]); }
+  for (const q of S.post.carts) { const p = S.post.list[q.i]; if (!p) continue; const at = hCartPos(p, q); if (!at) continue; const [x, y, face] = at; if (x < x0 || x > x1 || y < y0 || y > y1 + 20) continue; list.push([y, 2, () => hCartDraw(x, y, face, q.t)]); }
   hCampList(list, lights, x0, x1, y0, y1);   // (the coven's camp: 61-modes.js)
 }
 function hExploreNear(put) {

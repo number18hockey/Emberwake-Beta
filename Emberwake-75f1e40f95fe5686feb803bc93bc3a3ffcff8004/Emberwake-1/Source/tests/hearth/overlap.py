@@ -40,12 +40,13 @@ t.js("""(() => {
   // a town at that fire and tier, with walls of that level and nothing standing in it but these: [kind, level, across from the hearth, down the screen]
   // (their keys: b900, b901 and so on; the hall's is its own, HKEEP)
   window.SET = (fire, tier, lv, lots) => { const S = HS; S.fire = fire; S.tier = tier; S.fuel = 1; S.low = 0; S.queue = []; S.ruins = {}; S.fell = []; S.sanct.lit = 1; for (const r of HRES) S.stock[r] = 5000; for (const s of ['w', 'e']) S.gate[s] = { lv, hp: lv ? HGATE[lv].hp : 0 };
-    S.lots = {}; lots.forEach(([k, l, x, y], i) => { S.lots[k === 'keep' ? HKEEP : 'b' + (900 + i)] = { k, lv: l, up: 0, b: 0, seed: 5, acc: 0, x: hMid() + x, y }; }); S.lid = 950; HFREE.lt = -1; hAssign(); hClaimFix(); hCountryTown(); LEVELGROUND(); hBlocksBuild(); TOWN.bkey = hBlockKey(); return LINES(); };
+    S.lots = {}; lots.forEach(([k, l, x, y], i) => { S.lots[k === 'keep' ? HKEEP : 'b' + (900 + i)] = { k, lv: l, up: 0, b: 0, seed: 5, acc: 0, x: hMid() + x, y }; }); S.lid = 950; HFREE.lt = -1; hLandRoom(); if (!window.WILDS) HBAY.at = []; hAssign(); hClaimFix(); hCountryTown(); LEVELGROUND(); hBlocksBuild(); TOWN.bkey = hBlockKey(); return LINES(); };
   // the buildings a wall or a gate runs through, or stands nearer to than it may
   window.IN = () => Object.keys(HS.lots).filter(k => { const b = hLotBox(k); return !HB[HS.lots[k].k].run && (hWallOn(b, BALANCE_CONFIG.build.wall.small).length || HC.blocks.some(q => (q.pal || q.g) && hBoxHit(b, [q.x0, q.y0, q.x1, q.y1]))); });
   // why a kind cannot stand at a place, its price and its plan aside
   window.WHY = (k, x, y) => hFreeWhy(k, hMid() + x, y, { move: 'none', lv: 1, seed: 5 });
   // plain grass all about but for the street itself (a lane may leave it, 640 px out or further), and no old place or waystone near: only what the town has can be in the way
+  // (WILDS: the last of all has the country's own places again, for they are there when the page is loaded: a side of the wall gives way only where that takes it nowhere near the middle of one)
   // (SET asks for it each time: the town laid out afresh brings back the lanes and the trees near it)
   window.LEVELGROUND = () => { const C = HC, m = hMid(); for (let y = -120; y < 500; y += 16) for (let x = -900; x < 900; x += 16) { const o = hTileOf(m + x, y); if (C.k[o] !== HK.road || y < 168 || y >= 200) C.k[o] = HK.grass; } };
   for (const f of ['hWildBlocks', 'hSanctBlocks', 'hWayBlocks']) window[f] = () => {};
@@ -120,8 +121,8 @@ r = t.js("""(() => { SET(3, 1, 1, []); const p = hSanctAt('oldfire'), b = PLAIN(
 t.check('the old brazier across the line is gone round while it is cold, and the wall stands still when it is lit', r is None or (r[1] == [r[0][0], r[0][1], r[0][2] + 20, r[0][3]] and r[2] == r[1] and r[3] == 1), r)
 
 # ---------------- kept ----------------
-a = t.js("(() => { SET(5, 1, 1, [['house', 1, 500, 248], ['house', 1, 548, 248], ['keep', 2, -520, 168]]); return [LINES(), PLAIN()]; })()"); t.step(2)
+a = t.js("(() => { window.WILDS = 1; HBAY.room = null; SET(5, 1, 1, [['house', 1, 500, 248], ['house', 1, 548, 248], ['keep', 2, -520, 168]]); return [LINES(), PLAIN()]; })()"); t.step(2)
 t.reload()
 b = t.js(LINES)
-t.check('the page loaded again, the walls stand where they stood', b == a[0] and a[0][0] < a[1][0] and a[0][2] > a[1][2], [a, b])
+t.check('the page loaded again, the walls stand where they stood', b == a[0] and (a[0][0] < a[1][0] or a[0][2] > a[1][2]), [a, b])
 t.done()

@@ -10,6 +10,7 @@
 #         all whole numbers of times the lowest (a note's are: one here is an eighth off a whole number at least), and
 #         something strikes it (a noise)
 #       * any other oscillator in it is a voice's throat, one to each voice (16-hearth/71-danger.js hCry)
+#   - every sound the game asks for by name is in the table (one asked for under another name would never be heard)
 #   - a whistle (96-souls.js): breath alone, no oscillator in it; heard, swelling in. Breath is by chance a little different
 #     each time it is blown: five are, and the middle one judged
 #   - those made new for this (the old ones' loudest, measured the same way, kept here: OLD_PEAK): each about as loud as
@@ -23,7 +24,7 @@
 #       * glass in a far world (farGlass): struck glass, ringing as above
 #       * birds and crickets (16-hearth/67-nature.js): sung, never beeped: pure (sine only) and swelling in (from a tenth
 #         of its loudest to half takes 5 ms at least, where a beeped note is there at once)
-import os, sys, json
+import os, re, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'helpers'))
 from hearth import Town
 SOUND = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'helpers', 'sound.js'), encoding='utf-8').read()
@@ -74,6 +75,31 @@ t.check('each with tones in it rings as a struck thing does: three or more, not 
 bad = {k: [r[k]['osc'], len(C[k]['tone']), C[k]['cry']] for k in NAMES if sorted(r[k]['osc']) != sorted(['sine'] * len(C[k]['tone']) + ['sawtooth'] * C[k]['cry'])}
 t.check('any other oscillator in them is a voice\'s throat, one to each voice', not bad, bad)
 print('   (those with tones, and those with voices: %s; %s)' % (sorted(k for k in NAMES if C[k]['tone']), sorted(k for k in NAMES if C[k]['cry'])), flush=True)
+
+# ---------------- every sound the game asks for is there ----------------
+# (by its name in the source. Asked for under a name that is not in the table, nothing is heard and nothing says so)
+SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'game')
+ASK = {}
+for root, _, files in os.walk(SRC):
+    for fn in sorted(files):
+        if not fn.endswith('.js'): continue
+        s = open(os.path.join(root, fn), encoding='utf-8').read()
+        for m in re.finditer(r'\bsfx(?:Far)?\(', s):
+            i, d, q = m.end(), 0, ''   # (its first argument: to the comma or the bracket that ends it)
+            while i < len(s) and (q or d or s[i] not in ',)'):
+                ch = s[i]
+                if q: q = '' if ch == q else q
+                elif ch in "'\"`": q = ch
+                elif ch in '([{': d += 1
+                elif ch in ')]}': d -= 1
+                i += 1
+            a = re.sub(r"(?:[!=]==?\s*'[^']*'|\.includes\('[^']*'\)|\['[^']*'\]|'[^']*'\s*(?:[!=]==?|\+|in\b))", ' ', s[m.end():i])   # (a word compared with, or the first part of a name put together, is no name)
+            for n in re.findall(r"'([^']+)'", a): ASK.setdefault(n, set()).add(fn)
+SWAP = t.js('HSFX_SWAP'); HAVE = set(t.js('Object.keys(SFX)'))
+bad = {n: sorted(f) for n, f in ASK.items() if n not in HAVE and not (n in SWAP and (SWAP[n] == '' or SWAP[n] in HAVE))}
+t.check('every sound the game asks for by name is there (%d names)' % len(ASK), len(ASK) > 60 and not bad, bad)
+bad = {n: k for n, k in SWAP.items() if k and k not in HAVE}
+t.check('and so is every one that another is traded for', not bad, bad)
 
 # ---------------- a whistle ----------------
 W = [r[k] for k in ['whistle', 'whistle1', 'whistle2', 'whistle3', 'whistle4']]

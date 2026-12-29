@@ -6,7 +6,7 @@
 # night); a pack mule comes with stables, carries more at heel, and E by it sends it home with the load, which reaches the
 # store; an outpost raised by a lit waystone sends a cart home each morning, which arrives with that region's goods; and all
 # of it is written down and read back with the page.
-import os, sys, json
+import os, sys, json, math
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from hearth import Town
 
@@ -60,6 +60,24 @@ o = t.js("""(() => { const s = HC.way.stones[0], O = BALANCE_CONFIG.explore.outp
   const got = Object.keys(want).every(r => HS.stock[r] === want[r]); return [HS.post.list.length, !!q, blk, got, HS.post.carts.length, bio, want]; })()""")
 t.check('an outpost raised by a lit waystone, a brazier and a guard post that stand in the way', o[0] == 1 and o[2], o)
 t.check("each morning a cart comes down the road from it, with that region's goods", o[1] and o[3] and o[4] == 0, o)
+# (a look counts as in the way when four pixels to each side of it are too: where the line goes by the corner of a tile, it is not)
+# (every step of the way a cart would take from each waystone, and of the mule's way home from the stone whose straight line home
+# is the worst for it: never over water, bare rock or through a wall, and in at the gate on its side. The carts pass no den, barrow
+# or camp there is a way round either: they are nobody's to guard)
+o = t.js("""(() => { const out = [], no = (x, y) => !hTileCost(hTileOf(x, y), true, 0), bare = (x, y) => no(x, y) && no(x - 4, y) && no(x + 4, y) && no(x, y - 4) && no(x, y + 4), home = p => hCartHome(p);
+  for (const s of HC.way.stones) { const at = hWayFreeAt(s.x + 46, s.y + 18, 9) || [s.x + 46, s.y + 18], p = { s: s.id, reg: s.reg, x: at[0], y: at[1], d: 0 }; HCARTW.t = -1; const W = hCartWay(p), h = home(p); if (!W) { out.push([s.id, -1]); continue; }
+    let bad = 0, line = 0, n = 0; for (let d = 14; d < W.len - 14; d += 6) { const [x, y] = hCartOn(W, d); n++; if (bare(x, y)) bad++; } const L = Math.hypot(p.x - h[0], p.y - h[1]); for (let d = 14; d < L - 14; d += 6) if (bare(p.x + (h[0] - p.x) * d / L, p.y + 10 + (h[1] - p.y - 10) * d / L)) line++;
+    const e = hCartPos(p, { t: 1e9 }); out.push([s.id, bad, n, line, Math.round(Math.hypot(e[0] - h[0], e[1] - h[1])), +(W.len / L).toFixed(2), s.x, s.y]); }
+  return out; })()""")
+bad = [q for q in o if q[1] != 0 or q[4] > 2]
+print('    ways of the carts: %d stones, %d with water or rock on the straight line home, the longest way round %.2f times it' % (len(o), sum(1 for q in o if q[1] >= 0 and q[3] > 0), max(q[5] for q in o if q[1] >= 0)), flush=True)
+t.check('from every waystone a cart has a way home that crosses no water, rock or wall, and ends at the gate on its side', len(o) > 8 and not bad, bad[:6])
+s = sorted((q for q in o if q[1] >= 0 and math.hypot(q[6] - t.js('hMid()'), q[7] - 184) < 3400), key=lambda q: -q[3])[:2]
+# (from the two worst within its reach, one after the other: the way of the first trip is not gone by on the second)
+o = [t.js("""(([x, y]) => { const m = HS.mule, u = HU.cmd, ux = u.x, uy = u.y, no = (x, y) => !hTileCost(hTileOf(x, y), true, 0), bare = (x, y) => no(x, y) && no(x - 4, y) && no(x + 4, y) && no(x, y - 4) && no(x, y + 4), at = hWayFreeAt(x + 20, y + 26, 6) || [x, y + 26]; m.st = 'heel'; hMuleTick(HS, u); m.x = m.px = at[0]; m.y = m.py = at[1]; m.st = 'home'; m.load = Object.assign(hPackBlank(), { wood: 3 }); let bad = 0, n = 0;
+  while (m.st === 'home' && n < 40000) { hMuleTick(HS, u); n++; if (n > 12 && bare(m.x, m.y)) bad++; } const home = [Math.round(m.x - hMid()), Math.round(m.y - HPLAN.fire)], st = m.st; let k = 0, bad2 = 0; m.load = hPackBlank(); m.st = 'back'; u.x = u.px = at[0] + 30; u.y = u.py = at[1];
+  while (m.st === 'back' && k < 40000) { hMuleTick(HS, u); k++; if (k > 40 && Math.hypot(m.x - u.x, m.y - u.y) > 100 && bare(m.x, m.y)) bad2++; } const r = [st, n, bad, home, m.st, k, bad2]; u.x = u.px = ux; u.y = u.py = uy; m.st = 'heel'; return r; })""" + '(%s)' % json.dumps(q[6:8])) for q in s]
+t.check('and the mule sent home from the two stones with the most of them in its way (%s looks of the straight line) walks round them, there and back' % [q[3] for q in s], len(o) == 2 and all(q[0] in ('wait', 'back') and q[1] > 200 and q[2] == 0 and abs(q[3][0]) < 40 and q[4] == 'heel' and q[5] > 200 and q[6] == 0 for q in o), o)
 t.js("(() => { const p = HS.post.list[0], u = HU.cmd; u.x = u.px = p.x; u.y = u.py = p.y + 30; TOWN.snap = 1; for (let i = 0; i < 3; i++) tick(); render(1); render(1); })()")
 
 # ---------------- kept ----------------

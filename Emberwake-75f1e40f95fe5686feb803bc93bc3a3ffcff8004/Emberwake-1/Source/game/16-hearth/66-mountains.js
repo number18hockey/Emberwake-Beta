@@ -187,7 +187,7 @@ function hMtnList(list, x0, x1, y0, y1) {
     if (i < 0 || i >= C.tw) return true;
     for (const r of T.col[i]) {
       if (C.y0 + r.y <= y0 - m || C.y0 + (r.cv ? r.top : r.t) >= y1 + m) continue;
-      if (!r.cv) { if (t0 ? performance.now() - t0 > (m ? M.ms : M.most) : m && n >= M.count) return false; n++; hMtnPaint(r); }
+      if (!r.cv) { if (t0 ? performance.now() - t0 > (m ? M.ms : M.most) : m && n >= M.count) { if (m) return false; continue; } n++; hMtnPaint(r); }   // (no time left for one in view: it waits, but those of its column that are painted already are drawn)
       if (!m) { r.use = T.f; seen += 16 * r.cv.height; list.push([C.y0 + floor((r.y - 1) / BH) * BH - 2e-6, 7, r]); }
     } return true;
   };

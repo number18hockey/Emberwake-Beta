@@ -71,7 +71,7 @@ function hCoFolkAlive() {
   }
 }
 // (98-together.js hCoGuestTick)
-function hCoAliveTick() { hCoFolkAlive(); hVilTick(); hLifeTick(); hBellTick(); hWearFade(); hWeatherTick(); hLandsTick(); hNatureTick(); }
+function hCoAliveTick() { hCoFolkAlive(); hVilTick(); hLifeTick(); hBellTick(); hWearFade(); hWeatherTick(); hLandsTick(); hNatureTick(); hCartsOn(); }
 // the town has been read in afresh (S for S0: 98-together.js hCoTownApply): the sky, the grass and what was settling go on
 // as they were; and what stands there now and did not is seen, and heard, to be finished
 function hCoAliveSame(S0, S) {

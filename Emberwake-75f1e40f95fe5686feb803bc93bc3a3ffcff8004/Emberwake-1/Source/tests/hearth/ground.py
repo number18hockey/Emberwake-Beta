@@ -107,14 +107,19 @@ if far:
 else:
     t.check('(no place in this country is far enough through the woods to try the long way: nothing to check)', True)
 # the long look (as a band's long leg asks it, and a raid's way to the gate): from the town to every place out in the
-# country. Its open list stays in order and never overruns, so it nearly always gets there, and never hangs
+# country. Its open list stays in order and never overruns, and it looks at no tile twice, so it gets there, and never hangs.
+# (Looking at a tile, it asks what the eight about it cost, and of two more for each of the four across a corner: sixteen at the
+# most. While a cheaper way to a tile, found later, had it looked at again, a long way took twenty times that, and one in ten of
+# them gave up with the way in reach)
 pf = t.js("""(() => {
-  const mid = hMid(); let tried = 0, whole = 0, crash = 0, ms = 0;
+  const mid = hMid(), cost = hTileCost; let tried = 0, whole = 0, crash = 0, ms = 0, asked = 0, tiles = 0, n = 0;
   for (const s of HC.sites) { const gx = s.x, gy = s.y + s.r + 30, sx = mid - 40, sy = Math.max(420, HWALL.s + 66); if (hFree(gx, gy, 6, 7) || hFree(sx, sy, 6, 7)) continue; tried++;
-    const t0 = performance.now(); try { const w = hPath(sx, sy, gx, gy, { team: 7, most: 90000 }); if (w && !w.partial) whole++; } catch (e) { crash++; } ms = Math.max(ms, performance.now() - t0); }
-  return { tried, whole, crash, worstMs: Math.round(ms) };
+    const t0 = performance.now(); try { const w = hPath(sx, sy, gx, gy, { team: 7, most: 90000 }); if (w && !w.partial) whole++; } catch (e) { crash++; } ms = Math.max(ms, performance.now() - t0);
+    if (tried % 5 === 0) { n = 0; hTileCost = function (o, l, q) { n++; return cost(o, l, q); }; try { hPath(sx, sy, gx, gy, { team: 7, most: 90000 }); } finally { hTileCost = cost; } asked += n; for (let i = 0; i < HC.tw * HC.th; i++) if (HPF.mark[i] === HPF.run) tiles++; } }
+  return { tried, whole, crash, worstMs: Math.round(ms), looks: +(asked / 16 / Math.max(1, tiles)).toFixed(2), tiles };
 })()""")
-t.check('the long look for the way to every place in the country never overruns, and nearly always gets there', pf['tried'] >= 10 and pf['crash'] == 0 and pf['whole'] >= pf['tried'] * .7, pf)
+t.check('the long look for the way to every place in the country never overruns, and gets there', pf['tried'] >= 10 and pf['crash'] == 0 and pf['whole'] >= pf['tried'] * .97, pf)
+t.check('and it looks at no tile twice', pf['tiles'] > 1000 and pf['looks'] < 1.3, pf)
 # and an open list that fills is made bigger: the same way is found as with room to spare
 g = t.js("""(() => {
   const mid = hMid(), s = HC.sites.find(s => !hFree(s.x, s.y + s.r + 30, 6, 7)); if (!s) return null; const sy = Math.max(420, HWALL.s + 66);
@@ -124,33 +129,31 @@ g = t.js("""(() => {
 })()""")
 t.check('an open list that fills is made bigger, and the same way is found', bool(g) and g['same'] and g['grown'] > 8 and g['grown'] == g['keys'] and g['corners'] > 0, g)
 
-# a bay. In about one country in thirty the legs of some long way end in a place from which the long look (90,000 tiles)
-# finds nothing, though a way is there: it leads back out and round. A band sent to such a place took its one long look,
-# found nothing and stood half way for good (the check above failed for it about once in sixty runs, by the luck of the
-# country). Two such countries are made here by their seeds (of the third kind, as a new world was when they were found: one
-# begun now lies otherwise under the same seed), the bay found by going the legs as a band does but without
-# walking them, and a band sent: it takes a last look, at the whole of the land, and gets there.
-NEW = """(seed => { SEED = seed; hearthLoad(null); HS.cv = 3; hCountrySize(3); HC.key = null; hearthBegin(true); G.clock = .27; HS.dayP = undefined; HBESTS.t = 1e12; HS.nextRaid = 1e12; HS.lit = 1; HSITE.ambT = 1e15; G.banner = null; G.bannerQ.length = 0; return 1; })"""
-BAY = """(() => { const mid = hMid(), sx = mid - 40, sy = 420; if (hFree(sx, sy, 6, 7)) return null;
+# a bay. The legs of some long ways end in a place from which no short look finds a step nearer, though a way is there: it
+# leads back out and round. Such countries are made here by their seeds (of the fourth kind, as a new world is now: they are
+# to be looked for again when the land is laid out another way), the bay found by going the legs as a band does but without
+# walking them, and a band sent: its one long look takes in the whole of the land if it must, and it gets there.
+NEW = """(seed => { SEED = seed; hearthLoad(null); HS.cv = 4; hCountrySize(4); HC.key = null; hearthBegin(true); G.clock = .27; HS.dayP = undefined; HBESTS.t = 1e12; HS.nextRaid = 1e12; HS.lit = 1; HSITE.ambT = 1e15; G.banner = null; G.bannerQ.length = 0; return 1; })"""
+BAY = """(() => { const mid = hMid(), sx = mid - 40, sy = Math.max(420, HWALL.s + 66); if (hFree(sx, sy, 6, 7)) return null;
   for (const s of HC.sites) { const gx = s.x, gy = s.y + s.r + 30; if (hFree(gx, gy, 6, 7)) continue;
     const P0 = hPath(sx, sy, gx, gy, { team: 7 }); if (!P0 || !P0.partial) continue;
     let ax = sx, ay = sy, legD = 1e9;
     for (let i = 0; i < 400; i++) { const got = hPath(ax, ay, gx, gy, { team: 7 }), P = got && got.length ? got : hOpenLine(ax, ay, gx, gy, 7) ? [[gx, gy]] : Object.assign([[ax, ay]], { partial: true });
       const e = P[P.length - 1]; ax = e[0]; ay = e[1]; if (!P.partial) break; const left = Math.hypot(gx - ax, gy - ay); if (left <= 40) break; if (left < legD - 24) { legD = left; continue; }
-      const W = hPath(ax, ay, gx, gy, { team: 7, most: 90000 }); if (W && W.length && !W.partial) break; const whole = hPath(sx, sy, gx, gy, { team: 7, most: HC.tw * HC.th * 2 }); if (!whole || whole.partial) break;
+      const W = hPath(ax, ay, gx, gy, { team: 7, most: HC.tw * HC.th }); if (!W || !W.length || W.partial) break;
       return { sx, sy, gx, gy, d: Math.round(Math.hypot(gx - sx, gy - sy)), bay: [Math.round(ax), Math.round(ay)], left: Math.round(left), kind: s.kind }; } }
   return null; })()"""
 bay = None
-for seed in (20002, 20008):
+for seed in (20004, 20006, 20001):
     t.js(NEW + "(%d)" % seed); t.grow(); t.step(10); t.js("(() => { HS.gate.w = { lv: 1, hp: 480 }; HS.gate.e = { lv: 1, hp: 480 }; hBlocksBuild(); return 1; })()")
     bay = t.js(BAY)
     if bay: bay['seed'] = seed; break
-t.check('a country with a bay in it is made (by its seed): a far place, the legs to which end where the long look finds no way, though one is there', bool(bay), bay or 'the countries of seeds 20002 and 20008 have no bay now: find others with a probe that goes the legs to every place, as BAY does')
+t.check('a country with a bay in it is made (by its seed): a far place, the legs to which end half way, though there is a way', bool(bay), bay or 'the countries of seeds 20004, 20006 and 20001 have no bay now: find others with a probe that goes the legs to every place, as BAY does')
 if bay:
     t.js("""(p => { const c = HU.cmd; c.x = c.px = hMid(); c.y = c.py = HPLAN.walk;
       const q = hSquad({ team: 7, ax: p.sx, ay: p.sy, dir: 0, pace: 3 }), u = hRaider('brute', p.sx, p.sy, 7, 1, 2, 1, { name: 'x' }); u.fly = 1; u.spd = 4; u.calm = 1; u.nerve = 999; hJoin(q, u); q.cx = p.sx; q.cy = p.sy; window.Q = q; hSquadGo(q, p.gx, p.gy); return 1; })""" + "(%s)" % json.dumps(bay))
     t.until("!Q.goal", 9000, 50)
     left = t.js("[Math.round(Math.hypot(Q.ax - %f, Q.ay - %f)), Q.ord, Q.n, Q.legLong | 0, Q.lookNo ? 1 : 0]" % (bay['gx'], bay['gy']))
-    t.check('a band whose legs end in a bay takes a last look at the whole of the land when the long look finds nothing, and gets there', left[0] < 40, [bay, left])
+    t.check('a band whose legs end in a bay looks at the whole of the land for the way out and round, and gets there', left[0] < 40 and left[3] == 1, [bay, left])
     t.js("for (const u of Q.units) u.gone = true")
 t.done()

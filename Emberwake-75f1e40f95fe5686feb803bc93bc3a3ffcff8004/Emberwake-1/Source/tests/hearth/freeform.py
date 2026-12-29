@@ -138,6 +138,11 @@ o = t.js("""(([x, y]) => { const k = hBuildAt('campfire', x, y, 5), L = HS.lots[
   const gain = (px, py) => { u.x = u.px = px; u.y = u.py = py; u.hp = u.maxhp - 60; const h0 = u.hp; for (let i = 0; i < 600; i++) { TOWN.t++; hFreeTick(); } return u.hp - h0; };
   const away = gain(x + 160, y), by = gain(x + 12, y); return [k, away, by, BALANCE_CONFIG.build.wayfire.heal]; })(%s)""" % json.dumps(o[1]))
 t.check('whoever rests by a lit wayfire mends by it, and not away from it', isinstance(o[0], str) and o[1] == 0 and abs(o[2] - 10 * o[3]) < .01, o)
+# (out there it is drawn like anything of the town's, with its light, though the town itself is nowhere in view)
+o = t.js("""(k => { const u = HU.cmd, [x, y] = hLotAt(k), f0 = hLotList, got = {}; u.x = u.px = x + 26; u.y = u.py = y + 14; TOWN.snap = 1; hCamTick(); render(1); hCamTick();
+  window.hLotList = function (list, lights, shine, key) { const a = list.length, b = lights.length, r = f0.apply(this, arguments), g = got[key] || (got[key] = [0, 0, 0]); g[0]++; g[1] += list.length - a; g[2] += lights.length - b; return r; }; render(1); window.hLotList = f0;
+  return [got[k] || null, Object.keys(got).length, Math.abs(x - hMid()) | 0]; })(%s)""" % json.dumps(o[0]))
+t.check('a wayfire out in the country is drawn, once, with its light, and nothing of the town far off is', o[0] is not None and o[0][0] == 1 and o[0][1] > 0 and o[0][2] > 0 and o[1] == 1, o)
 t.js("(() => { const u = HU.cmd; u.x = u.px = hMid() + 160; u.y = u.py = 186; u.hp = u.maxhp; TOWN.snap = 1; for (let i = 0; i < 20; i++) tick(); })()")
 
 # ---------------- walking round, and worn ground ----------------

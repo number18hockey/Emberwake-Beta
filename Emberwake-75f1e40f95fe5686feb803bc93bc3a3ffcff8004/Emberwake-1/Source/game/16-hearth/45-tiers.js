@@ -28,7 +28,7 @@ const HTIER = [
 const HTIER_COL = ['', 'first', 'second', 'third', 'fourth'];
 // what is carried home from a stronghold taken, by its rank (41-castles.js: HCT_RANK). n3/n4 end in the hold's name
 const HTROPHY = [null, { n: "AN OUTLAW'S STANDARD", k: 'stockade', rn: 10 }, { n: "A CHIEF'S WAR-AXE", k: 'fort', rn: 20 }, { n: 'THE KEYS OF ', k: 'castle', rn: 45 }, { n: 'THE IRON CROWN OF ', k: 'fortress', rn: 70 }];
-const HTIER_RT = { quiet: 0, ic: {}, tic: {}, sp: {} };
+const HTIER_RT = { quiet: 0, own: 0, ic: {}, tic: {}, sp: {} };
 
 // ---------------- what the town is ----------------
 const hTierHomes = () => { let n = 0; for (const k in HS.lots) { const L = HS.lots[k]; if (L.k === 'house' && L.lv > 0) n++; } return n; };
@@ -72,11 +72,11 @@ const hRenownK = () => hTierHas(5) ? 1.25 : 1;
 const hTownBowK = () => hTierHas(5) ? 1.25 : 1;   // (the towers', the keep's and the gatehouse's bows: 7-raids.js)
 
 // ---------------- written down and read back (1-hearth.js) ----------------
-function hTierBlank() { HTIER_RT.quiet = 0; return { tier: 0, troph: {} }; }
+function hTierBlank() { HTIER_RT.quiet = HTIER_RT.own = 0; return { tier: 0, troph: {} }; }
 function hTierLoad(S, d) {
   S.tier = clamp(d.tier | 0, 0, HTIER.length - 1);
   if (d.troph && typeof d.troph === 'object') for (const k in d.troph) { const v = d.troph[k] | 0; if (/^\d+$/.test(k) && v >= 1 && v <= 4) S.troph[k] = v; }
-  HTIER_RT.quiet = d.tier === undefined ? 1 : 0;   // (a town from before there were tiers: counted quietly, on its first moments)
+  HTIER_RT.quiet = d.tier === undefined ? 1 : 0; HTIER_RT.own = 1;   // (a town from before there were tiers: counted quietly, on its first moments)
 }
 function hTierSave() { return { tier: HS.tier | 0, troph: HS.troph }; }
 
@@ -85,6 +85,7 @@ function hTierSave() { return { tier: HS.tier | 0, troph: HS.troph }; }
 function hTierTick() {
   const S = HS; if (!S) return; const quiet = HTIER_RT.quiet;
   if (quiet) { HTIER_RT.quiet = 0; hTrophyCount(); S.tier = max(S.tier | 0, hTierNow()); return; }   // (nothing said or paid for what it already was)
+  if (HTIER_RT.own) { HTIER_RT.own = 0; for (const s of HC.sites) { const L = S.land[s.id], K = L && L.own && s.kind === 'camp' && hCastleOf(s); if (K) hTrophy(s, HCT_RANK[K.tier]); } }   // (a town just opened: a stronghold of outlaws that a party took for it before that counted is counted now)
   if (hTierNow() <= (S.tier | 0)) return;
   const t = (S.tier | 0) + 1, T = HTIER[t]; S.tier = t; hLandDeepen(); hDirty();   // (hLandDeepen: 47-land.js)
   if (t === 1) { hLog('A camp by the road: a fire, and somebody who stays by it.', '#ffd35a'); return; }
@@ -104,7 +105,8 @@ function hTierGoal() {
 }
 
 // ---------------- trophies ----------------
-// a stronghold has fallen to you (17-sites.js: an outlaws' camp cleared; 7-raids.js: a warden's hall taken by its fire)
+// a stronghold has fallen to you (17-sites.js: an outlaws' camp cleared; 18-wartable.js: by a party; 53-conquest.js: your
+// banner raised over an empty one; 7-raids.js: a warden's hall taken by its fire). Once for each
 function hTrophy(s, rank) {
   const S = HS; if (!S || !s || !(rank >= 1) || S.troph[s.id]) return; rank = min(4, rank | 0); S.troph[s.id] = rank; hDirty();
   const T = HTROPHY[rank], nm = hTrophyName(s, rank), rn = round(T.rn * hRenownK()); S.renown += rn;

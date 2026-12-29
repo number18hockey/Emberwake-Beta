@@ -149,7 +149,7 @@ function hHawksTick() {
   const c = HU.cmd, C = HBEASTS.hawks;
   for (const s of HC.sites) {
     if (s.kind !== 'grove') continue; let u = C[s.id]; if (u && (u.gone || u.dead)) { delete C[s.id]; u = null; }
-    const far = hypot(s.x - c.x, s.y - c.y); if (far >= 560 || !hHawkAt(s)) { if (u) { u.gone = true; delete C[s.id]; } continue; }
+    const far = hCoLeast(s.x, s.y); if (far >= 560 || !hHawkAt(s)) { if (u) { u.gone = true; delete C[s.id]; } continue; }
     if (u) { if (far < BALANCE_CONFIG.kin.hawk) hKinSee('hawk', 1); continue; }   // (near enough to watch it circle: the fire has seen a hawk, 19-emberkin.js)
     const sp = hSiteParts(s).spot, x = sp[0] + 14, y = sp[1] + 8;
     C[s.id] = hBeastUnit('hawk', x, y, 0, { calm: 1, inv: 1e9, nerve: 999, brain: hHawkWild, hx: x, hy: y, name: 'a hawk', look: hLookBeast('hawk', { k: hBeastK('hawk', 1) }) });

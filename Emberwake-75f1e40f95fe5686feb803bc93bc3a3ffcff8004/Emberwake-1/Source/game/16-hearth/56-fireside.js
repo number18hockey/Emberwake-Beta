@@ -219,8 +219,8 @@ function hSideTick() {
   for (const w of hCoWardens()) hSideStill(w.u, false);
   hDogTick();
 }
-function hSideList(list, x0, x1) {
+function hSideList(list, x0, x1, y0, y1) {
   const S = HS, A = HSIDE, al = TOWN.al || 1; if (!S.fire || A.key !== HC.key) return; const open = hRollOpen() ? 1 : 0;
-  for (let j = 0; j < A.rolls.length; j++) { const [x, y, fc] = A.rolls[j]; if (x < x0 || x > x1) continue; const s = hearthSprite('bedroll', j * 2 + open, 0); list.push([y - 1, 2, () => { ctx.save(); ctx.translate(x, 0); ctx.scale(fc, 1); ctx.drawImage(s.cv, -s.ax, y - s.h); ctx.restore(); }]); }
-  const D = A.dog; if (D && D.x > x0 && D.x < x1) { const x = lerp(D.px, D.x, al), y = lerp(D.py, D.y, al); list.push([D.y, 2, () => hDogDraw(D, x, y)]); }
+  for (let j = 0; j < A.rolls.length; j++) { const [x, y, fc] = A.rolls[j]; if (x < x0 || x > x1 || y < y0 || y > y1) continue; const s = hearthSprite('bedroll', j * 2 + open, 0); list.push([y - 1, 2, () => { ctx.save(); ctx.translate(x, 0); ctx.scale(fc, 1); ctx.drawImage(s.cv, -s.ax, y - s.h); ctx.restore(); }]); }
+  const D = A.dog; if (D && D.x > x0 && D.x < x1 && D.y > y0 && D.y < y1) { const x = lerp(D.px, D.x, al), y = lerp(D.py, D.y, al); list.push([D.y, 2, () => hDogDraw(D, x, y)]); }
 }

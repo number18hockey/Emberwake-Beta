@@ -26,9 +26,10 @@ t.grow(); t.step(200)
 t.js("HS.nextRaid = 1e12; HS.come = 1e12; HBESTS.t = 1e12; HSITE.ambT = 1e15; HS.witch.told.bolt = 1; for (const a of HS.army) a.tr = 0; HS.told.leash = 0; for (let i = 0; i < 60; i++) tick()")
 mid = t.js("hMid()"); walk = t.js("HPLAN.walk"); fire = t.js("HPLAN.fire")
 O = t.js("BALANCE_CONFIG.orders")
-# a spot out past the land to the east, by how far past the lamps
-def out(gap):
-    return t.js("(() => { let x = hMid() + hTownHalf(); while (hClaimGap(x, HPLAN.walk) < %d && x < hMid() + 6000) x += 10; return x; })()" % gap)
+# a spot out past the land to the east, by how far past the lamps (quiet: the first from there on with no den, camp, barrow or hall
+# beside the road, whose people would be about)
+def out(gap, quiet=False):
+    return t.js("(() => { const busy = x => %s && HC.sites.some(s => s.kind !== 'grove' && Math.hypot(s.x - x, s.y - HPLAN.walk) < s.r + 260); let x = hMid() + hTownHalf(); while ((hClaimGap(x, HPLAN.walk) < %d || busy(x)) && x < hMid() + 6000) x += 10; return x; })()" % ('true' if quiet else 'false', gap))
 n0 = t.js("HARMY.q.slice(0, 3).map(q => q.n)")
 t.check('six trained soldiers stand in three squads to begin with', sum(n0) == 6 and all(n > 0 for n in n0), n0)
 
@@ -108,7 +109,8 @@ t.js("TOWN.report = null; TOWN.repq = []")
 
 # ---------------- the leash on FOLLOW ----------------
 t.js("HARMY.sel = 7; hOrder('follow'); for (let i = 0; i < 30; i++) tick()")
-x5 = out(O['leash'] + 150)
+# (nothing is asked while a foe is near: that would stop the day in the middle of a fight)
+x5 = out(O['leash'] + 150, quiet=True)
 t.js("(%s)(%s)" % (GO, json.dumps([x5, walk, 2])))
 ask = t.until("TOWN.ask && TOWN.ask.title.startsWith('SQUAD')", 300, 5)
 a = t.js("TOWN.ask ? { title: TOWN.ask.title, hold: TOWN.ask.hold, opts: TOWN.ask.opts.map(o => o[0]), speed: hearthSpeed() } : null")

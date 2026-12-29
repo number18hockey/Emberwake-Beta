@@ -3,7 +3,9 @@
 # the party leaves and shown on the road, and it is the chance the dice are thrown at (300 parties sent at a shown 60%
 # win between half and seven tenths of the time); every errand's word home is two lines or more, of who went and what
 # was there; a hunt thrown back leaves the den with fewer in it, and the table and the goal the den serves say so; a
-# fight won is a banner with what was brought home; and two squads together are "Squads II and III" wherever named.
+# fight won is a banner with what was brought home; what a party deals with counts and teaches as by your own hand (a den the
+# kennel's plan, the first old place its lost blueprint, an outlaws' stronghold a trophy); and two squads together are "Squads
+# II and III" wherever named.
 import os, re, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from hearth import TIP, Town
@@ -153,6 +155,26 @@ for name in ('scout', 'forage', 'hunt', 'seen while scouting', 'raid thrown back
     t.check('the word home from "%s" is two lines or more, and so is its telling at the gate' % name, bool(q) and q[0] != 'not sent' and q[0] >= 2 and q[1] >= 2, q)
 q = e.get('realm raid lost') or [0, 0, []]
 t.check('a raid thrown back from a hearth of the realm still costs it some of its might', any('lost people at its gate too: its might is' in l for l in q[2]), q)
+
+# ---------------- what it counts for: the same as by your own hand ----------------
+# (the dice the lowest for who wins and the highest for who is hurt, so nobody is. A den hunted empty is the deed that teaches the
+# kennel; the first old place made quiet holds its lost blueprint, the next only by chance, and the word home says so; an outlaws'
+# stronghold raided is a trophy of its rank, once, whatever is done there after; one burned is none until its ground is taken)
+t.js("MEND()")
+c = t.js("""(() => { const S = HS, out = {}, all = HCRAFTS.all, C = S.craft, keep = JSON.stringify([C.known, C.did]), got0 = S.mat.got.blueprint, top = () => TOWN.log[0], told = e0 => TOWN.log.slice(0, Math.max(0, TOWN.log.indexOf(e0))).filter(e => e.text.startsWith('A trophy: ')).length;   /* (since: the log keeps only so many) */
+  const go = (k, s) => { MEND(); if (HSITE.live[s.id]) hSiteDespawn(s); hLog('.', '#ffffff'); const R = HC.regs[s.reg], n0 = top(), r0 = S.renown, b0 = hMatHave('blueprint'), M = SEND(k, s, R, FIT()); if (!M) return { no: hMissionWhy(k, s, R, FIT()) };
+    const res = RES(M, [.001, .999]); HOME(M); return { kind: s.kind, win: res.win, book: res.lines.some(l => l[0].includes('lost blueprint')), got: hMatHave('blueprint') - b0, mine: (S.told.clr || []).includes(s.id), troph: S.troph[s.id] | 0, told: told(n0), rn: S.renown - r0 }; };
+  const all1 = (kinds, k, more) => HC.sites.filter(q => kinds.includes(q.kind) && hSiteHeld(q).length && hMissionKinds(q, HC.regs[q.reg]).includes(k) && (!more || more(q))), old = all1(['ruin', 'barrow', 'mine'], 'raid', q => !hCastleOf(q)), K = all1(['camp'], 'raid', q => hCastleOf(q) && !S.troph[q.id]);
+  HCRAFTS.all = false; delete C.known.kennel; C.did.den = 0; delete S.mat.got.blueprint;
+  try { out.den = go('hunt', all1(['den'], 'hunt')[0]); out.den.did = C.did.den; out.den.plan = !!C.known.kennel; out.first = go('raid', old[0]); out.second = go('raid', old[1]); out.want = BALANCE_CONFIG.craft.first;
+    if (K[0]) { out.rank = HCT_RANK[hCastleOf(K[0]).tier]; out.pays = Math.round(HTROPHY[out.rank].rn * hRenownK()); out.raid = go('raid', K[0]); out.take = go('take', K[0]); }
+    if (K[1]) { out.burn = go('burn', K[1]); out.rank2 = HCT_RANK[hCastleOf(K[1]).tier]; out.take2 = go('take', K[1]); } }
+  finally { HCRAFTS.all = all; [C.known, C.did] = JSON.parse(keep); if (got0) S.mat.got.blueprint = got0; } return out; })()""")
+t.check('a den hunted empty by a party teaches the kennel, as one cleared by your own hand does, and counts for the goal of places dealt with', c['den'].get('win') == 1 and c['den']['did'] == 1 and c['den']['plan'] and c['den']['mine'], c['den'])
+t.check('the first old place a party makes quiet holds its lost blueprint, and the word home says so; the next holds one only by chance', c['first'].get('got') == c['want'] and c['first']['book'] and c['first']['mine'] and c['second'].get('win') == 1 and c['second']['got'] == 0 and not c['second']['book'], [c['first'], c['second'], c['want']])
+t.check("an outlaws' stronghold raided by a party is a trophy of its rank, told and paid for once: taking its empty ground after gives no second one", bool(c.get('raid')) and c['raid'].get('troph') == c['rank'] and c['raid']['told'] == 1 and c['raid']['rn'] >= c['pays'] > 0 and c['take'].get('troph') == c['rank'] and c['take']['told'] == 0, [c.get('rank'), c.get('pays'), c.get('raid'), c.get('take')])
+t.check('one burned to the ground gives none; your banner on its ground after does', not c.get('burn') or c['burn'].get('troph') == 0 and c['burn']['told'] == 0 and c['burn']['mine'] and c['take2'].get('troph') == c['rank2'] and c['take2']['told'] == 1, [c.get('burn'), c.get('take2'), c.get('rank2')])
+t.js("(() => { MEND(); G.banner = null; G.bannerQ.length = 0; HUI.toasts.length = 0; TOWN.report = null; TOWN.repq = []; return 1; })()")
 
 # ---------------- "Squads II and III" ----------------
 # (squads II and III each with somebody in them, whatever the fights above cost)

@@ -2,6 +2,14 @@
 
 Newest first.
 
+## Ways round, and deeds that count
+
+- **Everybody finds the way round.** Raids, squads and bands go round a lake or a great mountain wherever there is a way. Some of them gave up half way, or walked straight on.
+- **Carts on the road.** An outpost's cart comes home by the roads and over the bridges. The mule you send home finds its own way too, round water and rock and in at the gate. They went in a straight line, over lakes and through mountains.
+- **What a party does counts.** A stronghold that a party takes from the war table is a trophy, and counts toward the town's next tier. A den it hunts empty teaches the kennel, and the first old place it makes quiet holds a lost blueprint. It used to count only if you were there yourself.
+- **With friends.** In a friend's town you see a broken gate lying in pieces, and the hawk at the spring you stand by. Your map opens where the squad you lead goes, and you can send a party to forage or hunt in a land only you have walked.
+- **What to know.** An outpost's cart is a little longer on its way than it was. A stronghold that is burned down gives no trophy until your banner goes up there. One that stands under your banner already gives you its trophy as you open the town.
+
 ## A town that grows north and south, and walls over water
 
 - **The town grows up and down the map too.** Its land used to be a strip along the road. From a campfire on it now reaches north and south as well, further with every level of the fire, until it goes nearly three times as far from the road as it did. There is room to build row behind row.

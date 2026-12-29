@@ -1,6 +1,6 @@
 # Start here
 
-Emberwake is a pixel-art game about a fire beside an old road, played from above. You begin with nothing but a ring of cold stones. You gather what lies along the road, light the hearth, and build a town round it. People come to the light. You put them to work, make soldiers of some of them, and lead them yourself: across a country of woods, moors and crags that is different for every town, against what lives in it, and against three other wardens who hold halls of their own and send raids against yours. You tame beasts out of the dens you clear, send squads out from a war table, and in the end take the others' halls or are worn down by them. *The Hearth* tells you how.
+Emberwake is a pixel-art game about a fire beside an old road, played from above. You begin with nothing but a ring of cold stones. You gather what lies along the road, light the hearth, and build a town round it. People come to the light. You put them to work, make soldiers of some of them, and lead them yourself: across a country of woods, moors and crags that is different for every town, against what lives in it, and against three other wardens who hold halls of their own and send raids against yours. You keep hounds, boars and bears of your own at a kennel, send squads out from a war table, and in the end take the others' halls or are worn down by them. *The Hearth* tells you how.
 
 You walk and fight with your own hands, and your soldiers fight beside you in formations you choose. No internet is needed.
 

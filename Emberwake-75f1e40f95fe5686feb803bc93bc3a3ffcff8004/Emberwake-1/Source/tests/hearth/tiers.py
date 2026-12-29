@@ -158,6 +158,13 @@ r = t.js("""(() => { const d = JSON.parse(JSON.stringify(hearthSave())); delete 
   return [q, HS.tier, hTierNow(), HS.renown - r0, said, hTrophyTop() >= 1]; })()""" % CLEAR)
 t.check('an old town comes up to its tier in silence, nothing paid, and its strongholds taken are counted', r[0] == 1 and r[1] == r[2] and r[1] >= 1 and r[3] == 0 and r[4] is False and r[5], r)
 
+# a stronghold of outlaws with your banner on it and no trophy of it (a party took it before that counted): the trophy is given as
+# the town is opened, told and paid for, and not again the next time
+r = t.js("""(() => { const L = HC.sites.filter(q => q.kind === 'camp' && hCastleOf(q)), s = L.find(q => !HS.troph[q.id]) || L[0], n = HCT_RANK[hCastleOf(s).tier], d = JSON.parse(JSON.stringify(hearthSave())), told = () => TOWN.log.filter(e => e.text.startsWith('A trophy: ')).length;
+  d.log = []; d.land[s.id] = [.5, 0, 1, 0, 0, 0]; delete d.troph[s.id]; hearthLoad(d); hearthBegin(false); const a = [HS.troph[s.id] | 0], r0 = HS.renown, k0 = told(); hTierTick(); a.push(HS.troph[s.id] | 0, HS.renown - r0, told() - k0);
+  const e = JSON.parse(JSON.stringify(hearthSave())); hearthLoad(e); hearthBegin(false); const r1 = HS.renown, k1 = told(); hTierTick(); hTierTick(); a.push(HS.troph[s.id] | 0, HS.renown - r1, told() - k1); return [n, Math.round(HTROPHY[n].rn * hRenownK()), a]; })()""")
+t.check('a stronghold already under your banner, with no trophy of it, gives its trophy once as the town is opened, and not again', r[2] == [0, r[0], r[1], 1, r[0], 0, 0], r)
+
 # written down, and read back
 b = t.js("""(() => { HS.tech.fairs = 1; HS.tech.bind = 1; const q = () => JSON.stringify({ tier: HS.tier, troph: HS.troph, tech: HS.tech }), a = q(), d = JSON.parse(JSON.stringify(hearthSave())); hearthLoad(d); hearthBegin(false);
   const A = JSON.parse(a), B = JSON.parse(q()); return Object.keys(A).filter(k => JSON.stringify(A[k]) !== JSON.stringify(B[k])).map(k => [k, A[k], B[k]]); })()""")

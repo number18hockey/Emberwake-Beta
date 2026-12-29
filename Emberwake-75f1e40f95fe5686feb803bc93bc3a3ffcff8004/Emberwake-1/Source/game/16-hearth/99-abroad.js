@@ -68,9 +68,10 @@ function hCoShown(m) {
   for (const q of Array.isArray(m.s) ? m.s.slice(0, 8) : []) sfx(String(q).slice(0, 20), 0);
   for (const q of arr(m.fx, 24)) hFx(String(q[0]).slice(0, 12), num(q[1], u.x), num(q[2], u.y), q[3] && typeof q[3] === 'object' ? flatObj(q[3]) : {});
   for (const q of arr(m.pops, 8)) hPopAt(num(q[0], u.x), num(q[1], u.y - 20), String(q[2] || '').slice(0, 40), col(q[3]) || '#fff1a8');
-  for (const q of arr(m.fo, 6)) hFogReveal(num(q[0], 0), num(q[1], 0), clamp(num(q[2], 0), 0, 1200));
+  for (const q of arr(m.fo, 6)) { const x = num(q[0], 0), y = num(q[1], 0), r = clamp(num(q[2], 0), 0, 1300); hFogReveal(x, y, r); const at = HC.regs && hRegAt(x, y); for (const R of HC.regs || []) if (R === at || r >= 800 && hypot(R.cx - x, R.cy - y) < r) S.seen[R.id] = 1; }   // (and by name the land it lies in, and those a wide view takes in, as for one who plays alone: the host tells only of those that were new to him)
   for (const k of Array.isArray(m.se) ? m.se.slice(0, 60) : []) if (HC.regs && HC.regs[k | 0]) S.seen[k | 0] = 1;
   for (const k of Array.isArray(m.rg) ? m.rg.slice(0, 60) : []) { const R = HC.regs && HC.regs[k | 0]; if (R) { S.seen[R.id] = 1; hFogRegion(R); } }   // (a whole stretch the town's scouts have mapped)
+  if (Array.isArray(m.tip) && !hWayTip({ x: num(m.tip[0], u.x), y: num(m.tip[1], u.y) }, String(m.tip[2] || '').slice(0, 40)) && m.tip[3]) hSay0('"There is nothing out here you do not know already, I think."', '#d8c8a0');
   if (Array.isArray(m.b)) G.banner = { text: String(m.b[0] || '').slice(0, 80), sub: String(m.b[1] || '').slice(0, 200), t: 0 };
   if (m.fl > 0) { G.flash = max(G.flash, clamp(+m.fl, 0, .5)); G.flashCol = String(m.flc || '255,255,255').replace(/[^0-9,]/g, '').slice(0, 12); } if (m.sh > 0) G.shake = max(G.shake, clamp(+m.sh, 0, 6));
 }
@@ -109,7 +110,7 @@ function hCoFor(P, m, fn, how = 'do') {
 function hCoTold(o) {
   const m = {}; let n = 0; const put = (k, v) => { m[k] = v; n++; };
   if (o.p) put('p', o.p); if (o.g) put('g', o.g); if (o.pops) put('pops', o.pops); if (o.b) put('b', [String(o.b.text || '').slice(0, 80), String(o.b.sub || '').slice(0, 200)]);
-  for (const k of ['w', 's', 'fx', 'fo', 'se']) if (o[k].length) put(k, o[k]); for (const k of ['hp', 'st', 'ha', 'fl', 'sh', 'ask', 'no', 'lab']) if (o[k]) put(k, o[k]);
+  for (const k of ['w', 's', 'fx', 'fo', 'se']) if (o[k].length) put(k, o[k]); if (o.tip) put('tip', o.tip); for (const k of ['hp', 'st', 'ha', 'fl', 'sh', 'ask', 'no', 'lab']) if (o[k]) put(k, o[k]);
   if (o.fl) m.flc = o.flc; return n ? m : null;
 }
 // a friend's doing that nobody asked for by name: a blow that felled something, a place walked up to
@@ -132,6 +133,7 @@ const hCoAll = (f, text, col) => { const n = HCO.says.length; hCoMum(f); if (HCO
 { const f0 = hFx; hFx = function (k, x, y, q) { const r = f0(k, x, y, q), o = hCoMine(); if (o && HCO.as.how !== 'rpc' && o.fx.length < 24) o.fx.push([k, r1(x), r1(y), flatObj(q || {})]); return r; }; }
 { const f0 = hFogReveal; hFogReveal = function (x, y, R) { const n = f0(x, y, R), A = HCO.as; if (!A) return n; if (A.o.fo.length < 6) A.o.fo.push([round(x), round(y), round(R)]); return max(1, n); }; }   // (new to them, for all this game knows)
 { const f0 = hAsk; hAsk = function (...a) { const o = hCoMine(); if (!o) return f0.apply(this, a); o.ask = 1; TOWN.ask = { hold: 1 }; }; }   // (a question is for whoever it is put to: their own game asks it. hCoFor puts back what stood here)
+{ const f0 = hWayTip; hWayTip = function (p, said) { const A = HCO.as; if (!A) return f0(p, said); A.o.tip = [round(p.x), round(p.y), String(said).slice(0, 40), /^They/.test(said) ? 1 : 0]; return true; }; }   // (which place is new to them only their own game knows)
 { const f0 = hPackCap; hPackCap = function () { return HCO.as ? HCO.as.cap : f0(); }; }
 { const f0 = hMsgBannerNew; hMsgBannerNew = function (B) { f0(B); const o = hCoMine(); if (o && HCO.as.how !== 'rpc' && !B.reg) o.b = B; }; }
 // asked for by a friend

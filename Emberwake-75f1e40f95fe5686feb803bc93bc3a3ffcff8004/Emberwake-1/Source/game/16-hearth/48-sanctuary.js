@@ -231,7 +231,7 @@ function hSanctKindle(p) {
 // the watchtower or the forge made good
 function hSanctMend(p, k, c0) {
   const S = HS; if (S.sanct[k]) return false; if (hSanctLack(c0)) { sfx('deny'); hSay('It wants ' + hSanctCost(c0) + ', from your pack or your store.', '#ff9a8a'); return false; }
-  hSanctPay(c0); S.sanct[k] = 1; sfx('build', 0); sfx('hammer', 0); hFx('dust', p.x, p.y - 4, { life: 18 }); TOWN.bkey = ''; hDirty();
+  hSanctPay(c0); S.sanct[k] = 1; sfx('craft', 0); if (k !== 'watch') sfx('anvil', 0); hFx('dust', p.x, p.y - 4, { life: 18 }); TOWN.bkey = ''; hDirty();
   if (k === 'watch') { G.banner = { text: 'THE WATCHTOWER STANDS', sub: 'a raid on the road is seen from it as far as from a watch platform', t: 0 }; hSanctLook(p); }
   else { G.banner = { text: 'THE FORGE IS LIT AGAIN', sub: 'two ore and a wood smelt an iron here, as often as you like', t: 0 }; hChron('The forge draws again. Ore from the outcrop above it can be smelted here.', '#ffb347'); }
   return false;
