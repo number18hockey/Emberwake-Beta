@@ -333,7 +333,7 @@ function hPostDay(d) {
   const S = HS, O = HEXP.outpost; if (!S || !S.post) return;
   S.post.list.forEach((p, i) => { if (p.d >= d || S.post.carts.length >= 12) return; const R = HC.regs[p.reg], bio = R ? R.bio : 'vale', F = O.finds[bio] || [], f = F.length && Math.random() < O.find ? F[(Math.random() * F.length) | 0] : ''; S.post.carts.push({ i, t: 0, g: Object.assign({}, O.cart[bio] || O.cart.vale), f }); });
 }
-const hCartHome = p => [hMid() + (p.x < hMid() ? -1 : 1) * (hTownHalf() + 30), 184];
+const hCartHome = p => { const sd = p.x < hMid() ? -1 : 1; return [hGateX(sd) + sd * 22, 184]; };
 const hCartLen = p => { const [hx, hy] = hCartHome(p); return max(60, hypot(hx - p.x, hy - p.y) / HEXP.outpost.speed); };
 const hCartPos = (p, q) => { const [hx, hy] = hCartHome(p), k = clamp(q.t / hCartLen(p), 0, 1); return [lerp(p.x, hx, k), lerp(p.y + 10, hy, k)]; };
 function hCartsTick(S) {

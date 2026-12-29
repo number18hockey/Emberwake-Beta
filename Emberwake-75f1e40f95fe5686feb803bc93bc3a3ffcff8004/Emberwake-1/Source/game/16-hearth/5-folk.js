@@ -56,7 +56,7 @@ function hFolkFree(f) { f.job = null; f.carry = null; f.n8 = 0; f.tool = null; f
 // (1.6: the living, the soldiers, the emberkin and the recent dead keep their names: 67-fallen.js hNameNew)
 function hFolkCome(why) {
   const name = hNameNew(), f = hFolkNew(name, 20 + ((Math.random() * 8) | 0), null), sg = Math.random() < .5 ? -1 : 1;
-  f.x = f.px = hMid() + sg * (hTownHalf() + 150); f.st = 'come'; hGo(f, hMid() + sg * frand(16, 40), HPLAN.fire + 6);
+  f.x = f.px = hGateX(sg) + sg * 142; f.st = 'come'; hGo(f, hMid() + sg * frand(16, 40), HPLAN.fire + 6);
   HS.folk.push(f); hSay(name + ' has come in from the road: ' + (why || hFolkWhy()) + '.', '#8ff5e6'); sfx('quest', 0); hAssign(); G.dirty = true;
   if (HS.folk.length === 1) hNarrate('Someone has come to your light. Idle hands build with you; give them a yard and they work it.', () => HS.folk.some(q => !q.job));   /* (6.15: not once everyone has a yard) */
 }
@@ -178,7 +178,7 @@ function hFolkTick(day) {
       }
       case 'start':
         hGoLot(f, f.job); f.tool = null;
-        if (hStep(f, .55)) { f.t = 0; if (hWorkGo(f, L, D)) break; if (D.res === 'food' || D.make) f.st = 'field'; else { f.st = 'leave'; f.tool = D.tool; hGo(f, mid + hLotSide(f.job) * (half + 90), f.lane); } }
+        if (hStep(f, .55)) { f.t = 0; if (hWorkGo(f, L, D)) break; if (D.res === 'food' || D.make) f.st = 'field'; else { f.st = 'leave'; f.tool = D.tool; hGo(f, hGateX(hLotSide(f.job)) + hLotSide(f.job) * 82, f.lane); } }
         break;
       case 'leave': if (hStep(f, .6)) { const H = BALANCE_CONFIG.flow.haul.out; f.out = H[0] + ((Math.random() * H[1]) | 0); } break;
       case 'wood': case 'fell': case 'shaft': hWorkOut(f, L); break;   // (out to the trees, or down the mine: 42-townlife.js)

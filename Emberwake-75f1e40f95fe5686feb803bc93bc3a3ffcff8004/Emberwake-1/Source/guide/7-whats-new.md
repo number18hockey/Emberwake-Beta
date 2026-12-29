@@ -2,6 +2,14 @@
 
 Newest first.
 
+## Walls that go round, and yards that do better for company
+
+- **No building stands in a wall.** Where the town's wall would come to stand on a building (the land has grown, the first palisade goes up, a hall is raised wider), that whole side of it goes up further out, past the building, with its corners and its gate. Take the building down, and the wall stands where it always would.
+- **Room by the wall.** A new building keeps a few steps off the walls. A lantern, a length of fence and the other things of one square may stand right by them.
+- **More than one of a kind.** Woodcutters, stonecutters, fields, mines, sawmills, forges and stoneworks: each further one of a kind makes all of that kind 2.5% better, one on top of the other, up to ten of them.
+- **With friends.** Everyone sees the same walls in the same place, and the yards are the town's, whoever built them.
+- **What to know.** The worlds you have are put right as you open them. Nothing is taken down or moved: the wall goes round what stands there.
+
 ## Mountains you cannot see past
 
 - **One great mountain, not a row of small ones.** Bare rock no longer lies flat with little peaks along its edge. Each stretch of it is one mountain now, or two or three grown into each other: great triangles of rock with ridges down their sides, one side in the light and one in the shade, and snow on the high ones.

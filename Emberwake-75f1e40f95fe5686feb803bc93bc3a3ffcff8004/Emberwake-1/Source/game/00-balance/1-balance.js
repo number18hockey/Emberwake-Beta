@@ -350,6 +350,10 @@ const BALANCE_CONFIG = {
     // what the council's arts and the town's tools add to a yard's work, all together, at most (for a field the well and
     // the mill count among them)
     yieldMost: 1.6,
+    // more than one of a kind (16-hearth/21-economy.js hManyK): with every further building of a kind that stands, each one
+    // of that kind makes this much more (each), one on top of the other, over and above yieldMost. Counted up to so many
+    // of them (most: with ten, a quarter more. One alone makes what it always made)
+    many: { each: .025, most: 10 },
     // refining: what goes into one of each at the sawmill, the stoneworks and the forge; at the market, trade of one
     // thing for one of another
     refine: { planks: { wood: 2 }, blocks: { stone: 2 }, iron: { ore: 2, wood: 1 }, steel: { iron: 2, ember: 1 }, trade: 3 },
@@ -450,12 +454,21 @@ const BALANCE_CONFIG = {
     // the works that may stand outside the land
     frontier: ['brazier', 'campfire'],
     // ground about the hearth that nothing is built on, each [from, to] across from the fire's middle, and from..to down
-    // the screen: the hearth's own square (its benches and the belfry stand in it); and the market place over the road
+    // the screen: the hearth's own square (its benches stand in it); and the market place over the road
     // (the stalls, the cookfire, the notice board and the fountain), kept only from the fire that brings the stalls
     kept: { square: [-56, 120, 56, 174], market: [-60, 200, 60, 240] },
     keptFrom: { market: 3 },   // the fire's level from which each kept ground is kept (none named: always)
     // the step before a building's door, kept clear of the next building: for a small kind (2 by 2 or less) and a big one
     step: { small: 2, big: 8, upTo: 2 },   // (upTo: a kind whose foot is this many squares or fewer each way is small)
+    // no building stands in a wall (16-hearth/47-freeform.js hWallFix): where the edge of the land, just outside which the
+    // walls stand, runs through one, that whole side of the wall stands further out, past it. near: how far off a building
+    // such a wall stands, [across the screen, up or down it], and how near to a wall a new building may come (as near as the
+    // land itself lets it, so nothing on the land is refused for it); small: the same for a new thing one square wide, and
+    // how near a wall may be to what stands there already before it gives way (a picture is up to 3 pixels a side wider
+    // than its ground); wide: how near it may be to anything wider than a square before it does (more, for a gate's tower
+    // is up to 11 pixels to a side of its wall); far: a wall goes no further out than this: so many pixels west and east of
+    // the fire (the old road runs straight no further), and from..to down the screen
+    wall: { near: [8, 10], small: [3, 0], wide: [5, 0], far: [820, -110, 450] },
     // while a building is in hand: the ghost snaps to the nearest good spot within snap cells; the land is read for good
     // spots every every ticks (shown as soft plots), and the camera's lean toward the pointer is held still
     place: { snap: 2, every: 15, camStill: 1 },

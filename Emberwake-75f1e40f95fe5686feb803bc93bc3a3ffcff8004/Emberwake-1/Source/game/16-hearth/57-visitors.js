@@ -129,7 +129,7 @@ function hEvSpawn() {
   const ev = HS.life.ev; if (!ev) return; const here = !!ev.told, k = ev.k, mid = hMid(), n = k === 'refugees' ? ev.n : 1, look = k === 'refugees' ? 'refugee' : k === 'festival' ? 'crier' : k;
   for (const e of HVIL.ppl) if (e.k === 'visit' && e.ev === k && !e.gone) e.gone = 1;   // (any left from before go at once)
   for (let i = 0; i < n; i++) {
-    const p = hEvSpot(k, i, ev), sd = p[0] < mid ? -1 : 1, d = k === 'festival' ? hVilDoor(p[0], true) : [mid + sd * (hTownHalf() + 110 + i * 12), HPLAN.walk + 2];
+    const p = hEvSpot(k, i, ev), sd = p[0] < mid ? -1 : 1, d = k === 'festival' ? hVilDoor(p[0], true) : [hGateX(sd) + sd * (102 + i * 12), HPLAN.walk + 2];
     const sk = k === 'stranger' ? 27 : 20 + ((hh(i, ev.seed, 5) * 8) | 0);
     const e = hVilNew('visit', here ? p[0] : d[0], here ? p[1] : d[1], { ev: k, i, hx: d[0], hy: d[1], sx: p[0], sy: p[1], sf: p[2], st: here ? 'wait' : 'go', sk, skin: hTradeSk(sk, look), hat: HHAT[look], lane: HPLAN.walk + 2 + (i % 3) * 2 });
     if (k === 'peddler') Object.assign(e, { cart: 1, load: 1, gd: 2 });

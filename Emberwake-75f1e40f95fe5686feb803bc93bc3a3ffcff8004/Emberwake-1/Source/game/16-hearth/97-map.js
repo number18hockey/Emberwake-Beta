@@ -155,8 +155,8 @@ function hMapView(c, vx, vy, w, h) {
   }
   // the town: its walls (once raised) and a gateway on each road, and the fire
   if (S.fire) {
-    const lv = hWallLv(), half = hTownHalf(), lit = TOWN.t - M.wt < HMAPC().walls && b;
-    if (lv > 0) { const a = P(hMid() - half, HWALL.n), z = P(hMid() + half, HWALL.s), lw = k >= 2 ? 2 : 1; c.fillStyle = lit ? '#ffd35a' : lv > 1 ? '#c3c7d8' : '#c09a66'; c.fillRect(a[0], a[1], z[0] - a[0], lw); c.fillRect(a[0], z[1] - lw, z[0] - a[0], lw); c.fillRect(a[0], a[1], lw, z[1] - a[1]); c.fillRect(z[0] - lw, a[1], lw, z[1] - a[1]); mk('wall', [round((a[0] + z[0]) / 2), a[1]], 'the walls', [['THE WALLS', '#c3c7d8'], [HGATE[lv].n.toLowerCase(), '#e9dcc0']]); }
+    const lv = hWallLv(), lit = TOWN.t - M.wt < HMAPC().walls && b;
+    if (lv > 0) { const a = P(hGateX(-1) + 8, HWALL.n), z = P(hGateX(1) - 8, HWALL.s), lw = k >= 2 ? 2 : 1; c.fillStyle = lit ? '#ffd35a' : lv > 1 ? '#c3c7d8' : '#c09a66'; c.fillRect(a[0], a[1], z[0] - a[0], lw); c.fillRect(a[0], z[1] - lw, z[0] - a[0], lw); c.fillRect(a[0], a[1], lw, z[1] - a[1]); c.fillRect(z[0] - lw, a[1], lw, z[1] - a[1]); mk('wall', [round((a[0] + z[0]) / 2), a[1]], 'the walls', [['THE WALLS', '#c3c7d8'], [HGATE[lv].n.toLowerCase(), '#e9dcc0']]); }
     for (const sd of [-1, 1]) { const g = hGateOf(sd), p = P(hGateX(sd), 184), wd = hSideW(sd); c.fillStyle = INK; c.fillRect(p[0] - 2, p[1] - 3, 5, 7); c.fillStyle = g.lv ? (g.lv > 1 ? '#c3c7d8' : '#d9a066') : lv ? '#ff9a8a' : '#6a6485'; c.fillRect(p[0] - 1, p[1] - 2, 3, 5); mk('gate', p, wd + ' gate', [[(g.lv ? 'THE ' + wd + ' GATE' : 'THE ' + wd + ' GATEWAY').toUpperCase(), '#ffd35a'], [g.lv ? HGATE[g.lv].n.toLowerCase() : lv ? 'open: no gate across the road here' : 'the road at the lamp: a gate goes here', '#e9dcc0']]); }
   }
   { const p = P(hMid(), 184); c.fillStyle = INK; c.fillRect(p[0] - 3, p[1] - 3, 7, 7); c.fillStyle = S.fire ? (S.low ? '#b85a1e' : '#ff8a3d') : '#8b8fa3'; c.fillRect(p[0] - 2, p[1] - 2, 5, 5); if (S.fire) { c.fillStyle = '#ffd35a'; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); } mk('fire', p, 'the fire', [['YOUR FIRE', '#ff8a3d'], [S.fire ? 'the heart of the town' : 'cold', '#e9dcc0']]); }
@@ -246,8 +246,8 @@ function hMapTick() {
 }
 // the ring and its gates, under the marks of the corner map (8-panels.js asks)
 function hMapWallsMini(c, P, x, y, w, h) {
-  if (!HS || !HS.fire) return; const lv = hWallLv(), ask = !lv && hGateAsk(); if (!lv && !ask) return; const half = hTownHalf(), on = TOWN.t - HMAP.wt < HMAPC().walls && (G.time >> 4) & 1;
-  const a = P(hMid() - half, HWALL.n), z = P(hMid() + half, HWALL.s); c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
+  if (!HS || !HS.fire) return; const lv = hWallLv(), ask = !lv && hGateAsk(); if (!lv && !ask) return; const on = TOWN.t - HMAP.wt < HMAPC().walls && (G.time >> 4) & 1;
+  const a = P(hGateX(-1) + 8, HWALL.n), z = P(hGateX(1) - 8, HWALL.s); c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
   if (lv) { c.fillStyle = on ? '#ffd35a' : lv > 1 ? 'rgba(195,199,216,.85)' : 'rgba(192,154,102,.9)'; c.fillRect(a[0], a[1], z[0] - a[0], 1); c.fillRect(a[0], z[1], z[0] - a[0] + 1, 1); c.fillRect(a[0], a[1], 1, z[1] - a[1]); c.fillRect(z[0], a[1], 1, z[1] - a[1]); }
   for (const sd of [-1, 1]) { const g = hGateOf(sd), p = P(hGateX(sd), 184); c.fillStyle = INK; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); c.fillStyle = on ? '#fff1a8' : g.lv ? (g.lv > 1 ? '#e9e6f2' : '#d9a066') : ask || g.up ? ((G.time >> 4) & 1 || g.up ? '#ffd35a' : '#fff1a8') : '#ff6b6b'; c.fillRect(p[0], p[1] - 1, 1, 3); }   // (a gateway with no gate in it, red. 8.7: before the first gate, while one is wanted, both gateways glow gold)
   c.restore();

@@ -182,7 +182,7 @@ if 'heal' in want:
       return { k, hgo: f.hgo | 0, came: Math.round(Math.hypot(u.x - m0[0], u.y - m0[1])), limped: Math.round(Math.hypot(f.x - f0[0], f.y - f0[1])), gap: Math.round(Math.hypot(u.x - f.x, u.y - f.y)), alone: Math.round(136 / (.42 * B.pace)), now: hFolkNow(f, null) }; })()""")
     t.check('further off, the medic comes to them: together after %d ticks, where the limp alone would have taken about %d' % (y['k'], y['alone']), y['hgo'] == 2 and y['came'] >= 60 and y['gap'] <= HT['medicR'] + 1 and y['k'] < y['alone'] / 2 and y['now'] == 'with the medic', y)
     # (a squad's post is at a gate, a step outside the walls: at(d) puts the medic d px outside them, on the street)
-    x = t.js("""(() => { const S = HS, B = BALANCE_CONFIG.hearts.hurt, a = S.army.find(q => q.u && q.u.medic > 0), u = a.u, f = S.folk[0], m = hMid(), half = hTownHalf(), x0 = u.x, y0 = u.y, at = d => { u.x = m - half - d; u.y = HPLAN.walk; };
+    x = t.js("""(() => { const S = HS, B = BALANCE_CONFIG.hearts.hurt, a = S.army.find(q => q.u && q.u.medic > 0), u = a.u, f = S.folk[0], m = hMid(), half = hTownHalf(), x0 = u.x, y0 = u.y, at = d => { u.x = hGateX(-1) + 8 - d; u.y = HPLAN.walk; };
       at(B.medicAt[0] - 6); const near = [!!hHealMedic(f), !!hHealMedic(f, 1)]; at(B.medicAt[0] + 6); const far = [!!hHealMedic(f), !!hHealMedic(f, 1)]; at(B.medicAt[1] + 6); const gone = [!!hHealMedic(f), !!hHealMedic(f, 1)]; u.x = x0; u.y = y0; return { near, far, gone }; })()""")
     t.check('a medic up to %d px outside the walls is one to go to; one further off is not, though whoever was on their way to them still is, up to %d px' % tuple(HT['medicAt']), x == {'near': [True, True], 'far': [False, True], 'gone': [False, False]}, x)
 

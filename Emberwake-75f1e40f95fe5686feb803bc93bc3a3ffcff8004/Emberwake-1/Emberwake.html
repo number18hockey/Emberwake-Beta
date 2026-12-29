@@ -416,6 +416,10 @@ const BALANCE_CONFIG = {
     // what the council's arts and the town's tools add to a yard's work, all together, at most (for a field the well and
     // the mill count among them)
     yieldMost: 1.6,
+    // more than one of a kind (16-hearth/21-economy.js hManyK): with every further building of a kind that stands, each one
+    // of that kind makes this much more (each), one on top of the other, over and above yieldMost. Counted up to so many
+    // of them (most: with ten, a quarter more. One alone makes what it always made)
+    many: { each: .025, most: 10 },
     // refining: what goes into one of each at the sawmill, the stoneworks and the forge; at the market, trade of one
     // thing for one of another
     refine: { planks: { wood: 2 }, blocks: { stone: 2 }, iron: { ore: 2, wood: 1 }, steel: { iron: 2, ember: 1 }, trade: 3 },
@@ -516,12 +520,21 @@ const BALANCE_CONFIG = {
     // the works that may stand outside the land
     frontier: ['brazier', 'campfire'],
     // ground about the hearth that nothing is built on, each [from, to] across from the fire's middle, and from..to down
-    // the screen: the hearth's own square (its benches and the belfry stand in it); and the market place over the road
+    // the screen: the hearth's own square (its benches stand in it); and the market place over the road
     // (the stalls, the cookfire, the notice board and the fountain), kept only from the fire that brings the stalls
     kept: { square: [-56, 120, 56, 174], market: [-60, 200, 60, 240] },
     keptFrom: { market: 3 },   // the fire's level from which each kept ground is kept (none named: always)
     // the step before a building's door, kept clear of the next building: for a small kind (2 by 2 or less) and a big one
     step: { small: 2, big: 8, upTo: 2 },   // (upTo: a kind whose foot is this many squares or fewer each way is small)
+    // no building stands in a wall (16-hearth/47-freeform.js hWallFix): where the edge of the land, just outside which the
+    // walls stand, runs through one, that whole side of the wall stands further out, past it. near: how far off a building
+    // such a wall stands, [across the screen, up or down it], and how near to a wall a new building may come (as near as the
+    // land itself lets it, so nothing on the land is refused for it); small: the same for a new thing one square wide, and
+    // how near a wall may be to what stands there already before it gives way (a picture is up to 3 pixels a side wider
+    // than its ground); wide: how near it may be to anything wider than a square before it does (more, for a gate's tower
+    // is up to 11 pixels to a side of its wall); far: a wall goes no further out than this: so many pixels west and east of
+    // the fire (the old road runs straight no further), and from..to down the screen
+    wall: { near: [8, 10], small: [3, 0], wide: [5, 0], far: [820, -110, 450] },
     // while a building is in hand: the ghost snaps to the nearest good spot within snap cells; the land is read for good
     // spots every every ticks (shown as soft plots), and the camera's lean toward the pointer is held still
     place: { snap: 2, every: 15, camStill: 1 },
@@ -29509,7 +29522,7 @@ function hLotStand(key, i, door) {
 }
 const hReach = () => HS ? min(7, HS.fire) : 0;   // (the last level of the fire is not wider, only brighter: the roads come in past the seventh lot)
 const hTownHalf = () => hClaim().rx;   // half the lit street, in pixels: the land's own half-width (47-freeform.js)
-const hAtHome = x => abs(x - hMid()) < hTownHalf() + 40;
+const hAtHome = x => hWallIn(x, 32);   // (within 40 pixels of the land's edge, or 32 of the wall where a side stands further out: 7-raids.js)
 // (a lot put down where you liked: its kind says which it is, a building with a door ('n'), a yard ('s') or a thing on a post ('x'))
 const hKeyI = key => parseInt(key, 10), hKeyRow = key => { const L = HS && HS.lots[key]; return L && L.x !== undefined ? HB[L.k].row : key[key.length - 1]; };
 const hDef = L => HB[L.k].lv[max(0, L.lv - 1)], hNext = L => HB[L.k].lv[L.lv] || null;
@@ -30595,7 +30608,7 @@ function hFolkFree(f) { f.job = null; f.carry = null; f.n8 = 0; f.tool = null; f
 // (1.6: the living, the soldiers, the emberkin and the recent dead keep their names: 67-fallen.js hNameNew)
 function hFolkCome(why) {
   const name = hNameNew(), f = hFolkNew(name, 20 + ((Math.random() * 8) | 0), null), sg = Math.random() < .5 ? -1 : 1;
-  f.x = f.px = hMid() + sg * (hTownHalf() + 150); f.st = 'come'; hGo(f, hMid() + sg * frand(16, 40), HPLAN.fire + 6);
+  f.x = f.px = hGateX(sg) + sg * 142; f.st = 'come'; hGo(f, hMid() + sg * frand(16, 40), HPLAN.fire + 6);
   HS.folk.push(f); hSay(name + ' has come in from the road: ' + (why || hFolkWhy()) + '.', '#8ff5e6'); sfx('quest', 0); hAssign(); G.dirty = true;
   if (HS.folk.length === 1) hNarrate('Someone has come to your light. Idle hands build with you; give them a yard and they work it.', () => HS.folk.some(q => !q.job));   /* (6.15: not once everyone has a yard) */
 }
@@ -30717,7 +30730,7 @@ function hFolkTick(day) {
       }
       case 'start':
         hGoLot(f, f.job); f.tool = null;
-        if (hStep(f, .55)) { f.t = 0; if (hWorkGo(f, L, D)) break; if (D.res === 'food' || D.make) f.st = 'field'; else { f.st = 'leave'; f.tool = D.tool; hGo(f, mid + hLotSide(f.job) * (half + 90), f.lane); } }
+        if (hStep(f, .55)) { f.t = 0; if (hWorkGo(f, L, D)) break; if (D.res === 'food' || D.make) f.st = 'field'; else { f.st = 'leave'; f.tool = D.tool; hGo(f, hGateX(hLotSide(f.job)) + hLotSide(f.job) * 82, f.lane); } }
         break;
       case 'leave': if (hStep(f, .6)) { const H = BALANCE_CONFIG.flow.haul.out; f.out = H[0] + ((Math.random() * H[1]) | 0); } break;
       case 'wood': case 'fell': case 'shaft': hWorkOut(f, L); break;   // (out to the trees, or down the mine: 42-townlife.js)
@@ -30964,10 +30977,10 @@ function hXp(a, u, n) {
 // where each squad stands when the order is only to keep the town: I at the west gate, II at the east, III and the pack by
 // the fire. When a horn has sounded from one road, the first two both stand to it (a watchtower that has seen both keeps them split)
 function hPostFor(i) {
-  const S = HS, mid = hMid(), half = hTownHalf(), R = S.raid, one = R && R.st !== 'end' && R.side && !(R.two && (hKindOn('tower') || hSanctWatch())) ? R.side : 0;
+  const S = HS, mid = hMid(), R = S.raid, one = R && R.st !== 'end' && R.side && !(R.two && (hKindOn('tower') || hSanctWatch())) ? R.side : 0;
   if (i === 2) return [mid + 42, HPLAN.walk + 16, one ? (one < 0 ? PI : 0) : PI / 2]; if (i === 3) return [mid - 46, HPLAN.walk + 20, one ? (one < 0 ? PI : 0) : PI / 2];
   const sg = one || (i === 0 ? -1 : 1), deep = one && (i === 0 ? -1 : 1) !== one ? 34 : 0;
-  return [mid + sg * (half - 30 - deep), HPLAN.walk - 2, sg < 0 ? PI : 0];
+  return [hGateX(sg) - sg * (38 + deep), HPLAN.walk - 2, sg < 0 ? PI : 0];
 }
 // the squads themselves: made when the world opens, and kept whether anyone is in them or not
 function hArmyBegin() {
@@ -31010,10 +31023,10 @@ function hSquadKeep(i) {
   if (q.ord === 'charge' && !q.fn && !q.goal && !hAlive(q.tgt) && q.idleT > 90) { if (Q.o !== 'post') { hOrderEnd(i, 'won'); return; } q.ord = 'hold'; q.ax = q.cx; q.ay = q.cy; q.sally = 0; q.form = Q.form; q.key = ''; }   // (65-orders.js: the order ends)
   if (q.ord !== 'flank' && q.ord !== 'charge' && q.form === 'column' && !q.goal) { q.form = Q.form; q.key = ''; }
   if (Q.o === 'post') {
-    const P = hBeatAt(i, q, hPostFor(i)), mid = hMid(), half = hTownHalf(); let foe = null, fd = 1e9, out = 0;   // (on a quiet day, the next stop of its beat: 43-defence.js)
-    for (const o of HU.list) { if (!hAlive(o) || o.team === 0 || o.calm || o.flee > 0 || abs(o.x - mid) > half + 4 || o.y < 104 || o.y > 276) continue; const d = hypot(o.x - q.cx, o.y - q.cy); if (d < fd && hHostile(q.units[0], o, d)) { fd = d; foe = o; } }
+    const P = hBeatAt(i, q, hPostFor(i)); let foe = null, fd = 1e9, out = 0;   // (on a quiet day, the next stop of its beat: 43-defence.js)
+    for (const o of HU.list) { if (!hAlive(o) || o.team === 0 || o.calm || o.flee > 0 || !hWallIn(o.x, -4) || o.y < 104 || o.y > 276) continue; const d = hypot(o.x - q.cx, o.y - q.cy); if (d < fd && hHostile(q.units[0], o, d)) { fd = d; foe = o; } }
     if (!foe && (foe = hInterceptFoe(q, i))) out = 1;   // (out of a raid, a gate squad goes out to whatever comes up the road to its gate)
-    if (!foe && (foe = hPostFoe(q, i))) out = abs(foe.x - mid) > half + 4 || foe.y < 104 || foe.y > 276 ? 1 : 0;   // (4.6: and to any fight near its post, in a raid or out of one; back after it: 81-muster.js)
+    if (!foe && (foe = hPostFoe(q, i))) out = !hWallIn(foe.x, -4) || foe.y < 104 || foe.y > 276 ? 1 : 0;   // (4.6: and to any fight near its post, in a raid or out of one; back after it: 81-muster.js)
     if (hPostLeash(q, i)) return;   // (out on the road, no further from the post than its leash: 81-muster.js)
     if (hLeadMind(q, i, foe, out)) return;   // (its leader has seen to it: out at them, or the gate held, or back to the fire. 96-leaders.js. With nobody at its head, at whatever comes near)
     if (foe) { if (q.ord !== 'charge') { q.ord = 'charge'; q.sally = out ? 2 : 1; q.goal = null; hBark(q.units.find(hAlive), out ? 'At the gate! With me!' : 'They are inside!', '#ff9a8a'); } q.tgt = hAlive(q.tgt) ? q.tgt : foe; }
@@ -31716,7 +31729,9 @@ const HRAID_N = { probe: 'A PROBE', assault: 'AN ASSAULT', pincer: 'BOTH ROADS A
 // fire: the town level it needs (II, if it does not say). bow: a bowman on the gatehouse's tower (hTowerTick)
 const HGATE = [null, { n: 'PALISADE AND GATE', c: [40], hp: 900 }, { n: 'STONE WALL AND GATE', c: [30, 120, 15], hp: 2600 },
   { n: 'GATEHOUSE AND BATTLEMENTS', c: hC({ planks: 40, blocks: 120, steel: 15 }), hp: 5200, fire: 5, bow: { range: 190, dmg: 12 } }];
-const HWALL = { n: 100, s: 270, posts: [] };   // the lines the north and the south wall stand on (posts: their posterns' blocks, 8.7)
+// the lines the north and the south wall stand on; w and e: how much further out than the land's own edge the west and the
+// east side stand, past a building there (47-freeform.js hWallFix works them all out); posts: the posterns' blocks (8.7)
+const HWALL = { n: 100, s: 270, w: 0, e: 0, posts: [] };
 const hSideW = s => s < 0 ? 'west' : 'east';
 let HRSK = 40;
 
@@ -31753,7 +31768,10 @@ function hRaider(cls, x, y, team, col, str, tier, o) {
 }
 
 // ---------------- walls and gates ----------------
-const hGateOf = side => HS.gate[side < 0 ? 'w' : 'e'], hGateX = side => hMid() + side * (hTownHalf() + 8);
+const hGateOf = side => HS.gate[side < 0 ? 'w' : 'e'], hGateX = side => hMid() + side * (hTownHalf() + 8 + (side < 0 ? HWALL.w : HWALL.e));
+// the four lines the walls stand on, or would: [west, north, east, south]. And whether a point lies between the west side
+// and the east (m: so much further out than they stand; less than nothing, so much further in)
+const hWallQ = () => [hGateX(-1), HWALL.n, hGateX(1), HWALL.s], hWallIn = (x, m = 0) => x > hGateX(-1) - m && x < hGateX(1) + m;
 const hGateUp = side => { const g = hGateOf(side); return g.lv > 0 && !g.down; };
 // where they make for, in words: the gate across that road, or the side of the town where there is none yet
 const hGateName = (side, two) => two ? (hGateOf(-1).lv && hGateOf(1).lv ? 'both gates' : 'both sides of the town') : 'the ' + hSideW(side) + (hGateOf(side).lv ? ' gate' : ' side of the town');
@@ -31835,15 +31853,15 @@ function hGateMendStep(s) {
 }
 // what cannot be walked through (10-country.js asks): the ring, and a gate across each road that has one
 function hWallBlocks() {
-  HWALL.posts = []; const lv = hWallLv(); if (!lv) return; const mid = hMid(), X = hTownHalf() + 8, hw = BALANCE_CONFIG.gate.postern.w / 2, shut = hRaidOn() ? 1 : 0;
+  hWallFix(); HWALL.posts = []; const lv = hWallLv(); if (!lv) return; const [xw, , xe] = hWallQ(), hw = BALANCE_CONFIG.gate.postern.w / 2, shut = hRaidOn() ? 1 : 0;   // (the lines first: a building may stand across one that did not before)
   // (8.7) the north and the south runs, broken by their posterns: small doors your own go through, shut while a raid is
   // on. Nobody else's, and nobody's way is looked for through one (its ground stays solid): the folk go by the gates
   for (const y of [HWALL.n, HWALL.s]) {
-    let x0 = mid - X - 3; for (const px of hPosterns(y)) { hBlock(x0, y - 2, px - hw, y + 2, { thin: 1, wall: 1, pal: 1 }); HWALL.posts.push(hBlock(px - hw, y - 2, px + hw, y + 2, { thin: 1, wall: 1, pal: 1, post: 1, own: 0, shut, px })); x0 = px + hw; }
-    hBlock(x0, y - 2, mid + X + 3, y + 2, { thin: 1, wall: 1, pal: 1 });
+    let x0 = xw - 3; for (const px of hPosterns(y)) { hBlock(x0, y - 2, px - hw, y + 2, { thin: 1, wall: 1, pal: 1 }); HWALL.posts.push(hBlock(px - hw, y - 2, px + hw, y + 2, { thin: 1, wall: 1, pal: 1, post: 1, own: 0, shut, px })); x0 = px + hw; }
+    hBlock(x0, y - 2, xe + 3, y + 2, { thin: 1, wall: 1, pal: 1 });
   }
   for (const sg of [-1, 1]) {
-    const x = mid + sg * X, g = hGateOf(sg); hBlock(x - 3, HWALL.n - 2, x + 3, 167.5, { thin: 1, wall: 1, pal: 1 }); hBlock(x - 3, 200.5, x + 3, HWALL.s + 2, { thin: 1, wall: 1, pal: 1 });
+    const x = hGateX(sg), g = hGateOf(sg); hBlock(x - 3, HWALL.n - 2, x + 3, 167.5, { thin: 1, wall: 1, pal: 1 }); hBlock(x - 3, 200.5, x + 3, HWALL.s + 2, { thin: 1, wall: 1, pal: 1 });
     if (g.lv > 0) hBlock(x - 3, 168, x + 3, 199.5, { g: sg < 0 ? 1 : 2, own: 0, open: !!g.down, side: sg, hurt: hGateBlockHurt });
   }
 }
@@ -31887,7 +31905,7 @@ function hRoadOpenLine() {
 }
 // an arrow shot from outside at someone inside: where it would meet the wall, or null if nothing stands in its way
 function hWallCross(sx, sy, tx, ty) {
-  if (!HS || !hWallLv()) return null; const mid = hMid(), X = hTownHalf() + 8, x0 = mid - X, x1 = mid + X, y0 = HWALL.n, y1 = HWALL.s;
+  if (!HS || !hWallLv()) return null; const mid = hMid(), [x0, y0, x1, y1] = hWallQ();
   const inS = sx > x0 && sx < x1 && sy > y0 && sy < y1, inT = tx > x0 && tx < x1 && ty > y0 && ty < y1; if (inS || !inT) return null;
   let t = 0, wx = 0; const dx = tx - sx, dy = ty - sy;
   if (dx) { for (const x of [x0, x1]) { const k = (x - sx) / dx; if (k > t && k <= 1) { const y = sy + dy * k; if (y >= y0 && y <= y1) { t = k; wx = x; } } } }
@@ -32024,7 +32042,8 @@ function hRaidMarch(R, g) {
 }
 // the town's own land and a margin (raid.road.off) about it, which a raid's road goes round and never through: a band
 // for the far gate goes about the town to come out at it, and is never on the land before it comes out (4.1, 4.15)
-function hRaidKeepOff() { const A = hClaim(), m = BALANCE_CONFIG.raid.road.off; return { cx: A.cx, cy: A.cy, rx: A.rx + m, ry: A.ry + m, n: A.n }; }
+// (measured from the walls' lines, which are the land's but where a side stands further out, past a building)
+function hRaidKeepOff() { const A = hClaim(), m = BALANCE_CONFIG.raid.road.off, [w, n, e, s] = hWallQ(); return { cx: (w + e) / 2, cy: (n + s) / 2, rx: (e - w) / 2 - 8 + m, ry: (s - n) / 2 - 10 + m, n: A.n }; }
 // where no way over the land can be found (a place whose door stands in rock, or a search that ran out), the road still goes
 // round the town and never through it: by the corners of the ground it keeps off, on the side the road comes from
 function hRaidRoundRoad(fx, fy, tx, ty, K) {
@@ -32059,9 +32078,9 @@ function hRaidAims(R, g, aims, Q) {
 // (4.2) the way in: with a wall about the town, by the gate on their side (it is broken if it stands: 16-squads.js), and
 // then on to the place; with no wall, or already inside it, straight there
 function hRaidGo(q, x, y) {
-  const mid = hMid(), X = hTownHalf() + 8, out = abs(q.cx - mid) > X - 6 || q.cy < HWALL.n || q.cy > HWALL.s, inn = abs(x - mid) < X - 6 && y > HWALL.n && y < HWALL.s;
+  const out = !hWallIn(q.cx, -6) || q.cy < HWALL.n || q.cy > HWALL.s, inn = hWallIn(x, -6) && y > HWALL.n && y < HWALL.s;
   if (!hWallLv() || !out || !inn) { hSquadGo(q, x, y); return; }
-  const sd = q.cx < mid ? -1 : 1, gx = mid + sd * X; hSquadGo(q, gx + sd * 34, 184); q.way = [[gx - sd * 30, 184], [x, y]];
+  const sd = q.cx < hMid() ? -1 : 1, gx = hGateX(sd); hSquadGo(q, gx + sd * 34, 184); q.way = [[gx - sd * 30, 184], [x, y]];
 }
 // (4.2) a band of a raid never stands about. Each time its brain looks (16-squads.js hWarband): has it come a step nearer
 // anything, or struck, or been struck, or is it holding the place it came for? With none of that for raid.commit.still
@@ -32125,7 +32144,7 @@ function hRoutStep(u) {
   hWalkTo(u, u.routTo[0], u.routTo[1], BALANCE_CONFIG.raid.rout.pace);
 }
 function hRoutExit(u) {
-  const mid = hMid(), P = BALANCE_CONFIG.raid.rout, inW = hWallLv() && abs(u.x - mid) < hTownHalf() + 6 && u.y > HWALL.n && u.y < HWALL.s;
+  const mid = hMid(), P = BALANCE_CONFIG.raid.rout, inW = hWallLv() && hWallIn(u.x, -2) && u.y > HWALL.n && u.y < HWALL.s;
   if (!inW && !hOnClaim(u.x, u.y)) { const dx = u.x - mid, dy = u.y - 184, d = hypot(dx, dy) || 1; return [u.x + dx / d * 300, u.y + dy / d * 300]; }   // (out in the open already: straight away from the town)
   let sd = u.x < mid ? -1 : 1; if (inW && hGateUp(sd) && !hGateUp(-sd)) sd = -sd;   // (the way out that is open, if only one is)
   const gx = hGateX(sd), ix = gx - sd * 18; if (inW) return abs(u.y - 184) > 4 && hypot(u.x - ix, u.y - 184) > 5 ? [ix, 184] : [gx + sd * 44, 184];   // (to the gate's mouth, in line with it, then straight through)
@@ -35017,13 +35036,13 @@ const hInGlow = o => hypot(o.x - hMid(), o.y - HPLAN.fire) < hFireGlow();
 function hTownList(list, lights, shine, x0, x1) {
   const S = HS, mid = hMid(), reach = hReach();
   for (const key in S.lots) { const mx = hLotAt(key)[0]; if (mx >= x0 - 64 && mx <= x1 + 64) hLotList(list, lights, shine, key, true); }
-  for (const key in S.ruins) if (!S.lots[key]) { const i = hKeyI(key), mx = hLotPx(i); if (mx >= x0 && mx <= x1) hLotList(list, lights, shine, key, abs(i) <= reach); }   // (the old walls where the street's plots were)
+  for (const key in S.ruins) if (!S.lots[key]) { const i = hKeyI(key), mx = hLotPx(i); if (mx >= x0 && mx <= x1 && !(hWallLv() && hWallOn(hRuinBox(key), hWallQ(), BALANCE_CONFIG.build.wall.small).length)) hLotList(list, lights, shine, key, abs(i) <= reach); }   // (the old walls where the street's plots were: not one the town's own wall stands on now)
   if (mid > x0 && mid < x1) { const s = hHearthSpr(); list.push([HPLAN.fire, 2, () => { ctx.drawImage(s.cv, mid - s.ax, HPLAN.fire - s.h); if (S.fire && !S.low) hSmoke(ctx, mid, HPLAN.fire - s.h - 3, 3); }]); }
   if (S.fire) {
     lights.push([mid, HPLAN.fire - 6, hFireGlow() * hHearthBreath(), 0]);
     list.push([HPLAN.fire + 5, 2, () => { const s = hearthSprite('pile', hPileLv(), 0); ctx.drawImage(s.cv, mid - 30 - s.ax, HPLAN.fire + 5 - s.h); }]);
     hTierStdList(list, lights, x0, x1);   // (the town's standard, by what it is: 45-tiers.js)
-    for (const sg of [-1, 1]) { const lx = round(mid + sg * hTownHalf()), s = hearthSprite('lamp', S.low ? 0 : 1, 0); if (lx < x0 || lx > x1) continue; list.push([HPLAN.n + 2, 2, () => ctx.drawImage(s.cv, lx - s.ax, HPLAN.n + 2 - s.h)]); if (!S.low) { lights.push([lx, HPLAN.n - 30, 40]); shine.push([s, lx - s.ax, HPLAN.n + 2 - s.h]); } }
+    for (const sg of [-1, 1]) { const lx = round(hGateX(sg) - sg * 8), s = hearthSprite('lamp', S.low ? 0 : 1, 0); if (lx < x0 || lx > x1) continue; list.push([HPLAN.n + 2, 2, () => ctx.drawImage(s.cv, lx - s.ax, HPLAN.n + 2 - s.h)]); if (!S.low) { lights.push([lx, HPLAN.n - 30, 40]); shine.push([s, lx - s.ax, HPLAN.n + 2 - s.h]); } }
     if (typeof hWallList === 'function') hWallList(list, lights, x0, x1);
     hNightList(list, lights, x0, x1);   // (torches at the drill yard while recruits drill after dark: 91-builders.js)
   }
@@ -36144,7 +36163,7 @@ function hAmbTick() {
   A.amb = A.amb.filter(u => { if (u.gone || u.dead) return false; if (hDist(u, c) > 860 && !u.onScreen && !hCoNearAny(u, 860)) { u.gone = true; return false; }   /* (nor while a friend is by it: 98-together.js) */ return true; });
   if (A.amb.length >= 13 || HU.t < A.ambT) return; const wd = hCoAny(), of = hFarOften(wd.x, wd.y), few = n => hFarFew(n, of); A.ambT = HU.t + round((200 + Math.random() * 380) / of);   // (the further out they walk, the more often, and the fewer at a time)
   const a = Math.random() * TAU, d = 400 + Math.random() * 130, x = wd.x + cos(a) * d, y = wd.y + sin(a) * d * .68;   // (round one of the wardens, when a friend is here: 99-abroad.js)
-  if (hCoLeast(x, y) < 250 || !hInCountry(x, y, 50) || hFree(x, y, 6, 1) || (abs(x - hMid()) < hTownHalf() + 170 && y > 30 && y < 340) || HC.sites.some(s => hypot(s.x - x, s.y - y) < s.r + 60) || hInCastle(x, y, 90)) return;
+  if (hCoLeast(x, y) < 250 || !hInCountry(x, y, 50) || hFree(x, y, 6, 1) || (hWallIn(x, 162) && y > min(30, HWALL.n) && y < max(340, HWALL.s)) || HC.sites.some(s => hypot(s.x - x, s.y - y) < s.r + 60) || hInCastle(x, y, 90)) return;
   if (typeof hWaySafe === 'function' && hWaySafe(x, y)) return;   // (nothing comes up out of the dark near a lit waystone: 49-wayside.js)
   const R = hRegAt(x, y), day = G.dn > .3, r = Math.random(), b = R.bio, deep = R.ring >= 2 || b === 'ash', L = A.amb, cold = hColdAt(x, y) > .5, prey = (k, n) => { const q = hGameKind(k, x, y, b, cold, day, r); for (let i = 0; i < n; i++) L.push(hBeastUnit(q, x + (i - (k === 'doe' ? 1.5 : 0)) * 27, y + (i & 1) * 10, 1, { calm: 1, brain: HGAME_BRAIN[q] || hPreyBrain, onDie: hWildDie, name: HGAME_NAME[q] || 'a ' + q })); };   // (which of the game it is goes by the land: 68-wildlife.js)
   if (hConqCalm(R)) { if (day && r < .5 && b !== 'ash') prey(r < .25 ? 'hare' : 'doe', 1); return; }   // (a region you have taken: the dark has pulled back from it, and the game comes back. 53-conquest.js)
@@ -36609,7 +36628,7 @@ function hTableIcon(c, x, y, kind, col) {
 // open, pale while one goes up; before the first gate, while one is wanted, the gateways alone. Their words under the pointer
 function hTableWalls(c, P, bx) {
   const lv = hWallLv(); if (!HS.fire || !lv && !hGateAsk()) return;
-  if (lv) { const half = hTownHalf(), a = P(hMid() - half, HWALL.n), z = P(hMid() + half, HWALL.s); c.fillStyle = lv > 1 ? 'rgba(195,199,216,.85)' : 'rgba(192,154,102,.9)'; c.fillRect(a[0], a[1], z[0] - a[0], 1); c.fillRect(a[0], z[1], z[0] - a[0] + 1, 1); c.fillRect(a[0], a[1], 1, z[1] - a[1]); c.fillRect(z[0], a[1], 1, z[1] - a[1]); }
+  if (lv) { const a = P(hGateX(-1) + 8, HWALL.n), z = P(hGateX(1) - 8, HWALL.s); c.fillStyle = lv > 1 ? 'rgba(195,199,216,.85)' : 'rgba(192,154,102,.9)'; c.fillRect(a[0], a[1], z[0] - a[0], 1); c.fillRect(a[0], z[1], z[0] - a[0] + 1, 1); c.fillRect(a[0], a[1], 1, z[1] - a[1]); c.fillRect(z[0], a[1], 1, z[1] - a[1]); }
   for (const sd of [-1, 1]) {
     const g = hGateOf(sd), p = P(hGateX(sd), 184), col = g.lv ? (g.down ? '#ff6b6b' : '#ffd35a') : g.up ? '#e9dcc0' : lv ? '#ff6b6b' : (G.time >> 3) & 1 ? '#ffd35a' : '#fff1a8';
     c.fillStyle = INK; c.fillRect(p[0] - 2, p[1] - 2, 5, 5); c.fillStyle = col; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); bx(p[0] - 2, p[1] - 2, 5, 5);
@@ -37695,6 +37714,14 @@ const hRecipeOk = (L, m) => !m.lv || (L.lv >= m.lv && (!m.tech || hTech(m.tech))
 function hRecipe(L) { const D = HB[L.k]; if (!D.make) return null; const m = D.make[L.rx | 0]; return m && hRecipeOk(L, m) ? m : D.make[0]; }
 const hLotRes = L => HB[L.k].res || hRecipe(L).out;
 const hHands = L => hDef(L).slots + (hTech('guilds') ? 1 : 0);
+// more than one of a kind: what each yard or workshop of a kind makes, against what one alone would (BALANCE_CONFIG.econ
+// .many). Every further one that stands adds a little to them all, one on top of the other. Not a kind the town has only
+// one of; and one still going up does not count. (How many of each kind stand is counted once a tick: every yard asks)
+function hManyK(kind) {
+  if (!HB[kind] || HB[kind].one) return 1; const S = HS, E = HEC, M = BALANCE_CONFIG.econ.many;
+  if (E.manyT !== TOWN.t || E.manyOf !== S.lots) { E.manyT = TOWN.t; E.manyOf = S.lots; E.many = {}; for (const k in S.lots) { const L = S.lots[k]; if (L.lv > 0) E.many[L.k] = (E.many[L.k] || 0) + 1; } }
+  return (1 + M.each) ** max(0, min(E.many[kind] || 0, M.most) - 1);
+}
 // how hard a yard works against its plain rate: full bellies, water and the mill, what the council has learned
 function hWorkK(L) {
   const D = HB[L.k], hun = HS.hungry > 6 && D.res !== 'food' ? BALANCE_CONFIG.flow.hungry : 1; let k = hun;   // (hungry hands work slower, but not at the fields: 5.17)
@@ -37708,6 +37735,7 @@ function hWorkK(L) {
   if (hTech('tools')) k *= 1.2;
   k *= L.vk || 1;   // (how content its hands are at home, and their turns of mind: 55-homes.js)
   k = min(k, hun * BALANCE_CONFIG.econ.yieldMost);   // (all the arts and tools together, at most: BALANCE_CONFIG.econ)
+  k *= hManyK(L.k);   // (and the more of a kind stand, the better each of them does: BALANCE_CONFIG.econ.many)
   if (L.k === 'farm') k *= hTraitK('field');   // (and the land itself: 90-flow.js)
   const m = hRecipe(L); if (m && m.k) k *= m.k;
   return k;
@@ -39116,16 +39144,17 @@ function hVilRoute() {
 }
 function hVilProps() {
   const S = HS, r = hReach(), key = S.fire + ':' + r + ':' + hRealmOn() + ':' + hMid() + ':' + HFREE.gen + ':' + Object.keys(S.lots).filter(k => hKeyRow(k) === 's' && S.lots[k].lv > 0).map(k => k + S.lots[k].lv).join(','); if (HVIL.pk === key) return HVIL.props; HVIL.pk = key;
-  // (the green and the market place are kept clear of buildings for good; a garden tree, a fence or a signpost that a
-  // building has been put down over is not there: 47-freeform.js)
-  const mid = hMid(), P = [], f = S.fire, put = (k, lv, seed, x, y, o) => { if ((k === 'tree' || k === 'fence' || k === 'signpost') && hUnderLot(x, y)) return; P.push(Object.assign({ k, lv, seed, x: round(x), y }, o || {})); };
+  // (the hearth's square is kept clear of buildings for good, and the market place from a great fire on; a garden tree, a
+  // fence, a signpost, the cookfire, the notice board, a stall or the fountain that a building has been put down over is
+  // not there, and the belfry stands elsewhere on the green: 47-freeform.js)
+  const mid = hMid(), P = [], f = S.fire, put = (k, lv, seed, x, y, o) => { const w = { tree: 0, fence: 0, signpost: 0, cookfire: 8, board: 8, fountain: 12, stall: 14 }[k]; if (w !== undefined && [0, -w, w].some(d => hUnderLot(x + d, y))) return; P.push(Object.assign({ k, lv, seed, x: round(x), y }, o || {})); };
   if (f === 1) { put('logseat', 1, 1, mid - 50, 154); put('logseat', 0, 2, mid + 50, 154); }   // (two logs drawn up to a first fire, till there are benches: 56-fireside.js)
   if (f >= 2) { put('bench', 0, 1, mid - 52, 151, { seats: [-4, 4] }); put('bench', 0, 2, mid + 52, 151, { seats: [-4, 4] }); put('cookfire', 1, 3, mid - 72, 217, { fire: 1 }); }
   if (f >= 2 && hRealmOn()) put('board', 0, 4, mid + 72, 216, { board: 1 });
-  if (f >= 2) put('belfry', 0, 7, mid + 74, 140, { bell: 1 });   // (the alarm bell, on the green beside the keep: 43-defence.js)
+  if (f >= 2) { const q = [[74, 140], [-74, 140]].find(q => ![-15, 0, 13].some(d => hUnderLot(mid + q[0] + d, q[1]))) || [43, 139]; put('belfry', 0, 7, mid + q[0], q[1], { bell: 1 }); }   // (the alarm bell, on the green beside the keep: 43-defence.js. Where a building stands on its ground, on the other side of the green, or by the bench)
   if (f >= 3) { put('stall', 0, 0, mid - 40, 225, { stall: 0, g: (SEED >> 2) & 3 }); put('stall', 0, 0, mid + 40, 225, { stall: 1, g: ((SEED >> 2) + 1) & 3 }); }
   if (f >= 5) put('fountain', f >= 8 ? 1 : 0, 5, mid, 222, { fountain: 1 });
-  if (f >= 1) for (const sg of [-1, 1]) put('signpost', sg < 0 ? 0 : 1, 6, mid + sg * (hTownHalf() - 12), HPLAN.r1 + 10);
+  if (f >= 1) for (const sg of [-1, 1]) put('signpost', sg < 0 ? 0 : 1, 6, hGateX(sg) - sg * 20, HPLAN.r1 + 10);
   // trees in the gardens behind the far row; fences along the yards of the near row, and a bush at the end of each
   for (let g = 1; g < r; g++) for (const sg of [-1, 1]) {
     const x = mid + sg * (148 + 72 * (g - 1)), q = hh(g, sg + 3, SEED + 41), TE = max(1, BALANCE_CONFIG.space.treeEvery | 0); if (g % TE === 0 || TE === 1) put('tree', q < .62 ? 0 : 1, (g * 7 + sg * 3 + 9) & 31, x + round((q - .5) * 12), 128 + round(q * 7));   // (room to breathe: a garden tree behind every treeEvery-th gap, between the lamps)
@@ -39157,7 +39186,7 @@ function hVilList(list, lights, shine, x0, x1) {
   // bunting from lamp to lamp along the far side: for a festival, and for good once the fire is a crown of embers or the
   // town is a walled town (45-tiers.js)
   if (V.fest > 0 || S.fire >= 7 || hTierHas(4)) {
-    const N = lamps.filter(l => l.id[0] === 'n').map(l => l.x).concat([mid - hTownHalf(), mid + hTownHalf()]).sort((a, b) => a - b);
+    const N = lamps.filter(l => l.id[0] === 'n').map(l => l.x).concat([hGateX(-1) + 8, hGateX(1) - 8]).sort((a, b) => a - b);
     for (let i = 0; i + 1 < N.length; i++) { const xa = N[i], xb = N[i + 1]; if (xb < x0 || xa > x1 || (xa < mid && xb > mid)) continue; list.push([HPLAN.n + 4, 2, () => hVilBunting(ctx, xa + 3, xb - 2, HPLAN.n - 31)]); }
   }
   hVilPeopleList(list, lights, x0, x1);
@@ -39387,7 +39416,7 @@ function hVilCheer(x) {
 }
 // goods in off the realm's roads: a carter pushes them up the street to the store (sd: by which road)
 function hVilCart(good, sd = Math.random() < .5 ? -1 : 1) {
-  if (!HS.fire || hVilCount('cart') >= 2) return; const mid = hMid(), x = mid + sd * (hTownHalf() + 110);
+  if (!HS.fire || hVilCount('cart') >= 2) return; const x = hGateX(sd) + sd * 102;
   const gd = { food: 1, wood: 4, planks: 4, stone: 5, blocks: 5, iron: 2, steel: 2, ore: 2, ember: 3, crystal: 2, relics: 2 }[good] || 1;
   const e = hVilNew('cart', x, HPLAN.walk + 2, { hx: x, hy: HPLAN.walk + 2, side: sd, st: 'in', gd, load: 1, sk: 23 + ((Math.random() * 3) | 0) }); e.lane = HPLAN.walk + 2; e.face = -sd;
 }
@@ -41004,7 +41033,7 @@ function hBestTick() {
   B.live = B.live.filter(u => { if (u.gone || u.dead) return false; if (!u.boss && hCoLeast(u.x, u.y) > 940 && !u.onScreen) { u.gone = true; return false; } return true; });
   if (HU.t < B.t || c.st === 'down' || B.live.filter(u => !u.boss).length >= 9) return; const wd = hCoAny(), of = hFarOften(wd.x, wd.y), few = n => hFarFew(n, of); B.t = HU.t + round((560 + Math.random() * 640) / of);   // (the further out they walk, the more often, and the fewer at a time: 17-sites.js hFarOften)
   const a = Math.random() * TAU, d = 420 + Math.random() * 120, x = wd.x + cos(a) * d, y = wd.y + sin(a) * d * .68;
-  if (hCoLeast(x, y) < 250 || !hInCountry(x, y, 50) || hFree(x, y, 8, 2) || (abs(x - hMid()) < hTownHalf() + 200 && y > 0 && y < 370) || HC.sites.some(s => hypot(s.x - x, s.y - y) < s.r + 80) || (HC.wild || []).some(s => hypot(s.x - x, s.y - y) < s.r + 70)) return;
+  if (hCoLeast(x, y) < 250 || !hInCountry(x, y, 50) || hFree(x, y, 8, 2) || (hWallIn(x, 192) && y > min(0, HWALL.n) && y < max(370, HWALL.s)) || HC.sites.some(s => hypot(s.x - x, s.y - y) < s.r + 80) || (HC.wild || []).some(s => hypot(s.x - x, s.y - y) < s.r + 70)) return;
   const R = hRegAt(x, y), night = G.dn <= .3, b = R.bio, r = Math.random(), ring = max(0, (R.ring | 0) - hConqRing(R)), L = B.live;
   if (hConqCalm(R)) return;   // (a region you have taken: most of the time nothing hunts there, and what does is gentler. 53-conquest.js)
   if (R.home) { if (!night && b !== 'ash' && r < .12 && hTownDay() > 2) hSpirits(x, y, 1, L); return; }   // (the home vale stays as gentle as it was)
@@ -43782,9 +43811,9 @@ function hGateFrames(list, x0, x1) {
 }
 // the ring and its gates, as things that stand (the renderer asks, with the rest of the town)
 function hWallList(list, lights, x0, x1) {
-  const S = HS, lv = hWallLv(); hGateFrames(list, x0, x1); if (!lv) return; const mid = hMid(), X = round(hTownHalf() + 8), W = X * 2 + 8, key = X + ':' + lv, quiet = !hRaidOn() && G.dn > .3, lit = S.fire > 0 && !S.low, fk = hFlameK();
+  const S = HS, lv = hWallLv(); hGateFrames(list, x0, x1); if (!lv) return; const xw = round(hGateX(-1)), xe = round(hGateX(1)), W = xe - xw + 8, key = W + ':' + lv, quiet = !hRaidOn() && G.dn > .3, lit = S.fire > 0 && !S.low, fk = hFlameK();
   if (HWCV.key !== key) { HWCV.key = key; [HWCV.cv, HWCV.torch] = hWallPaint(W, lv); }
-  const cv = HWCV.cv, wx = mid - X - 4;
+  const cv = HWCV.cv, wx = xw - 4;
   for (const y of [HWALL.n, HWALL.s]) {
     const top = y + 3 - cv.height;
     list.push([y + 2, 2, () => { ctx.drawImage(cv, wx, top); for (const b of HWALL.posts) if (b.y0 + 2 === y && b.px > x0 - 20 && b.px < x1 + 20) hPosternDraw(ctx, b.px, y + 2, lv, b.shut); if (lit) for (const q of HWCV.torch) { const tx = wx + q[0]; if (tx > x0 && tx < x1) hFlame(ctx, tx, top + q[1], 1.2, fk); } }]);
@@ -43793,7 +43822,7 @@ function hWallList(list, lights, x0, x1) {
   hSentryList(list, x0, x1, lv, cv, wx);   // (the sentries on the north wall: 43-defence.js)
   const ct = hearthSprite('ctower', lv, 0);
   for (const sg of [-1, 1]) {
-    const x = mid + sg * X, g = hGateOf(sg); if (x < x0 - 40 || x > x1 + 40) continue;
+    const x = sg < 0 ? xw : xe, g = hGateOf(sg); if (x < x0 - 40 || x > x1 + 40) continue;
     // its corners
     for (const y of [HWALL.n, HWALL.s]) { list.push([y + 3, 2, () => hTowerDraw(ctx, ct, x, y + 4, lit, fk)]); if (lit) for (const q of ct.fire) lights.push([x - ct.ax + q[0], y + 4 - ct.h + q[1] - 3, 32]); }
     // the wall that runs up the screen: a slab every four, merlons on every other pair, a gap where the road goes through
@@ -44585,17 +44614,17 @@ const HTL = { wk: '', wood: null };
 // the trees just past either gate that a woodcutter can walk to, nearest first: [stand x, y, facing, the tree's x, y].
 // Not the trees by the road itself, nor any by a stronghold or a den; worked out again when the town or its light changes
 function hWoodSpots(sg) {
-  const C = HC, mid = hMid(), half = hTownHalf(), key = C.key + ':' + mid + ':' + half;
+  const C = HC, key = C.key + ':' + hGateX(-1) + ':' + hGateX(1);
   if (HTL.wk !== key || !HTL.wood) {
     HTL.wk = key; HTL.wood = {};
     for (const s of [-1, 1]) {
-      const gx = mid + s * (half + 8), xa = s < 0 ? gx - 300 : gx + 24, xb = s < 0 ? gx - 24 : gx + 300, ya = 34, yb = 334, out = [];
+      const gx = hGateX(s), xa = s < 0 ? gx - 300 : gx + 24, xb = s < 0 ? gx - 24 : gx + 300, ya = 34, yb = 334, out = [];
       for (let j = max(0, floor((ya - C.y0) / 256)); j <= min((C.H >> 8) - 1, floor((yb - C.y0) / 256)); j++)
         for (let i = max(0, floor((xa - C.x0) / 256)); i <= min((C.W >> 8) - 1, floor((xb - C.x0) / 256)); i++)
           for (const t of hThings(i, j)) {
             const ty = t[0], tx = t[1], lv = t[3]; if (t[2] !== 'wild' || !(lv === 0 || (lv >= 2 && lv <= 5) || (lv >= 12 && lv <= 14)) || tx < xa || tx > xb || ty < ya || ty > yb || abs(ty - 184) < 24) continue;
             const sx = tx - s * 7, sy = ty + 1;
-            if (abs(sx - mid) < half + 28 || !hInCountry(sx, sy, 20) || !hOpenLine(sx, 184, sx, sy, 0) || hInCastle(sx, sy, 240) || C.sites.some(q => q.kind !== 'grove' && hypot(q.x - sx, q.y - sy) < q.r + 120)) continue;
+            if ((sx - gx) * s < 20 || !hInCountry(sx, sy, 20) || !hOpenLine(sx, 184, sx, sy, 0) || hInCastle(sx, sy, 240) || C.sites.some(q => q.kind !== 'grove' && hypot(q.x - sx, q.y - sy) < q.r + 120)) continue;
             out.push([sx, sy, s, tx, ty, abs(sx - gx) + abs(sy - 184) * .7 + (hBoleCan(tx, ty, lv) ? 0 : 500)]);   // (a tree that can come down before one that cannot: 68-treelife.js)
           }
       out.sort((a, b) => a[5] - b[5]); HTL.wood[s] = out.slice(0, 8);
@@ -46047,6 +46076,7 @@ function hTreeCard(c, x, y, w, h, T, B) {
 //  they walk most they wear tracks, then paths, into the ground; a path is quicker underfoot, and the way-finder keeps to it.
 //    hClaim / hOnClaim    the land, and whether a point is on it        hFoot / hLotBox   a kind's squares, a lot's ground
 //    hFreeWhy             why a kind cannot go at a point ('' if it can)   hBuildAt   put one down there
+//    hWallFix             where the town's walls stand: just outside the land, and past any building in their way
 //    hFell*               trees marked for felling, and the felling      hWear*     the worn paths     hRoute   walking round
 //  A tile is kept in the save by where it lies from the hearth's own tile (hTref), not by where it lies in the country.
 // ============================================================
@@ -46101,7 +46131,30 @@ const hBrazierSay = n => n > 0 ? ['+' + n + (n === 1 ? ' square' : ' squares'), 
 // each tick: the walls stand just outside the land, and so many ways may be looked for
 function hClaimFix() {
   const A = hClaim(); HFREE.rt = BALANCE_CONFIG.route.perTick; if (HFREE.fixed === A.key) return;
-  HFREE.fixed = A.key; HWALL.n = round(A.cy - A.ry - 10); HWALL.s = round(A.cy + A.ry + 10);
+  HFREE.fixed = A.key; hWallFix();
+}
+
+// ---------------- the walls' lines ----------------
+// The walls stand just outside the land. But no building stands in a wall: where the land's edge runs through one, or hard
+// by it (it was put down in a brazier's ring before the land came out so far, or before there was a wall, or it has been
+// raised wider since), that whole side stands further out, past it, with its corners and its gate, and it comes in again
+// when the building is gone or the land has grown past it. Nothing of this is kept with the town: it is worked out from
+// the lots and the land, whenever the land changes (hClaimFix) and whenever the ground is read again (7-raids.js
+// hWallBlocks). A line goes by its number: 0 the west side's x, 1 the north run's y, 2 the east side's x, 3 the south run's y.
+// which of the lines q run through a box, or nearer to it than m ([across the screen, up or down it])
+const hWallOn = (b, q, m) => { const g = [b[0] - m[0], b[1] - m[1], b[2] + m[0], b[3] + m[1]]; return [0, 1, 2, 3].filter(i => { const a = i & 1, z = 1 - a; return g[a] < q[i] && g[a + 2] > q[i] && g[z] < q[z + 2] && g[z + 2] > q[z]; }); };
+// where line i stands once it has gone past a box; null if that is further out than a wall ever stands
+const hWallPast = (b, i) => { const W = BALANCE_CONFIG.build.wall, v = b[i] + (i < 2 ? -1 : 1) * W.near[i & 1], far = i & 1 ? W.far[i === 1 ? 1 : 2] : hMid() + (i - 1) * W.far[0]; return (i < 2 ? v < far : v > far) ? null : v; };
+// the four lines worked out: HWALL.n and .s, and in .w and .e how much further out than the land's own edge the two sides
+// stand. Past one building there may be the next, so they are looked at again until nothing stands in them; it makes no
+// difference which lot is asked first. The old street's plots lie inside every wall there can be and are not asked, and a
+// fence or a dry-stone wall runs up to the town's wall and on: the wall does not move for one
+function hWallFix() {
+  const A = hClaim(), S = HS, mid = hMid(), c = BALANCE_CONFIG.build.cell, W = BALANCE_CONFIG.build.wall, at = [mid - A.rx - 8, round(A.cy - A.ry - 10), mid + A.rx + 8, round(A.cy + A.ry + 10)], P = []; let q = at, more = 1;
+  for (const k in S.lots) { const L = S.lots[k], D = HB[L.k]; if (L.x !== undefined && D && !D.run) P.push(hLotBox(k)); }
+  { const o = S.sanct && !S.sanct.lit && hSanctAt('oldfire'); if (o) P.push([o.x - c / 2, o.y - c, o.x + c / 2, o.y]); }   // (the sanctuary's old brazier, cold still, on the ground it will have when it burns: 48-sanctuary.js)
+  while (more) { more = 0; const n = q.slice(); for (const b of P) for (const i of hWallOn(b, q, b[2] - b[0] > c ? W.wide : W.small)) { const v = hWallPast(b, i); if (v !== null && (i < 2 ? v < n[i] : v > n[i])) { n[i] = v; more = 1; } } q = n; }
+  HWALL.w = at[0] - q[0]; HWALL.n = q[1]; HWALL.e = q[2] - at[2]; HWALL.s = q[3];
 }
 
 // ---------------- what a building covers ----------------
@@ -46173,7 +46226,10 @@ function hSpotWhy(kind, box, skip, grow) {
   // the ground kept clear about the hearth, the walls and gates, the places of the wild, and every other building (with
   // the step before its door)
   const mid = hMid(); for (const n in B.kept) { if (B.keptFrom[n] && S.fire < B.keptFrom[n]) continue; const q = B.kept[n]; if (hBoxHit(box, [mid + q[0], q[1], mid + q[2], q[3]])) return HKEPT[n] + ' is kept clear'; }   // (keptFrom: the market place waits for the market)
-  for (const b of C.blocks) if (!b.lot && hBoxHit(box, [b.x0, b.y0, b.x1, b.y1])) return b.wall || b.g ? 'the wall is in the way' : 'something stands here';
+  // (seen from the front nothing new stands up against a wall or in the side of one: what is wider than a square keeps a
+  // few steps off. A building raised wider is not held back by one: the wall goes round it, as far out as a wall can go)
+  if (hWallLv() && hWallOn(box, hWallQ(), grow || x1 - x0 <= B.cell ? B.wall.small : B.wall.near).some(i => !grow || hWallPast(box, i) === null)) return 'the wall is in the way';
+  for (const b of C.blocks) if (!b.lot && !(grow && (b.pal || b.g)) && hBoxHit(box, [b.x0, b.y0, b.x1, b.y1])) return b.wall || b.g ? 'the wall is in the way' : 'something stands here';
   // (with the step before each door kept: two decorations need none between them, 58-decor.js)
   const dec = !!HB[kind].decor, [fw0, fd0] = hFoot(kind, 1, 0), small = fw0 <= B.step.upTo && fd0 <= B.step.upTo;
   // (room to breathe: a new building of three squares or more keeps a gap beside and behind it to the next, and a small one
@@ -46367,8 +46423,8 @@ function hFreeLoad(S, d) {
   S.lid = max(S.lid | 0, d.lid | 0); for (const k in S.lots) if (k[0] === 'b') S.lid = max(S.lid, parseInt(k.slice(1), 10) | 0); S.fellB = clamp(num(d.fellB, 0), 0, 1);
 }
 function hFreeSave() { const S = HS; return { cut: S.cut, burnt: S.burnt || [], mud: [r2(S.mud || 0), r2(S.dry || 0)], fell: S.fell, wear: hWearSave(), lid: S.lid | 0, fellB: r2(S.fellB || 0) }; }
-// whether a point of the ground lies under a building put down where you liked: a lamp, a garden tree, a fence or a
-// signpost of the old street that stood there makes way for it (25-village.js)
+// whether a point of the ground lies under a building put down where you liked: a lamp, a garden tree, a fence, a
+// signpost or a thing of the market that stood there makes way for it (25-village.js)
 function hUnderLot(x, y) {
   const F = HFREE; if (F.ulg !== F.gen || F.ulh !== HS) { F.ulg = F.gen; F.ulh = HS; F.ul = []; for (const k in HS.lots) if (HS.lots[k].x !== undefined) F.ul.push(hLotBox(k)); }
   for (const b of F.ul) if (x > b[0] && x < b[2] && y > b[1] && y <= b[3]) return true; return false;
@@ -48971,10 +49027,10 @@ const hSideLit = () => !!HS && HS.fire > 0 && !HS.low;
 // Late in the day the idle go to the fire: to a seat first, then to a ring on the ground before it (25-village.js hVilSpots).
 // Where there are three of them or more the first has something to do for the rest: stirs the pot while there is supper, and
 // tells a story when there is not. [x, y, act, -, which way they face]
-const hPotAt = () => HS.fire >= 3 ? [hMid() - 72, 217, 1] : [hMid(), HPLAN.fire, 0];   // (the cookfire's, once there is one with a pot of its own; else over the hearth itself. The third: on which side of it to stand)
+const hPotAt = () => HS.fire < 3 ? [hMid(), HPLAN.fire, 0] : hVilProps().some(p => p.fire) ? [hMid() - 72, 217, 1] : null;   // (the cookfire's, once there is one with a pot of its own; else over the hearth itself. The third: on which side of it to stand. None while a building stands on the cookfire's ground: 25-village.js)
 const hTellAt = () => [hMid() + (HS.fire >= 3 ? 30 : 24), HPLAN.fire + 5, 'tell', 0, -1];
 function hStirAt() { const p = hPotAt(); return p[2] ? [p[0] + 13, p[1] + 1, 'stir', 0, -1] : [p[0] + 20, p[1] + 4, 'stir', 0, -1]; }
-function hEveSpot(k, spots) { const A = HSIDE; if (A.et !== TOWN.t) { A.et = TOWN.t; A.eve = HS.folk.filter(g => g.st === 'idle' && !g.job && !g.out).length; } const c = A.eve > 2 ? 1 : 0; return c && !k ? (hSupOn() ? hStirAt() : hTellAt()) : spots[(k - c) % spots.length]; }
+function hEveSpot(k, spots) { const A = HSIDE; if (A.et !== TOWN.t) { A.et = TOWN.t; A.eve = HS.folk.filter(g => g.st === 'idle' && !g.job && !g.out).length; } const c = A.eve > 2 ? 1 : 0; return c && !k ? (hSupOn() && hPotAt() ? hStirAt() : hTellAt()) : spots[(k - c) % spots.length]; }
 // by day: one of the seats, if nobody idle has it
 function hSeatFree(f) {
   if (!hSideLit() || Math.random() > BALANCE_CONFIG.fireside.seat) return null;
@@ -49155,7 +49211,7 @@ function hSideNear(put) { const D = HSIDE.dog; if (D && !D.mv && !D.bark && D.st
 function hSideTick() {
   const S = HS, A = HSIDE, F = BALANCE_CONFIG.fireside, u = HU.cmd; if (!S || !HC.k) return; if (A.key !== HC.key) hSideBegin();
   if (TOWN.t % 30 === 11 || !A.bare.length) { A.bare = S.fire ? S.folk.filter(f => f.home !== undefined && !(f.home && S.lots[f.home] && S.lots[f.home].lv > 0)) : []; A.rolls = A.bare.length ? hRolls().slice(0, A.bare.length) : []; }
-  if (hSideLit() && TOWN.t % 27 === 4 && !fxPlain() && abs(hMid() - TOWN.camX) < 420) { const p = hPotAt(); hFx('steam', p[0] + (S.fire === 1 ? 11 : 0) + frand(-1, 1), p[1] - (S.fire === 1 ? 13 : p[2] ? 13 : 17), { life: 42, ph: frand(TAU) }); }   // (off the kettle, or the pot)
+  if (hSideLit() && TOWN.t % 27 === 4 && !fxPlain() && abs(hMid() - TOWN.camX) < 420) { const p = hPotAt(); if (p) hFx('steam', p[0] + (S.fire === 1 ? 11 : 0) + frand(-1, 1), p[1] - (S.fire === 1 ? 13 : p[2] ? 13 : 17), { life: 42, ph: frand(TAU) }); }   // (off the kettle, or the pot)
   if (u && !u.dead) {
     const far = hypot(u.x - hMid(), u.y - HPLAN.fire); A.by = far < 90 ? 1 : A.by === 1 ? (far > 120 ? 2 : 1) : A.by === 2 && far < 200 ? 2 : 0;   // (2: on the way out from it)
     if (S.fire && far > F.out) A.away = 1; else if (A.away && far < F.meet && u.st !== 'down' && !hVilAlarm()) { A.away = 0; hSideHail(u); }
@@ -49385,7 +49441,7 @@ function hEvSpawn() {
   const ev = HS.life.ev; if (!ev) return; const here = !!ev.told, k = ev.k, mid = hMid(), n = k === 'refugees' ? ev.n : 1, look = k === 'refugees' ? 'refugee' : k === 'festival' ? 'crier' : k;
   for (const e of HVIL.ppl) if (e.k === 'visit' && e.ev === k && !e.gone) e.gone = 1;   // (any left from before go at once)
   for (let i = 0; i < n; i++) {
-    const p = hEvSpot(k, i, ev), sd = p[0] < mid ? -1 : 1, d = k === 'festival' ? hVilDoor(p[0], true) : [mid + sd * (hTownHalf() + 110 + i * 12), HPLAN.walk + 2];
+    const p = hEvSpot(k, i, ev), sd = p[0] < mid ? -1 : 1, d = k === 'festival' ? hVilDoor(p[0], true) : [hGateX(sd) + sd * (102 + i * 12), HPLAN.walk + 2];
     const sk = k === 'stranger' ? 27 : 20 + ((hh(i, ev.seed, 5) * 8) | 0);
     const e = hVilNew('visit', here ? p[0] : d[0], here ? p[1] : d[1], { ev: k, i, hx: d[0], hy: d[1], sx: p[0], sy: p[1], sf: p[2], st: here ? 'wait' : 'go', sk, skin: hTradeSk(sk, look), hat: HHAT[look], lane: HPLAN.walk + 2 + (i % 3) * 2 });
     if (k === 'peddler') Object.assign(e, { cart: 1, load: 1, gd: 2 });
@@ -50126,7 +50182,7 @@ function hPostDay(d) {
   const S = HS, O = HEXP.outpost; if (!S || !S.post) return;
   S.post.list.forEach((p, i) => { if (p.d >= d || S.post.carts.length >= 12) return; const R = HC.regs[p.reg], bio = R ? R.bio : 'vale', F = O.finds[bio] || [], f = F.length && Math.random() < O.find ? F[(Math.random() * F.length) | 0] : ''; S.post.carts.push({ i, t: 0, g: Object.assign({}, O.cart[bio] || O.cart.vale), f }); });
 }
-const hCartHome = p => [hMid() + (p.x < hMid() ? -1 : 1) * (hTownHalf() + 30), 184];
+const hCartHome = p => { const sd = p.x < hMid() ? -1 : 1; return [hGateX(sd) + sd * 22, 184]; };
 const hCartLen = p => { const [hx, hy] = hCartHome(p); return max(60, hypot(hx - p.x, hy - p.y) / HEXP.outpost.speed); };
 const hCartPos = (p, q) => { const [hx, hy] = hCartHome(p), k = clamp(q.t / hCartLen(p), 0, 1); return [lerp(p.x, hx, k), lerp(p.y + 10, hy, k)]; };
 function hCartsTick(S) {
@@ -51056,7 +51112,7 @@ function hRiderMeek(r, R) {
 function hHeldHome(r) {
   const S = HS, T = hTies(), ri = S.rivals.indexOf(r), back = T.held.filter(h => h[0] === ri); if (!back.length) return; T.held = T.held.filter(h => h[0] !== ri);
   const s = HC.sites[r.site], sg = s && s.x < hMid() ? -1 : 1;
-  for (const h of back) { const f = hFolkNew(h[1], h[2], null); f.x = f.px = hMid() + sg * (hTownHalf() + 150); f.st = 'come'; hGo(f, hMid() + sg * 30, HPLAN.fire + 6); S.folk.push(f); }
+  for (const h of back) { const f = hFolkNew(h[1], h[2], null); f.x = f.px = hGateX(sg) + sg * 142; f.st = 'come'; hGo(f, hMid() + sg * 30, HPLAN.fire + 6); S.folk.push(f); }
   hAssign(); hSay(back.map(h => h[1]).join(' and ') + (back.length > 1 ? ' come' : ' comes') + ' home from ' + r.hold + ' with the peace.', '#7ddc6f'); G.dirty = true;
 }
 // an envoy of yours to a rival (R > HEARTHS): silver, a road there and back, and a card when they are home
@@ -56492,7 +56548,7 @@ function hMoonLot(x) { let b = null, bd = 1e9; for (const k of hMoonHomes()) { c
 // one of the dark, down a road (sd: -1 the west, 1 the east), sent for the hearth, a house, the store or the fire. Under a
 // blood moon none of them runs (a beaten wolf would lead the soldiers off down the road after it for the rest of the night)
 function hMoonSpawn(S, kind, role, sd) {
-  const x = hMid() + sd * (hTownHalf() + 260 + Math.random() * 220), y = 184 + frand(-90, 90), u = hCre(kind, x, y, { team: 2, brain: hMoonBrain, moon: 1, mrole: role, nerve: 999 });
+  const x = hGateX(sd) + sd * (252 + Math.random() * 220), y = 184 + frand(-90, 90), u = hCre(kind, x, y, { team: 2, brain: hMoonBrain, moon: 1, mrole: role, nerve: 999 });
   if (role === 'house') u.mlot = hMoonLot(x); HEND.horde.push(u); return u;
 }
 // the hollow warden: a corrupted knight, taller and far harder to bring down (moon.champ), with a boss bar (34-grimoire.js hBossBar)
@@ -57737,9 +57793,9 @@ function hSiteTip(key) {
 // 14-view.js, 25-village.js). Read once a tick
 function hWorkLights() {
   const S = HS; if (HWORK.lightT === TOWN.t && HWORK.lights) return HWORK.lights; HWORK.lightT = TOWN.t; const out = HWORK.lights = [];
-  if (!S.fire || S.low) return out; const mid = hMid();
+  if (!S.fire || S.low) return out;
   for (const l of hVilLamps()) if (HVIL.lit[l.id]) out.push([l.x, l.y]);
-  for (const sg of [-1, 1]) out.push([round(mid + sg * hTownHalf()), HPLAN.n + 2]);
+  for (const sg of [-1, 1]) out.push([round(hGateX(sg) - sg * 8), HPLAN.n + 2]);
   for (const k in S.lots) { const L = S.lots[k]; if (L.lv > 0 && (L.k === 'lamp' || L.k === 'brazier' || L.k === 'campfire')) out.push(hLotAt(k)); }
   return out;
 }
@@ -58713,7 +58769,7 @@ const HTHR = { w: null, lone: [], shoo: [] };
 
 // ---------------- inside the walls ----------------
 // (the box the squads at their posts keep, 6-army.js hSquadKeep: between the gates, between the walls' rows)
-function hInWalls(o, m = 4) { return abs(o.x - hMid()) < hTownHalf() + m && o.y > 104 - (m - 4) && o.y < 276 + (m - 4); }
+function hInWalls(o, m = 4) { return hWallIn(o.x, m - 8) && o.y > 104 - (m - 4) && o.y < 276 + (m - 4); }
 // a beast of the wild (a wolf, a boar, a bear, a dire wolf: not game): one alone is the watch's, not the bell's
 const hBellBeast = o => o.team === 1 && !o.prey;
 // everything inside the walls that means harm now (a calm beast is walked out instead: hShooTick)
@@ -60472,9 +60528,15 @@ function hKingSpot(kind, seed) {
   if (!best && HKING.act) HKING.full.push(F);
   return best;
 }
+// whether nothing has been put down on the hall's own ground behind the fire, as wide as the hall will ever be (the old
+// street's plots were laid out beside it, and are not in its way)
+function hKingHallClear() {
+  const c = BALANCE_CONFIG.build.cell, [fw, fd] = hFoot('keep', HB.keep.lv.length, 0), x = hMid(), y = HPLAN.keep, b = [x - fw * c / 2, y - fd * c, x + fw * c / 2, y];
+  for (const k in HS.lots) if (HS.lots[k].x !== undefined && hBoxHit(b, hLotBox(k))) return false; return true;
+}
 function hKingPut(kind) {
   const D = HB[kind]; if (!D || !hKingSpare(D.lv[0].c)) return false;
-  if (kind === 'keep') { if (HS.lots[HKEEP] || hKindWhy('keep') || hWhyNot(HKEEP, 'keep')) return false; hBuild(HKEEP, 'keep'); if (!HS.lots[HKEEP]) return false; }   // (the town's own hall has its one place, behind the fire: his, once it stands)
+  if (kind === 'keep' && hKingHallClear()) { if (HS.lots[HKEEP] || hKindWhy('keep') || hWhyNot(HKEEP, 'keep')) return false; hBuild(HKEEP, 'keep'); if (!HS.lots[HKEEP]) return false; }   // (the town's own hall has its place behind the fire: his, once it stands. With another building on that ground it goes where any other may, by the next line)
   else { if (hKindWhy(kind)) return false; const seed = (Math.random() * 97) | 0, at = hKingSpot(kind, seed); if (!at || !hBuildAt(kind, at[0], at[1], seed)) return false; }
   hKingSay('By the king\'s order a ' + D.lv[0].n.toLowerCase() + ' is going up.'); return true;
 }
@@ -60714,8 +60776,8 @@ function hMapView(c, vx, vy, w, h) {
   }
   // the town: its walls (once raised) and a gateway on each road, and the fire
   if (S.fire) {
-    const lv = hWallLv(), half = hTownHalf(), lit = TOWN.t - M.wt < HMAPC().walls && b;
-    if (lv > 0) { const a = P(hMid() - half, HWALL.n), z = P(hMid() + half, HWALL.s), lw = k >= 2 ? 2 : 1; c.fillStyle = lit ? '#ffd35a' : lv > 1 ? '#c3c7d8' : '#c09a66'; c.fillRect(a[0], a[1], z[0] - a[0], lw); c.fillRect(a[0], z[1] - lw, z[0] - a[0], lw); c.fillRect(a[0], a[1], lw, z[1] - a[1]); c.fillRect(z[0] - lw, a[1], lw, z[1] - a[1]); mk('wall', [round((a[0] + z[0]) / 2), a[1]], 'the walls', [['THE WALLS', '#c3c7d8'], [HGATE[lv].n.toLowerCase(), '#e9dcc0']]); }
+    const lv = hWallLv(), lit = TOWN.t - M.wt < HMAPC().walls && b;
+    if (lv > 0) { const a = P(hGateX(-1) + 8, HWALL.n), z = P(hGateX(1) - 8, HWALL.s), lw = k >= 2 ? 2 : 1; c.fillStyle = lit ? '#ffd35a' : lv > 1 ? '#c3c7d8' : '#c09a66'; c.fillRect(a[0], a[1], z[0] - a[0], lw); c.fillRect(a[0], z[1] - lw, z[0] - a[0], lw); c.fillRect(a[0], a[1], lw, z[1] - a[1]); c.fillRect(z[0] - lw, a[1], lw, z[1] - a[1]); mk('wall', [round((a[0] + z[0]) / 2), a[1]], 'the walls', [['THE WALLS', '#c3c7d8'], [HGATE[lv].n.toLowerCase(), '#e9dcc0']]); }
     for (const sd of [-1, 1]) { const g = hGateOf(sd), p = P(hGateX(sd), 184), wd = hSideW(sd); c.fillStyle = INK; c.fillRect(p[0] - 2, p[1] - 3, 5, 7); c.fillStyle = g.lv ? (g.lv > 1 ? '#c3c7d8' : '#d9a066') : lv ? '#ff9a8a' : '#6a6485'; c.fillRect(p[0] - 1, p[1] - 2, 3, 5); mk('gate', p, wd + ' gate', [[(g.lv ? 'THE ' + wd + ' GATE' : 'THE ' + wd + ' GATEWAY').toUpperCase(), '#ffd35a'], [g.lv ? HGATE[g.lv].n.toLowerCase() : lv ? 'open: no gate across the road here' : 'the road at the lamp: a gate goes here', '#e9dcc0']]); }
   }
   { const p = P(hMid(), 184); c.fillStyle = INK; c.fillRect(p[0] - 3, p[1] - 3, 7, 7); c.fillStyle = S.fire ? (S.low ? '#b85a1e' : '#ff8a3d') : '#8b8fa3'; c.fillRect(p[0] - 2, p[1] - 2, 5, 5); if (S.fire) { c.fillStyle = '#ffd35a'; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); } mk('fire', p, 'the fire', [['YOUR FIRE', '#ff8a3d'], [S.fire ? 'the heart of the town' : 'cold', '#e9dcc0']]); }
@@ -60805,8 +60867,8 @@ function hMapTick() {
 }
 // the ring and its gates, under the marks of the corner map (8-panels.js asks)
 function hMapWallsMini(c, P, x, y, w, h) {
-  if (!HS || !HS.fire) return; const lv = hWallLv(), ask = !lv && hGateAsk(); if (!lv && !ask) return; const half = hTownHalf(), on = TOWN.t - HMAP.wt < HMAPC().walls && (G.time >> 4) & 1;
-  const a = P(hMid() - half, HWALL.n), z = P(hMid() + half, HWALL.s); c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
+  if (!HS || !HS.fire) return; const lv = hWallLv(), ask = !lv && hGateAsk(); if (!lv && !ask) return; const on = TOWN.t - HMAP.wt < HMAPC().walls && (G.time >> 4) & 1;
+  const a = P(hGateX(-1) + 8, HWALL.n), z = P(hGateX(1) - 8, HWALL.s); c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
   if (lv) { c.fillStyle = on ? '#ffd35a' : lv > 1 ? 'rgba(195,199,216,.85)' : 'rgba(192,154,102,.9)'; c.fillRect(a[0], a[1], z[0] - a[0], 1); c.fillRect(a[0], z[1], z[0] - a[0] + 1, 1); c.fillRect(a[0], a[1], 1, z[1] - a[1]); c.fillRect(z[0], a[1], 1, z[1] - a[1]); }
   for (const sd of [-1, 1]) { const g = hGateOf(sd), p = P(hGateX(sd), 184); c.fillStyle = INK; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); c.fillStyle = on ? '#fff1a8' : g.lv ? (g.lv > 1 ? '#e9e6f2' : '#d9a066') : ask || g.up ? ((G.time >> 4) & 1 || g.up ? '#ffd35a' : '#fff1a8') : '#ff6b6b'; c.fillRect(p[0], p[1] - 1, 1, 3); }   // (a gateway with no gate in it, red. 8.7: before the first gate, while one is wanted, both gateways glow gold)
   c.restore();

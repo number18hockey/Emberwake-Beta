@@ -129,16 +129,17 @@ function hVilRoute() {
 }
 function hVilProps() {
   const S = HS, r = hReach(), key = S.fire + ':' + r + ':' + hRealmOn() + ':' + hMid() + ':' + HFREE.gen + ':' + Object.keys(S.lots).filter(k => hKeyRow(k) === 's' && S.lots[k].lv > 0).map(k => k + S.lots[k].lv).join(','); if (HVIL.pk === key) return HVIL.props; HVIL.pk = key;
-  // (the green and the market place are kept clear of buildings for good; a garden tree, a fence or a signpost that a
-  // building has been put down over is not there: 47-freeform.js)
-  const mid = hMid(), P = [], f = S.fire, put = (k, lv, seed, x, y, o) => { if ((k === 'tree' || k === 'fence' || k === 'signpost') && hUnderLot(x, y)) return; P.push(Object.assign({ k, lv, seed, x: round(x), y }, o || {})); };
+  // (the hearth's square is kept clear of buildings for good, and the market place from a great fire on; a garden tree, a
+  // fence, a signpost, the cookfire, the notice board, a stall or the fountain that a building has been put down over is
+  // not there, and the belfry stands elsewhere on the green: 47-freeform.js)
+  const mid = hMid(), P = [], f = S.fire, put = (k, lv, seed, x, y, o) => { const w = { tree: 0, fence: 0, signpost: 0, cookfire: 8, board: 8, fountain: 12, stall: 14 }[k]; if (w !== undefined && [0, -w, w].some(d => hUnderLot(x + d, y))) return; P.push(Object.assign({ k, lv, seed, x: round(x), y }, o || {})); };
   if (f === 1) { put('logseat', 1, 1, mid - 50, 154); put('logseat', 0, 2, mid + 50, 154); }   // (two logs drawn up to a first fire, till there are benches: 56-fireside.js)
   if (f >= 2) { put('bench', 0, 1, mid - 52, 151, { seats: [-4, 4] }); put('bench', 0, 2, mid + 52, 151, { seats: [-4, 4] }); put('cookfire', 1, 3, mid - 72, 217, { fire: 1 }); }
   if (f >= 2 && hRealmOn()) put('board', 0, 4, mid + 72, 216, { board: 1 });
-  if (f >= 2) put('belfry', 0, 7, mid + 74, 140, { bell: 1 });   // (the alarm bell, on the green beside the keep: 43-defence.js)
+  if (f >= 2) { const q = [[74, 140], [-74, 140]].find(q => ![-15, 0, 13].some(d => hUnderLot(mid + q[0] + d, q[1]))) || [43, 139]; put('belfry', 0, 7, mid + q[0], q[1], { bell: 1 }); }   // (the alarm bell, on the green beside the keep: 43-defence.js. Where a building stands on its ground, on the other side of the green, or by the bench)
   if (f >= 3) { put('stall', 0, 0, mid - 40, 225, { stall: 0, g: (SEED >> 2) & 3 }); put('stall', 0, 0, mid + 40, 225, { stall: 1, g: ((SEED >> 2) + 1) & 3 }); }
   if (f >= 5) put('fountain', f >= 8 ? 1 : 0, 5, mid, 222, { fountain: 1 });
-  if (f >= 1) for (const sg of [-1, 1]) put('signpost', sg < 0 ? 0 : 1, 6, mid + sg * (hTownHalf() - 12), HPLAN.r1 + 10);
+  if (f >= 1) for (const sg of [-1, 1]) put('signpost', sg < 0 ? 0 : 1, 6, hGateX(sg) - sg * 20, HPLAN.r1 + 10);
   // trees in the gardens behind the far row; fences along the yards of the near row, and a bush at the end of each
   for (let g = 1; g < r; g++) for (const sg of [-1, 1]) {
     const x = mid + sg * (148 + 72 * (g - 1)), q = hh(g, sg + 3, SEED + 41), TE = max(1, BALANCE_CONFIG.space.treeEvery | 0); if (g % TE === 0 || TE === 1) put('tree', q < .62 ? 0 : 1, (g * 7 + sg * 3 + 9) & 31, x + round((q - .5) * 12), 128 + round(q * 7));   // (room to breathe: a garden tree behind every treeEvery-th gap, between the lamps)
@@ -170,7 +171,7 @@ function hVilList(list, lights, shine, x0, x1) {
   // bunting from lamp to lamp along the far side: for a festival, and for good once the fire is a crown of embers or the
   // town is a walled town (45-tiers.js)
   if (V.fest > 0 || S.fire >= 7 || hTierHas(4)) {
-    const N = lamps.filter(l => l.id[0] === 'n').map(l => l.x).concat([mid - hTownHalf(), mid + hTownHalf()]).sort((a, b) => a - b);
+    const N = lamps.filter(l => l.id[0] === 'n').map(l => l.x).concat([hGateX(-1) + 8, hGateX(1) - 8]).sort((a, b) => a - b);
     for (let i = 0; i + 1 < N.length; i++) { const xa = N[i], xb = N[i + 1]; if (xb < x0 || xa > x1 || (xa < mid && xb > mid)) continue; list.push([HPLAN.n + 4, 2, () => hVilBunting(ctx, xa + 3, xb - 2, HPLAN.n - 31)]); }
   }
   hVilPeopleList(list, lights, x0, x1);
@@ -400,7 +401,7 @@ function hVilCheer(x) {
 }
 // goods in off the realm's roads: a carter pushes them up the street to the store (sd: by which road)
 function hVilCart(good, sd = Math.random() < .5 ? -1 : 1) {
-  if (!HS.fire || hVilCount('cart') >= 2) return; const mid = hMid(), x = mid + sd * (hTownHalf() + 110);
+  if (!HS.fire || hVilCount('cart') >= 2) return; const x = hGateX(sd) + sd * 102;
   const gd = { food: 1, wood: 4, planks: 4, stone: 5, blocks: 5, iron: 2, steel: 2, ore: 2, ember: 3, crystal: 2, relics: 2 }[good] || 1;
   const e = hVilNew('cart', x, HPLAN.walk + 2, { hx: x, hy: HPLAN.walk + 2, side: sd, st: 'in', gd, load: 1, sk: 23 + ((Math.random() * 3) | 0) }); e.lane = HPLAN.walk + 2; e.face = -sd;
 }

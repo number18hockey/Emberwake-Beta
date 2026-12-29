@@ -217,7 +217,7 @@ t.check('a foe on the road 230 px from the post (out of the old reach of the gat
 t.check('and nothing on the strip says where it is from (kept plain: no AT THE EAST GATE (fighting))', not word, word)
 t.shot('hearth_squads_post.png')
 dead = t.until("!HU.list.some(u => u.probe && hAlive(u))", 1800, 10)
-back = t.until("HARMY.q[1].ord !== 'charge' && Math.abs(HARMY.q[1].cx - hMid()) < hTownHalf()", 1800, 10)
+back = t.until("HARMY.q[1].ord !== 'charge' && hWallIn(HARMY.q[1].cx, -8)", 1800, 10)
 t.check('the foe dead, it goes back inside the gate to its post', dead and back and t.js("HS.sq[1].o") == 'post', [dead, back, t.js("[HARMY.q[1].ord, Math.round(HARMY.q[1].cx - hMid()), HS.sq[1].o]")])
 
 # ---------------- two squads put together, on the army's page ----------------

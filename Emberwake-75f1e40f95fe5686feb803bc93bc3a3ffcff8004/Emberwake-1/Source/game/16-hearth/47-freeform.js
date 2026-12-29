@@ -10,6 +10,7 @@
 //  they walk most they wear tracks, then paths, into the ground; a path is quicker underfoot, and the way-finder keeps to it.
 //    hClaim / hOnClaim    the land, and whether a point is on it        hFoot / hLotBox   a kind's squares, a lot's ground
 //    hFreeWhy             why a kind cannot go at a point ('' if it can)   hBuildAt   put one down there
+//    hWallFix             where the town's walls stand: just outside the land, and past any building in their way
 //    hFell*               trees marked for felling, and the felling      hWear*     the worn paths     hRoute   walking round
 //  A tile is kept in the save by where it lies from the hearth's own tile (hTref), not by where it lies in the country.
 // ============================================================
@@ -64,7 +65,30 @@ const hBrazierSay = n => n > 0 ? ['+' + n + (n === 1 ? ' square' : ' squares'), 
 // each tick: the walls stand just outside the land, and so many ways may be looked for
 function hClaimFix() {
   const A = hClaim(); HFREE.rt = BALANCE_CONFIG.route.perTick; if (HFREE.fixed === A.key) return;
-  HFREE.fixed = A.key; HWALL.n = round(A.cy - A.ry - 10); HWALL.s = round(A.cy + A.ry + 10);
+  HFREE.fixed = A.key; hWallFix();
+}
+
+// ---------------- the walls' lines ----------------
+// The walls stand just outside the land. But no building stands in a wall: where the land's edge runs through one, or hard
+// by it (it was put down in a brazier's ring before the land came out so far, or before there was a wall, or it has been
+// raised wider since), that whole side stands further out, past it, with its corners and its gate, and it comes in again
+// when the building is gone or the land has grown past it. Nothing of this is kept with the town: it is worked out from
+// the lots and the land, whenever the land changes (hClaimFix) and whenever the ground is read again (7-raids.js
+// hWallBlocks). A line goes by its number: 0 the west side's x, 1 the north run's y, 2 the east side's x, 3 the south run's y.
+// which of the lines q run through a box, or nearer to it than m ([across the screen, up or down it])
+const hWallOn = (b, q, m) => { const g = [b[0] - m[0], b[1] - m[1], b[2] + m[0], b[3] + m[1]]; return [0, 1, 2, 3].filter(i => { const a = i & 1, z = 1 - a; return g[a] < q[i] && g[a + 2] > q[i] && g[z] < q[z + 2] && g[z + 2] > q[z]; }); };
+// where line i stands once it has gone past a box; null if that is further out than a wall ever stands
+const hWallPast = (b, i) => { const W = BALANCE_CONFIG.build.wall, v = b[i] + (i < 2 ? -1 : 1) * W.near[i & 1], far = i & 1 ? W.far[i === 1 ? 1 : 2] : hMid() + (i - 1) * W.far[0]; return (i < 2 ? v < far : v > far) ? null : v; };
+// the four lines worked out: HWALL.n and .s, and in .w and .e how much further out than the land's own edge the two sides
+// stand. Past one building there may be the next, so they are looked at again until nothing stands in them; it makes no
+// difference which lot is asked first. The old street's plots lie inside every wall there can be and are not asked, and a
+// fence or a dry-stone wall runs up to the town's wall and on: the wall does not move for one
+function hWallFix() {
+  const A = hClaim(), S = HS, mid = hMid(), c = BALANCE_CONFIG.build.cell, W = BALANCE_CONFIG.build.wall, at = [mid - A.rx - 8, round(A.cy - A.ry - 10), mid + A.rx + 8, round(A.cy + A.ry + 10)], P = []; let q = at, more = 1;
+  for (const k in S.lots) { const L = S.lots[k], D = HB[L.k]; if (L.x !== undefined && D && !D.run) P.push(hLotBox(k)); }
+  { const o = S.sanct && !S.sanct.lit && hSanctAt('oldfire'); if (o) P.push([o.x - c / 2, o.y - c, o.x + c / 2, o.y]); }   // (the sanctuary's old brazier, cold still, on the ground it will have when it burns: 48-sanctuary.js)
+  while (more) { more = 0; const n = q.slice(); for (const b of P) for (const i of hWallOn(b, q, b[2] - b[0] > c ? W.wide : W.small)) { const v = hWallPast(b, i); if (v !== null && (i < 2 ? v < n[i] : v > n[i])) { n[i] = v; more = 1; } } q = n; }
+  HWALL.w = at[0] - q[0]; HWALL.n = q[1]; HWALL.e = q[2] - at[2]; HWALL.s = q[3];
 }
 
 // ---------------- what a building covers ----------------
@@ -136,7 +160,10 @@ function hSpotWhy(kind, box, skip, grow) {
   // the ground kept clear about the hearth, the walls and gates, the places of the wild, and every other building (with
   // the step before its door)
   const mid = hMid(); for (const n in B.kept) { if (B.keptFrom[n] && S.fire < B.keptFrom[n]) continue; const q = B.kept[n]; if (hBoxHit(box, [mid + q[0], q[1], mid + q[2], q[3]])) return HKEPT[n] + ' is kept clear'; }   // (keptFrom: the market place waits for the market)
-  for (const b of C.blocks) if (!b.lot && hBoxHit(box, [b.x0, b.y0, b.x1, b.y1])) return b.wall || b.g ? 'the wall is in the way' : 'something stands here';
+  // (seen from the front nothing new stands up against a wall or in the side of one: what is wider than a square keeps a
+  // few steps off. A building raised wider is not held back by one: the wall goes round it, as far out as a wall can go)
+  if (hWallLv() && hWallOn(box, hWallQ(), grow || x1 - x0 <= B.cell ? B.wall.small : B.wall.near).some(i => !grow || hWallPast(box, i) === null)) return 'the wall is in the way';
+  for (const b of C.blocks) if (!b.lot && !(grow && (b.pal || b.g)) && hBoxHit(box, [b.x0, b.y0, b.x1, b.y1])) return b.wall || b.g ? 'the wall is in the way' : 'something stands here';
   // (with the step before each door kept: two decorations need none between them, 58-decor.js)
   const dec = !!HB[kind].decor, [fw0, fd0] = hFoot(kind, 1, 0), small = fw0 <= B.step.upTo && fd0 <= B.step.upTo;
   // (room to breathe: a new building of three squares or more keeps a gap beside and behind it to the next, and a small one
@@ -330,8 +357,8 @@ function hFreeLoad(S, d) {
   S.lid = max(S.lid | 0, d.lid | 0); for (const k in S.lots) if (k[0] === 'b') S.lid = max(S.lid, parseInt(k.slice(1), 10) | 0); S.fellB = clamp(num(d.fellB, 0), 0, 1);
 }
 function hFreeSave() { const S = HS; return { cut: S.cut, burnt: S.burnt || [], mud: [r2(S.mud || 0), r2(S.dry || 0)], fell: S.fell, wear: hWearSave(), lid: S.lid | 0, fellB: r2(S.fellB || 0) }; }
-// whether a point of the ground lies under a building put down where you liked: a lamp, a garden tree, a fence or a
-// signpost of the old street that stood there makes way for it (25-village.js)
+// whether a point of the ground lies under a building put down where you liked: a lamp, a garden tree, a fence, a
+// signpost or a thing of the market that stood there makes way for it (25-village.js)
 function hUnderLot(x, y) {
   const F = HFREE; if (F.ulg !== F.gen || F.ulh !== HS) { F.ulg = F.gen; F.ulh = HS; F.ul = []; for (const k in HS.lots) if (HS.lots[k].x !== undefined) F.ul.push(hLotBox(k)); }
   for (const b of F.ul) if (x > b[0] && x < b[2] && y > b[1] && y <= b[3]) return true; return false;

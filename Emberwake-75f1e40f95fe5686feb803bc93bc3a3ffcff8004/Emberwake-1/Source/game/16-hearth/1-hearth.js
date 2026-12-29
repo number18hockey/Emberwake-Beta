@@ -157,7 +157,7 @@ function hLotStand(key, i, door) {
 }
 const hReach = () => HS ? min(7, HS.fire) : 0;   // (the last level of the fire is not wider, only brighter: the roads come in past the seventh lot)
 const hTownHalf = () => hClaim().rx;   // half the lit street, in pixels: the land's own half-width (47-freeform.js)
-const hAtHome = x => abs(x - hMid()) < hTownHalf() + 40;
+const hAtHome = x => hWallIn(x, 32);   // (within 40 pixels of the land's edge, or 32 of the wall where a side stands further out: 7-raids.js)
 // (a lot put down where you liked: its kind says which it is, a building with a door ('n'), a yard ('s') or a thing on a post ('x'))
 const hKeyI = key => parseInt(key, 10), hKeyRow = key => { const L = HS && HS.lots[key]; return L && L.x !== undefined ? HB[L.k].row : key[key.length - 1]; };
 const hDef = L => HB[L.k].lv[max(0, L.lv - 1)], hNext = L => HB[L.k].lv[L.lv] || null;

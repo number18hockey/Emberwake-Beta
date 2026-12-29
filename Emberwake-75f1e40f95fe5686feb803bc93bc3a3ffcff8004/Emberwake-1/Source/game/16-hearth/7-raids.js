@@ -33,7 +33,9 @@ const HRAID_N = { probe: 'A PROBE', assault: 'AN ASSAULT', pincer: 'BOTH ROADS A
 // fire: the town level it needs (II, if it does not say). bow: a bowman on the gatehouse's tower (hTowerTick)
 const HGATE = [null, { n: 'PALISADE AND GATE', c: [40], hp: 900 }, { n: 'STONE WALL AND GATE', c: [30, 120, 15], hp: 2600 },
   { n: 'GATEHOUSE AND BATTLEMENTS', c: hC({ planks: 40, blocks: 120, steel: 15 }), hp: 5200, fire: 5, bow: { range: 190, dmg: 12 } }];
-const HWALL = { n: 100, s: 270, posts: [] };   // the lines the north and the south wall stand on (posts: their posterns' blocks, 8.7)
+// the lines the north and the south wall stand on; w and e: how much further out than the land's own edge the west and the
+// east side stand, past a building there (47-freeform.js hWallFix works them all out); posts: the posterns' blocks (8.7)
+const HWALL = { n: 100, s: 270, w: 0, e: 0, posts: [] };
 const hSideW = s => s < 0 ? 'west' : 'east';
 let HRSK = 40;
 
@@ -70,7 +72,10 @@ function hRaider(cls, x, y, team, col, str, tier, o) {
 }
 
 // ---------------- walls and gates ----------------
-const hGateOf = side => HS.gate[side < 0 ? 'w' : 'e'], hGateX = side => hMid() + side * (hTownHalf() + 8);
+const hGateOf = side => HS.gate[side < 0 ? 'w' : 'e'], hGateX = side => hMid() + side * (hTownHalf() + 8 + (side < 0 ? HWALL.w : HWALL.e));
+// the four lines the walls stand on, or would: [west, north, east, south]. And whether a point lies between the west side
+// and the east (m: so much further out than they stand; less than nothing, so much further in)
+const hWallQ = () => [hGateX(-1), HWALL.n, hGateX(1), HWALL.s], hWallIn = (x, m = 0) => x > hGateX(-1) - m && x < hGateX(1) + m;
 const hGateUp = side => { const g = hGateOf(side); return g.lv > 0 && !g.down; };
 // where they make for, in words: the gate across that road, or the side of the town where there is none yet
 const hGateName = (side, two) => two ? (hGateOf(-1).lv && hGateOf(1).lv ? 'both gates' : 'both sides of the town') : 'the ' + hSideW(side) + (hGateOf(side).lv ? ' gate' : ' side of the town');
@@ -152,15 +157,15 @@ function hGateMendStep(s) {
 }
 // what cannot be walked through (10-country.js asks): the ring, and a gate across each road that has one
 function hWallBlocks() {
-  HWALL.posts = []; const lv = hWallLv(); if (!lv) return; const mid = hMid(), X = hTownHalf() + 8, hw = BALANCE_CONFIG.gate.postern.w / 2, shut = hRaidOn() ? 1 : 0;
+  hWallFix(); HWALL.posts = []; const lv = hWallLv(); if (!lv) return; const [xw, , xe] = hWallQ(), hw = BALANCE_CONFIG.gate.postern.w / 2, shut = hRaidOn() ? 1 : 0;   // (the lines first: a building may stand across one that did not before)
   // (8.7) the north and the south runs, broken by their posterns: small doors your own go through, shut while a raid is
   // on. Nobody else's, and nobody's way is looked for through one (its ground stays solid): the folk go by the gates
   for (const y of [HWALL.n, HWALL.s]) {
-    let x0 = mid - X - 3; for (const px of hPosterns(y)) { hBlock(x0, y - 2, px - hw, y + 2, { thin: 1, wall: 1, pal: 1 }); HWALL.posts.push(hBlock(px - hw, y - 2, px + hw, y + 2, { thin: 1, wall: 1, pal: 1, post: 1, own: 0, shut, px })); x0 = px + hw; }
-    hBlock(x0, y - 2, mid + X + 3, y + 2, { thin: 1, wall: 1, pal: 1 });
+    let x0 = xw - 3; for (const px of hPosterns(y)) { hBlock(x0, y - 2, px - hw, y + 2, { thin: 1, wall: 1, pal: 1 }); HWALL.posts.push(hBlock(px - hw, y - 2, px + hw, y + 2, { thin: 1, wall: 1, pal: 1, post: 1, own: 0, shut, px })); x0 = px + hw; }
+    hBlock(x0, y - 2, xe + 3, y + 2, { thin: 1, wall: 1, pal: 1 });
   }
   for (const sg of [-1, 1]) {
-    const x = mid + sg * X, g = hGateOf(sg); hBlock(x - 3, HWALL.n - 2, x + 3, 167.5, { thin: 1, wall: 1, pal: 1 }); hBlock(x - 3, 200.5, x + 3, HWALL.s + 2, { thin: 1, wall: 1, pal: 1 });
+    const x = hGateX(sg), g = hGateOf(sg); hBlock(x - 3, HWALL.n - 2, x + 3, 167.5, { thin: 1, wall: 1, pal: 1 }); hBlock(x - 3, 200.5, x + 3, HWALL.s + 2, { thin: 1, wall: 1, pal: 1 });
     if (g.lv > 0) hBlock(x - 3, 168, x + 3, 199.5, { g: sg < 0 ? 1 : 2, own: 0, open: !!g.down, side: sg, hurt: hGateBlockHurt });
   }
 }
@@ -204,7 +209,7 @@ function hRoadOpenLine() {
 }
 // an arrow shot from outside at someone inside: where it would meet the wall, or null if nothing stands in its way
 function hWallCross(sx, sy, tx, ty) {
-  if (!HS || !hWallLv()) return null; const mid = hMid(), X = hTownHalf() + 8, x0 = mid - X, x1 = mid + X, y0 = HWALL.n, y1 = HWALL.s;
+  if (!HS || !hWallLv()) return null; const mid = hMid(), [x0, y0, x1, y1] = hWallQ();
   const inS = sx > x0 && sx < x1 && sy > y0 && sy < y1, inT = tx > x0 && tx < x1 && ty > y0 && ty < y1; if (inS || !inT) return null;
   let t = 0, wx = 0; const dx = tx - sx, dy = ty - sy;
   if (dx) { for (const x of [x0, x1]) { const k = (x - sx) / dx; if (k > t && k <= 1) { const y = sy + dy * k; if (y >= y0 && y <= y1) { t = k; wx = x; } } } }
@@ -341,7 +346,8 @@ function hRaidMarch(R, g) {
 }
 // the town's own land and a margin (raid.road.off) about it, which a raid's road goes round and never through: a band
 // for the far gate goes about the town to come out at it, and is never on the land before it comes out (4.1, 4.15)
-function hRaidKeepOff() { const A = hClaim(), m = BALANCE_CONFIG.raid.road.off; return { cx: A.cx, cy: A.cy, rx: A.rx + m, ry: A.ry + m, n: A.n }; }
+// (measured from the walls' lines, which are the land's but where a side stands further out, past a building)
+function hRaidKeepOff() { const A = hClaim(), m = BALANCE_CONFIG.raid.road.off, [w, n, e, s] = hWallQ(); return { cx: (w + e) / 2, cy: (n + s) / 2, rx: (e - w) / 2 - 8 + m, ry: (s - n) / 2 - 10 + m, n: A.n }; }
 // where no way over the land can be found (a place whose door stands in rock, or a search that ran out), the road still goes
 // round the town and never through it: by the corners of the ground it keeps off, on the side the road comes from
 function hRaidRoundRoad(fx, fy, tx, ty, K) {
@@ -376,9 +382,9 @@ function hRaidAims(R, g, aims, Q) {
 // (4.2) the way in: with a wall about the town, by the gate on their side (it is broken if it stands: 16-squads.js), and
 // then on to the place; with no wall, or already inside it, straight there
 function hRaidGo(q, x, y) {
-  const mid = hMid(), X = hTownHalf() + 8, out = abs(q.cx - mid) > X - 6 || q.cy < HWALL.n || q.cy > HWALL.s, inn = abs(x - mid) < X - 6 && y > HWALL.n && y < HWALL.s;
+  const out = !hWallIn(q.cx, -6) || q.cy < HWALL.n || q.cy > HWALL.s, inn = hWallIn(x, -6) && y > HWALL.n && y < HWALL.s;
   if (!hWallLv() || !out || !inn) { hSquadGo(q, x, y); return; }
-  const sd = q.cx < mid ? -1 : 1, gx = mid + sd * X; hSquadGo(q, gx + sd * 34, 184); q.way = [[gx - sd * 30, 184], [x, y]];
+  const sd = q.cx < hMid() ? -1 : 1, gx = hGateX(sd); hSquadGo(q, gx + sd * 34, 184); q.way = [[gx - sd * 30, 184], [x, y]];
 }
 // (4.2) a band of a raid never stands about. Each time its brain looks (16-squads.js hWarband): has it come a step nearer
 // anything, or struck, or been struck, or is it holding the place it came for? With none of that for raid.commit.still
@@ -442,7 +448,7 @@ function hRoutStep(u) {
   hWalkTo(u, u.routTo[0], u.routTo[1], BALANCE_CONFIG.raid.rout.pace);
 }
 function hRoutExit(u) {
-  const mid = hMid(), P = BALANCE_CONFIG.raid.rout, inW = hWallLv() && abs(u.x - mid) < hTownHalf() + 6 && u.y > HWALL.n && u.y < HWALL.s;
+  const mid = hMid(), P = BALANCE_CONFIG.raid.rout, inW = hWallLv() && hWallIn(u.x, -2) && u.y > HWALL.n && u.y < HWALL.s;
   if (!inW && !hOnClaim(u.x, u.y)) { const dx = u.x - mid, dy = u.y - 184, d = hypot(dx, dy) || 1; return [u.x + dx / d * 300, u.y + dy / d * 300]; }   // (out in the open already: straight away from the town)
   let sd = u.x < mid ? -1 : 1; if (inW && hGateUp(sd) && !hGateUp(-sd)) sd = -sd;   // (the way out that is open, if only one is)
   const gx = hGateX(sd), ix = gx - sd * 18; if (inW) return abs(u.y - 184) > 4 && hypot(u.x - ix, u.y - 184) > 5 ? [ix, 184] : [gx + sd * 44, 184];   // (to the gate's mouth, in line with it, then straight through)

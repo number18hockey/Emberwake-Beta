@@ -226,9 +226,15 @@ function hKingSpot(kind, seed) {
   if (!best && HKING.act) HKING.full.push(F);
   return best;
 }
+// whether nothing has been put down on the hall's own ground behind the fire, as wide as the hall will ever be (the old
+// street's plots were laid out beside it, and are not in its way)
+function hKingHallClear() {
+  const c = BALANCE_CONFIG.build.cell, [fw, fd] = hFoot('keep', HB.keep.lv.length, 0), x = hMid(), y = HPLAN.keep, b = [x - fw * c / 2, y - fd * c, x + fw * c / 2, y];
+  for (const k in HS.lots) if (HS.lots[k].x !== undefined && hBoxHit(b, hLotBox(k))) return false; return true;
+}
 function hKingPut(kind) {
   const D = HB[kind]; if (!D || !hKingSpare(D.lv[0].c)) return false;
-  if (kind === 'keep') { if (HS.lots[HKEEP] || hKindWhy('keep') || hWhyNot(HKEEP, 'keep')) return false; hBuild(HKEEP, 'keep'); if (!HS.lots[HKEEP]) return false; }   // (the town's own hall has its one place, behind the fire: his, once it stands)
+  if (kind === 'keep' && hKingHallClear()) { if (HS.lots[HKEEP] || hKindWhy('keep') || hWhyNot(HKEEP, 'keep')) return false; hBuild(HKEEP, 'keep'); if (!HS.lots[HKEEP]) return false; }   // (the town's own hall has its place behind the fire: his, once it stands. With another building on that ground it goes where any other may, by the next line)
   else { if (hKindWhy(kind)) return false; const seed = (Math.random() * 97) | 0, at = hKingSpot(kind, seed); if (!at || !hBuildAt(kind, at[0], at[1], seed)) return false; }
   hKingSay('By the king\'s order a ' + D.lv[0].n.toLowerCase() + ' is going up.'); return true;
 }

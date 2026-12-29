@@ -52,6 +52,14 @@ const hRecipeOk = (L, m) => !m.lv || (L.lv >= m.lv && (!m.tech || hTech(m.tech))
 function hRecipe(L) { const D = HB[L.k]; if (!D.make) return null; const m = D.make[L.rx | 0]; return m && hRecipeOk(L, m) ? m : D.make[0]; }
 const hLotRes = L => HB[L.k].res || hRecipe(L).out;
 const hHands = L => hDef(L).slots + (hTech('guilds') ? 1 : 0);
+// more than one of a kind: what each yard or workshop of a kind makes, against what one alone would (BALANCE_CONFIG.econ
+// .many). Every further one that stands adds a little to them all, one on top of the other. Not a kind the town has only
+// one of; and one still going up does not count. (How many of each kind stand is counted once a tick: every yard asks)
+function hManyK(kind) {
+  if (!HB[kind] || HB[kind].one) return 1; const S = HS, E = HEC, M = BALANCE_CONFIG.econ.many;
+  if (E.manyT !== TOWN.t || E.manyOf !== S.lots) { E.manyT = TOWN.t; E.manyOf = S.lots; E.many = {}; for (const k in S.lots) { const L = S.lots[k]; if (L.lv > 0) E.many[L.k] = (E.many[L.k] || 0) + 1; } }
+  return (1 + M.each) ** max(0, min(E.many[kind] || 0, M.most) - 1);
+}
 // how hard a yard works against its plain rate: full bellies, water and the mill, what the council has learned
 function hWorkK(L) {
   const D = HB[L.k], hun = HS.hungry > 6 && D.res !== 'food' ? BALANCE_CONFIG.flow.hungry : 1; let k = hun;   // (hungry hands work slower, but not at the fields: 5.17)
@@ -65,6 +73,7 @@ function hWorkK(L) {
   if (hTech('tools')) k *= 1.2;
   k *= L.vk || 1;   // (how content its hands are at home, and their turns of mind: 55-homes.js)
   k = min(k, hun * BALANCE_CONFIG.econ.yieldMost);   // (all the arts and tools together, at most: BALANCE_CONFIG.econ)
+  k *= hManyK(L.k);   // (and the more of a kind stand, the better each of them does: BALANCE_CONFIG.econ.many)
   if (L.k === 'farm') k *= hTraitK('field');   // (and the land itself: 90-flow.js)
   const m = hRecipe(L); if (m && m.k) k *= m.k;
   return k;

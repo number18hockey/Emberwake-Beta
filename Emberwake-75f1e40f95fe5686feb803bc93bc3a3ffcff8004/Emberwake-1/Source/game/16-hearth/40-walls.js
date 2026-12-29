@@ -82,9 +82,9 @@ function hGateFrames(list, x0, x1) {
 }
 // the ring and its gates, as things that stand (the renderer asks, with the rest of the town)
 function hWallList(list, lights, x0, x1) {
-  const S = HS, lv = hWallLv(); hGateFrames(list, x0, x1); if (!lv) return; const mid = hMid(), X = round(hTownHalf() + 8), W = X * 2 + 8, key = X + ':' + lv, quiet = !hRaidOn() && G.dn > .3, lit = S.fire > 0 && !S.low, fk = hFlameK();
+  const S = HS, lv = hWallLv(); hGateFrames(list, x0, x1); if (!lv) return; const xw = round(hGateX(-1)), xe = round(hGateX(1)), W = xe - xw + 8, key = W + ':' + lv, quiet = !hRaidOn() && G.dn > .3, lit = S.fire > 0 && !S.low, fk = hFlameK();
   if (HWCV.key !== key) { HWCV.key = key; [HWCV.cv, HWCV.torch] = hWallPaint(W, lv); }
-  const cv = HWCV.cv, wx = mid - X - 4;
+  const cv = HWCV.cv, wx = xw - 4;
   for (const y of [HWALL.n, HWALL.s]) {
     const top = y + 3 - cv.height;
     list.push([y + 2, 2, () => { ctx.drawImage(cv, wx, top); for (const b of HWALL.posts) if (b.y0 + 2 === y && b.px > x0 - 20 && b.px < x1 + 20) hPosternDraw(ctx, b.px, y + 2, lv, b.shut); if (lit) for (const q of HWCV.torch) { const tx = wx + q[0]; if (tx > x0 && tx < x1) hFlame(ctx, tx, top + q[1], 1.2, fk); } }]);
@@ -93,7 +93,7 @@ function hWallList(list, lights, x0, x1) {
   hSentryList(list, x0, x1, lv, cv, wx);   // (the sentries on the north wall: 43-defence.js)
   const ct = hearthSprite('ctower', lv, 0);
   for (const sg of [-1, 1]) {
-    const x = mid + sg * X, g = hGateOf(sg); if (x < x0 - 40 || x > x1 + 40) continue;
+    const x = sg < 0 ? xw : xe, g = hGateOf(sg); if (x < x0 - 40 || x > x1 + 40) continue;
     // its corners
     for (const y of [HWALL.n, HWALL.s]) { list.push([y + 3, 2, () => hTowerDraw(ctx, ct, x, y + 4, lit, fk)]); if (lit) for (const q of ct.fire) lights.push([x - ct.ax + q[0], y + 4 - ct.h + q[1] - 3, 32]); }
     // the wall that runs up the screen: a slab every four, merlons on every other pair, a gap where the road goes through

@@ -25,9 +25,9 @@ START = """((k, ri, walls, keepWave) => { TOWN.report = null; TOWN.repq = []; TO
   for (const r of HS.rivals) { r.cd = 0; r.truce = 0; r.cowed = 0; r.owe = null; } delete HU.truce[3 + ri];
   const R = hRaidStart(k, ri); if (!R) return null; window.__R = R; R.groups.forEach((g, i) => { if (keepWave && i > 0) return; g.wait = 0; g.x = hGateX(g.side) + g.side * 300; g.y = 184; g.pi = g.pts.length; });
   for (let i = 0; i < 60; i++) tick(); return [R.k, R.n0, R.groups.length]; })"""
-# (each band breaks as the band's own brain breaks it: away for home, and the raid told)
-BREAK = """((which) => { const R = HS.raid; if (!R) return [[], __R.routed | 0, []]; const out = [];
-  for (const q of R.sq.slice()) { if (which === 'first' && out.length) break; const W = q.wb; if (!q.n || !W || W.st === 'retreat') continue;
+# (every squad on the field breaks as a band's own brain breaks it: away for home, and the raid told)
+BREAK = """(() => { const R = HS.raid; if (!R) return [[], __R.routed | 0, []]; const out = [];
+  for (const q of R.sq.slice()) { const W = q.wb; if (!q.n || !W || W.st === 'retreat') continue;
     W.st = 'retreat'; q.form = 'loose'; q.key = ''; q.tgt = null; if (q.home) hSquadGo(q, q.home[0], q.home[1], undefined, 'back'); if (q.onBreak) q.onBreak(q); out.push(q.id); }
   return [out, R.routed | 0, R.units.filter(u => hAlive(u)).map(u => [u.id, u.rout | 0])]; })"""
 WATCH = """(() => { const R = HS.raid; if (!R) return null; const X = hTownHalf() + 6; let inW = 0, on = 0, out = 0;
@@ -73,7 +73,7 @@ while len(RUNS) < 20 and tries < 40:
         if not t.js("!!HS.raid && HS.raid.units.some(u => hAlive(u))"):
             print('over before the break', i, k, ri); continue
     t.js("__hits.length = 0; __swings.length = 0; __gone.length = 0")
-    b = t.js("(%s)('all')" % BREAK); t0 = t.js("HU.t")
+    b = t.js("(%s)()" % BREAK); t0 = t.js("HU.t")
     left = []; inW = None
     for k2 in range(P['t'] // 60 + 1):
         t.step(60); w = t.js(WATCH)
@@ -113,14 +113,14 @@ t.check("the card's 'ran' is the number who left the field, and those who came a
 t.js("(() => { for (const sd of ['w', 'e']) { HS.gate[sd].lv = 0; HS.gate[sd].hp = 0; HS.gate[sd].down = 0; } })()")
 s = t.js("(%s)('pincer', 1, 0, true)" % START)
 t.until("HS.raid && HS.raid.units.some(u => hAlive(u))", 3000, 20); t.step(120)
-b1 = t.js("(%s)('first')" % BREAK)
+b1 = t.js("(%s)()" % BREAK)   # (one squad or two, by how strong they are)
 w1 = t.js("(() => { const R = HS.raid; return { routed: R.routed | 0, wave: R.groups.filter(g => g.st === 'march').length, run: R.units.filter(u => u.rout).length }; })()")
 said = t.js("__lines.map(l => l[1]).filter(s => s.indexOf('breaks and runs') >= 0 || s.indexOf('breaking') >= 0)")
 t.check('a band that breaks with more of them still on the road runs, and the rest come on: it is said why, and it is not called broken', s and s[2] == 2 and w1['routed'] == 0 and w1['wave'] >= 1 and w1['run'] >= 1 and any('still on the road' in x for x in said) and not any('They are breaking' in x for x in said), [s, w1, said])
 # (the second band comes out and breaks in its turn: now the raid is broken)
 t.js("(() => { for (const g of HS.raid.groups) if (g.st === 'march') { g.wait = 0; g.x = hGateX(g.side) + g.side * 300; g.y = 184; g.pi = g.pts.length; } })()")
 t.until("HS.raid && HS.raid.groups.every(g => g.st === 'out')", 3000, 20); t.step(120)
-b2 = t.js("(%s)('all')" % BREAK)
+b2 = t.js("(%s)()" % BREAK)
 said = t.js("__lines.map(l => l[1]).filter(s => s.indexOf('breaking') >= 0)")
 t.check("and when the last of them breaks, 'They are breaking' and all of them run", b2 and b2[1] == 1 and all(u[1] for u in b2[2]) and len(said) == 1, [b2, said])
 hud = t.js("(() => { let hit = null; const o = textC; window.textC = function (c, s) { if (hit === null) hit = String(s); return o.apply(this, arguments); }; try { hRaidHud(document.createElement('canvas').getContext('2d'), 30); } finally { window.textC = o; } const R = HS.raid; let n = 0; if (R) { for (const u of R.units) if (!u.dead && !u.gone && !u.rout) n++; for (const g of R.groups) if (g.st === 'march') n += g.comp.length; } return [hit, n, R ? R.units.filter(u => u.rout && !u.dead && !u.gone).length : 0]; })()")   # (the strip: a number alone, kept plain. 63-calm.js)

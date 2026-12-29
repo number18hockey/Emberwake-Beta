@@ -127,9 +127,10 @@ t.check('an open list that fills is made bigger, and the same way is found', boo
 # a bay. In about one country in thirty the legs of some long way end in a place from which the long look (90,000 tiles)
 # finds nothing, though a way is there: it leads back out and round. A band sent to such a place took its one long look,
 # found nothing and stood half way for good (the check above failed for it about once in sixty runs, by the luck of the
-# country). Two such countries are made here by their seeds, the bay found by going the legs as a band does but without
+# country). Two such countries are made here by their seeds (of the third kind, as a new world was when they were found: one
+# begun now lies otherwise under the same seed), the bay found by going the legs as a band does but without
 # walking them, and a band sent: it takes a last look, at the whole of the land, and gets there.
-NEW = """(seed => { SEED = seed; hearthLoad(null); HC.key = null; hearthBegin(true); G.clock = .27; HS.dayP = undefined; HBESTS.t = 1e12; HS.nextRaid = 1e12; HS.lit = 1; HSITE.ambT = 1e15; G.banner = null; G.bannerQ.length = 0; return 1; })"""
+NEW = """(seed => { SEED = seed; hearthLoad(null); HS.cv = 3; hCountrySize(3); HC.key = null; hearthBegin(true); G.clock = .27; HS.dayP = undefined; HBESTS.t = 1e12; HS.nextRaid = 1e12; HS.lit = 1; HSITE.ambT = 1e15; G.banner = null; G.bannerQ.length = 0; return 1; })"""
 BAY = """(() => { const mid = hMid(), sx = mid - 40, sy = 420; if (hFree(sx, sy, 6, 7)) return null;
   for (const s of HC.sites) { const gx = s.x, gy = s.y + s.r + 30; if (hFree(gx, gy, 6, 7)) continue;
     const P0 = hPath(sx, sy, gx, gy, { team: 7 }); if (!P0 || !P0.partial) continue;

@@ -160,9 +160,9 @@ function hSiteTip(key) {
 // 14-view.js, 25-village.js). Read once a tick
 function hWorkLights() {
   const S = HS; if (HWORK.lightT === TOWN.t && HWORK.lights) return HWORK.lights; HWORK.lightT = TOWN.t; const out = HWORK.lights = [];
-  if (!S.fire || S.low) return out; const mid = hMid();
+  if (!S.fire || S.low) return out;
   for (const l of hVilLamps()) if (HVIL.lit[l.id]) out.push([l.x, l.y]);
-  for (const sg of [-1, 1]) out.push([round(mid + sg * hTownHalf()), HPLAN.n + 2]);
+  for (const sg of [-1, 1]) out.push([round(hGateX(sg) - sg * 8), HPLAN.n + 2]);
   for (const k in S.lots) { const L = S.lots[k]; if (L.lv > 0 && (L.k === 'lamp' || L.k === 'brazier' || L.k === 'campfire')) out.push(hLotAt(k)); }
   return out;
 }

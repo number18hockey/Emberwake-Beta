@@ -26,10 +26,10 @@ const hSideLit = () => !!HS && HS.fire > 0 && !HS.low;
 // Late in the day the idle go to the fire: to a seat first, then to a ring on the ground before it (25-village.js hVilSpots).
 // Where there are three of them or more the first has something to do for the rest: stirs the pot while there is supper, and
 // tells a story when there is not. [x, y, act, -, which way they face]
-const hPotAt = () => HS.fire >= 3 ? [hMid() - 72, 217, 1] : [hMid(), HPLAN.fire, 0];   // (the cookfire's, once there is one with a pot of its own; else over the hearth itself. The third: on which side of it to stand)
+const hPotAt = () => HS.fire < 3 ? [hMid(), HPLAN.fire, 0] : hVilProps().some(p => p.fire) ? [hMid() - 72, 217, 1] : null;   // (the cookfire's, once there is one with a pot of its own; else over the hearth itself. The third: on which side of it to stand. None while a building stands on the cookfire's ground: 25-village.js)
 const hTellAt = () => [hMid() + (HS.fire >= 3 ? 30 : 24), HPLAN.fire + 5, 'tell', 0, -1];
 function hStirAt() { const p = hPotAt(); return p[2] ? [p[0] + 13, p[1] + 1, 'stir', 0, -1] : [p[0] + 20, p[1] + 4, 'stir', 0, -1]; }
-function hEveSpot(k, spots) { const A = HSIDE; if (A.et !== TOWN.t) { A.et = TOWN.t; A.eve = HS.folk.filter(g => g.st === 'idle' && !g.job && !g.out).length; } const c = A.eve > 2 ? 1 : 0; return c && !k ? (hSupOn() ? hStirAt() : hTellAt()) : spots[(k - c) % spots.length]; }
+function hEveSpot(k, spots) { const A = HSIDE; if (A.et !== TOWN.t) { A.et = TOWN.t; A.eve = HS.folk.filter(g => g.st === 'idle' && !g.job && !g.out).length; } const c = A.eve > 2 ? 1 : 0; return c && !k ? (hSupOn() && hPotAt() ? hStirAt() : hTellAt()) : spots[(k - c) % spots.length]; }
 // by day: one of the seats, if nobody idle has it
 function hSeatFree(f) {
   if (!hSideLit() || Math.random() > BALANCE_CONFIG.fireside.seat) return null;
@@ -210,7 +210,7 @@ function hSideNear(put) { const D = HSIDE.dog; if (D && !D.mv && !D.bark && D.st
 function hSideTick() {
   const S = HS, A = HSIDE, F = BALANCE_CONFIG.fireside, u = HU.cmd; if (!S || !HC.k) return; if (A.key !== HC.key) hSideBegin();
   if (TOWN.t % 30 === 11 || !A.bare.length) { A.bare = S.fire ? S.folk.filter(f => f.home !== undefined && !(f.home && S.lots[f.home] && S.lots[f.home].lv > 0)) : []; A.rolls = A.bare.length ? hRolls().slice(0, A.bare.length) : []; }
-  if (hSideLit() && TOWN.t % 27 === 4 && !fxPlain() && abs(hMid() - TOWN.camX) < 420) { const p = hPotAt(); hFx('steam', p[0] + (S.fire === 1 ? 11 : 0) + frand(-1, 1), p[1] - (S.fire === 1 ? 13 : p[2] ? 13 : 17), { life: 42, ph: frand(TAU) }); }   // (off the kettle, or the pot)
+  if (hSideLit() && TOWN.t % 27 === 4 && !fxPlain() && abs(hMid() - TOWN.camX) < 420) { const p = hPotAt(); if (p) hFx('steam', p[0] + (S.fire === 1 ? 11 : 0) + frand(-1, 1), p[1] - (S.fire === 1 ? 13 : p[2] ? 13 : 17), { life: 42, ph: frand(TAU) }); }   // (off the kettle, or the pot)
   if (u && !u.dead) {
     const far = hypot(u.x - hMid(), u.y - HPLAN.fire); A.by = far < 90 ? 1 : A.by === 1 ? (far > 120 ? 2 : 1) : A.by === 2 && far < 200 ? 2 : 0;   // (2: on the way out from it)
     if (S.fire && far > F.out) A.away = 1; else if (A.away && far < F.meet && u.st !== 'down' && !hVilAlarm()) { A.away = 0; hSideHail(u); }

@@ -57,7 +57,7 @@ function hMoonLot(x) { let b = null, bd = 1e9; for (const k of hMoonHomes()) { c
 // one of the dark, down a road (sd: -1 the west, 1 the east), sent for the hearth, a house, the store or the fire. Under a
 // blood moon none of them runs (a beaten wolf would lead the soldiers off down the road after it for the rest of the night)
 function hMoonSpawn(S, kind, role, sd) {
-  const x = hMid() + sd * (hTownHalf() + 260 + Math.random() * 220), y = 184 + frand(-90, 90), u = hCre(kind, x, y, { team: 2, brain: hMoonBrain, moon: 1, mrole: role, nerve: 999 });
+  const x = hGateX(sd) + sd * (252 + Math.random() * 220), y = 184 + frand(-90, 90), u = hCre(kind, x, y, { team: 2, brain: hMoonBrain, moon: 1, mrole: role, nerve: 999 });
   if (role === 'house') u.mlot = hMoonLot(x); HEND.horde.push(u); return u;
 }
 // the hollow warden: a corrupted knight, taller and far harder to bring down (moon.champ), with a boss bar (34-grimoire.js hBossBar)

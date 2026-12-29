@@ -323,7 +323,7 @@ function hRiderMeek(r, R) {
 function hHeldHome(r) {
   const S = HS, T = hTies(), ri = S.rivals.indexOf(r), back = T.held.filter(h => h[0] === ri); if (!back.length) return; T.held = T.held.filter(h => h[0] !== ri);
   const s = HC.sites[r.site], sg = s && s.x < hMid() ? -1 : 1;
-  for (const h of back) { const f = hFolkNew(h[1], h[2], null); f.x = f.px = hMid() + sg * (hTownHalf() + 150); f.st = 'come'; hGo(f, hMid() + sg * 30, HPLAN.fire + 6); S.folk.push(f); }
+  for (const h of back) { const f = hFolkNew(h[1], h[2], null); f.x = f.px = hGateX(sg) + sg * 142; f.st = 'come'; hGo(f, hMid() + sg * 30, HPLAN.fire + 6); S.folk.push(f); }
   hAssign(); hSay(back.map(h => h[1]).join(' and ') + (back.length > 1 ? ' come' : ' comes') + ' home from ' + r.hold + ' with the peace.', '#7ddc6f'); G.dirty = true;
 }
 // an envoy of yours to a rival (R > HEARTHS): silver, a road there and back, and a card when they are home
