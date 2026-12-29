@@ -58307,8 +58307,8 @@ function hChests() {
   });
 }
 // which clearing of its place a chest belongs to: a stronghold's is opened once and for all; any other place's fills again
-// when something has moved in and been driven out again
-const hChestKey = s => hCastleOf(s) ? 1 : max(1, round((hLandOf(s).c || 0) * 100));
+// when something has moved in and been driven out again (0: it is lived in)
+const hChestKey = s => hCastleOf(s) ? 1 : hLandOf(s).c > 0 ? max(1, round(hLandOf(s).c * 100)) : 0;
 const hChestGot = () => HS.gear.ch || (HS.gear.ch = {});
 // can: it may be opened now. open: you have opened it. left: what is still in it, or 0
 function hChestOf(s) {
