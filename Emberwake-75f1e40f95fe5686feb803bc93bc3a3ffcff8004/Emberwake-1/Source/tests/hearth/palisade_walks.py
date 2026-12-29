@@ -96,9 +96,11 @@ r = t.pg.evaluate(WALKTO, [PTS[1][0], PTS[1][1], 3600, False])
 t.js("for (let i = 0; i < 90; i++) tick(); render(1); 0")
 t.check('the words go again soon: none is left a second and a half later', not t.js("TOWN.pops.some(q => / is that way/.test(q.text))"), t.js("TOWN.pops.map(q => q.text)"))
 # (W held into the north palisade nearer one postern than the next, by the keyboard as a player holds it: the mark by
-# the warden points to the nearer, and a picture of it. Fifty steps from any of them at the least: nearer, they slide along
-# the wall into its doorway and are out, with nothing said)
-at = t.js("""(P => { const u = HU.cmd, M = hMid(); for (let d = 0; d < 300; d += 4) for (const x of [M + 70 + d, M + 70 - d]) { const y = HWALL.n + 12, D = P.map(p => Math.abs(p - x)).sort((a, b) => a - b); if (D[0] < 50 || D[1] - D[0] < 6) continue; if (hFree(x, y, 5, 0) === 0) { u.x = u.px = x; u.y = u.py = y; u.path = null; u.mx = null; u.st = 'idle'; TOWN.pops.length = 0; for (let i = 0; i < 30; i++) tick(); return [Math.round(x - M), Math.round(y)]; } } return null; })(%s)""" % json.dumps([q[0] for q in W['posts'] if q[1] == n]))
+# the warden points to the nearer, and a picture of it. As far from any of them as the wall allows, up to 76 steps: held at
+# the wall they slide along it toward its nearer end, about a step a tick, and the words come after gate.bump ticks of it.
+# From fifty steps they were in the doorway and out before those were over, with nothing said)
+at = t.js("""(P => { const u = HU.cmd, M = hMid(), y = HWALL.n + 12; let at = null, far = 0; for (let d = 0; d < 300 && far < 76; d += 4) for (const x of [M + 70 + d, M + 70 - d]) { const D = P.map(p => Math.abs(p - x)).sort((a, b) => a - b), k = Math.min(76, D[0]); if (k > far && D[1] - D[0] >= 6 && hFree(x, y, 5, 0) === 0) { far = k; at = x; } }
+  if (at === null) return null; u.x = u.px = at; u.y = u.py = y; u.path = null; u.mx = null; u.st = 'idle'; TOWN.pops.length = 0; for (let i = 0; i < 30; i++) tick(); return [Math.round(at - M), Math.round(y)]; })(%s)""" % json.dumps([q[0] for q in W['posts'] if q[1] == n]))
 t.pg.mouse.move(1000, 450); t.pg.keyboard.down('KeyW'); t.step(BUMP_T); t.pg.keyboard.up('KeyW'); t.js("render(1); 0")
 r = t.js("TOWN.pops.filter(q => / is that way/.test(q.text)).map(q => q.text)"); seen = t.js("[HWORN.cur && HWORN.cur.id === 'why' ? HWORN.cur.words : '', !!HWORN.at]")
 t.shot('hearth_palisade_hint.png')
