@@ -1,6 +1,6 @@
 # Building where you like (game/16-hearth/47-freeform.js; its numbers in game/00-balance/1-balance.js).
-# Checked here: the land the fire claims (a rounded square along the road, wider with the fire and the town's tier, the
-# walls just outside it); room on it for every kind at the level that lets the town build it; why a building will not go
+# Checked here: the land the fire claims (wider with the fire and the town's tier, and in a town begun now deeper too, north
+# and south of the road; the walls just outside it: its shape is deep_town.py's); room on it for every kind at the level that lets the town build it; why a building will not go
 # somewhere (the hearth's square, the green beside it and the market place, past the land, too close to another, short of
 # wood, on rock, water or bog; never on the road); the ghost under the pointer, its squares the kind's footprint; a building on wooded ground waits while the idle
 # folk fell the trees under it, and the wood comes to the store; CLEAR TREES marks the trees it is dragged over, and the
@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 from hearth import Town
 
 t = Town()
+t.wooded()   # (trees to fell on the land, further down)
 t.step(60); t.grow()
 t.js("(() => { HS.nextRaid = 1e9; HS.come = 1e9; G.clock = .3; for (const r of HS.rivals) hTruce(r, 60); for (const r of HRES) HS.stock[r] = 600; G.says = []; G.sayCur = null; })()")
 t.step(30)
@@ -25,12 +26,13 @@ FIND = """(([kind, px, py, fell, most]) => { let best = null, bd = 1e9; for (let
   if (fell >= 1 && n < fell || fell === 0 && n) continue;   /* (fell: so many trees under it at least, or none) */ best = [g[0], g[1], n]; bd = d; } return best; })"""
 
 # ---------------- the land ----------------
-o = t.js("""(() => { const B = BALANCE_CONFIG.build.land, at = (f, tr) => { HS.fire = f; HS.tier = tr; const A = hClaim(); return [A.rx, A.ry]; };
-  const a = at(3, 1), b = at(5, 1), c = at(5, 3); HS.fire = 3; HS.tier = 1; for (let i = 0; i < 3; i++) tick(); const A = hClaim();
-  return [a, b, c, [B.rx[3], B.ry[3], B.rx[5], B.ry[5], B.tier, B.deepest], [HWALL.n, HWALL.s], [Math.round(A.cy - A.ry - 10), Math.round(A.cy + A.ry + 10)], hOnClaim(hMid() + A.rx - 4, A.cy), hOnClaim(hMid() + A.rx + 4, A.cy)]; })()""")
+o = t.js("""(() => { const B = BALANCE_CONFIG.build.land, at = (f, tr, deep) => { HS.fire = f; HS.tier = tr; HS.deep = deep; const A = hClaim(); return [A.rx, A.ry]; };   /* (deep 0: the land a town from before has) */
+  const a = at(3, 1, 0), b = at(5, 1, 0), c = at(5, 3, 0), d = at(3, 1, 1), e = at(5, 1, 1); HS.fire = 3; HS.tier = 1; for (let i = 0; i < 3; i++) tick(); const A = hClaim(), far = k => Math.max(...A.bays.map(b => b[k]));
+  return [a, b, c, [B.rx[3], B.ry[3], B.rx[5], B.ry[5], B.tier, B.deepest], [HWALL.n, HWALL.s], [A.cy - far('n') - 10, A.cy + far('s') + 10], hOnClaim(hMid() + A.rx - 4, A.cy), hOnClaim(hMid() + A.rx + 4, A.cy), d, e, [3, 5].map(f => 16 + 24 * B.deep.rows[f])]; })()""")
 B = o[3]
-t.check('the land: as wide and deep as the fire says, wider and deeper with it, and wider again with each tier past a camp', o[0] == [B[0], B[1]] and o[1] == [B[2], B[3]] and o[2] == [B[2] + 2 * B[4][0], min(B[5], B[3] + 2 * B[4][1])], o)
-t.check('the walls stand just outside it, north and south; and its edge is where it says', o[4] == o[5] and o[6] and not o[7], o[4:])
+t.check('the land of a town from before: as wide and deep as the fire says, wider and deeper with it, and wider again with each tier past a camp', o[0] == [B[0], B[1]] and o[1] == [B[2], B[3]] and o[2] == [B[2] + 2 * B[4][0], min(B[5], B[3] + 2 * B[4][1])], o)
+t.check('a new town\'s: as wide, and it goes further north and south, no further than the fire says', o[8][0] == B[0] and o[9][0] == B[2] and B[1] < o[8][1] <= o[10][0] and o[8][1] < o[9][1] <= o[10][1], o[8:])
+t.check('the walls stand just outside it, north and south; and its edge is where it says', o[4] == o[5] and o[6] and not o[7], o[4:8])
 o = t.js("""(() => { const keep = { fire: HS.fire, tier: HS.tier, lots: HS.lots, ruins: HS.ruins }, out = []; HS.lots = {}; HS.ruins = {};
   for (const kind in HB) { const D = HB[kind]; if (!D.lv || D.row === 'g' || kind === 'campfire' || kind === 'brazier' || hWitWhy(kind)) continue; HS.fire = Math.max(1, D.fire | 0); HS.tier = 1; hClaimFix(); hBlocksBuild(); let n = 0;
     for (let y = 40; y <= 340 && n < 3; y += 8) for (let x = hMid() - 700; x <= hMid() + 700 && n < 3; x += 8) { const g = hGridAt(kind, x, y, 5); if (!hFreeWhy(kind, g[0], g[1], { seed: 5 })) n++; }

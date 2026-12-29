@@ -19,8 +19,9 @@
 const HTHR = { w: null, lone: [], shoo: [] };
 
 // ---------------- inside the walls ----------------
-// (the box the squads at their posts keep, 6-army.js hSquadKeep: between the gates, between the walls' rows)
-function hInWalls(o, m = 4) { return hWallIn(o.x, m - 8) && o.y > 104 - (m - 4) && o.y < 276 + (m - 4); }
+// (what the squads at their posts keep, 6-army.js hSquadKeep: all that lies within the line the walls stand on, or would
+// stand on, 47-land.js; and with m over 4, so much more round it)
+function hInWalls(o, m = 4) { return hInRing(o.x, o.y, 8 - m); }
 // a beast of the wild (a wolf, a boar, a bear, a dire wolf: not game): one alone is the watch's, not the bell's
 const hBellBeast = o => o.team === 1 && !o.prey;
 // everything inside the walls that means harm now (a calm beast is walked out instead: hShooTick)

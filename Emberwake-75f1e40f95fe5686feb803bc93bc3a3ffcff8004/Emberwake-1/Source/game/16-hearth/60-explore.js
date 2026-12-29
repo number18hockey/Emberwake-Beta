@@ -375,7 +375,7 @@ function hExploreList(list, lights, x0, x1, y0, y1) {
   hCampList(list, lights, x0, x1, y0, y1);   // (the coven's camp: 61-modes.js)
 }
 function hExploreNear(put) {
-  const S = HS, u = HU.cmd; if (!S || !u || !S.post) return; const m = S.mule, home = hAtHome(u.x) && abs(u.y - 184) < 150;
+  const S = HS, u = HU.cmd; if (!S || !u || !S.post) return; const m = S.mule, home = hHomeAt(u.x, u.y, 150);
   if (m && m.st === 'heel' && !home) { const w = m.wagon ? 'wagon' : 'mule'; put(m.x, m.y, 22, { label: hPackN() ? 'send the ' + w + ' home with your load' : 'the ' + w + ': your pack is empty', ref: 'mule', h: 16, act: hMuleSend }, 4); }
   if (HC.way && S.way) for (const s of HC.way.stones) {
     if (abs(s.x - u.x) > 150 || abs(s.y - u.y) > 150 || !S.way.lit[s.reg]) continue; const p = hPostAt(s.id);

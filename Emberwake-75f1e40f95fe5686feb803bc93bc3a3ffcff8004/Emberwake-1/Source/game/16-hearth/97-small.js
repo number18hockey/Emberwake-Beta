@@ -287,7 +287,7 @@ function hTinyTick() {
   if (fxPlain()) { if (A.b.length || A.f.length || A.r.length || A.fi.length || A.wv.length || A.sh.length || A.gl.length) { A.b = []; A.f = []; A.r = []; A.fi = []; A.wv = []; A.sh = []; A.gl = []; } A.shK = 0; A.st = []; return; }
   const vw = TOWN.vw || 480, vh = TOWN.vh || 270, L = TOWN.vw ? TOWN.vl : u.x - vw / 2, T = TOWN.vw ? TOWN.vt : u.y - vh / 2, fair = hTinyFair(), any = m => m.x > L - 220 && m.x < L + vw + 220 && m.y > T - 220 && m.y < T + vh + 220;
   hTinyWater(A, L, T, vw, vh);
-  if (horn && hInTown(u.x - hMid(), u.y)) { const n = B.crows[0] + floor(frand(B.crows[1] - B.crows[0] + 1)), s = S.raid.side < 0 ? -1 : 1; if (S.raid.two) { hTinyCrows(ceil(n / 2), s, L, T, vw, vh); hTinyCrows(floor(n / 2), -s, L, T, vw, vh); } else hTinyCrows(n, s, L, T, vw, vh); }
+  if (horn && hOnTown(u.x, u.y)) { const n = B.crows[0] + floor(frand(B.crows[1] - B.crows[0] + 1)), s = S.raid.side < 0 ? -1 : 1; if (S.raid.two) { hTinyCrows(ceil(n / 2), s, L, T, vw, vh); hTinyCrows(floor(n / 2), -s, L, T, vw, vh); } else hTinyCrows(n, s, L, T, vw, vh); }
   // a few more birds, where there is room and nobody about, as many far out as at home
   const down = A.b.filter(b => b.st !== 'over').length;
   if (fair && A.t % B.every === 0 && down < B.birds) for (let i = 0; i < 6; i++) {

@@ -257,8 +257,9 @@ function hDoorPaths() {
     return pts;
   };
   // (a trail left hanging where another has moved away from it is joined to it again, or to the nearest that will do)
-  for (const [e, own] of RD.ends) {
-    const tq = p => (((p[1] - C.y0) >> 4) - j0) * ww + ((p[0] - C.x0) >> 4) - i0, st = tq(e), mine = new Set(own.map(tq)); if (st < 0 || st >= n || blk[st] || C.sol[O(st)]) continue;
+  // (from its loose end, or where that lies in a building's yard, from the first of it past the yard)
+  for (const [end, own] of RD.ends) {
+    const tq = p => (((p[1] - C.y0) >> 4) - j0) * ww + ((p[0] - C.x0) >> 4) - i0, clear = p => { const q = tq(p); return q >= 0 && q < n && !blk[q] && !C.sol[O(q)]; }, k0 = own.indexOf(end), e = own.slice(k0, k0 + 60).find(clear), mine = new Set(own.map(tq)); if (!e) continue; const st = tq(e);
     const w = find(st, e, q => !mine.has(q) && isNet(q)); if (!w) continue; const g = w[w.length - 1]; let b = null;
     for (const l of RD.lines) if (l.pts !== own) for (const p of l.pts) { const d = hypot(p[0] - g[0], p[1] - g[1]); if (d < 14 && (!b || d < b.d)) b = { p, d }; } if (b) w.push(b.p); RD.ways.push(w);
   }

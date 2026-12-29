@@ -18,7 +18,7 @@ const HTL = { wk: '', wood: null };
 // the trees just past either gate that a woodcutter can walk to, nearest first: [stand x, y, facing, the tree's x, y].
 // Not the trees by the road itself, nor any by a stronghold or a den; worked out again when the town or its light changes
 function hWoodSpots(sg) {
-  const C = HC, key = C.key + ':' + hGateX(-1) + ':' + hGateX(1);
+  const C = HC, key = C.key + ':' + hMid() + ':' + hWallLine().key;
   if (HTL.wk !== key || !HTL.wood) {
     HTL.wk = key; HTL.wood = {};
     for (const s of [-1, 1]) {

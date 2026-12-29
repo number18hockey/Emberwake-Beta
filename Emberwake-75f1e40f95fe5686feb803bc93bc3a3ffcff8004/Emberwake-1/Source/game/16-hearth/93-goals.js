@@ -228,7 +228,7 @@ const HGOAL = [
     return { t: 'SCOUT THE BANDIT PALISADE', s: 'outlaws hold a palisade ' + hWay(cm.x, cm.y) + (hSanctAt('sign') ? ': the signpost on that road points the way' : '') + '. ' + (o ? 'count them from the cairn on the ridge before it: hold ' + E + ' there' : 'go near enough to count the stakes') + ". don't go in", at: o ? [o.x, o.y] : [cm.x, cm.y], hint: "don't go in: count them from the ridge, then come home" }; }],
   ['home', () => {
     const S = HS, u = HU.cmd, cm = hSanctCamp(); if (!cm || !S.sanct || !S.sanct.scout || S.told.scoutHome) return null;
-    if (u && hAtHome(u.x) && abs(u.y - 184) < 160) { S.told.scoutHome = 1; G.dirty = true; return null; }
+    if (u && hHomeAt(u.x, u.y, 160)) { S.told.scoutHome = 1; G.dirty = true; return null; }
     return { t: 'COME HOME', s: 'you have seen what holds the palisade. come back to the fire: a drill yard is next', at: [hMid(), HPLAN.fire + 2], hint: 'the fire lies ' + (u ? hWay(hMid() - u.x + hMid(), 184 - u.y + 184) : 'home') + ' of you' }; }],
   ['wreck', () => hYoung() ? hGoalWreck() : null],
   ['meet', () => hYoung() ? hGoalMeet() : null],
@@ -284,7 +284,7 @@ function hGoal() {
 // ---------------- the goals of their own ----------------
 // (the first evenings, while the first night is still to come: from goals.dusk on the clock until deep night)
 function hGoalDusk() { const S = HS, c = ((G.clock % 1) + 1) % 1; return !!S.fire && !S.told.night1 && hTownDay() <= BALANCE_CONFIG.night.first.byDay && c > HGLC().dusk && c < .66; }
-const hGoalInTown = (x, y) => hAtHome(x) && abs(y - 184) < 160;
+const hGoalInTown = (x, y) => hHomeAt(x, y, 160);
 // (defend) the first night: wolves at the edge of the light (69-first-hour.js hNightOneTick sends them). Before it,
 // while the first dusk comes and you are out of the town, home by dark
 function hGoalNight() {

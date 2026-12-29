@@ -43,7 +43,7 @@ function hNatChunk(cx, cy) {
     if (t === HK.grass) { const f = hNatField(lx, ly); if (f > .56 && r < .88) kind = r < .2 ? 1 : 0; else if (r < .06) kind = 1; }
     else if (t === HK.wood) { if (r < .3) kind = 2; } else if (t === HK.marsh) { if (r < .55) kind = 3; }
     if (kind < 0) continue; const X = lx + C.x0, Y = ly + C.y0;
-    if (hInTown(X - hMid(), Y) || hMapAt(C.rd, lx, ly) < 150 || hColdPx(lx, ly) > .55 || hAshAt(X, Y) || C.sites.some(s => (s.x - X) * (s.x - X) + (s.y - Y) * (s.y - Y) < (s.r + 12) * (s.r + 12)) || hFree(X, Y, 3, 0)) continue;
+    if (hOnTown(X, Y) || hMapAt(C.rd, lx, ly) < 150 || hColdPx(lx, ly) > .55 || hAshAt(X, Y) || C.sites.some(s => (s.x - X) * (s.x - X) + (s.y - Y) * (s.y - Y) < (s.r + 12) * (s.r + 12)) || hFree(X, Y, 3, 0)) continue;
     L.push([Y, X, kind, ((r * 1e4) | 0) & (kind === 1 ? 15 : 3), key * 512 + r0 * 16 + c0]);   // (sixteen looks of the grass in flower, four of the rest)
   }
   L.sort((a, b) => a[0] - b[0]); HNAT.ch.set(key, L); return L;
@@ -116,7 +116,9 @@ function hNatureTick() {
 }
 
 // ---------------- the bushes ----------------
-const hNodeTown = n => abs(n.x - hMid()) < hTownHalf() + 24 && n.y > 96 && n.y < 262;   // (as 15-warden.js hNodeLeft has it)
+// (whether the town stands where it lies: beside the road between the gates, or under a building anywhere. What it held is
+// in the store then: 15-warden.js hNodeLeft, hNodeGrownSweep)
+const hNodeTown = n => abs(n.x - hMid()) < hTownHalf() + 24 && n.y > 96 && n.y < 262 || HFREE.under.has(hTileOf(n.x, n.y));
 // how a thing to be gathered is drawn: a berry bush as full as it is
 function hNodeLook(n) { const lv = HNODE_LV[n.k]; if (n.k !== 'berry') return lv; const left = hNodeLeft(n); return left >= HNODE.berry.of ? lv : left > 0 ? 20 : 21; }
 {

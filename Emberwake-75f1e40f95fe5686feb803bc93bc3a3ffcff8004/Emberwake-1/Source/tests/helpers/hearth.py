@@ -29,6 +29,14 @@ GROWN = """(() => {
   HS.army.forEach((a, i) => { a.tr = 1; a.sq = [0, 1, 2, 0, 1, 2][i]; });   // (three squads of two, as the tests were written for: a recruit now joins the first squad with room, 81-muster.js)
   G.says = []; G.sayCur = null; return [HS.folk.length, HS.army.length];
 })()"""
+# (the town with the land one from before has until it grows: a rounded square about its road, and four straight walls ten
+# pixels off it (16-hearth/47-land.js). For the tests that reckon with such walls: it stays so, whatever its fire does)
+STRIP = """(() => { HS.deep = 0; BALANCE_CONFIG.build.land.deep.old = 0; window.hLandDeepen = () => {}; HFREE.lt = -1; hClaimFix(); hCountryTown(); hBlocksBuild(); return [HWALL.n, HWALL.s]; })()"""
+# (how many trees' ground there is on the land of a great fire near where the tests of felling look for it: in this country,
+# or, given a seed, in the one of that seed, the town begun again in it)
+WOODS = """(seed => { if (seed) { SEED = WORLD.seed = seed; hearthLoad(null); HC.key = null; hearthBegin(true); }
+  const f = HS.fire, lay = () => { HFREE.lt = -1; hClaimFix(); hCountryTown(); }; HS.fire = 3; lay(); let n = 0; for (let y = 48; y <= 440; y += 16) for (let x = hMid() - 360; x <= hMid() + 40; x += 16) if (HC.k[hTileOf(x, y)] === HK.wood && hOnClaim(x, y)) n++;
+  HS.fire = f; lay(); return n; })"""
 
 
 # (the page is on the sign-in board: open the town kept on this device, or a new one)
@@ -312,6 +320,21 @@ class Town:
 
     def grow(self):
         return self.js(GROWN)
+
+    def strip(self):
+        """The land and the walls a town from before has, for good: a rounded square about the road, four straight walls."""
+        return self.js(STRIP)
+
+    def wooded(self):
+        """A country with a good stand of wood on the town's land. The town's light thins the wood there (16-hearth/47-land.js),
+        and in a few countries, grassy to begin with, hardly a tree is left on it: a test of felling would find none. This
+        country if it will do, or the first of a few others. To be asked for before anything is built."""
+        for seed in (0, 1, 2, 11, 3, 6, 23, 31, 42):
+            n = self.pg.evaluate(WOODS, seed)
+            if n >= 60 and not self.pg.evaluate(DEN_AT_HOME):
+                break
+        self.settings(self.pg)
+        return n
 
     def check(self, what, ok, detail=''):
         if not ok:

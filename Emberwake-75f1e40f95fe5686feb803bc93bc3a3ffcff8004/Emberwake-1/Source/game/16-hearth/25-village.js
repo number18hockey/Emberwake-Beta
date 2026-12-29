@@ -27,7 +27,7 @@ const hVilDark = () => HS.fire > 0 && !HS.low && G.dn < .82;
 const hVilEve = () => G.clock > .47 && G.clock < .7 && G.dn > .3;
 // the street is cleared: by a raid, the bell, or a foe about the warden in the town itself (what hunts them out in the country is
 // nothing to the street). In a friend's town, when it is cleared there (99-alive.js)
-const hVilAlarm = () => netGuest() ? !!HCO.shy : hRaidOn() || !!HDEF.on || !!HWD.danger && !!HU.cmd && hInTown(HU.cmd.x - hMid(), HU.cmd.y);
+const hVilAlarm = () => netGuest() ? !!HCO.shy : hRaidOn() || !!HDEF.on || !!HWD.danger && !!HU.cmd && hOnTown(HU.cmd.x, HU.cmd.y);
 const hVilFestOn = () => HVIL.fest > 0 && !hVilAlarm();
 const hVilMarket = () => HS.fire >= 3 && G.clock > .07 && G.clock < .5 && !hVilAlarm();   // (no market while the bell has rung: 43-defence.js)
 
@@ -52,7 +52,7 @@ function hVilPaint() {
   // for each column: the middle of a path to a yard of the near row (and its yard's level), and a doorstep of the far row
   const pc = new Float32Array(W).fill(-1e4), pv = new Uint8Array(W), ps = new Uint8Array(W), dc = new Float32Array(W).fill(-1e4), dv = new Uint8Array(W);
   for (const key in S.lots) {
-    const L = S.lots[key]; if (L.lv < 1 || key === HKEEP) continue; const mx = hLotAt(key)[0];
+    const L = S.lots[key]; if (L.lv < 1 || key === HKEEP) continue; const mx = hLotAt(key)[0]; if (L.x !== undefined) { const b = hLotBox(key); if (b[1] > 212 || b[3] < 156) continue; }   // (only of what stands beside the road: further back the ground is worn, 79-trails.js)
     if (hKeyRow(key) === 's') { const c = mx + ((L.seed * 13) % 13) - 6 - X0; for (let x = max(0, floor(c - 9)); x < min(W, c + 10); x++) { pc[x] = c; pv[x] = L.lv; ps[x] = L.seed & 15; } }
     else { const s = hearthSprite(L.k, L.lv, L.seed), c = mx - s.ax + s.door - X0; for (let x = max(0, floor(c - 6)); x < min(W, c + 7); x++) { dc[x] = c; dv[x] = L.lv; } }
   }

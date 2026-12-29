@@ -69,7 +69,7 @@ function hRuneWhy(k, army) {
   const W = HS.witch, R = HRUNE[k], u = HU.cmd; if (!R || !W.runes.includes(k)) return 'not known';
   if ((army ? W.arun : W.rune)[R.on] === k) return 'already cut';
   if (hForgeLv() < 1) return 'there is no forge in the town';
-  if (!u || !(hAtHome(u.x) && abs(u.y - 184) < 150)) return 'at the forge, at home';
+  if (!u || !hHomeAt(u.x, u.y, 150)) return 'at the forge, at home';
   const m = army ? 3 : 1; if (hStockN('ember') < R.e * m) return 'not enough ember in the store';
   return hReagLack(R.c, m);
 }

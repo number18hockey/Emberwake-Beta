@@ -329,7 +329,7 @@ function hCardPic(c, s, x, y, w, h) {
 
 // ---------------- a press on the world that finds the building meant (5.13) ----------------
 // the town is home while the warden stands anywhere on its ground (a field may lie well south of the road)
-const hJobOnGround = u => !!u && hAtHome(u.x) && u.y > HPLAN.top - 40 && u.y < HPLAN.bot + 40;
+const hJobOnGround = u => !!u && (hAtHome(u.x) && u.y > HPLAN.top - 40 && u.y < HPLAN.bot + 40 || hOnClaim(u.x, u.y, 40));
 // (8.8) where the pointer finds a building: on the town's ground, or within view.lots.land of its land (the trees at its
 // edge, a building out by a border brazier)
 const hJobOnLand = u => hJobOnGround(u) || (!!u && !!HS.fire && hOnClaim(u.x, u.y, BALANCE_CONFIG.view.lots.land));

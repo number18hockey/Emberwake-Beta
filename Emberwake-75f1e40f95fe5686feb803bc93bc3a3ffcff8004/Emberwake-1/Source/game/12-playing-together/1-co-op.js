@@ -30,8 +30,10 @@ const COOP = { role: null, me: '', seq: 1, pid: 0, peers: new Map(), pend: null,
 // It went up to 18 when the shadow rifts and the young ones in the dens were taken out, and the rare blades came (16-hearth/95-loot.js):
 // an older game waits for a rift that never comes, and knows no kit by those blades' names.
 // It went up to 19 when the country of a new world came to be of a fourth kind, its roads wandering (16-hearth/10-roads.js):
-// an older game does not know that kind, and would lay out another land under the same town)
-const NETV = 19, MAXG = 3;
+// an older game does not know that kind, and would lay out another land under the same town).
+// It went up to 20 when a town's land came to grow up and down the map as well as along the road (16-hearth/47-land.js):
+// an older game would stand the walls, and the wood by them, elsewhere)
+const NETV = 20, MAXG = 3;
 const netOn = () => !!COOP.role, netHost = () => COOP.role === 'host', netGuest = () => COOP.role === 'guest';
 // someone is actually here with you (the world should not stop for menus then)
 const netLive = () => netGuest() ? !!COOP.joined : netHost() && [...COOP.peers.values()].some(P => P.ok);

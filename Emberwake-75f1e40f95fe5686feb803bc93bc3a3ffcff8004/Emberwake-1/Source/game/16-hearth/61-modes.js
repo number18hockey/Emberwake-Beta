@@ -74,7 +74,7 @@ function hCampAt() { return HS && hModeIs('nomad') ? HS.camp : null; }
 function hCampWakeAt(x, y) { const p = hCampAt(); return p ? hWayFreeAt(p.x + 12, p.y + 16) || [p.x + 12, p.y + 16] : null; }
 function hCampSafe(x, y) { const p = hCampAt(); if (!p) return false; const r = BALANCE_CONFIG.modes.nomad.safe; return abs(p.x - x) < r && abs(p.y - y) < r && hypot(p.x - x, p.y - y) < r; }
 function hCampWhy(x, y) {
-  if (HWD.danger) return 'not with enemies about'; if (hAtHome(x) && abs(y - 184) < 200) return 'the town is home enough';
+  if (HWD.danger) return 'not with enemies about'; if (hHomeAt(x, y, 200)) return 'the town is home enough';
   if (hInCastle(x, y, 60)) return 'not under a stronghold\'s walls'; if (hFree(x, y, 10, 0)) return 'not on this ground'; return '';
 }
 function hCampPitch(x, y) {
@@ -85,7 +85,7 @@ function hCampPitch(x, y) {
 function hCampNear(put) {
   const S = HS, u = HU.cmd, m = S.mule; if (!hModeIs('nomad') || !u) return; const p = S.camp;
   if (p && abs(p.x - u.x) < 60 && abs(p.y - u.y) < 60) put(p.x, p.y + 4, 24, { label: 'strike the camp', ref: 'camp', hold: 40, h: 22, act: () => { S.camp = null; G.dirty = true; sfx('pickup', 0); hSay('The camp is struck and loaded on the wagon.', '#d9a066'); return false; } }, 6);
-  if (m && m.wagon && m.st === 'heel' && !(hAtHome(u.x) && abs(u.y - 184) < 200) && (!p || hypot(p.x - m.x, p.y - m.y) > 120)) { const bx = m.x - 18 * m.face; put(bx, m.y, 18, { label: p ? 'move the camp here' : 'pitch camp here', ref: 'campnew', hold: 50, h: 18, act: () => hCampPitch(bx, m.y + 2) }, 2); }
+  if (m && m.wagon && m.st === 'heel' && !hHomeAt(u.x, u.y, 200) && (!p || hypot(p.x - m.x, p.y - m.y) > 120)) { const bx = m.x - 18 * m.face; put(bx, m.y, 18, { label: p ? 'move the camp here' : 'pitch camp here', ref: 'campnew', hold: 50, h: 18, act: () => hCampPitch(bx, m.y + 2) }, 2); }
 }
 function hCampTick(S) {
   const p = hCampAt(); if (!p || TOWN.t % 30) return; const M = BALANCE_CONFIG.modes.nomad;

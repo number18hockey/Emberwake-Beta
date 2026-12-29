@@ -1,5 +1,7 @@
-# No building stands in a wall (game/16-hearth/47-freeform.js hWallFix, hWallOn, hWallPast, hSpotWhy; 7-raids.js hGateX,
-# hWallQ, hWallBlocks; 14-view.js; 25-village.js the belfry; 96-throne.js hKingHallClear; BALANCE_CONFIG.build.wall).
+# No building stands in a wall (game/16-hearth/47-land.js hWallFix, hWallLay, hWallOn; 47-freeform.js hSpotWhy; 7-raids.js
+# hGateX, hWallQ, hWallBlocks; 14-view.js; 25-village.js the belfry; 96-throne.js hKingHallClear; BALANCE_CONFIG.build.wall).
+# In a town with the land it had before the land grew north and south: four straight walls, of which a whole side gives way.
+# (Walls that go in steps, of which only a stretch does: deep_town.py.)
 # Checked here:
 #   an ordinary town   nothing stands across the edge of the land: at every level of the fire and four of the town's tiers
 #                      the four lines are where the land alone puts them, and no ground the land gives is refused for a wall
@@ -28,7 +30,7 @@ WALL = 'the wall is in the way'
 LINES = "(() => { const m = hMid(), q = hWallQ(); return [Math.round(q[0] - m), q[1], Math.round(q[2] - m), q[3]]; })()"   # (west, north, east, south: across from the hearth, and down the screen)
 
 t = Town()
-t.step(60); t.grow(); t.step(60)
+t.step(60); t.grow(); t.strip(); t.step(60)
 t.js("""(() => {
   HS.nextRaid = 1e12; HS.come = 1e12; HBESTS.t = 1e12; HSITE.ambT = 1e15; G.clock = .3;
   window.RUN = n => { for (let i = 0; i < n; i++) tick(); };
@@ -40,7 +42,7 @@ t.js("""(() => {
   window.SET = (fire, tier, lv, lots) => { const S = HS; S.fire = fire; S.tier = tier; S.fuel = 1; S.low = 0; S.queue = []; S.ruins = {}; S.fell = []; S.sanct.lit = 1; for (const r of HRES) S.stock[r] = 5000; for (const s of ['w', 'e']) S.gate[s] = { lv, hp: lv ? HGATE[lv].hp : 0 };
     S.lots = {}; lots.forEach(([k, l, x, y], i) => { S.lots[k === 'keep' ? HKEEP : 'b' + (900 + i)] = { k, lv: l, up: 0, b: 0, seed: 5, acc: 0, x: hMid() + x, y }; }); S.lid = 950; HFREE.lt = -1; hAssign(); hClaimFix(); hCountryTown(); LEVELGROUND(); hBlocksBuild(); TOWN.bkey = hBlockKey(); return LINES(); };
   // the buildings a wall or a gate runs through, or stands nearer to than it may
-  window.IN = () => Object.keys(HS.lots).filter(k => { const b = hLotBox(k); return !HB[HS.lots[k].k].run && (hWallOn(b, hWallQ(), BALANCE_CONFIG.build.wall.small).length || HC.blocks.some(q => (q.pal || q.g) && hBoxHit(b, [q.x0, q.y0, q.x1, q.y1]))); });
+  window.IN = () => Object.keys(HS.lots).filter(k => { const b = hLotBox(k); return !HB[HS.lots[k].k].run && (hWallOn(b, BALANCE_CONFIG.build.wall.small).length || HC.blocks.some(q => (q.pal || q.g) && hBoxHit(b, [q.x0, q.y0, q.x1, q.y1]))); });
   // why a kind cannot stand at a place, its price and its plan aside
   window.WHY = (k, x, y) => hFreeWhy(k, hMid() + x, y, { move: 'none', lv: 1, seed: 5 });
   // plain grass all about but for the street itself (a lane may leave it, 640 px out or further), and no old place or waystone near: only what the town has can be in the way

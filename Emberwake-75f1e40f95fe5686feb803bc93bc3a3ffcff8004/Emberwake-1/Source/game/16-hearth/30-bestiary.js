@@ -344,7 +344,7 @@ function hBestTick() {
   B.live = B.live.filter(u => { if (u.gone || u.dead) return false; if (!u.boss && hCoLeast(u.x, u.y) > 940 && !u.onScreen) { u.gone = true; return false; } return true; });
   if (HU.t < B.t || c.st === 'down' || B.live.filter(u => !u.boss).length >= 9) return; const wd = hCoAny(), of = hFarOften(wd.x, wd.y), few = n => hFarFew(n, of); B.t = HU.t + round((560 + Math.random() * 640) / of);   // (the further out they walk, the more often, and the fewer at a time: 17-sites.js hFarOften)
   const a = Math.random() * TAU, d = 420 + Math.random() * 120, x = wd.x + cos(a) * d, y = wd.y + sin(a) * d * .68;
-  if (hCoLeast(x, y) < 250 || !hInCountry(x, y, 50) || hFree(x, y, 8, 2) || (hWallIn(x, 192) && y > min(0, HWALL.n) && y < max(370, HWALL.s)) || HC.sites.some(s => hypot(s.x - x, s.y - y) < s.r + 80) || (HC.wild || []).some(s => hypot(s.x - x, s.y - y) < s.r + 70)) return;
+  if (hCoLeast(x, y) < 250 || !hInCountry(x, y, 50) || hFree(x, y, 8, 2) || (hWallIn(x, 192) && y > min(0, HWALL.n) && y < max(370, HWALL.s)) || hInRing(x, y, -192) || HC.sites.some(s => hypot(s.x - x, s.y - y) < s.r + 80) || (HC.wild || []).some(s => hypot(s.x - x, s.y - y) < s.r + 70)) return;
   const R = hRegAt(x, y), night = G.dn <= .3, b = R.bio, r = Math.random(), ring = max(0, (R.ring | 0) - hConqRing(R)), L = B.live;
   if (hConqCalm(R)) return;   // (a region you have taken: most of the time nothing hunts there, and what does is gentler. 53-conquest.js)
   if (R.home) { if (!night && b !== 'ash' && r < .12 && hTownDay() > 2) hSpirits(x, y, 1, L); return; }   // (the home vale stays as gentle as it was)

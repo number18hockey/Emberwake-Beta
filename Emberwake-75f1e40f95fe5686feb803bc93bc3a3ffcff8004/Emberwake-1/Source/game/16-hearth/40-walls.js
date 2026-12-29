@@ -6,8 +6,9 @@
 //                           torches along the walls while the fire burns
 //    III  the gatehouse     dressed stone and taller, slits in the merlons and banners down it; round towers under slate
 //                           cones at the corners; at each road a tall tower and a bastion, and a portcullis between them
-//  The walls across the screen are painted once for each size of town (hWallPaint). Those that run up it are a row of
-//  slabs, so that whoever walks beside them stands in front of them or behind, as they should.
+//  The walls across the screen are painted once for each size of town, as one long wall (hWallPaint), and each run of the
+//  line they stand on (47-land.js hWallLine) shows its own piece of it. Those that run up the screen are a row of slabs, so
+//  that whoever walks beside them stands in front of them or behind, as they should. Over water: 40-arches.js.
 //  The ring and its corners follow the stronger gate (hWallLv); each road's towers and doors follow its own gate.
 //  HDRAW.ctower, .gtower and .gbast: a corner, the tower on the far side of a road and the bastion on the near side, a
 //  picture for each level. HDRAW.gate's third level: the gatehouse, as the ledger's list and the gate's card show it.
@@ -82,23 +83,26 @@ function hGateFrames(list, x0, x1) {
 }
 // the ring and its gates, as things that stand (the renderer asks, with the rest of the town)
 function hWallList(list, lights, x0, x1) {
-  const S = HS, lv = hWallLv(); hGateFrames(list, x0, x1); if (!lv) return; const xw = round(hGateX(-1)), xe = round(hGateX(1)), W = xe - xw + 8, key = W + ':' + lv, quiet = !hRaidOn() && G.dn > .3, lit = S.fire > 0 && !S.low, fk = hFlameK();
+  const S = HS, lv = hWallLv(); hGateFrames(list, x0, x1); if (!lv) return; const L = hWallLine(), xw = round(L.g[0].x), xe = round(L.g[1].x), W = xe - xw + 8, key = W + ':' + lv, quiet = !hRaidOn() && G.dn > .3, lit = S.fire > 0 && !S.low, fk = hFlameK(), y0 = TOWN.vt - 40, y1 = TOWN.vt + TOWN.vh + 76;
   if (HWCV.key !== key) { HWCV.key = key; [HWCV.cv, HWCV.torch] = hWallPaint(W, lv); }
+  // the runs across the screen, each its own piece of the one long wall, on its arches where it stands in water
   const cv = HWCV.cv, wx = xw - 4;
-  for (const y of [HWALL.n, HWALL.s]) {
-    const top = y + 3 - cv.height;
-    list.push([y + 2, 2, () => { ctx.drawImage(cv, wx, top); for (const b of HWALL.posts) if (b.y0 + 2 === y && b.px > x0 - 20 && b.px < x1 + 20) hPosternDraw(ctx, b.px, y + 2, lv, b.shut); if (lit) for (const q of HWCV.torch) { const tx = wx + q[0]; if (tx > x0 && tx < x1) hFlame(ctx, tx, top + q[1], 1.2, fk); } }]);
-    if (lit) for (const q of HWCV.torch) { const tx = wx + q[0]; if (tx > x0 - 40 && tx < x1 + 40) lights.push([tx, top + q[1] - 3, 30]); }
+  for (const r of L.h) {
+    const y = r.y, top = y + 3 - cv.height, l = round(r.x0 - 4 - wx), w = round(r.x1 + 4 - wx) - l, T = lit ? HWCV.torch.filter(q => q[0] > l + 8 && q[0] < l + w - 8) : []; if (y < y0 || y > y1 || r.x1 < x0 || r.x0 > x1) continue;
+    list.push([y + 2, 2, () => { hArchDraw(ctx, r, lv, x0, x1); ctx.drawImage(cv, l, 0, w, cv.height, wx + l, top, w, cv.height); for (const b of HWALL.posts) if (b.y0 + 2 === y && b.px > max(r.x0, x0 - 20) && b.px < min(r.x1, x1 + 20)) hPosternDraw(ctx, b.px, y + 2, lv, b.shut); for (const q of T) { const tx = wx + q[0]; if (tx > x0 && tx < x1) hFlame(ctx, tx, top + q[1], 1.2, fk); } }]);
+    for (const q of T) { const tx = wx + q[0]; if (tx > x0 - 40 && tx < x1 + 40) lights.push([tx, top + q[1] - 3, 30]); }
   }
   hSentryList(list, x0, x1, lv, cv, wx);   // (the sentries on the north wall: 43-defence.js)
+  // a tower on every corner that stands out
   const ct = hearthSprite('ctower', lv, 0);
+  for (const [x, y] of L.c) { if (x < x0 - 40 || x > x1 + 40 || y < y0 || y > y1) continue; list.push([y + 3, 2, () => { hArchFoot(ctx, x, y); hTowerDraw(ctx, ct, x, y + 4, lit, fk); }]); if (lit) for (const q of ct.fire) lights.push([x - ct.ax + q[0], y + 4 - ct.h + q[1] - 3, 32]); }
+  // a run up the screen: a slab every four, merlons on every other pair (gap: none where the road goes through)
+  const hg = lv > 2 ? 16 : lv > 1 ? 13 : 0;
+  const up = (r, gap) => { const x = r.x, b = r.y1; if (x < x0 - 40 || x > x1 + 40) return; for (let y = r.y0 + 8; y < b - 4; y += 16) { const ya = y; if (ya + 12 < y0 || ya > y1) continue; list.push([min(b - 6, ya + 12), 2, () => { for (let k = 0; k < 4; k++) { const yy = ya + k * 4; if (gap && yy > 160 && yy < 207 || yy >= b - 4) continue; if (hWetAt(r, yy)) hArchEdge(ctx, x, yy, lv); hWallSlab(ctx, x, yy, lv, hg || 11 + ((yy >> 2) & 1), lv > 1 && (yy >> 3) & 1); } }]); } };
+  for (const v of L.v) up(v);
   for (const sg of [-1, 1]) {
     const x = sg < 0 ? xw : xe, g = hGateOf(sg); if (x < x0 - 40 || x > x1 + 40) continue;
-    // its corners
-    for (const y of [HWALL.n, HWALL.s]) { list.push([y + 3, 2, () => hTowerDraw(ctx, ct, x, y + 4, lit, fk)]); if (lit) for (const q of ct.fire) lights.push([x - ct.ax + q[0], y + 4 - ct.h + q[1] - 3, 32]); }
-    // the wall that runs up the screen: a slab every four, merlons on every other pair, a gap where the road goes through
-    const hg = lv > 2 ? 16 : lv > 1 ? 13 : 0;
-    for (let y = HWALL.n + 8; y < HWALL.s - 4; y += 16) { const ya = y; list.push([min(HWALL.s - 6, ya + 12), 2, () => { for (let k = 0; k < 4; k++) { const yy = ya + k * 4; if (yy > 160 && yy < 207 || yy >= HWALL.s - 4) continue; hWallSlab(ctx, x, yy, lv, hg || 11 + ((yy >> 2) & 1), lv > 1 && (yy >> 3) & 1); } }]); }
+    up(L.g[sg < 0 ? 0 : 1], 1);
     if (!g.lv) continue;
     // the gate: a tower on the far side of the road and a bastion on the near (posts of logs, at first), the doors between
     const gt = hearthSprite('gtower', g.lv, 0), gb = hearthSprite('gbast', g.lv, 0);

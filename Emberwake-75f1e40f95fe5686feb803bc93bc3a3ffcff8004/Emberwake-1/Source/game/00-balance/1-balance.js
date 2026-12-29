@@ -53,6 +53,10 @@ const BALANCE_CONFIG = {
       bank: 150, way: 60, home: 1500,   // how far it keeps from a river, from the next range, and from the middle of the town
       behind: 1.4 },      // how high the ground is that it will hide (rock begins at 1.5): roads and places keep off high ground
     glades: { n: 2, r: [64, 112], pool: 3 },
+    // a pond or two by the town, in the countries from the fourth kind on (16-hearth/47-land.js hHomePonds): half how wide
+    // each is, reeds and all, and how flat; how far to either side of the fire its middle lies; how far from the road its near
+    // edge lies at least, and how much further at most; and how often there are two
+    ponds: { r: [44, 62], flat: [.7, .95], side: [0, 330], from: 240, out: 110, two: .5 },
     // the halls of the other wardens: in which rings they stand (one in each), and how far a band out of one may look
     // for its way to the town (the way-finder's budget, in squares of ground)
     halls: [3, 2, 1],
@@ -74,7 +78,7 @@ const BALANCE_CONFIG = {
       bend: [130, .0026],       // how far the whole lattice is pushed about, in pixels, and how quickly that changes: long bends where the ground asks for none
       rock: 500, bank: 60, pool: 900,     // what high rock costs a road (and the last ground before the country's edge), soft ground (a marsh, a river's bank), and standing water
       shut: 5000, river: 400000,  // and ground that is taken (a place's, the town's), and stepping into a river away from its bridges: only ever done where there is no other way at all
-      town: [680, -270, 230],   // the town's ground: half its width, and from where to where down the screen, from the street
+      town: [760, -490, 490],   // the town's ground, all that its land and its walls may ever come to (build.land.deep): half its width, and from where to where down the screen, from the street
       bridge: [520, 980],       // how far apart the spots are where a river can be crossed
       cross: 4000,              // what a bridge costs (a cell of ordinary good ground costs some 500)
       lean: 5,                  // how much a road would sooner join one near home: what each pixel from there to the fire counts for
@@ -435,7 +439,30 @@ const BALANCE_CONFIG = {
     // BALANCE_CONFIG.space.gap, so the land is a little wider and deeper from a spark on to give the same room: it was
     // rx [80, 280, 320, 350, 400, 460, 520, 580, 580] and ry [56, 116, 136, 150, 160, ...]. A cold hearth's is as it was:
     // the country is laid out about it, and must not move)
-    land: { cy: 184, rx: [80, 304, 348, 380, 432, 496, 560, 624, 624], ry: [56, 122, 144, 160, 160, 160, 160, 160, 160], tier: [20, 6], round: 4, deepest: 160 },   // (2.7: room for the first five goals from a spark, and for the 4-by-4s from a great fire)
+    land: { cy: 184, rx: [80, 304, 348, 380, 432, 496, 560, 624, 624], ry: [56, 122, 144, 160, 160, 160, 160, 160, 160], tier: [20, 6], round: 4, deepest: 160,   // (2.7: room for the first five goals from a spark, and for the 4-by-4s from a great fire)
+      // From a campfire on the land grows north and south of the road as well (16-hearth/47-land.js): it is bays side by
+      // side, each a few squares wide, and each goes as far from the road as its place lets it. ry and deepest are then only
+      // what the land about a spark keeps to, and a town from before until it next grows
+      deep: {
+        rows: [0, 0, 8, 10, 12, 14, 16, 16, 18],   // how many rows of squares the land goes on either side of the road, at its deepest, about the fire, at each level of the fire (0: the rounded land above)
+        least: 6,             // and no bay goes less far than this many rows
+        mid: 5, bay: 4,       // how many squares wide the middle bay is, and each of the others
+        // the outline is a little otherwise in each quarter of each country, each of these between [least, most]
+        full: [.36, .56],     // as far out as this share of the way from the fire to the gate, the land is at its deepest
+        next: [.22, .34],     // and so far past that it is middling deep
+        share: [.5, .7],      // how deep the middling ground is: this share of what the deepest has more than the least
+        ends: [.15, .35],     // and the ground past it, out to the gates
+        out: [8, 10],         // the walls stand this far outside the land: to its sides, and north and south of it (pixels)
+        clear: 60,            // the walls come no nearer than this to the edge of a place of the wild (pixels: a place's own ground, BALANCE_CONFIG.sanctuary.ground, so that nobody in the town wakes what lives there)
+        open: 1.2,            // how much the light thins the wood on the land (what is still wood with this much taken off stays, as groves)
+        edge: [26, 34, 56],   // and as far past the land as this it is thinned too: to the sides, north, and south
+        bare: [26, 9],        // the ground this far outside the land, and this far in from its edge, has no trees at all: the walls stand on it (pixels)
+        old: 1                // a town from before grows into its new land at its next dawn with no raid on (0: only when its fire or its standing next rises)
+      } },
+    // where the town's wall runs over water it stands on a bridge of stone (16-hearth/40-arches.js), in pixels: how high the
+    // bridge is, how wide an arch and a pier, how far it goes on past the water on either bank, and how much dry ground
+    // between two waters it goes on over
+    arch: { high: 17, span: 18, pier: 8, bank: 7, join: 16 },
     // a border brazier, once lit, claims a ring of ground about it (r) past the walls. It must be set within reach of land
     // already claimed, and the town keeps no more of them than most[the fire's level]
     brazier: { r: 150, reach: 80, most: [0, 0, 1, 2, 2, 3, 3, 4, 4], least: 1 },   // (r 150: its ring holds a building of the largest size the town can raise, 2.7. least: one adding fewer squares of land than this asks before it is lit, 8.6)
@@ -460,18 +487,20 @@ const BALANCE_CONFIG = {
     keptFrom: { market: 3 },   // the fire's level from which each kept ground is kept (none named: always)
     // the step before a building's door, kept clear of the next building: for a small kind (2 by 2 or less) and a big one
     step: { small: 2, big: 8, upTo: 2 },   // (upTo: a kind whose foot is this many squares or fewer each way is small)
-    // no building stands in a wall (16-hearth/47-freeform.js hWallFix): where the edge of the land, just outside which the
-    // walls stand, runs through one, that whole side of the wall stands further out, past it. near: how far off a building
+    // no building stands in a wall (16-hearth/47-land.js hWallFix): where the edge of the land, just outside which the
+    // walls stand, runs through one, that stretch of the wall stands further out, past it. near: how far off a building
     // such a wall stands, [across the screen, up or down it], and how near to a wall a new building may come (as near as the
     // land itself lets it, so nothing on the land is refused for it); small: the same for a new thing one square wide, and
     // how near a wall may be to what stands there already before it gives way (a picture is up to 3 pixels a side wider
     // than its ground); wide: how near it may be to anything wider than a square before it does (more, for a gate's tower
     // is up to 11 pixels to a side of its wall); far: a wall goes no further out than this: so many pixels west and east of
-    // the fire (the old road runs straight no further), and from..to down the screen
-    wall: { near: [8, 10], small: [3, 0], wide: [5, 0], far: [820, -110, 450] },
+    // the fire (the old road runs straight no further), and so many further north or south than the land goes at its deepest
+    // (no ring of a border brazier reaches past that)
+    wall: { near: [8, 10], small: [3, 0], wide: [5, 0], far: [820, 230] },
     // while a building is in hand: the ghost snaps to the nearest good spot within snap cells; the land is read for good
-    // spots every every ticks (shown as soft plots), and the camera's lean toward the pointer is held still
-    place: { snap: 2, every: 15, camStill: 1 },
+    // spots again when the town has changed, and every every ticks (shown as soft plots), and the camera's lean toward the
+    // pointer is held still
+    place: { snap: 2, every: 120, camStill: 1 },
     // felling the trees off a square of ground (a 16-pixel tile): the wood it gives, how long one pair of hands takes
     // (in ticks), how many hands go to it at once, and how much may be marked at a time
     clear: { wood: 2, ticks: 150, hands: 3, most: 240 },
@@ -1577,7 +1606,7 @@ const BALANCE_CONFIG = {
     least: 20,   // a gate never goes up faster than this many seconds, however many hands are at it (8.7)
     hands: 2,   // folk who go to raise a gate laid out, by day and with no raid on (8.7)
     bump: 45,   // ticks the warden pushes into the palisade before a small mark says where the way through is (8.7)
-    postern: { every: 200, w: 14 }   // a small door in the north and south palisade every this many pixels from the middle, this wide: shut while a raid is on (8.7)
+    postern: { every: 200, w: 14, in: 40, apart: 100 }   // a small door in the north and south palisade every this many pixels from the middle, this wide: shut while a raid is on (8.7). And one wherever a road or a trail of the country meets the wall. in: none this near a corner; apart: nor this near another
   },
   //
   // ---- the jobs board: who works where is the player's to say (16-hearth/92-people.js: brief 5.3, 5.4, 5.13, 5.21) ----

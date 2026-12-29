@@ -314,6 +314,6 @@ function hBark(u, text, col) { if (!u || !u.onScreen || TOWN.pops.length >= 24 |
 function hWhere(x, y) {
   const d = x - hMid(), h = hTownHalf();
   if (abs(d) < h + 60 && y > 80 && y < 290) return abs(d) < 50 && abs(y - 170) < 40 ? 'by the fire' : abs(d) < h - 30 ? 'in the street' : 'at the ' + (d < 0 ? 'west' : 'east') + ' gate';
-  let s = null, sd = 150; for (const st of HC.sites) { const dd = hypot(st.x - x, st.y - y); if (dd < sd) { sd = dd; s = st; } }
+  if (hOnClaim(x, y)) return 'in the town'; let s = null, sd = 150; for (const st of HC.sites) { const dd = hypot(st.x - x, st.y - y); if (dd < sd) { sd = dd; s = st; } }
   return s && typeof hSiteName === 'function' ? 'at ' + hSiteName(s) : 'in ' + hRegAt(x, y).name;
 }

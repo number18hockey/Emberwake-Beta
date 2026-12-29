@@ -53,7 +53,7 @@ function hMtnMake() {
   const ring = (A, L, m) => { for (const s of L || []) { const r = (s.r || 30) + m; box(A, s.x - r, s.y - r, s.x + r, s.y + r, (x, y) => (x - s.x) * (x - s.x) + (y - s.y) * (y - s.y) < r * r); } };
   // K: the land no mountain may hide: roads, bridges and trails, every place, the strongholds and the villages beside
   // them (whether or not any of a village stands yet: 96-hamlets.js), and the town. (Not the rock that lies among all that)
-  ring(by, S, 26); ring(K, S, 14); ring(K, C.wild, 8); ring(K, C.sanct && C.sanct.list, 8); ring(K, C.way && C.way.stones, 8); ring(K, C.way && C.way.spots, 8); box(K, mid - 900, HPLAN.top, mid + 900, HPLAN.bot);
+  ring(by, S, 26); ring(K, S, 14); ring(K, C.wild, 8); ring(K, C.sanct && C.sanct.list, 8); ring(K, C.way && C.way.stones, 8); ring(K, C.way && C.way.spots, 8); box(K, mid - 900, HPLAN.top, mid + 900, HPLAN.bot); box(K, mid - 760, 184 - 490, mid + 760, 184 + 490);   // (the last: all that the town may come to hold north and south of its road, 47-land.js)
   for (const id in C.castles || {}) { const Q = C.castles[id], b = hHamPlan(C.sites[id], Q).box; box(K, Q.x0 - 24, Q.yN - 40, Q.x1 + 24, Q.yS + 60); if (b[2] > b[0]) box(K, b[0], b[1], b[2], b[3]); }
   for (let o = 0, j = 0; j < th; j++) for (let i = 0; i < tw; i++, o++) {
     const k = C.k[o], x = i * 16 + 8, y = j * 16 + 8; if (k === HK.road || k === HK.bridge || (C.tk0 && C.tk0[o]) || hMapAt(C.rd, x, y) < 168) K[o] = 1;
@@ -99,6 +99,7 @@ function hMtnMake() {
   const over = new Uint16Array(n), own = T.own = new Uint8Array(n).fill(200), oth = T.oth = new Uint8Array(n).fill(200);
   for (const L of T.col) for (const r of L) for (let j = max(0, (r.t + 32) >> 4), o = j * tw + r.i, q = lab[r.n / 16 * tw + r.i]; j < r.n >> 4; j++, o += tw) if (!over[o]) over[o] = q;   // (32: t leaves the painter some room)
   for (const o of R) { const i = o % tw; for (const p of [i ? o - 1 : -1, i < tw - 1 ? o + 1 : -1, o - tw, o + tw]) if (p >= 0 && p < n && !on[p] && over[p]) { oth[o] = 8; if (over[p] === lab[o]) own[o] = 8; } } relax(own, 16); relax(oth, 16);
+  for (let o = 0; o < n; o++) if (over[o] && !on[o]) own[o] = 0;   // (and the land that lies behind one is told from the land before it)
 }
 // the ridges that run down from a summit, one of them toward you: how deep between two of them each of 64 ways off it is
 function hMtnSpurs(s) {
@@ -203,7 +204,7 @@ function hMtnDraw(c, r) {
   // again within three tiles of that land, whichever way: half a tile at a time, across as well as down, each easing into
   // the next; or a tile at a zoom that is neither whole nor a half, so that there too each part begins on a whole pixel of
   // the screen)
-  const st = (TOWN.z * 2) % 1 ? 16 : 8, by = (i, j) => { const o = clamp(j, 0, r.y / 16 - 1) * C.tw + clamp(i, 0, C.tw - 1); return T.on[o] ? min(1, (j * 16 < r.n ? T.oth : T.own)[o] / 48) : 0; };
+  const st = (TOWN.z * 2) % 1 ? 16 : 8, by = (i, j) => { const o = clamp(j, 0, r.y / 16 - 1) * C.tw + clamp(i, 0, C.tw - 1); return T.on[o] ? min(1, (j * 16 < r.n ? T.oth : T.own)[o] / 48) : j * 16 >= r.n && T.own[o] ? 1 : 0; };   // (the last: land beside its rock that lies before it, not behind)
   for (let s = 0; s < 16; s += st) {
     const al = st > 8 ? a : thin(X + s + 4), i = r.i + (s ? 1 : -1), row = st > 8 ? j => by(r.i, j) : j => by(r.i, j) * .75 + by(i, j) * .25; let q = y0, was = 0;
     const part = to => { if (to > q) { c.globalAlpha = was; c.drawImage(r.cv, s, q - r.top, st, to - q, X + s + T.sx, C.y0 + q + T.sy, st, to - q); q = to; } };

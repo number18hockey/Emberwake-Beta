@@ -110,7 +110,7 @@ const hWxNearMe = (x, y, d) => { const u = HU.cmd; return !!u && abs(u.x - x) < 
 // from the first: a tree it will set alight (its tile, and how high up it the bolt ends), or a roof of the town
 function hWxBolt(x, y) {
   const W = HWX; if (W.hits.length >= 12) return; const h = { x, y, t: 0, at: 66, pts: null };
-  const roof = HS && hInTown(x - hMid(), y) ? hWxRoofAt(x, y, 4) : null, tr = roof ? null : hWxTallAt(x, y, 4);
+  const roof = HS && hOnTown(x, y) ? hWxRoofAt(x, y, 4) : null, tr = roof ? null : hWxTallAt(x, y, 4);
   if (roof) { h.lot = roof[2]; h.top = roof[3]; } else if (tr) { const s = hearthSprite(tr.t[2], tr.t[3], tr.t[4]); h.tree = tr.o; h.top = round(s.h * .85); h.th = s.h; h.tw = s.cv.width; h.tk = [tr.t[2], tr.t[3], tr.t[4]]; h.x = tr.x; h.y = tr.y; }
   W.hits.push(h);
 }

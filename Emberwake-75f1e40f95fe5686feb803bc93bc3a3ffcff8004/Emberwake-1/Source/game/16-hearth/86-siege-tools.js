@@ -83,7 +83,7 @@ function hRamRoof(o) { const u = HSR.u, C = hRamCfg(); return u && !u.dead && o 
 function hRamDie(u) { HS.ram = null; HSR.u = null; u.gone = true; hFx('burst', u.x, u.y - 8, { life: 24 }); hFx('puff', u.x, u.y - 4, { life: 30, r: 14 }); hSay('Your ram is broken up. The saw pit can build another.', '#ff9a8a'); G.dirty = true; }
 // where it is, in words
 function hRamWhere() {
-  const R = HS.ram; if (!R) return ''; if (hAtHome(R.x) && abs(R.y - 184) < 160) return 'it is in the town';
+  const R = HS.ram; if (!R) return ''; if (hHomeAt(R.x, R.y, 160)) return 'it is in the town';
   let best = null, bd = 420; for (const s of HC.sites || []) { const d = hypot(s.x - R.x, s.y - R.y); if (d < bd) { bd = d; best = s; } } return best ? 'it is out by ' + hSiteName(best) : 'it is out in the country';
 }
 // how fast a gate goes, in its points a second: to the blade in the warden's hand (its swing, the gate's feel for it) and

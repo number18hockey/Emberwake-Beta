@@ -91,7 +91,11 @@ While the ledger is open the day waits, as it does over the map, the war table, 
 
 ### Laying a building out
 
-The fire's light claims **the land**: a broad, rounded stretch of ground about the hearth and the road, and the town may build anywhere on it. While something is in hand, its edge shows as a ring of gold pegs over a faint wash. It grows with the fire, with each tier of the town past a camp, and round every border brazier (see *The fire*).
+The fire's light claims **the land**: the ground about the hearth on both sides of the road, and the town may build anywhere on it. At a spark it is a small round patch. From a campfire on it reaches north and south as well as along the road: furthest about the fire, less far toward the gates, with an edge that goes in steps, a little otherwise in every world. While something is in hand, that edge shows as a ring of gold pegs over a faint wash. The land grows with the fire, with each tier of the town past a camp, and round every border brazier (see *The fire*).
+
+It takes in no bare rock, and it stops short of the dens, the ruins and the other old places: there it stands back a little, and goes on past them on either side. What it does take in stays as it was. Build round a pond, a stream or a trail; a road that runs in from the north or the south comes in by a small door in the wall. The light opens the wood on the land: most of the trees go, and groves of them are left. What there is to gather lies where it lay until you build over it.
+
+A town from before all this opens with the land it had. At its next dawn with no raid on, or when its fire or its standing next rises, its land reaches north and south too, and its walls move out round it. Nothing you built is lost or left outside.
 
 ![Laying a building out: an inn in hand, its squares green, the trees that would come down first notched, and the edge of the land pegged out in gold](pictures/hearth_build.jpg)
 
@@ -99,7 +103,7 @@ The fire's light claims **the land**: a broad, rounded stretch of ground about t
 - **The ground each takes.** A lantern, a border brazier, a wayfire or any of the decorations (see *Decorations and paving*) takes one square; a home, a store, a watchtower, a well or a shrine two by two; a field, a woodcutters' camp, an archery range, a market or an apothecary three by two; the longhouse and the kennel four by four; anything else three by three. A building keeps the step before its door clear; two decorations need no step between them, and stand shoulder to shoulder. A building of three squares or more keeps one empty square between itself and the building beside it, and a small one keeps the same from a big one; two small ones may touch. One whose picture grows wider as it is raised needs the room beside it to grow, and its card says what stands in the way. (The town's wall does not: it moves over.)
 - **Trees.** Put a building down on wooded ground and the trees under it (and just in front, where they would hide it) are marked to come down first; it waits until they have. Marked trees fall one at a time, quicker for each of the town with no trade who takes an axe to them (up to three), and every tile of wood felled is 2 wood in the store. **CLEAR TREES** (in **BUILD**, under **THE LAND**) marks trees ahead of time: press and drag over them on the land. The right button takes the marks off where it is pressed, or puts it away. An old ruin under a new building gives up its stone.
 - **Past the walls.** A **border brazier** (from a campfire) is set just outside the land. Built and lit, it claims a ring of ground about it, built on like the town's own for as long as the hearth burns. The town keeps one at a campfire, two from a great fire, three from a high beacon and four from a crown of embers. A **wayfire** is lit anywhere near where you stand, out in the country too, up to four of them: a light in the dark, and whoever rests by one mends. With a border brazier in hand, the squares it would add wherever you point are washed green, and the new edge is pegged out past the old one; inside the land, where its ring holds nothing new, there is no green. Set one down where it adds nothing and you are asked first (**NO NEW LAND HERE**): **NOT HERE** (or **Esc**) keeps it in hand to set further out, **LIGHT IT HERE** puts it there. The day waits while you choose.
-- **The walls go round.** No building stands in a wall. Put one down in a brazier's ring, and it keeps a few steps off the wall. When the walls first go up, or the land grows and they move out, and a building stands across their new line, that whole side goes up further out, past the building, with its corners and its gate. Take the building down, or let the land grow past it, and the wall stands where it always would. A fence, a lantern and the other things of one square may stand right by it, and for a fence or a dry-stone wall the wall does not move.
+- **The walls go round.** No building stands in a wall. Put one down in a brazier's ring, and it keeps a few steps off the wall. When the walls first go up, or the land grows and they move out, and a building stands across their new line, that stretch of the wall goes up further out, past the building (a side with a gate in it goes whole, with its gate). Take the building down, or let the land grow past it, and the wall stands where it always would. A fence, a lantern and the other things of one square may stand right by it, and for a fence or a dry-stone wall the wall does not move.
 - **What stood there.** A street lamp, a garden tree, a fence, a signpost, a stall, the cookfire, the notice board or the fountain makes way for a building put down over it, and is back if the building is taken down. The belfry moves to the other side of the green.
 - **Going up.** A new building rises in stages you can watch. First its ground is pegged out, with logs and dressed stone piled beside it. Then the footings go in. From halfway, a timber frame stands with the walls rising inside it, more of them the further along it is. When it is done, it settles onto its footings in a puff of dust.
 - **Turning.** With a building in hand, **R** turns it about: the same building mirrored, its door on the other side. A length of fence or wall turned runs north and south instead of east and west, and stands in the way along that line.
@@ -167,20 +171,22 @@ The sanctuary is laid out in every world, a world from before it was made too, a
 
 ## The fire
 
-The fire has eight levels, and every card shows where it stands as **FIRE: CAMPFIRE 2/8**. It is one of two ladders: the other is the town's (**TOWN: HAMLET 2/5**, see *The town's tiers*). Its light claims the land the town builds on, more of it at every level, and only lit ground can be built on. Each tier of the town past a camp makes it a little wider and deeper again. Click the hearth (or press **E** at it) for its card: a map of the land the next fire would claim, laid over the country, what it costs, why it cannot be raised yet if it cannot, and **RAISE**. The card also makes a salve, opens the page of your emberkin, and takes the road once there is one to take. Past a beacon, the fire also wants a council hall big enough to keep it, and the last two want things only the council can learn (see *The council*).
+The fire has eight levels, and every card shows where it stands as **FIRE: CAMPFIRE 2/8**. It is one of two ladders: the other is the town's (**TOWN: HAMLET 2/5**, see *The town's tiers*). Its light claims the land the town builds on, more of it at every level, and only lit ground can be built on. Each tier of the town past a camp makes it a little larger again. Click the hearth (or press **E** at it) for its card: a map of the land the next fire would claim, laid over the country, what it costs, why it cannot be raised yet if it cannot, and **RAISE**. The card also makes a salve, opens the page of your emberkin, and takes the road once there is one to take. Past a beacon, the fire also wants a council hall big enough to keep it, and the last two want things only the council can learn (see *The council*).
 
 ![The hearth's card: FIRE: GREAT FIRE 3/8 and TOWN: HAMLET 2/5, the land's own ways, and RAISE: BEACON](pictures/hearth_ladders.jpg)
 
-| | The fire | It costs | Its land, in squares (across, deep) | It also needs |
+| | The fire | It costs | Its land, in squares (across, and deep about the fire) | It also needs |
 | --- | --- | --- | --- | --- |
-| **1/8** | **SPARK** | 6 wood | 17 by 7 | |
-| **2/8** | **CAMPFIRE** | 20 wood, 10 stone | 25 by 10 | |
-| **3/8** | **GREAT FIRE** | 50 wood, 40 stone, 8 iron | 29 by 11 | |
-| **4/8** | **BEACON** | 60 wood, 100 stone, 30 iron, 8 ember | 33 by 11 | |
-| **5/8** | **HIGH BEACON** | 80 wood, 180 stone, 60 iron, 25 ember, 30 planks, 20 blocks | 38 by 12 | a moot hall |
-| **6/8** | **THE UNDYING FIRE** | 100 wood, 300 stone, 120 iron, 60 ember, 60 planks, 60 blocks, 10 steel | 43 by 13 | a council hall |
-| **7/8** | **CROWN OF EMBERS** | 150 wood, 80 ember, 120 blocks, 40 steel, 6 crystal | 48 by 13 | a guildhall, and *crystal lore* |
-| **8/8** | **THE SUNHEARTH** | 120 ember, 150 planks, 200 blocks, 80 steel, 12 crystal, 6 relics | 48 by 13, and brighter | a high seat, and *the Sunhearth rite* |
+| **1/8** | **SPARK** | 6 wood | 25 by 10 | |
+| **2/8** | **CAMPFIRE** | 20 wood, 10 stone | 29 by 17 | |
+| **3/8** | **GREAT FIRE** | 50 wood, 40 stone, 8 iron | 32 by 21 | |
+| **4/8** | **BEACON** | 60 wood, 100 stone, 30 iron, 8 ember | 36 by 25 | |
+| **5/8** | **HIGH BEACON** | 80 wood, 180 stone, 60 iron, 25 ember, 30 planks, 20 blocks | 41 by 29 | a moot hall |
+| **6/8** | **THE UNDYING FIRE** | 100 wood, 300 stone, 120 iron, 60 ember, 60 planks, 60 blocks, 10 steel | 47 by 33 | a council hall |
+| **7/8** | **CROWN OF EMBERS** | 150 wood, 80 ember, 120 blocks, 40 steel, 6 crystal | 52 by 33 | a guildhall, and *crystal lore* |
+| **8/8** | **THE SUNHEARTH** | 120 ember, 150 planks, 200 blocks, 80 steel, 12 crystal, 6 relics | 52 by 37, and brighter | a high seat, and *the Sunhearth rite* |
+
+It is less deep toward the gates, and wherever rock or one of the old places stands near.
 
 **QUESTS, THE FIRE** shows the next level as *NEXT, 4/8: BEACON*, and under it each thing it wants with what you have (*wood 10/60: fallen wood and standing trees*), ticked only when met.
 
@@ -268,9 +274,11 @@ Over the one going up you see a faint plan of what it will be, the cord and stak
 
 ![A stone keep behind the fire, and the walls of a high beacon behind it](pictures/hearth_keep.jpg)
 
-**Walls and gates.** Click the road at either lamp, or take it from **BUILD**: a **PALISADE AND GATE** (40 wood) is laid out there and built by hand, like any building. Whoever has no trade goes to it by day, and you can lend a hand: stand by it and hold **E**. A bar over it shows how far along it is; it takes half a minute or so, never less than twenty seconds, and stops while a raid is on. When it stands, so does the palisade round the town, with log watch posts at the corners of the ring. Where a building stands across its line, that side goes up past the building (see *Laying a building out*). The other road still runs straight into the street, so the next task is **CLOSE THE EAST ROAD** (or the west), with its price. Until then the open gateway is marked red on the map. Later a **STONE WALL AND GATE**, merlons along it and square towers at its corners; and from a high beacon a **GATEHOUSE** (40 planks, 120 blocks, 15 steel): two round towers capped in slate over a portcullis, battlements of dressed stone with banners and torches along them, round towers at the corners, and a bowman on each gatehouse who shoots at whatever comes down the road; these too are laid out and built by hand. Whoever comes down that road must break the gate before they are in the street. Your own people pass through it.
+**Walls and gates.** Click the road at either lamp, or take it from **BUILD**: a **PALISADE AND GATE** (40 wood) is laid out there and built by hand, like any building. Whoever has no trade goes to it by day, and you can lend a hand: stand by it and hold **E**. A bar over it shows how far along it is; it takes half a minute or so, never less than twenty seconds, and stops while a raid is on. When it stands, so does the palisade round the town, with log watch posts at its corners and wherever it takes a step. Where a building stands across its line, that stretch goes up past the building (see *Laying a building out*). The other road still runs straight into the street, so the next task is **CLOSE THE EAST ROAD** (or the west), with its price. Until then the open gateway is marked red on the map. Later a **STONE WALL AND GATE**, merlons along it and square towers at its corners; and from a high beacon a **GATEHOUSE** (40 planks, 120 blocks, 15 steel): two round towers capped in slate over a portcullis, battlements of dressed stone with banners and torches along them, round towers at the corners, and a bowman on each gatehouse who shoots at whatever comes down the road; these too are laid out and built by hand. Whoever comes down that road must break the gate before they are in the street. Your own people pass through it.
 
-**Posterns.** The north and south runs of the palisade have small doors in them, one over the middle and more along it. You walk out through them; the town's folk and your soldiers go by the gates. While a raid is on, the posterns are shut. Walk into the palisade and keep pushing, and a moment later a few faint words over you say where the nearest way through is (*a postern is that way ←*, *the gate is that way ↓*); they go again soon. The corner map and the map show both gateways, blinking gold while the first gate is wanted.
+**Over water.** Where the wall's line runs over a pond or a lake, the wall goes straight on over it on a bridge of round stone arches, whatever it is made of, and the water is seen through them. An iron grating hangs in every arch: nobody swims in under the wall, and nobody out. Once the town has grown past the water and all of it lies inside, the wall stands on dry ground again and the bridge is gone.
+
+**Posterns.** The north and south runs of the palisade have small doors in them: one over the middle, more along them, and one wherever a road or a trail comes to the wall. You walk out through them; the town's folk and your soldiers go by the gates. While a raid is on, the posterns are shut. Walk into the palisade and keep pushing, and a moment later a few faint words over you say where the nearest way through is (*a postern is that way ←*, *the gate is that way ↓*); they go again soon. The corner map and the map show both gateways, blinking gold while the first gate is wanted.
 
 ## What the town makes
 
@@ -971,7 +979,7 @@ A mountain hides what lies behind it: trees, beasts, and what there is to gather
 
 The far north is cold: snow on the ground, pines, frozen pools, snow instead of rain, and polar bears.
 
-Lakes lie about the country (in a world begun now), and rivers cross it. Water is as deep as it looks: pale along its bank, darker with every step in. At the edge you stand in it. Each step further in takes you a little lower and a little slower, down to the neck, and from there you swim.
+Lakes lie about the country, and a pond or two by the town (in a world begun now), and rivers cross it. Water is as deep as it looks: pale along its bank, darker with every step in. At the edge you stand in it. Each step further in takes you a little lower and a little slower, down to the neck, and from there you swim.
 
 Swimming takes a little breath, less than running, and none comes back while you are in the water. Hold **Space** (on a phone, **ROLL**) to tread water where you are: you bob there, and it takes a little more. Float still without it and you sink, and once you are under, you drown. With no breath left you cannot tread water and you swim slowly, so make for the bank in time.
 
@@ -1250,7 +1258,7 @@ The wheel (or **+** and **-**) brings it nearer or takes it further off. The arr
 
 Beside the map stands what each mark is (and with **QUEST POPUPS** on, **THE TASK AT HAND**: click it, and the map goes to the gold flag). The corner map opens the map too, and has the same marks, smaller: point at one of them, and it says what it is.
 
-**When the walls move out** (the fire grows, the town's next tier), the corner map's walls blink: the gates stand further out on the roads, and the map shows where. A side that stood further out already, round a building, moves only when the land has grown past it.
+**When the walls move out** (the fire grows, the town's next tier), the corner map's walls blink: the gates stand further out on the roads, the walls further north and south, and the map shows where. A stretch that stood further out already, round a building, moves only when the land has grown past it.
 
 ## The war table
 

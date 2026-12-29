@@ -267,7 +267,7 @@ function hHintsTick() {
 // a day's meals for everyone who eats
 const hFoodDay = () => { const E = BALANCE_CONFIG.econ; return (HS.folk.length + HS.army.length) * (E.eat || 1); };
 // the fire's warmth is mending you: shown by the health bar
-const hWarmth = () => { const u = HU.cmd, S = HS; return !!u && !!S.fire && u.hp < u.maxhp && !HWD.danger && HU.t - (u.hurtT | 0) > 240 && hAtHome(u.x) && abs(u.y - 184) < 120; };
+const hWarmth = () => { const u = HU.cmd, S = HS; return !!u && !!S.fire && u.hp < u.maxhp && !HWD.danger && HU.t - (u.hurtT | 0) > 240 && hHomeAt(u.x, u.y, 120); };
 const hHintH = w => HFH.hint ? 7 + wrapText(HFH.hint.text, w - 30).length * 9 : 0;
 function hHintDraw(c, x, y, w, box) {
   const H = HFH.hint; if (!H) return 0; const a = clamp(min(H.t / 12, (540 - H.t) / 40), 0, 1), ls = wrapText(H.text, w - 30), h = 7 + ls.length * 9;
@@ -291,8 +291,8 @@ function hFirePreview(c, x, y, w, h) {
   const S = HS, C = HC, m = hCountryMap(), K = 16, cx = hMid(), cy = 184, sx = clamp(round((cx - C.x0) / K - w / 2), 0, C.tw - w), sy = clamp(round((cy - C.y0) / K - h / 2), 0, C.th - h);
   c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.drawImage(m, sx, sy, w, h, x, y, w, h); hInkDraw(c, x, y, w, h, sx, sy, w, h);
   const P = (wx, wy) => [x + (wx - C.x0) / K - sx, y + (wy - C.y0) / K - sy];
-  const oval = (A, col, dash, fill) => { const p = P(A.cx, A.cy); c.beginPath(); c.ellipse(p[0], p[1], max(1, A.rx / K), max(1, A.ry / K), 0, 0, TAU); if (fill) { c.fillStyle = fill; c.fill(); } c.setLineDash(dash ? [2, 2] : []); c.strokeStyle = col; c.lineWidth = 1; c.stroke(); c.setLineDash([]); };
-  const f0 = S.fire; let next = null; try { S.fire = f0 + 1; next = Object.assign({}, hClaim()); } finally { S.fire = f0; } const now = hClaim();   // (the claim is cached by the fire's level: asked for the next, then for this one again)
+  const oval = (A, col, dash, fill) => { const p = P(A.cx, A.cy); c.beginPath(); if (A.deep) { hLandRim(A, 0).forEach((q, i) => { const r = P(q[0], q[1]); if (i) c.lineTo(round(r[0]) + .5, round(r[1]) + .5); else c.moveTo(round(r[0]) + .5, round(r[1]) + .5); }); c.closePath(); } else c.ellipse(p[0], p[1], max(1, A.rx / K), max(1, A.ry / K), 0, 0, TAU); if (fill) { c.fillStyle = fill; c.fill(); } c.setLineDash(dash ? [2, 2] : []); c.strokeStyle = col; c.lineWidth = 1; c.stroke(); c.setLineDash([]); };
+  const f0 = S.fire, d0 = S.deep; let next = null; try { S.fire = f0 + 1; S.deep = 1; next = Object.assign({}, hClaim()); } finally { S.fire = f0; S.deep = d0; } const now = hClaim();   // (the claim is cached by the fire's level: asked for the next, then for this one again. deep: raised, it grows north and south from then on, 47-land.js)
   if (next && HFIRE[f0 + 1]) oval(next, '#ffd35a', 1, 'rgba(255,211,90,.14)');
   oval(now, '#ff8a3d', 0);
   c.fillStyle = '#e9dcc0'; for (const k in S.lots) { const L = S.lots[k]; if (L.lv <= 0 && !L.up) continue; const r = hLotRect(k), p = P(r[0], r[1]); c.fillRect(round(p[0]), round(p[1]), max(1, round(r[2] / K)), max(1, round(r[3] / K))); }

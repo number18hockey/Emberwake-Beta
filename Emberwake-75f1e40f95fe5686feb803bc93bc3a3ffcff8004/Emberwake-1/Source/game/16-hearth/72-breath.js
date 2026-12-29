@@ -59,7 +59,7 @@ function hMendNow() {
   const add = (v, w) => { r += v; if (v > best) { best = v; why = w; } };
   if (since > 120 && HWAY.kept && HC.way && HC.way.stones.some(s => HS.way.lit[s.reg] && hypot(s.x - u.x, s.y + 12 - u.y) <= T.rest)) add(T.heal, 'by the waystone');
   { const k = BALANCE_CONFIG.build.wayfire.heal; for (const key in S.lots) { const L = S.lots[key]; if (L.k === 'campfire' && L.lv >= 1 && L.x !== undefined && abs(u.x - L.x) < 40 && abs(u.y - L.y) < 28) { add(k, 'by the wayfire'); break; } } }
-  if (since > 240) { const home = hAtHome(u.x) && abs(u.y - 184) < 120 && S.fire, k = home ? Wm.hp : u.hp < u.maxhp * .5 ? Wm.away : Wm.whole; add(k * 60 / Wm.every, home ? 'resting by the fire' : 'out of a fight'); }
+  if (since > 240) { const home = hHomeAt(u.x, u.y, 120) && S.fire, k = home ? Wm.hp : u.hp < u.maxhp * .5 ? Wm.away : Wm.whole; add(k * 60 / Wm.every, home ? 'resting by the fire' : 'out of a fight'); }
   else if (!r) return { r: 0, why: 'struck: mending in ' + ceil((241 - since) / 60) + 's', col: '#b9bdd0' };
   return { r, why, col: '#7ddc6f' };
 }

@@ -213,16 +213,18 @@ function hManOn(c, s, sx, sy, W) {
 // walks behind the parapet and shows through the gaps in it
 function hSentryList(list, x0, x1, lv, cv, wx) {
   if (lv < 2 || !hKindOn('barracks') || !cv) return;
-  const mid = hMid(), half = hTownHalf(), oy = HWALL.n + 3 - cv.height, top = cv.height - 1 - (lv > 2 ? 17 : 13), y = oy + top + 1, r0 = top - 7, rh = 9, L = hWatchLook('pike');
+  const mid = hMid(), top = cv.height - 1 - (lv > 2 ? 17 : 13), r0 = top - 7, rh = 9, L = hWatchLook('pike');
   for (const sg of [-1, 1]) {
-    const a = mid + sg * 76, b = mid + sg * (half - 34); if (abs(b - a) < 40) continue;
+    // (on either side of the fire, the longest stretch of the north wall that runs without a step: 47-land.js)
+    let a = 0, b = 0, wy = 0; for (const r of hWallLine().h) { if (r.sg > 0) continue; const p = sg < 0 ? min(r.x1 - 42, mid - 76) : max(r.x0 + 42, mid + 76), q = sg < 0 ? r.x0 + 42 : r.x1 - 42; if ((q - p) * sg > (b - a) * sg) { a = p; b = q; wy = r.y; } }
+    if (abs(b - a) < 40) continue; const oy = wy + 3 - cv.height, y = oy + top + 1;
     const walk = abs(b - a) / .26, rest = 300, per = 2 * (walk + rest), t = (TOWN.t + (sg > 0 ? round(per * .37) : 0)) % per;
     let x, dir, mv = 1;
     if (t < walk) { x = a + (b - a) * t / walk; dir = sg; } else if (t < walk + rest) { x = b; dir = -sg; mv = 0; }
     else if (t < 2 * walk + rest) { x = b + (a - b) * (t - walk - rest) / walk; dir = -sg; } else { x = a; dir = sg; mv = 0; }
     if (x < x0 - 20 || x > x1 + 20) continue;
     const k = ((t / 7) | 0) % 6, sx = clamp(round(x) - 10 - wx, 0, cv.width - 20);
-    list.push([HWALL.n + 2.5, 2, () => { hFigAt(ctx, hFigure(L, mv ? 'w' : 'i', mv ? k : (TOWN.t >> 5) & 1), x, y, dir); ctx.drawImage(cv, sx, r0, 20, rh, wx + sx, oy + r0, 20, rh); }]);
+    list.push([wy + 2.5, 2, () => { hFigAt(ctx, hFigure(L, mv ? 'w' : 'i', mv ? k : (TOWN.t >> 5) & 1), x, y, dir); ctx.drawImage(cv, sx, r0, 20, rh, wx + sx, oy + r0, 20, rh); }]);
   }
 }
 

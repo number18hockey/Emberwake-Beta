@@ -22,8 +22,8 @@ t.js("""(() => { const c = HU.cmd; c.maxhp = c.hp = 99999; window.__rf = null; w
   const rt = hRaidTick; window.hRaidTick = function () { rt(); const R = HS.raid, W = __rf; if (!R || !W) return;
     if (!W.bell && HDEF.on && HDEF.raid) W.bell = HU.t;
     if (R.st !== 'on' || HU.t % 10) return; if (W.spd === undefined) W.spd = hearthSpeed();
-    const X = hTownHalf() + 8; for (const u of R.units) { if (u.dead || u.gone) continue;
-      if (!W.wall && Math.abs(u.x - hMid()) < X && u.y > HWALL.n && u.y < HWALL.s) W.wall = HU.t;
+    for (const u of R.units) { if (u.dead || u.gone) continue;
+      if (!W.wall && hInRing(u.x, u.y)) W.wall = HU.t;
       const q = u.sq, there = q && q.wb && q.wb.goal && Math.hypot(q.cx - q.wb.goal[0], q.cy - q.wb.goal[1]) < 80, gone = u.flee > 0 || u.rout || (q && q.wb && q.wb.st === 'retreat');
       const m = W.still[u.id] || (W.still[u.id] = { ax: u.x, ay: u.y, t0: HU.t });
       if (u.st === 'wind' || u.st === 'rec' || there || gone || Math.hypot(u.x - m.ax, u.y - m.ay) > 12) { m.ax = u.x; m.ay = u.y; m.t0 = HU.t; }

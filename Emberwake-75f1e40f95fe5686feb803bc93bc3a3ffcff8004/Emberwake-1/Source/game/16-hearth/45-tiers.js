@@ -86,7 +86,7 @@ function hTierTick() {
   const S = HS; if (!S) return; const quiet = HTIER_RT.quiet;
   if (quiet) { HTIER_RT.quiet = 0; hTrophyCount(); S.tier = max(S.tier | 0, hTierNow()); return; }   // (nothing said or paid for what it already was)
   if (hTierNow() <= (S.tier | 0)) return;
-  const t = (S.tier | 0) + 1, T = HTIER[t]; S.tier = t; hDirty();
+  const t = (S.tier | 0) + 1, T = HTIER[t]; S.tier = t; hLandDeepen(); hDirty();   // (hLandDeepen: 47-land.js)
   if (t === 1) { hLog('A camp by the road: a fire, and somebody who stays by it.', '#ffd35a'); return; }
   const rn = round(T.rn * hRenownK()), goods = hGoods(T.g); S.renown += rn; for (const r in T.g) hOvnNote(r, hAdd(r, T.g[r]), T.n.toLowerCase());   // (8.9: the night's count has it by the tier's name: 87-morning.js)
   // (6.1: one event, one message: the banner, with what the town is given written under it in gold where a deed's line goes)

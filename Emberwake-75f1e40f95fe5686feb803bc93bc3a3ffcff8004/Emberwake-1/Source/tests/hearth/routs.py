@@ -15,7 +15,7 @@ t.js("""(() => { window.__hits = []; window.__swings = []; window.__lines = [];
   const h = hHit; window.hHit = function (a, v, dmg, o) { const r = h.apply(this, arguments); if (a && a.rout) __hits.push([a.id, r]); return r; };
   const at = hAttack; window.hAttack = function (u) { if (u && u.rout) __swings.push(u.id); return at.apply(this, arguments); };
   const say = hSay; window.hSay = function (s) { __lines.push([HU.t, s]); return say.apply(this, arguments); };
-  window.__gone = []; const gn = hRaidGone; window.hRaidGone = function (u, R) { if (u.rout && !u.gone && !u.dead) { const X = hTownHalf() + 6, inW = Math.abs(u.x - hMid()) < X && u.y > HWALL.n && u.y < HWALL.s ? 1 : 0; __gone.push({ id: u.id, gap: Math.round(hClaimGap(u.x, u.y)), inW, dt: HU.t - u.routT, hp: u.hp, at: [Math.round(u.x - hMid()), Math.round(u.y)], home: u.sq && u.sq.home && [Math.round(u.sq.home[0] - hMid()), Math.round(u.sq.home[1])], half: hTownHalf(), team: u.team, sq: u.sq && [u.sq.id, u.sq.team, !!u.sq.raid, R.sq.includes(u.sq), u.sq.wb && u.sq.wb.st, u.sq.slot, !!u.sq.wb.split, u.sq.n], why: inW ? String(new Error().stack).split(String.fromCharCode(10)).slice(2, 5).join(' | ').replace(/file:[^)]*Emberwake.html/g, '') : '' }); } return gn.apply(this, arguments); };
+  window.__gone = []; const gn = hRaidGone; window.hRaidGone = function (u, R) { if (u.rout && !u.gone && !u.dead) { const inW = hInRing(u.x, u.y, 2) ? 1 : 0; __gone.push({ id: u.id, gap: Math.round(hClaimGap(u.x, u.y)), inW, dt: HU.t - u.routT, hp: u.hp, at: [Math.round(u.x - hMid()), Math.round(u.y)], home: u.sq && u.sq.home && [Math.round(u.sq.home[0] - hMid()), Math.round(u.sq.home[1])], half: hTownHalf(), team: u.team, sq: u.sq && [u.sq.id, u.sq.team, !!u.sq.raid, R.sq.includes(u.sq), u.sq.wb && u.sq.wb.st, u.sq.slot, !!u.sq.wb.split, u.sq.n], why: inW ? String(new Error().stack).split(String.fromCharCode(10)).slice(2, 5).join(' | ').replace(/file:[^)]*Emberwake.html/g, '') : '' }); } return gn.apply(this, arguments); };
   const c = HU.cmd; c.maxhp = c.hp = 99999; })()""")
 
 # (a raid set at its gate, out on the doorstep at once; a pincer's second band left on its road when asked)
@@ -30,8 +30,8 @@ BREAK = """(() => { const R = HS.raid; if (!R) return [[], __R.routed | 0, []]; 
   for (const q of R.sq.slice()) { const W = q.wb; if (!q.n || !W || W.st === 'retreat') continue;
     W.st = 'retreat'; q.form = 'loose'; q.key = ''; q.tgt = null; if (q.home) hSquadGo(q, q.home[0], q.home[1], undefined, 'back'); if (q.onBreak) q.onBreak(q); out.push(q.id); }
   return [out, R.routed | 0, R.units.filter(u => hAlive(u)).map(u => [u.id, u.rout | 0])]; })"""
-WATCH = """(() => { const R = HS.raid; if (!R) return null; const X = hTownHalf() + 6; let inW = 0, on = 0, out = 0;
-  for (const u of R.units) { if (u.dead || u.gone) continue; on++; if (Math.abs(u.x - hMid()) < X && u.y > HWALL.n && u.y < HWALL.s) inW++; if (hClaimGap(u.x, u.y) > 0) out++; }
+WATCH = """(() => { const R = HS.raid; if (!R) return null; let inW = 0, on = 0, out = 0;
+  for (const u of R.units) { if (u.dead || u.gone) continue; on++; if (hInRing(u.x, u.y, 2)) inW++; if (hClaimGap(u.x, u.y) > 0) out++; }
   return { on, inW, out, t: HU.t }; })()"""
 
 # ---------------- no raid's road goes through the town: each band is about it, and comes out on its own side ----------------

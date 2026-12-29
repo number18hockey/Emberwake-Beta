@@ -199,9 +199,10 @@ t.check('a home paved to its door is the more comfortable for it', not o[3] and 
 t.check('lifted again, its stone comes back and the ground is as it was', o[6] == 1 and o[7] == [50, True, True, False], o)
 o = t.js("""(() => { const C = HC, S = HS; let tree = -1, out = -1; for (let o = 0; o < C.k.length && (tree < 0 || out < 0); o++) { if (hWearQ(o) < 0) continue; const x = hTileX(o), y = hTileY(o);
     if (tree < 0 && C.k[o] === HK.wood && hOnClaim(x, y)) tree = o; if (out < 0 && C.k[o] === HK.grass && !hOnClaim(x, y)) out = o; }
-  const f = Object.keys(S.lots).find(k => S.lots[k].k === 'flowers'), L = S.lots[f], under = hTileOf(L.x, L.y - 12), old = hLotAt('-6n'), oldT = hTileOf(old[0], old[1] - 14);
+  let set = -1; if (tree < 0) for (let o = 0; o < C.k.length && set < 0; o++) if (hWearQ(o) >= 0 && C.k[o] === HK.grass && hOnClaim(hTileX(o), hTileY(o)) && !hPaveWhy(o)) set = o;   /* (in a grassy country the light has left none there: one is stood for the asking) */
+  if (set >= 0) C.k[tree = set] = HK.wood; const f = Object.keys(S.lots).find(k => S.lots[k].k === 'flowers'), L = S.lots[f], under = hTileOf(L.x, L.y - 12), old = hLotAt('-6n'), oldT = hTileOf(old[0], old[1] - 14);
   const s0 = S.stock.stone; S.stock.stone = 0; const open = hTileOf(hHomeDoor('-6n')[0], hHomeDoor('-6n')[1] + 6), poor = hPaveWhy(open); S.stock.stone = s0;
-  return [tree >= 0 ? hPaveWhy(tree) : 'none found', out >= 0 ? hPaveWhy(out) : 'none found', hPaveWhy(under), hPaveWhy(oldT), poor]; })()""")
+  const told = tree >= 0 ? hPaveWhy(tree) : 'none found'; if (set >= 0) C.k[set] = HK.grass; return [told, out >= 0 ? hPaveWhy(out) : 'none found', hPaveWhy(under), hPaveWhy(oldT), poor]; })()""")
 t.check('not over trees, past the land, under a building (of the old street too), or without the stone', o == ['trees stand there: clear them first', 'outside the land', 'something stands there', 'something stands there', 'not enough stone'], o)
 
 # ---------------- in BUILD ----------------

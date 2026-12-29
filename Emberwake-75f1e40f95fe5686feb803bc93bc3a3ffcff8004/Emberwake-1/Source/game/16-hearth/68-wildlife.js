@@ -154,7 +154,7 @@ HFXK.fleck = (c, f, k, t) => { c.globalAlpha = k > .7 ? (1 - k) / .3 : 1; c.fill
 // is it time for one: while a warden is at home, nothing is wrong, and none has been for a while
 function hFoxTime() {
   const S = HS, B = BALANCE_CONFIG.wildlife.fox; if (!S.fire || hRaidOn() || HWD.danger || worldDays() < (S.foxD || 0) || (HGAME.fox && !HGAME.fox.gone && !HGAME.fox.dead)) return false;
-  return hCoUs().some(c => hInTown(c.x - hMid(), c.y));
+  return hCoUs().some(c => hOnTown(c.x, c.y));
 }
 const hFoxChance = () => BALANCE_CONFIG.wildlife.fox.chance * (G.dn > .3 ? 1 : BALANCE_CONFIG.wildlife.fox.night);   // (how likely, each time it is looked for: more so after dark)
 function hWildlifeTick() {

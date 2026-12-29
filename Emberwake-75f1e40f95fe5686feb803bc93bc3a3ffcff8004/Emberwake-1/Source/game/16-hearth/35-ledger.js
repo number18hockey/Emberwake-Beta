@@ -117,7 +117,7 @@ const HLED_GRP = [['THE LONGHOUSE AND HOMES', ['keep', 'house', 'store']], ['THE
   ['TOWN LIFE', ['tavern', 'healer', 'apothecary', 'council']],
   ['THE VILLAGE', ['pave', 'flowers', 'seat', 'paling', 'drywall', 'waypost', 'banner', 'firebowl']]];   // (the witch's tower and the runic shrine are no longer built: there are no spells. 28-witch.js HSPELL_ON)
 // can the warden lay anything out from where they stand: only at home, where the plots can be seen
-const hPlaceHome = () => { const u = HU.cmd; return !!u && hAtHome(u.x) && abs(u.y - 184) < 150 && !HWD.fall; };
+const hPlaceHome = () => { const u = HU.cmd; return !!u && hHomeAt(u.x, u.y, 150) && !HWD.fall; };
 // (a wayfire is lit wherever you are)
 const hPlaceCan = kind => kind === 'campfire' ? !!HU.cmd && !HWD.fall : hPlaceHome();
 // all there is to know of one kind before it is built: its name, price, picture, what it does, how many stand, and why it

@@ -47,7 +47,7 @@ function hBank(quiet) {
 }
 function hNodeLeft(n) {
   const D = HNODE[n.k]; if (!D) return 1; const q = HS.nodes[n.id];
-  if (abs(n.x - hMid()) < hTownHalf() + 24 && n.y > 96 && n.y < 262) return 0;   // (the town has grown over it: cleared once, for the store, by hNodeGrownSweep)
+  if (hNodeTown(n)) return 0;   // (the town has grown over it: cleared once, for the store, by hNodeGrownSweep)
   if (!q) return D.of; if (q[1] && worldDays() >= q[1]) { delete HS.nodes[n.id]; return D.of; } return D.of - q[0];
 }
 // a thing lying where the light now reaches: your folk clear it, and what was left in it goes to the store (once)
@@ -62,8 +62,8 @@ function hNodeGrown(n) {
 // changes (and once a second besides, for things laid down since), never on a look at a thing, so that drawing the
 // town, or saying what the goal wants, never changes what is in the store (1-hearth.js hearthStep)
 function hNodeGrownSweep() {
-  const h = hTownHalf(); if (HWD.grownHalf === h && TOWN.t % 60) return; HWD.grownHalf = h; const mid = hMid(), S = HS;
-  for (const n of HC.nodes) { if (!HNODE[n.k] || !(abs(n.x - mid) < h + 24 && n.y > 96 && n.y < 262)) continue; const q = S.nodes[n.id]; if (!q || !q[2]) hNodeGrown(n); }
+  const h = hTownHalf(); if (HWD.grownHalf === h && TOWN.t % 60) return; HWD.grownHalf = h; const S = HS;
+  for (const n of HC.nodes) { if (!HNODE[n.k] || !hNodeTown(n)) continue; const q = S.nodes[n.id]; if (!q || !q[2]) hNodeGrown(n); }
 }
 // (several reached at once, one line for all of them: said at the end of the tick, 1-hearth.js hearthStep)
 function hNodeGrownSay() {
@@ -173,7 +173,7 @@ function hNearScan() {
   hDownNear(put);
   if (S.drop) put(S.drop.x, S.drop.y, 22, { label: 'take up your pack', ref: S.drop, act: () => { for (const r of HRES) hPackAdd(r, S.drop.pack[r] | 0); S.drop = null; sfx('pickup', 0); hSay('You have your pack again.', '#7ddc6f'); } }, -8);
   const GR = BALANCE_CONFIG.gather.reach; for (const n of HC.nodes) { if (n.cz || abs(n.x - u.x) > GR || abs(n.y - u.y) > GR) continue; const left = hNodeLeft(n); if (left <= 0) continue; if (HNODE[n.k].tool && (HS.gear.t | 0) < HNODE[n.k].tool) { put(n.x, n.y, GR, { label: 'it wants a pickaxe', no: 1, ref: n, w: 8, h: 16, act: () => { sfx('deny'); } }); continue; } if (HNODE[n.k].hard && !hCrystalOk()) { put(n.x, n.y, GR, { label: 'crystal: only steel tools cut it', no: 1, ref: n, w: 8, h: 16, act: () => { sfx('deny'); hSay('Your tools skid off it. Steel tools from an armoury would cut it, or the council could learn how.', '#c79bff'); } }); continue; } put(n.x, n.y, GR, { label: HNODE[n.k].lab, ref: n, hold: round(HNODE[n.k].t * hToolOf().k * hGatherK()), w: 8, h: 16, gather: true, act: () => hNodeTake(n) }, -4); }   // (hGatherK: bog-iron tools, 60-explore.js)
-  if (hAtHome(u.x) && abs(u.y - 184) < 110) {
+  if (hHomeAt(u.x, u.y, 110)) {
     for (const key in S.lots) { const L = S.lots[key]; if (!L.fire) continue; const r = hLotRect(key); put(r[0] + r[2] / 2, r[1] + r[3] + 4, 40, { label: 'beat out the fire', ref: L, hold: 70, h: 30, urgent: 1, act: () => { hPutOut(key, 'You'); } }, -20); }
     for (const f of S.folk) if (!f.out && !f.in) put(f.x, f.y, 15, { label: 'talk to ' + f.n, ref: f, h: 26, act: () => hFolkTalk(f) }, 6);
     for (const f of hCourtAbout()) put(f.x, f.y, 15, { label: 'talk to ' + f.n, ref: f, h: 26, act: () => hCourtTalk(f) }, 6);   // (a king and his guards: 96-throne.js)
@@ -240,7 +240,7 @@ function hWardenTick() {
   if (hWakeTick(u)) return;   // (on the road home: nothing else is theirs to do)
   hCmdGear();
   { const Bb = BALANCE_CONFIG.combat.breath; if (u.guard) HWD.spent = HU.t; if (HU.t - HWD.spent > Bb.wait && u.stam < 100) u.stam = min(100, u.stam + (HWD.danger ? Bb.back : Bb.calm) * hWearyK('breath')); }   // (weary: the breath comes back slower. Out of a fight it comes back quickly: 3.2)
-  const home = hAtHome(u.x) && abs(u.y - 184) < 120;
+  const home = hHomeAt(u.x, u.y, 120);
   { const Wm = BALANCE_CONFIG.night.warm; if (HU.t % Wm.every === 0) { const was = HWD.danger, Dg = BALANCE_CONFIG.hud.danger; HWD.danger = hFoeNear(u, Dg.r, (o, d) => o.flee > 0 && d > Dg.near ? 1e9 : d) ? 1 : 0; HWD.hot = HWD.danger && hDangerNear(u) ? 1 : 0; if (!HWD.danger && u.hp < u.maxhp && HU.t - (u.hurtT | 0) > 240) u.hp = min(u.maxhp, u.hp + (home && S.fire ? Wm.hp : u.hp < u.maxhp * .5 ? Wm.away : Wm.whole)); } }   // (3.3: away from the fire, on to full)
   if (HU.t % 6 === 0) hNearScan();
   hWornTick();   // (the words of the old things: 97-worn.js)

@@ -24,8 +24,9 @@ function hPlanZoom() {
 }
 // how far from the road the forest stands, north and south, at x: pushed back where the fire's light holds the ground
 // (room to breathe: once the country is laid out the wood stands further back still, BALANCE_CONFIG.space.edge. While
-// it is being laid out, HC.lay, the old lines hold, so that no place of the country moves)
-function hPlanEdge(x, lit) { const d = abs(x) - lit, c = d < -30 ? 1 : d > 30 ? 0 : (30 - d) / 60, b = hEdgeBack(c); return [lerp(150, 104, c) - b, lerp(232, 274, c) + b, c]; }
+// it is being laid out, HC.lay, the old lines hold, so that no place of the country moves. The last of the four: how deep
+// the belt of trees along that edge is, which a town whose land grows north and south has none of within its gates: 47-land.js)
+function hPlanEdge(x, lit) { const d = abs(x) - lit, c = d < -30 ? 1 : d > 30 ? 0 : (30 - d) / 60, b = hEdgeBack(c); return [lerp(150, 104, c) - b, lerp(232, 274, c) + b, c, max(0, 70 * (!HC.lay && hClaim().deep ? clamp(1 - c / .36, 0, 1) : 1) - b)]; }
 // how much further back than its old line the wood stands, where the fire's light holds the ground this much (c, 0..1)
 function hEdgeBack(c) { if (HC.lay) return 0; const E = BALANCE_CONFIG.space.edge; return lerp(E[0], E[1], c || 0); }
 // what lies under a point of the plan: the hearth ('0p'), a road's gate, or whatever stands there (of two, the nearer

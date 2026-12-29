@@ -2,6 +2,16 @@
 
 Newest first.
 
+## A town that grows north and south, and walls over water
+
+- **The town grows up and down the map too.** Its land used to be a strip along the road. From a campfire on it now reaches north and south as well, further with every level of the fire, until it goes nearly three times as far from the road as it did. There is room to build row behind row.
+- **A shape that looks grown.** The land goes furthest about the fire and less far toward the gates, in steps, a little otherwise in every world. It stands back from bare rock, from the dens and from the old places, and goes on past them.
+- **The walls go with it.** They follow every step of the land, with a tower at each outer corner. There is a small door wherever a trail or a road meets the north or the south wall. The two gates stay on the street, and raids still come to them.
+- **A wall over water stands on a bridge.** Where the wall's line crosses a pond or a lake it goes over it on stone arches, and you see the water through them. Nobody swims in: there is an iron grating in every arch. Once the town has grown past the water and has all of it inside, the bridge is gone.
+- **A pond by the town.** In a world begun now there is a pond or two near the town, where its walls will come to them.
+- **With friends.** Everyone sees the same land, walls and bridges.
+- **What to know.** A town you have already opens as you left it. At its next dawn with no raid on, its land reaches north and south too and its walls move out. Nothing you built is lost or left outside, and what the light opens of the wood is only what grew on that land. The old country itself does not change, so it gets no pond.
+
 ## Walls that go round, and yards that do better for company
 
 - **No building stands in a wall.** Where the town's wall would come to stand on a building (the land has grown, the first palisade goes up, a hall is raised wider), that whole side of it goes up further out, past the building, with its corners and its gate. Take the building down, and the wall stands where it always would.

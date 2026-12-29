@@ -45,7 +45,7 @@ function hWxTornadoTick(mine, storm) {
   if (HTOR.s !== HS) { HTOR.s = HS; HTOR.deb.length = 0; }
   if (mine && W.torAsk && !W.tor && storm > .85 && u) {
     W.torAsk = false; const a = Math.random() * TAU, v = hCoAny(); let x = v.x + cos(a) * 340, y = v.y + sin(a) * 230; x = clamp(x, HC.x0 + 60, HC.x0 + HC.W - 60); y = clamp(y, HC.y0 + 60, HC.y0 + HC.H - 60);
-    if (!hInTown(x - hMid(), y)) W.tor = hTorMake(x, y, hTorPower(), Math.random() * TAU);
+    if (!hOnTown(x, y)) W.tor = hTorMake(x, y, hTorPower(), Math.random() * TAU);
   }
   const T = W.tor;
   if (T) {

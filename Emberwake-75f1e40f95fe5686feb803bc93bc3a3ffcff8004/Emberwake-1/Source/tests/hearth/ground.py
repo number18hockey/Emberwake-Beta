@@ -75,14 +75,14 @@ t.check('a place that cannot be reached is not asked the way to on every tick', 
 
 # and nobody's place at your heel is on the far side of a wall from you
 w = t.js("""(() => {
-  HS.gate.w = { lv: 1, hp: 480 }; HS.gate.e = { lv: 1, hp: 480 }; hBlocksBuild(); const mid = hMid(), c = HU.cmd, y = HWALL.n - 9;
+  HS.gate.w = { lv: 1, hp: 480 }; HS.gate.e = { lv: 1, hp: 480 }; hBlocksBuild(); const mid = hMid(), c = HU.cmd, N = hWallLine().h.find(r => r.sg < 0 && r.x0 < mid + 60 && r.x1 > mid + 60).y, y = N - 9;   // (N: the north wall where they stand. It goes in steps: 47-land.js)
   c.x = c.px = mid + 60; c.y = c.py = y; HARMY.sel = 15; hOrder('follow');
   for (const q of HARMY.q) if (q && q.n) { for (const u of q.units) { u.x = u.px = mid + 40 + (u.id % 6) * 8; u.y = u.py = y - 14 - (u.id % 3) * 8; u.path = null; } q.ax = q.cx = c.x; q.ay = q.cy = c.y - 20; }
   let worst = 0, far = 0; HPF.calls = 0;
-  for (let i = 0; i < 500; i++) { keys.KeyW = i < 40; tick(); if (i > 60) for (const q of HARMY.q) if (q && q.n) { if (q.ay > HWALL.n) far++; for (const u of q.units) if (u.sy > HWALL.n - 1) worst++; } }
+  for (let i = 0; i < 500; i++) { keys.KeyW = i < 40; tick(); if (i > 60) for (const q of HARMY.q) if (q && q.n) { if (hInRing(q.ax, q.ay)) far++; for (const u of q.units) if (hInRing(u.sx, u.sy, -1)) worst++; } }
   // (and what else was going on, should it fail: each squad's order and where it stands from the wall's line, and the foes about)
-  keys.KeyW = false; return { worst, far, calls: HPF.calls, inside: HU.list.filter(u => u.team === 0 && u.a && !u.gone && u.y > HWALL.n).length, wy: Math.round(c.y), wall: hWallLv(),
-    sq: HARMY.q.filter(q => q && q.n).map(q => [q.ord || '', Math.round(q.ay - HWALL.n), Math.round(q.cy - HWALL.n), q.n]), foes: HU.list.filter(u => u.team !== 0 && hAlive(u) && Math.hypot(u.x - c.x, u.y - c.y) < 500).length, raid: HS.raid ? 1 : 0,
+  keys.KeyW = false; return { worst, far, calls: HPF.calls, inside: HU.list.filter(u => u.team === 0 && u.a && !u.gone && hInRing(u.x, u.y)).length, wy: Math.round(c.y), wall: hWallLv(),
+    sq: HARMY.q.filter(q => q && q.n).map(q => [q.ord || '', Math.round(q.ay - N), Math.round(q.cy - N), q.n]), foes: HU.list.filter(u => u.team !== 0 && hAlive(u) && Math.hypot(u.x - c.x, u.y - c.y) < 500).length, raid: HS.raid ? 1 : 0,
     hp: [Math.round(c.hp), c.maxhp], from: Math.round(y), open: UI.open || '' };
 })()""")
 t.check('with your back to your own wall, the places behind you are on your side of it', w['wall'] > 0 and w['worst'] == 0 and w['far'] == 0 and w['inside'] == 0, w)
@@ -90,7 +90,7 @@ t.check('with your back to your own wall, the places behind you are on your side
 far = t.js("""(() => {
   const mid = hMid(), c = HU.cmd; c.x = c.px = mid; c.y = c.py = HPLAN.walk; let pick = null;
   for (const s of HC.sites.slice().sort((a, b) => Math.hypot(b.x - mid, b.y - 184) - Math.hypot(a.x - mid, a.y - 184))) {
-    const gx = s.x, gy = s.y + s.r + 30, sx = mid - 40, sy = 420; if (hFree(gx, gy, 6, 7) || hFree(sx, sy, 6, 7)) continue;
+    const gx = s.x, gy = s.y + s.r + 30, sx = mid - 40, sy = Math.max(420, HWALL.s + 66); if (hFree(gx, gy, 6, 7) || hFree(sx, sy, 6, 7)) continue;
     const P = hPath(sx, sy, gx, gy, { team: 7 }), whole = hPath(sx, sy, gx, gy, { team: 7, most: 90000 }); if (!P || !P.partial || !whole || whole.partial) continue;
     pick = { sx, sy, gx, gy, d: Math.round(Math.hypot(gx - sx, gy - sy)) }; break;
   }
@@ -110,16 +110,16 @@ else:
 # country. Its open list stays in order and never overruns, so it nearly always gets there, and never hangs
 pf = t.js("""(() => {
   const mid = hMid(); let tried = 0, whole = 0, crash = 0, ms = 0;
-  for (const s of HC.sites) { const gx = s.x, gy = s.y + s.r + 30, sx = mid - 40, sy = 420; if (hFree(gx, gy, 6, 7) || hFree(sx, sy, 6, 7)) continue; tried++;
+  for (const s of HC.sites) { const gx = s.x, gy = s.y + s.r + 30, sx = mid - 40, sy = Math.max(420, HWALL.s + 66); if (hFree(gx, gy, 6, 7) || hFree(sx, sy, 6, 7)) continue; tried++;
     const t0 = performance.now(); try { const w = hPath(sx, sy, gx, gy, { team: 7, most: 90000 }); if (w && !w.partial) whole++; } catch (e) { crash++; } ms = Math.max(ms, performance.now() - t0); }
   return { tried, whole, crash, worstMs: Math.round(ms) };
 })()""")
 t.check('the long look for the way to every place in the country never overruns, and nearly always gets there', pf['tried'] >= 10 and pf['crash'] == 0 and pf['whole'] >= pf['tried'] * .7, pf)
 # and an open list that fills is made bigger: the same way is found as with room to spare
 g = t.js("""(() => {
-  const mid = hMid(), s = HC.sites.find(s => !hFree(s.x, s.y + s.r + 30, 6, 7)); if (!s) return null;
-  const a = hPath(mid - 40, 420, s.x, s.y + s.r + 30, { team: 7, most: 90000 }); HPF.heap = new Int32Array(8); HPF.hk = new Float32Array(8);
-  const b = hPath(mid - 40, 420, s.x, s.y + s.r + 30, { team: 7, most: 90000 });
+  const mid = hMid(), s = HC.sites.find(s => !hFree(s.x, s.y + s.r + 30, 6, 7)); if (!s) return null; const sy = Math.max(420, HWALL.s + 66);
+  const a = hPath(mid - 40, sy, s.x, s.y + s.r + 30, { team: 7, most: 90000 }); HPF.heap = new Int32Array(8); HPF.hk = new Float32Array(8);
+  const b = hPath(mid - 40, sy, s.x, s.y + s.r + 30, { team: 7, most: 90000 });
   return { same: JSON.stringify(a) === JSON.stringify(b), grown: HPF.heap.length, keys: HPF.hk.length, corners: a ? a.length : 0 };
 })()""")
 t.check('an open list that fills is made bigger, and the same way is found', bool(g) and g['same'] and g['grown'] > 8 and g['grown'] == g['keys'] and g['corners'] > 0, g)

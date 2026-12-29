@@ -142,7 +142,7 @@ function hBoleWild() {
   const B = BALANCE_CONFIG.treelife.fall, C = HC, w = HWX.wind || 0; if (Math.random() > B.chance * (1 + w * B.wind)) return false;
   const c = hCoAny(); if (!c) return false;
   for (let k = 0; k < 16; k++) {
-    const x = c.x + (Math.random() - .5) * 2 * B.r[0], y = c.y + (Math.random() - .5) * 2 * B.r[1]; if (!hInCountry(x, y, 20) || hInTown(x - hMid(), y)) continue;
+    const x = c.x + (Math.random() - .5) * 2 * B.r[0], y = c.y + (Math.random() - .5) * 2 * B.r[1]; if (!hInCountry(x, y, 20) || hOnTown(x, y)) continue;
     const o = hTileOf(x, y), t = hBoleStands(o); if (!t || hypot(t[1] - c.x, t[0] - c.y) < B.near) continue;
     if (hSanctGrove(t[1], t[0]) || C.sites.some(s => hypot(s.x - t[1], s.y - t[0]) < s.r + 24)) continue;
     if (hBoleFell(o, w > .2 ? (cos(hWindAng()) >= 0 ? 1 : -1) : Math.random() < .5 ? -1 : 1)) return true;

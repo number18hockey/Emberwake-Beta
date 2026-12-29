@@ -33,9 +33,10 @@ const HRAID_N = { probe: 'A PROBE', assault: 'AN ASSAULT', pincer: 'BOTH ROADS A
 // fire: the town level it needs (II, if it does not say). bow: a bowman on the gatehouse's tower (hTowerTick)
 const HGATE = [null, { n: 'PALISADE AND GATE', c: [40], hp: 900 }, { n: 'STONE WALL AND GATE', c: [30, 120, 15], hp: 2600 },
   { n: 'GATEHOUSE AND BATTLEMENTS', c: hC({ planks: 40, blocks: 120, steel: 15 }), hp: 5200, fire: 5, bow: { range: 190, dmg: 12 } }];
-// the lines the north and the south wall stand on; w and e: how much further out than the land's own edge the west and the
-// east side stand, past a building there (47-freeform.js hWallFix works them all out); posts: the posterns' blocks (8.7)
-const HWALL = { n: 100, s: 270, w: 0, e: 0, posts: [] };
+// the furthest north and the furthest south the walls stand; w and e: how much further out than the land's own edge the west
+// and the east side stand, past a building there; line: all of it, run by run (47-land.js hWallFix works them all out);
+// posts: the posterns' blocks (8.7)
+const HWALL = { n: 100, s: 270, w: 0, e: 0, line: null, posts: [] };
 const hSideW = s => s < 0 ? 'west' : 'east';
 let HRSK = 40;
 
@@ -73,7 +74,8 @@ function hRaider(cls, x, y, team, col, str, tier, o) {
 
 // ---------------- walls and gates ----------------
 const hGateOf = side => HS.gate[side < 0 ? 'w' : 'e'], hGateX = side => hMid() + side * (hTownHalf() + 8 + (side < 0 ? HWALL.w : HWALL.e));
-// the four lines the walls stand on, or would: [west, north, east, south]. And whether a point lies between the west side
+// the box all of the walls stand in, or would: [west, north, east, south]. (Their line has steps in it: hInRing, 47-land.js,
+// says whether a point is inside it.) And whether a point lies between the west side
 // and the east (m: so much further out than they stand; less than nothing, so much further in)
 const hWallQ = () => [hGateX(-1), HWALL.n, hGateX(1), HWALL.s], hWallIn = (x, m = 0) => x > hGateX(-1) - m && x < hGateX(1) + m;
 const hGateUp = side => { const g = hGateOf(side); return g.lv > 0 && !g.down; };
@@ -157,24 +159,28 @@ function hGateMendStep(s) {
 }
 // what cannot be walked through (10-country.js asks): the ring, and a gate across each road that has one
 function hWallBlocks() {
-  hWallFix(); HWALL.posts = []; const lv = hWallLv(); if (!lv) return; const [xw, , xe] = hWallQ(), hw = BALANCE_CONFIG.gate.postern.w / 2, shut = hRaidOn() ? 1 : 0;   // (the lines first: a building may stand across one that did not before)
+  hWallFix(); HWALL.posts = []; const lv = hWallLv(); if (!lv) return; const L = hWallLine(), hw = BALANCE_CONFIG.gate.postern.w / 2, shut = hRaidOn() ? 1 : 0;   // (the line first: a building may stand across it that did not before)
   // (8.7) the north and the south runs, broken by their posterns: small doors your own go through, shut while a raid is
   // on. Nobody else's, and nobody's way is looked for through one (its ground stays solid): the folk go by the gates
-  for (const y of [HWALL.n, HWALL.s]) {
-    let x0 = xw - 3; for (const px of hPosterns(y)) { hBlock(x0, y - 2, px - hw, y + 2, { thin: 1, wall: 1, pal: 1 }); HWALL.posts.push(hBlock(px - hw, y - 2, px + hw, y + 2, { thin: 1, wall: 1, pal: 1, post: 1, own: 0, shut, px })); x0 = px + hw; }
-    hBlock(x0, y - 2, xe + 3, y + 2, { thin: 1, wall: 1, pal: 1 });
+  for (const r of L.h) {
+    const y = r.y; let x0 = r.x0 - 3; for (const px of hPosterns(r)) { hBlock(x0, y - 2, px - hw, y + 2, { thin: 1, wall: 1, pal: 1 }); HWALL.posts.push(hBlock(px - hw, y - 2, px + hw, y + 2, { thin: 1, wall: 1, pal: 1, post: 1, own: 0, shut, px })); x0 = px + hw; }
+    hBlock(x0, y - 2, r.x1 + 3, y + 2, { thin: 1, wall: 1, pal: 1 });
   }
+  for (const v of L.v) hBlock(v.x - 3, v.y0 - 2, v.x + 3, v.y1 + 2, { thin: 1, wall: 1, pal: 1 });   // (where the land steps: 47-land.js)
   for (const sg of [-1, 1]) {
-    const x = hGateX(sg), g = hGateOf(sg); hBlock(x - 3, HWALL.n - 2, x + 3, 167.5, { thin: 1, wall: 1, pal: 1 }); hBlock(x - 3, 200.5, x + 3, HWALL.s + 2, { thin: 1, wall: 1, pal: 1 });
+    const v = L.g[sg < 0 ? 0 : 1], x = v.x, g = hGateOf(sg); hBlock(x - 3, v.y0 - 2, x + 3, 167.5, { thin: 1, wall: 1, pal: 1 }); hBlock(x - 3, 200.5, x + 3, v.y1 + 2, { thin: 1, wall: 1, pal: 1 });
     if (g.lv > 0) hBlock(x - 3, 168, x + 3, 199.5, { g: sg < 0 ? 1 : 2, own: 0, open: !!g.down, side: sg, hurt: hGateBlockHurt });
   }
 }
-// (8.7) where the posterns of the run at y stand: one over the fire's road, then every gate.postern.every along it, each
-// moved a square or two where the ground on either side of it is no good underfoot or a building stands at it (or left out)
-function hPosterns(y) {
-  const P = BALANCE_CONFIG.gate.postern, mid = hMid(), K = max(0, floor((hTownHalf() - 32) / P.every)), out = [], ok = (x, yy) => hInCountry(x, yy, 6) && !!HK_COST[HC.k[hTileOf(x, yy)]] && !HC.blocks.some(b => !b.wall && x + 8 > b.x0 && x - 8 < b.x1 && yy + 8 > b.y0 && yy - 8 < b.y1);
-  for (let k = -K; k <= K; k++) for (const d of [0, 24, -24, 48, -48]) { const x = mid + k * P.every + d; if (ok(x, y - 14) && ok(x, y + 14)) { out.push(x); break; } }
-  return out;
+// (8.7) where the posterns of a run of the wall stand (r: { x0, x1, y }, 47-land.js hWallLine): one wherever a road or a
+// trail of the country meets it; then one over the fire's road, and every gate.postern.every along from there, where there
+// is none near already. Each is moved a square or two where the ground on either side of it is no good underfoot or a
+// building stands at it (or left out)
+function hPosterns(r) {
+  const P = BALANCE_CONFIG.gate.postern, mid = hMid(), y = r.y, a = r.x0 + P.in, b = r.x1 - P.in, C = HC, out = [], wet = hWallWet(r), ok = (x, yy) => hInCountry(x, yy, 6) && !!HK_COST[HC.k[hTileOf(x, yy)]] && !HC.blocks.some(b => !b.wall && x + 8 > b.x0 && x - 8 < b.x1 && yy + 8 > b.y0 && yy - 8 < b.y1);
+  const put = at => { for (const d of [0, 24, -24, 48, -48]) { const x = at + d; if (x >= a && x <= b && !wet.some(w => x > w[0] - 10 && x < w[1] + 10) && !out.some(q => abs(q - x) < P.apart) && ok(x, y - 14) && ok(x, y + 14)) { out.push(x); break; } } };
+  for (let x = a, from = null; x <= b + 4; x += 4) { const lx = x - C.x0, ly = y - C.y0, way = x <= b && (hMapAt(C.rd, lx, ly) < 128 || !!C.tr0 && hMapAt(C.tr0, lx, ly) < 128); if (way) { if (from === null) from = x; } else if (from !== null) { put(round((from + x - 4) / 2)); from = null; } }
+  for (let k = ceil((a - mid) / P.every); k * P.every <= b - mid; k++) put(mid + k * P.every); return out.sort((p, q) => p - q);
 }
 // (8.7) walking into the palisade: after gate.bump ticks of it, once a bump, the way through is said by the warden ('the
 // gate is that way' and an arrow, or a postern), short-lived, as 'not now: foes near' is (83-holds.js): faint, over their
@@ -209,12 +215,12 @@ function hRoadOpenLine() {
 }
 // an arrow shot from outside at someone inside: where it would meet the wall, or null if nothing stands in its way
 function hWallCross(sx, sy, tx, ty) {
-  if (!HS || !hWallLv()) return null; const mid = hMid(), [x0, y0, x1, y1] = hWallQ();
-  const inS = sx > x0 && sx < x1 && sy > y0 && sy < y1, inT = tx > x0 && tx < x1 && ty > y0 && ty < y1; if (inS || !inT) return null;
-  let t = 0, wx = 0; const dx = tx - sx, dy = ty - sy;
-  if (dx) { for (const x of [x0, x1]) { const k = (x - sx) / dx; if (k > t && k <= 1) { const y = sy + dy * k; if (y >= y0 && y <= y1) { t = k; wx = x; } } } }
-  if (dy) { for (const y of [y0, y1]) { const k = (y - sy) / dy; if (k > t && k <= 1) { const x = sx + dx * k; if (x >= x0 && x <= x1) { t = k; wx = 0; } } } }
-  if (!t) return null; const px = sx + dx * t, py = sy + dy * t;
+  if (!HS || !hWallLv() || hInRing(sx, sy) || !hInRing(tx, ty)) return null; const L = hWallLine(), mid = L.mid, dx = tx - sx, dy = ty - sy; let t = 2, wx = 0;
+  // (the first of its runs that the arrow comes to: across the screen, down it, or one of the two with a gate in it)
+  const down = (v, gate) => { const k = dx ? (v.x - sx) / dx : 2, y = sy + dy * k; if (k > 0 && k <= 1 && k < t && y >= v.y0 && y <= v.y1) { t = k; wx = gate ? v.x : 0; } };
+  for (const r of L.h) { const k = dy ? (r.y - sy) / dy : 2, x = sx + dx * k; if (k > 0 && k <= 1 && k < t && x >= r.x0 && x <= r.x1) { t = k; wx = 0; } }
+  for (const v of L.v) down(v, 0); for (const v of L.g) down(v, 1);
+  if (t > 1) return null; const px = sx + dx * t, py = sy + dy * t;
   if (wx && py > 168 && py < 200 && !hGateUp(wx < mid ? -1 : 1)) return null;   // (through an open gateway)
   return [px, py];
 }
@@ -347,11 +353,11 @@ function hRaidMarch(R, g) {
 // the town's own land and a margin (raid.road.off) about it, which a raid's road goes round and never through: a band
 // for the far gate goes about the town to come out at it, and is never on the land before it comes out (4.1, 4.15)
 // (measured from the walls' lines, which are the land's but where a side stands further out, past a building)
-function hRaidKeepOff() { const A = hClaim(), m = BALANCE_CONFIG.raid.road.off, [w, n, e, s] = hWallQ(); return { cx: (w + e) / 2, cy: (n + s) / 2, rx: (e - w) / 2 - 8 + m, ry: (s - n) / 2 - 10 + m, n: A.n }; }
+function hRaidKeepOff() { const A = hClaim(), m = BALANCE_CONFIG.raid.road.off, [w, n, e, s] = hWallQ(); return { cx: (w + e) / 2, cy: (n + s) / 2, rx: (e - w) / 2 - 8 + m, ry: (s - n) / 2 - 10 + m, n: A.n, at: A.deep ? (x, y) => hInRing(x, y, 8 - m) : null }; }   // (at: land that goes in steps is asked itself, 47-land.js: rx and ry are the box about it)
 // where no way over the land can be found (a place whose door stands in rock, or a search that ran out), the road still goes
 // round the town and never through it: by the corners of the ground it keeps off, on the side the road comes from
 function hRaidRoundRoad(fx, fy, tx, ty, K) {
-  const inK = (x, y) => (abs(x - K.cx) / K.rx) ** K.n + (abs(y - K.cy) / K.ry) ** K.n <= 1; if (hLineOff(inK, [fx, fy], [tx, ty])) return [[tx, ty]];
+  const inK = K.at || ((x, y) => (abs(x - K.cx) / K.rx) ** K.n + (abs(y - K.cy) / K.ry) ** K.n <= 1); if (hLineOff(inK, [fx, fy], [tx, ty])) return [[tx, ty]];
   const m = BALANCE_CONFIG.raid.road.round, vy = K.cy + (fy < K.cy ? -1 : 1) * (K.ry + m), sx = tx < K.cx ? -1 : 1, near = [K.cx + sx * (K.rx + m), vy], far = [K.cx - sx * (K.rx + m), vy];
   return hLineOff(inK, [fx, fy], near) ? [near, [tx, ty]] : [far, near, [tx, ty]];
 }
@@ -382,7 +388,7 @@ function hRaidAims(R, g, aims, Q) {
 // (4.2) the way in: with a wall about the town, by the gate on their side (it is broken if it stands: 16-squads.js), and
 // then on to the place; with no wall, or already inside it, straight there
 function hRaidGo(q, x, y) {
-  const out = !hWallIn(q.cx, -6) || q.cy < HWALL.n || q.cy > HWALL.s, inn = hWallIn(x, -6) && y > HWALL.n && y < HWALL.s;
+  const out = !hInRing(q.cx, q.cy, 6), inn = hInRing(x, y, 6);
   if (!hWallLv() || !out || !inn) { hSquadGo(q, x, y); return; }
   const sd = q.cx < hMid() ? -1 : 1, gx = hGateX(sd); hSquadGo(q, gx + sd * 34, 184); q.way = [[gx - sd * 30, 184], [x, y]];
 }
@@ -448,7 +454,7 @@ function hRoutStep(u) {
   hWalkTo(u, u.routTo[0], u.routTo[1], BALANCE_CONFIG.raid.rout.pace);
 }
 function hRoutExit(u) {
-  const mid = hMid(), P = BALANCE_CONFIG.raid.rout, inW = hWallLv() && hWallIn(u.x, -2) && u.y > HWALL.n && u.y < HWALL.s;
+  const mid = hMid(), P = BALANCE_CONFIG.raid.rout, inW = hWallLv() && hInRing(u.x, u.y, 2);
   if (!inW && !hOnClaim(u.x, u.y)) { const dx = u.x - mid, dy = u.y - 184, d = hypot(dx, dy) || 1; return [u.x + dx / d * 300, u.y + dy / d * 300]; }   // (out in the open already: straight away from the town)
   let sd = u.x < mid ? -1 : 1; if (inW && hGateUp(sd) && !hGateUp(-sd)) sd = -sd;   // (the way out that is open, if only one is)
   const gx = hGateX(sd), ix = gx - sd * 18; if (inW) return abs(u.y - 184) > 4 && hypot(u.x - ix, u.y - 184) > 5 ? [ix, 184] : [gx + sd * 44, 184];   // (to the gate's mouth, in line with it, then straight through)
@@ -596,7 +602,7 @@ function hRaidTick() {
 // ---------------- the other wardens, day by day ----------------
 // each new morning: carts from what you hold, the others grow and quarrel, and now and then one sends a rider
 function hNewDay(d) {
-  const S = HS, live = S.rivals.filter(r => !r.out); let carts = 0;
+  const S = HS, live = S.rivals.filter(r => !r.out); let carts = 0; hLandDawn();   // (a town from before the land grew deep grows into it: 47-land.js)
   { const H = BALANCE_CONFIG.econ.hold; let f = 1; for (const r of S.rivals) if (r.out) { for (const k in H) hAdd(k, max(1, round(H[k] * f))); f *= BALANCE_CONFIG.econ.fall; carts++; } }   // (each beyond the first sends less: BALANCE_CONFIG.econ.fall)
   if (typeof hLandDay === 'function') carts += hLandDay(d);
   hPostDay(d);   // (each outpost sends a cart down the road, told of when it comes in: 60-explore.js)

@@ -216,9 +216,9 @@ function hSquadKeep(i) {
   if (q.ord !== 'flank' && q.ord !== 'charge' && q.form === 'column' && !q.goal) { q.form = Q.form; q.key = ''; }
   if (Q.o === 'post') {
     const P = hBeatAt(i, q, hPostFor(i)); let foe = null, fd = 1e9, out = 0;   // (on a quiet day, the next stop of its beat: 43-defence.js)
-    for (const o of HU.list) { if (!hAlive(o) || o.team === 0 || o.calm || o.flee > 0 || !hWallIn(o.x, -4) || o.y < 104 || o.y > 276) continue; const d = hypot(o.x - q.cx, o.y - q.cy); if (d < fd && hHostile(q.units[0], o, d)) { fd = d; foe = o; } }
+    for (const o of HU.list) { if (!hAlive(o) || o.team === 0 || o.calm || o.flee > 0 || !hInWalls(o)) continue; const d = hypot(o.x - q.cx, o.y - q.cy); if (d < fd && hHostile(q.units[0], o, d)) { fd = d; foe = o; } }
     if (!foe && (foe = hInterceptFoe(q, i))) out = 1;   // (out of a raid, a gate squad goes out to whatever comes up the road to its gate)
-    if (!foe && (foe = hPostFoe(q, i))) out = !hWallIn(foe.x, -4) || foe.y < 104 || foe.y > 276 ? 1 : 0;   // (4.6: and to any fight near its post, in a raid or out of one; back after it: 81-muster.js)
+    if (!foe && (foe = hPostFoe(q, i))) out = hInWalls(foe) ? 0 : 1;   // (4.6: and to any fight near its post, in a raid or out of one; back after it: 81-muster.js)
     if (hPostLeash(q, i)) return;   // (out on the road, no further from the post than its leash: 81-muster.js)
     if (hLeadMind(q, i, foe, out)) return;   // (its leader has seen to it: out at them, or the gate held, or back to the fire. 96-leaders.js. With nobody at its head, at whatever comes near)
     if (foe) { if (q.ord !== 'charge') { q.ord = 'charge'; q.sally = out ? 2 : 1; q.goal = null; hBark(q.units.find(hAlive), out ? 'At the gate! With me!' : 'They are inside!', '#ff9a8a'); } q.tgt = hAlive(q.tgt) ? q.tgt : foe; }

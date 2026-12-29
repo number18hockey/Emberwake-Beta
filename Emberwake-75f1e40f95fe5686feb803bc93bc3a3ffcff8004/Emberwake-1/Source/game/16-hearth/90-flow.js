@@ -206,7 +206,7 @@ function hTraitLines() {
 // again (after flow.away.t, if at least flow.away.min came in)
 function hAwayGot(L, res, k) { const A = HEC.away; if (!A || !L || !(k > 0)) return; const n = hFlowName(L), g = A.got[n] || (A.got[n] = {}); g[res] = (g[res] || 0) + k; }
 function hAwayTick() {
-  const u = HU.cmd, S = HS, P = BALANCE_CONFIG.flow.away; if (!u || !S.fire || TOWN.t % 30) return; const home = hAtHome(u.x) && abs(u.y - 184) < 200 && !HWD.in;
+  const u = HU.cmd, S = HS, P = BALANCE_CONFIG.flow.away; if (!u || !S.fire || TOWN.t % 30) return; const home = hHomeAt(u.x, u.y, 200) && !HWD.in;
   if (!home) { if (!HEC.away) HEC.away = { t: HU.t, got: {} }; return; }
   const A = HEC.away; HEC.away = null; if (!A || HU.t - A.t < P.t) return;
   const L = []; let all = 0; for (const n in A.got) for (const r in A.got[n]) { L.push([n, r, A.got[n][r]]); all += A.got[n][r]; } if (all < P.min) return;

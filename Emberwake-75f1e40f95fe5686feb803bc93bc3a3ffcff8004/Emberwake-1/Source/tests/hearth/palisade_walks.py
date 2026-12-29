@@ -14,8 +14,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 from hearth import Town
 
 t = Town()
-t.grow(); t.step(100)
-t.js("HS.sanct.lit = 1")   # (the sanctuary's cold brazier out of the way: across the wall's line it would have that side go round it (47-freeform.js hWallFix), and here both sides are reckoned from the land's edge)
+t.grow(); t.strip(); t.step(100)   # (strip: the four straight walls of a town from before: every walk here is reckoned round one box. The walls that go in steps are in deep_town.py)
+t.js("HS.sanct.lit = 1")   # (the sanctuary's cold brazier out of the way: across the wall's line it would have that side go round it (47-land.js hWallFix), and here both sides are reckoned from the land's edge)
 t.js("""window.hSitesTick = () => {}; window.hWayTick = () => {}; window.hWildTick = () => {};
   window.QUIET = () => { for (const u of HU.list) if (u.team !== 0) u.gone = true; HS.nextRaid = 1e9; };
   HS.told.night1 = 2; HS.nextRaid = 1e9; HVIL.fest = 0; HS.fell = []; hFellWaitSet(); G.clock = .3; QUIET(); hGateRaise(-1); hGateRaise(1); 0""")

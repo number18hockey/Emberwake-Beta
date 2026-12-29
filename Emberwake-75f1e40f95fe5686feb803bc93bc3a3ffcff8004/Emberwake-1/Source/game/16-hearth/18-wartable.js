@@ -351,7 +351,7 @@ function hTableIcon(c, x, y, kind, col) {
 // open, pale while one goes up; before the first gate, while one is wanted, the gateways alone. Their words under the pointer
 function hTableWalls(c, P, bx) {
   const lv = hWallLv(); if (!HS.fire || !lv && !hGateAsk()) return;
-  if (lv) { const a = P(hGateX(-1) + 8, HWALL.n), z = P(hGateX(1) - 8, HWALL.s); c.fillStyle = lv > 1 ? 'rgba(195,199,216,.85)' : 'rgba(192,154,102,.9)'; c.fillRect(a[0], a[1], z[0] - a[0], 1); c.fillRect(a[0], z[1], z[0] - a[0] + 1, 1); c.fillRect(a[0], a[1], 1, z[1] - a[1]); c.fillRect(z[0], a[1], 1, z[1] - a[1]); }
+  if (lv) { c.fillStyle = lv > 1 ? 'rgba(195,199,216,.85)' : 'rgba(192,154,102,.9)'; hRingMap(c, P); }
   for (const sd of [-1, 1]) {
     const g = hGateOf(sd), p = P(hGateX(sd), 184), col = g.lv ? (g.down ? '#ff6b6b' : '#ffd35a') : g.up ? '#e9dcc0' : lv ? '#ff6b6b' : (G.time >> 3) & 1 ? '#ffd35a' : '#fff1a8';
     c.fillStyle = INK; c.fillRect(p[0] - 2, p[1] - 2, 5, 5); c.fillStyle = col; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); bx(p[0] - 2, p[1] - 2, 5, 5);
