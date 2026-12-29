@@ -1135,7 +1135,6 @@ const BALANCE_CONFIG = {
     // than .4, or ground that has been seen is never quite clear of it
     ink: {
       col: [7, 6, 10],   // its colour
-      thin: .42,         // how much of it is left once the council knows cartography (1: all of it)
       creep: .26,        // how far it runs in over the edge of what has been seen, more here and less there (0: evenly)
       soft: .14          // how soft its edge is (never 0: the smaller, the sharper)
     }
@@ -1932,6 +1931,8 @@ const BALANCE_CONFIG = {
     low: [58, 30, 36],   // the colour of the dark while the sun is low: it turns to the night's own blue as it deepens
     // a tornado (16-hearth/65-whirlwind.js). Each has a power, 1 to 5; where a pair is given it is [at power 0, more for each power]
     tor: {
+      storms: .6,                    // the share of the thunderstorms that raise one, from the town's third day on
+      heavy: .92, at: .85,           // such a storm grows at least this heavy; and it comes once the storm is this heavy
       p: [40, 28, 18, 10, 4],        // how often each power comes, 1 to 5 (of a hundred)
       cap: [[0, 3], [6, 4], [12, 5]],   // ...and none stronger than this: [from which day of the town, the most]
       grow: 600, still: 480, fade: 600,   // ticks: it grows, stands that long before it sets off, and at the last dies away
@@ -1985,10 +1986,11 @@ const BALANCE_CONFIG = {
       // by size: how long its shadow is, the least depth it keeps to, how fast it swims, how high and how far it leaps, and what it costs a swimmer it comes down on
       kinds: [{ len: 4, deep: 3.5, sp: .32, up: 7, far: 12, dmg: 2 }, { len: 6, deep: 8, sp: .27, up: 10, far: 16, dmg: 4 }, { len: 9, deep: 13, sp: .22, up: 13, far: 21, dmg: 6 }]
     },
-    shine: {            // silver on the water, on some nights (there is no moon in it)
-      nights: .45,      // the share of the nights that have it, under a clear enough sky
-      least: .55,       // how strong the faintest of those nights is (the strongest: 1)
-      patches: 9,       // the most patches of it in sight at once, on the strongest night
+    shine: {            // silver on the water, on some days (there is no moon in it)
+      days: .45,        // the share of the days that have it, and the nights after them, under a clear enough sky
+      least: .55,       // how strong the faintest of them is (the strongest: 1)
+      light: .6,        // ...and how much of that there is by daylight (the whole of it once it is dark)
+      patches: 9,       // the most patches of it in sight at once, at its strongest
       r: [14, 70],      // world pixels: how far a patch reaches from its middle (no further than the water there has room for)
       life: [500, 1100],   // ticks a patch lasts
       deep: 5,          // how deep the water at its middle has to be

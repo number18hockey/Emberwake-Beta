@@ -31,10 +31,11 @@ t.js("HS.nextRaid = 1e12; HS.come = 1e12; HBESTS.t = 1e12; HSITE.ambT = 1e15; HS
 mid = t.js("hMid()"); fire = t.js("HPLAN.fire")
 
 # ---------------- one calendar ----------------
-# five points over two days: the HUD's day, the pause menu's line, the realm's line, the war table's day, and the newest
-# log line's day all agree, before and after a fall
-SAME = """(() => { hLog('a line for the calendar ' + HU.t, '#fff'); const d = hTownDay(), hw = hHourWord(), y = hYearLine(), L = TOWN.log[0];
-  const realm = 'day ' + hTownDay() + ', ' + hHourWord().toLowerCase(); return { d, hw, y, log: L.d, ok: y.startsWith('DAY ' + d + ' ' + hw) && L.d === d && realm.startsWith('day ' + d) }; })()"""
+# five points over two days: the town's day, the pause menu's line, what the realm's book writes at its head and the newest
+# log line's day all agree, before and after a fall. Neither the menu nor the book names the hour: the light says it
+SAME = """(() => { hLog('a line for the calendar ' + HU.t, '#fff'); const d = hTownDay(), hw = hHourWord(), y = hYearLine(), L = TOWN.log[0], on = HS.realm.on, tab = HRUI.tab, open = UI.open, d0 = drawText, W = [];
+  drawText = function (c, s) { W.push(String(s)); return d0.apply(this, arguments); }; try { HS.realm.on = 1; HRUI.tab = 0; UI.open = 'realm'; render(1); } finally { drawText = d0; UI.open = open; HRUI.tab = tab; HS.realm.on = on; }
+  const book = W.filter(s => /^day \\d/.test(s)); return { d, hw, y, book, log: L.d, ok: y.startsWith('DAY ' + d + ' - ') && !y.includes(hw) && L.d === d && book.length === 1 && book[0] === 'day ' + d }; })()"""
 pts = []
 t.js("G.clock = .3; HS.dayP = undefined; for (let i = 0; i < 3; i++) tick()")
 d0 = t.js("hTownDay()")
@@ -43,7 +44,7 @@ for k in range(5):
     t.js("G.clock = (G.clock + .45) % 1; for (let i = 0; i < 3; i++) tick()")
     if k == 2: t.js(FALL)
 d1 = t.js("hTownDay()")
-t.check('the HUD, the pause menu, the realm and the log all say the same day, at five points over two days, a fall among them', all(p['ok'] for p in pts) and d1 == d0 + 2, [d0, d1, pts])
+t.check('the town, the pause menu, the realm\'s book and the log all say the same day, at five points over two days, a fall among them; and neither the menu nor the book names the hour', all(p['ok'] for p in pts) and d1 == d0 + 2, [d0, d1, pts])
 # the day turns at dawn, not at midnight
 t.js("G.clock = BALANCE_CONFIG.calendar.dawn - .02; HS.dayP = undefined; for (let i = 0; i < 3; i++) tick()")
 d2 = t.js("hTownDay()"); t.js("G.clock = BALANCE_CONFIG.calendar.dawn + .02; for (let i = 0; i < 3; i++) tick()"); d3 = t.js("hTownDay()")

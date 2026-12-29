@@ -39,6 +39,8 @@ It plays in the browser of a phone or a tablet too. Touch controls appear by the
 
 There is nothing to sign in to. The game opens on its home page, over a living wood seen as a bird sees it, another one each time. **NEW TOWN** begins a town (it asks whether it is **HARDCORE**, one life, or has **UNLIMITED** lives). Once there is one, **CONTINUE** opens the town you played last, and **YOUR TOWNS** lists them all. While a town is made or opened a fire comes to life in the dark, each time in another way: a spark that all but dies, catches and grows, until it goes up and you stand in your town. Once the town is ready, a key, a click or a touch hurries it. **JOIN A FRIEND** and **HOST A WORLD** are for playing together. In the small row at the foot, **CONTROLS** shows the keys, a word for each, the scroll is a short manual, and the cog opens the settings. The game saves your town by itself in the browser you play in (or in the app). The app and each browser keep their own town.
 
+![The home page: a wood seen from above, another one each time](pictures/hearth_title.jpg)
+
 ## The game as it was
 
 This archived section describes an earlier side-view version of Emberwake. That game is no longer available; the current game opens directly on the top-down Hearth.

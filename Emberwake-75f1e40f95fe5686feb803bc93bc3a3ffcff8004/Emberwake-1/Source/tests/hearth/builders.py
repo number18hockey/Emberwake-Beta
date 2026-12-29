@@ -191,11 +191,14 @@ t.js("HS.fell = []; hFellWaitSet(); 0")
 q0 = t.js("(() => { const q = hQueue(); HS.queue = [q[q.length - 1]].concat(q.slice(0, -1)); return hQueue(); })()")
 r = t.js("(() => { const d = JSON.parse(JSON.stringify(hearthSave())); hearthLoad(d); hearthBegin(false); return [hQueue(), hLodgeLv()]; })()")
 t.check('the town kept and opened again: its queue in the order it was put in, and its lodge', r[0] == q0 and r[1] == 1, [q0, r])
-t.js("(() => { const u = HU.cmd, k = hQueue()[1], r = hLotRect(k); u.x = u.px = r[0] - 30; u.y = u.py = r[1] + r[3] + 20; u.path = null; u.mx = null; return 1; })()")
-t.step(60)
+# (nothing wild about: with a foe near the warden a click on a building is a blow, and opens nothing, 15-warden.js hWorldClick.
+# And none of the line far along: the second of it was finished now and then before the click came, which then went to the
+# next one, out of the warden's sight)
+t.js("(() => { for (const q of hQueue()) HS.lots[q].b = Math.min(HS.lots[q].b, .1); const u = HU.cmd, k = hQueue()[1], r = hLotRect(k); u.x = u.px = r[0] - 30; u.y = u.py = r[1] + r[3] + 20; u.path = null; u.mx = null; HBESTS.t = HSITE.ambT = 1e15; for (const o of HU.list) if (o.team !== 0) o.gone = true; return 1; })()")
+t.step(60); t.js("HUI.toasts.length = 0; TOWN.feed.length = 0; TOWN.report = null; 0")   # (and no news on the screen: a line of it over the building takes the click, and goes)
 p = t.js("(" + AT + ")((r => [r[0] + r[2] / 2, r[1] + r[3] / 2])(hLotRect(hQueue()[1])))")
 t.pg.mouse.move(p[0], p[1]); t.js("render(1); render(1)"); t.click(p[0], p[1]); t.step(2)
-t.check('a click on a building going up opens its card', t.js("TOWN.sel") == t.js("hQueue()[1]"), [t.js("TOWN.sel"), t.js("TOWN.hoverKey")])
+t.check('a click on a building going up opens its card', t.js("TOWN.sel") == t.js("hQueue()[1]"), t.js("[TOWN.sel, TOWN.hoverKey, hQueue(), HWD.danger, UI.open, HU.list.filter(o => o.team !== 0 && !o.gone).map(o => [o.kind || o.cls, Math.round(Math.hypot(o.x - HU.cmd.x, o.y - HU.cmd.y))]).slice(0, 5)]"))
 r = [q[0] for q in t.tags() if q[0].startswith('btn:queue')]
 t.check('a building going up has the whole line on its card, and nothing to move it along', r == ['btn:queue'], r)
 press('queue'); t.step(2)

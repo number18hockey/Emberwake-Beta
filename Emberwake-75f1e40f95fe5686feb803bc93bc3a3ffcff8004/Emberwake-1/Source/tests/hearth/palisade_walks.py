@@ -30,7 +30,8 @@ BUMP_T = W['bump'] + 10
 DOOR_T = 30
 RAW = [[m - 260, n - 55], [m + 40, n - 60], [m + 290, n - 50], [m - 290, s + 55], [m + 110, s + 60], [m + 270, s + 50],
        [m - X - 70, 110], [m - X - 80, 270], [m + X + 70, 100], [m + X + 80, 280]]
-# (each point on open ground a body can stand on, outside the palisade: the nearest such to the one asked)
+# (each point on open ground a body can stand on, outside the palisade: the nearest such to the one asked. At a doorway in
+# the wall the walker makes for the middle of it, as anyone does who sees it, not for a point a few pixels to its side)
 FIT = """([x, y, m, X, n, s]) => { const out = (a, b) => !(a > m - X - 8 && a < m + X + 8 && b > n - 8 && b < s + 8); for (let r = 0; r < 120; r += 4) for (let k = 0; k < 16; k++) { const a = x + Math.cos(k * Math.PI / 8) * r, b = y + Math.sin(k * Math.PI / 8) * r; if (out(a, b) && hFree(a, b, 5, 0) === 0) return [Math.round(a), Math.round(b)]; } return null; }"""
 PTS = [t.pg.evaluate(FIT, [p[0], p[1], m, X, n, s]) for p in RAW]
 t.check('ten points outside the palisade, on open ground', all(PTS) and len(PTS) == 10, PTS)
@@ -43,7 +44,7 @@ WALKTO = """([tx, ty, most, raid]) => {
   const u = HU.cmd, M = hMid(), X = hTownHalf() + 8, x0 = M - X, x1 = M + X, y0 = HWALL.n, y1 = HWALL.s, inside = (x, y) => x > x0 && x < x1 && y > y0 && y < y1;
   const K = { '←': 'KeyA', '→': 'KeyD', '↑': 'KeyW', '↓': 'KeyS' }, seen = new Set(TOWN.pops), hints = [], cross = [], banners = [];
   let N = 0, bump = -1, eps = 0, off = 99, mode = 'go', arrow = '', lx = u.x, ly = u.y, dodge = 0, side = 0, wps = [];
-  const toward = () => { while (wps.length && Math.hypot(wps[0][0] - u.x, wps[0][1] - u.y) < 9) wps.shift(); const [ax, ay] = wps.length ? wps[0] : [tx, ty]; keys.KeyA = ax < u.x - 3; keys.KeyD = ax > u.x + 3; keys.KeyW = ay < u.y - 3; keys.KeyS = ay > u.y + 3; };
+  const toward = () => { while (wps.length && Math.hypot(wps[0][0] - u.x, wps[0][1] - u.y) < 9) wps.shift(); let [ax, ay] = wps.length ? wps[0] : [tx, ty], near = 3; const door = inside(u.x, u.y) && (ay < y0 || ay > y1) && HWALL.posts.find(p => !p.shut && Math.abs(p.px - u.x) < 14 && Math.abs((p.y0 + p.y1) / 2 - u.y) < 16); if (door) { ax = door.px; near = 1; } keys.KeyA = ax < u.x - near; keys.KeyD = ax > u.x + near; keys.KeyW = ay < u.y - 3; keys.KeyS = ay > u.y + 3; };
   while (N < most && Math.hypot(tx - u.x, ty - u.y) > 9) {
     if (!raid) { for (const v of HU.list) if (v.team !== 0) v.gone = true; } else for (const v of HU.list) if (v.team !== 0) { v.x = v.px = M + 3000; v.y = v.py = -900; v.spd = 0; }
     u.hp = u.maxhp;

@@ -61,16 +61,20 @@ function hSanctMake() {
     }
     return null;
   };
+  // (a place that finds no room where it belongs is looked for again, much further about and on a little less ground: in one
+  // world of the fourth kind in a hundred the outcrop found none, and with it the only ore near the town was missing. A
+  // country of an older kind keeps what it was begun with)
+  const sure = (k, px, py, r, o = {}) => find(k, px, py, r, o) || (C.cv > 3 ? find(k, px, py, round(r * .8), Object.assign({}, o, { far: (o.far || 300) * 2.5 })) : null);
   // the signpost: on the road's verge, out past the town's ground toward the camp
   { const x = mid + sd * A.sign; let by = 184, br = 1e9; for (let y = -60; y < 430; y += 4) { const rd = hMapAt(C.rd, x - C.x0, y - C.y0); if (rd < br) { br = rd; by = y; } }
-    if (!find('sign', x, by - 24, 16, { verge: 1, far: 160 })) find('sign', x, by - 40, 16, { far: 240 }); }
+    if (!find('sign', x, by - 24, 16, { verge: 1, far: 160 })) sure('sign', x, by - 40, 16, { far: 240 }); }
   // the cold brazier, the watchtower, the fallen forge and the outcrop over it, the shrine
   // (where the street's verge there is crowded, a little smaller, further along it, over the road, or on the other side)
   for (const [s, y, r, far] of [[1, 228, 40, 96], [1, 228, 32, 180], [1, 140, 32, 160], [-1, 228, 32, 180], [-1, 140, 32, 160]]) if (find('oldfire', mid + s * sd * A.oldfire, y, r, { town: 1, far })) break;
-  find('watch', mid + sd * A.watch, A.watchY, 50);
-  const sm = find('smithy', mid + sd * A.smithy, A.smithyY, 56);
-  const oc = sm ? find('outcrop', sm.x - sd * 30, sm.y - 190, 70, { far: 260 }) : null;
-  find('runes', mid + sd * A.runes, A.runesY, 46);
+  sure('watch', mid + sd * A.watch, A.watchY, 50);
+  const sm = sure('smithy', mid + sd * A.smithy, A.smithyY, 56);
+  const oc = sm ? sure('outcrop', sm.x - sd * 30, sm.y - 190, 70, { far: 260 }) : null;
+  sure('runes', mid + sd * A.runes, A.runesY, 46);
   // the overlook (2.9): a cairn this side of the outlaws' palisade, as far before it as the scouting goal asks, on the
   // line from the hearth. Counting them from it scouts the place without a fight: it stands well outside the stakes, and
   // no other band's ground lies near it (a little less clear, a little further off, where the country is crowded)
@@ -87,7 +91,7 @@ function hSanctMake() {
     }
     if (best && bs > .2) {
       const [gx, gy] = best, d = hypot(mid - gx, 184 - gy) || 1; Q.grove = { x: gx, y: gy, r: B.grove.r };
-      cp = find('camp', round(gx + (mid - gx) / d * B.grove.r * .8), round(gy + (184 - gy) / d * B.grove.r * .8), 54, { far: 200 });
+      cp = sure('camp', round(gx + (mid - gx) / d * B.grove.r * .8), round(gy + (184 - gy) / d * B.grove.r * .8), 54, { far: 200 });
     }
   }
   // each is open ground: the wood, the marsh and the rock in it made grass (in the town's band, only its wood, which

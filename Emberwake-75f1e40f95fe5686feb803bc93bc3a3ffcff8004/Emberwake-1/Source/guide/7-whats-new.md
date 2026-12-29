@@ -2,6 +2,17 @@
 
 Newest first.
 
+## Small things put right
+
+- **One town after another.** Open a second town in the same sitting and it starts clean. Things in it could wait for as long as the first town had been played: a stone would not fly, a load would not go into the store, nobody said that the wood was running out.
+- **Playing together.** You hear each other's steps. An arrow points only at a friend who is down or who calls. Terms you ask a warden for are settled as soon as they say yes. And in a hardcore town a friend has come into by its code, nobody's fall ends the town.
+- **Tornadoes come.** Many of them found no room to begin in and never came. And lightning that comes down beside you no longer picks the roof you stand by.
+- **A town that has risen does nothing for you.** Nobody works on after dark, drills, or goes on a mission until it is over.
+- **Silver on the water by day too,** a little of it, on the days it lies there.
+- **A dire wolf leaves meat.** Hold **E** by it.
+- **Quiet when you are elsewhere.** With the game behind another window or tab, the rain, the birds and the wind fall silent.
+- **The light tells the hour.** The pause menu and **SAVE** say the day, and no hour.
+
 ## Ways round, and deeds that count
 
 - **Everybody finds the way round.** Raids, squads and bands go round a lake or a great mountain wherever there is a way. Some of them gave up half way, or walked straight on.
@@ -49,7 +60,7 @@ Newest first.
 - **Black where nobody has been.** What none of yours has seen is black on every map: the corner map, **M**, the war table and THE ROAD. No land, river or road shows through it, and its edge runs like ink. It was a grey veil, with every road in the country to be read through it. The faint grid of lines over the land is gone as well.
 - **Places are found, not given.** A den, a camp or a hall goes on your maps when its own ground has been seen, by you, a soldier, a scout or a tower. Stepping over a border used to give away everything beyond it.
 - **What you are told of is still there.** A waystone you have lit, a place on **WORD ON THE ROAD** and a raid on its road are marked on the black.
-- **CARTOGRAPHY** thins the black, so that the land shows through, and marks every place in the country.
+- **CARTOGRAPHY** marks every place in the country on the black. It used to show the land as well. That you find by going there now.
 - **Mist like low clouds.** Fog is made of banks of mist now, small and great, soft at their edges, that go by on the wind, swell and thin out, with clear air between them. It lay in squares and corridors. The thickest fog still closes in about you.
 - **With friends.** You both see the same banks over the same ground. What the town's scouts find goes on everybody's map, and the ground you have seen yourself in a friend's town is there when you come back.
 - **What to know.** An old world keeps all it had seen. A place in a land you had only crossed a corner of is not marked any more until somebody looks: send scouts to that stretch from the war table.

@@ -60,8 +60,8 @@ const HGAME_BRAIN = { squirrel: hSquirrelBrain };
 // ---------------- what a kill leaves ----------------
 // brought down by one of yours with a warden by: its meat stays on it, to be taken (else as it was: straight home)
 { const f0 = hWildDie; hWildDie = function (u, by) {
-  const B = HBST[u.kind], M = BALANCE_CONFIG.wildlife.meat;
-  if (!by || by.team !== 0 || u.drop || !B || !B.food || hCoGuest() || hCoLeast(u.x, u.y) > M.far) return f0(u, by);
+  const D = u.drop, B = D ? D[0] === 'food' ? { food: D[1] } : null : HBST[u.kind], M = BALANCE_CONFIG.wildlife.meat;   // (a dire wolf has its own: 30-bestiary.js HCRE. What leaves something else, an ember or iron, has no meat)
+  if (!by || by.team !== 0 || !B || !B.food || hCoGuest() || hCoLeast(u.x, u.y) > M.far) return f0(u, by);
   u.meat = max(1, round(hTraitK('meat', B.food))) + (u.hen ? 1 : 0); u.meatT = HU.t + M.keep;
 }; }
 // the kills that still have their meat on them: they lie there until it is taken, or it has lain too long

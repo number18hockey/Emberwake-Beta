@@ -65,7 +65,7 @@ function seasonSun() {
 // the sound of rain: one quiet loop of hiss, faded with the weather (and muffled underground)
 let RAINS = null, RAINL = -1;
 function rainSound() {
-  if (!AC || !noiseBuf || !master) return; const lv = G.state === 'play' && !muted ? wxA('rain') * (1 - (G.underK || 0) * .85) : 0;
+  if (!AC || !noiseBuf || !master) return; const lv = G.state === 'play' && !muted && !document.hidden ? wxA('rain') * (1 - (G.underK || 0) * .85) : 0;
   if (!RAINS) { if (lv < .02) return; try { const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noiseBuf; s.loop = true; f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = .35; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(master); s.start(); RAINS = { s, g }; RAINL = -1; } catch (e) { return; } }
   if (abs(lv - RAINL) > .02) { RAINL = lv; try { RAINS.g.gain.setTargetAtTime(lv * .07, AC.currentTime, .5); } catch (e) { } }
 }

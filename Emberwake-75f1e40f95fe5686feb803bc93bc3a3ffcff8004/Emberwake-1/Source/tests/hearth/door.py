@@ -47,8 +47,9 @@ for seed in [None, 7, 31, 12, 99]:
     t.check(name + ': back off its ground, they let you go', r['hate'] == 0, r)
     r = t.js("""(id => { const c = HU.cmd, V = HSITE.live[id], u = V.units.find(q => hAlive(q)); hHit(c, u, 1); return hHostile(u, c, 200) && hHostile(c, u, 200); })(%d)""" % s['id'])
     t.check(name + ': struck from off its ground, it is roused, and a fight', r, r)
-    # (a band of outlaws on the road within the ring, as in the second playtest: 750 south of the fire)
-    r = t.js("""(() => { const c = HU.cmd, L = [], y = 184 + 560; c.x = hMid() + 90; c.y = y; hOutlaws(hMid(), y, 3, 1, L); const q = L[0].sq, hp0 = c.hp; let hate = 0;
+    # (a band of outlaws on the road within the ring, as in the second playtest: 750 south of the fire, or as near that as no
+    # held place's own ground lies under the band or the warden)
+    r = t.js("""(() => { const c = HU.cmd, L = [], y = [560, 620, 500, 680, 440, 740, 380, 800, -560, -620, -500].map(d => 184 + d).find(q => [0, 45, 90, 120].every(x => !hRingGround(hMid() + x, q))) || 744; c.x = hMid() + 90; c.y = y; hOutlaws(hMid(), y, 3, 1, L); const q = L[0].sq, hp0 = c.hp; let hate = 0;
       for (let i = 0; i < 400; i++) { tick(); c.x = hMid() + 90; c.y = y; for (const u of L) if (hAlive(u) && hHostile(u, c, 90)) hate++; }
       const out = { lost: Math.round(hp0 - c.hp), hate, st: q.wb.st };
       for (const u of L) u.gone = true; return out; })()""")

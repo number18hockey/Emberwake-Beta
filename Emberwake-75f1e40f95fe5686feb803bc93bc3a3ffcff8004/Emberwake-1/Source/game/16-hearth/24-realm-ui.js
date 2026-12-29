@@ -79,7 +79,7 @@ function hRealmTalk(c, x, y, w, h) {
   const R = HS.realm, chs = [['ALL', 'all', 'everything said in the realm'], ['REALM', 'realm', 'news, boasts, wars, and what they make of you'], ['TRADE', 'trade', 'offers to sell and to buy, and the auction block']];
   if (R.me.h >= 0) chs.push(['HOUSE', 'house', 'the wardens of ' + HHOUSE[R.me.h].n.toLowerCase() + ', among themselves']); else if (HRUI.ch === 'house') HRUI.ch = 'all';
   let cx = x; for (const [n, k, d] of chs) { hBtn(c, cx, y, 44, 12, n, () => { HRUI.ch = k; HRUI.back = 0; sfx('ui'); }, { flat: 1, on: HRUI.ch === k, col: k === 'house' ? HHOUSE[R.me.h].col : HR_CH[k], tag: 'btn:realm ch ' + k, tip: [[n, HUI.gold], [d, HUI.dim]] }); cx += 47; }
-  { const s = 'day ' + hTownDay() + ', ' + hHourWord().toLowerCase();   // (the town's own day and hour, as the bar at the top has them: one calendar)
+  { const s = 'day ' + hTownDay();   // (the town's own day: one calendar)
     if (cx + textW(s) + 6 < x + w) drawText(c, s, x + w - textW(s), y + 3, HUI.mute); }
   // (6.14) what touches you, first: one line over the talk, with its button
   const Ld = hRealmLead(), LL = Ld ? wrapText(Ld[0], w - textW(Ld[1]) - 32) : [], lh0 = 4 + LL.length * 9, lt = Ld ? lh0 + 2 : 0;   // (whole, on as many lines as it takes)

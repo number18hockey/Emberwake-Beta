@@ -7,7 +7,7 @@
 #   uneven   the edge of the home vale is no straight line, and what lies out there on its uneven rim is not given away
 #   found    a place in a land you have only set foot in is on neither the map nor the table until its own ground has been
 #            seen, and then it is, whether you have set foot in its land or not; one of yours is; scouts put a whole stretch
-#            on the map; CARTOGRAPHY marks every place, and the land shows through
+#            on the map; CARTOGRAPHY marks every place, and the land between them stays as black as it was
 #   quick    nothing is painted while nothing new is seen; then one small patch; two far apart, two small patches
 #   old      a world from before opens with all it had seen, its scouted stretches run out unevenly, once and not again
 #   friends  what the town's scouts put on the map goes on a friend's too; and what a friend has seen goes home with their kit
@@ -93,8 +93,8 @@ if 'found' in want:
     # (a stronghold is built where there was dry ground for it, up to 400 from the point its place is marked at: the one that lies furthest from its own is tried)
     r = t.js("(() => { const L = HC.sites.map(q => [q, hCastleOf(q)]).filter(([q, K]) => K && !hLandOf(q).own && !hFogSeen(q.x, q.y) && !hFogSeen(K.x, K.y)).sort((a, b) => Math.hypot(b[1].x - b[0].x, b[1].y - b[0].y) - Math.hypot(a[1].x - a[0].x, a[1].y - a[0].y)); if (!L.length) return null; const [s, K] = L[0], a = hPlaceKnown(s); HS.seen[s.reg] = 1; hFogReveal(K.gate.x, K.yS + 40, 300); return [a, hPlaceKnown(s), Math.round(Math.hypot(K.x - s.x, K.y - s.y))]; })()")
     t.check('a stronghold is marked once somebody has stood before its gate', r and r[:2] == [False, True], r)
-    r = t.js("(() => { const was = Object.assign({}, HS.seen); HS.tech.maps = 1; for (const R of HC.regs) HS.seen[R.id] = 1; const all = HC.sites.every(q => hPlaceKnown(q)); HWT.tab = 'map'; HMAP.z = 1; const r = BIG(); delete HS.tech.maps; HS.seen = was; return [all, r]; })()")
-    t.check('CARTOGRAPHY: every place is marked, and the land shows through the ink', r[0] and r[1][0] > 0 and r[1][1] > r[1][0] * .9, r); t.js("closeUI()")
+    r = t.js("(() => { const was = Object.assign({}, HS.seen); const s = HC.sites.find(q => !hPlaceKnown(q)), m0 = MARKED(s.id); HS.tech.maps = 1; const all = HC.sites.every(q => hPlaceKnown(q)), m1 = MARKED(s.id); HWT.tab = 'map'; HMAP.z = 1; const r = BIG(), ink = INKED(); delete HS.tech.maps; HS.seen = was; return [all, r, ink, m0, m1]; })()")
+    t.shot('ink_cartography.png'); t.check('CARTOGRAPHY: every place is marked, on the map and on the war table; and where nobody has been it is as black as before, with nothing under it to be read', r[0] and r[1][0] > 0 and r[1][1] == 0 and r[2][0] == 0 and r[3] == [False, False] and r[4] == [True, True], r); t.js("closeUI()")
 
 if 'quick' in want:
     r = t.js("""(() => { if (UI.open) closeUI(); render(1); const L = HC.regs.filter(r => r.ring > 1 && !hFogSeen(r.cx, r.cy)), A = L[0], B = L[L.length - 1];

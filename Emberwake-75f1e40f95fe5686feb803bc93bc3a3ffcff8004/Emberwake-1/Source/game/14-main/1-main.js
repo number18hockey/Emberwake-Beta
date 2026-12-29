@@ -668,7 +668,9 @@ cv.addEventListener('wheel', e => {
 }, { passive: false });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.l = mouse.r = false; });
 addEventListener('resize', () => { resize(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'play' && !WORLD.arena && G.dirty) saveWorld(true); if (document.hidden && netGuest()) guestSave(); });
+// (put behind another page, nothing here is drawn any more, so what goes on sounding by itself, the rain, the wind and the
+// fire, is hushed here, and is heard again the moment the page is back)
+document.addEventListener('visibilitychange', () => { rainSound(); hNatSound(); if (document.hidden && G.state === 'play' && !WORLD.arena && G.dirty) saveWorld(true); if (document.hidden && netGuest()) guestSave(); });
 addEventListener('pagehide', e => {
   if (netGuest()) guestSave(); else if (G.state === 'play' && !WORLD.arena && WORLD.id) saveWorld(true);
   // closing the window: tell friends at once instead of leaving them waiting

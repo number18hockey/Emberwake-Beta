@@ -10,7 +10,7 @@
 # SAVE in the pause menu says when the world was saved; the menu has RETURN TO THE HEARTH and not the old
 # game's WAKE AT THE FIRE; no tooltip of the world is made or drawn while the wheel of orders or a panel is open (a
 # done-when of Phase 6); and on a phone too, the ledger holds the day.
-import os, sys, json
+import os, sys, json, re
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 import hearth
 from hearth import Town, WALK, OWN_LAND
@@ -115,7 +115,7 @@ t.key('b'); t.js("render(1)")
 book = t.js("[UI.open, HLED.tab, hearthSpeed()]")
 run = t.pg.evaluate(FRAMES, 1000)
 d = t.js(DRAWN)
-day = t.js("'day ' + hTownDay() + ', ' + hHourWord().toLowerCase() + ': the day waits while you read'")
+day = t.js("'day ' + hTownDay() + ': the day waits while you read'")
 t.check('B: the ledger open (BUILD), the day holds (a second of frames: no tick of the game, the clock where it was)', book[0] == 'town' and book[2] == HOLD['book'] == 0 and run == [0, 0], [book, run])
 t.check('...and nothing is written under the book to say so (kept plain): not "%s"' % day, day not in d and not waits('read', d), waits('read', d))
 t.shot('pausing_ledger.png')
@@ -234,8 +234,10 @@ d = t.js(DRAWN)
 t.check('the pause menu offers RETURN TO THE HEARTH, and not the old game\'s WAKE AT THE FIRE', pz == 'pause' and 'btn:RETURN TO THE HEARTH' in tags and 'btn:WAKE AT THE FIRE' not in tags and not any('WAKE AT THE FIRE' in s for s in d), [pz, [q for q in tags if 'HEARTH' in q or 'FIRE' in q]])
 ok = press('btn:SAVE')
 d = t.js(DRAWN)
-line = t.js("'Saved, day ' + hTownDay() + ' ' + hHourWord().toLowerCase()")
+line = t.js("'Saved, day ' + hTownDay()")
 t.check('SAVE: the world is saved, and the menu says when: "%s"' % line, ok and t.js("!!(G.savedNote && G.savedNote.ok)") and line in d, [ok, [s for s in d if s.startswith('Saved') or 'save' in s.lower()]])
+d = t.js(DRAWN.replace("window.drawText = _d; }", "window.drawText = _d; window.textS = _t; }").replace("try {", "const _t = textS; window.textS = function (c, s) { out.push(String(s)); return _t.apply(this, arguments); }; try {"))   # (the day beside the heading is drawn by textS)
+t.check('...and nothing on it tells the hour of the day (the light over the town does)', any(re.match(r'DAY \d+ - ', s) for s in d) and not any(re.search(r'\bday \d+,? (dawn|morning|midday|afternoon|dusk|night)\b', s, re.I) for s in d), [s for s in d if re.search(r'\bday \d', s, re.I)])
 t.shot('pausing_saved.png')
 t.key('Escape')
 t.check('(the pause menu shut)', t.js("UI.open") is None)

@@ -58,11 +58,11 @@ function hWaitWatch() {
 }
 
 // ---------------- SAVE ----------------
-// (the pause menu's SAVE: 10-interface/6-panel-menus.js) what it did, in words: 'Saved, day 6 dawn'. Nothing, if
+// (the pause menu's SAVE: 10-interface/6-panel-menus.js) what it did, in words: 'Saved, day 6'. Nothing, if
 // nothing was saved (a friend's town you only visit)
 function hSavedLine() {
   const N = G.savedNote; if (!N) return ''; if (!N.ok) return 'Could not save.';
-  return WORLD.hearth && HS ? 'Saved, day ' + hTownDay() + ' ' + hHourWord().toLowerCase() : 'Saved.';
+  return WORLD.hearth && HS ? 'Saved, day ' + hTownDay() : 'Saved.';
 }
 
 // ---------------- THIS WORLD, at the start ----------------

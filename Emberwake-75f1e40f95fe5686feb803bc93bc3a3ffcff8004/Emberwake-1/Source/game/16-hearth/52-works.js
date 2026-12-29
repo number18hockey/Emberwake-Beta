@@ -151,10 +151,10 @@ function hOrderWarden(o) {
   return max(r[0] - u.x, 0, u.x - r[0] - r[2]) <= n && max(r[1] - u.y, 0, u.y - r[1] - r[3]) <= n;
 }
 // the forge's smiths at work: those whose trade it is, by day and night alike while it has an order (5-folk.js keeps
-// them at it after dark: 91-builders.js hNightSmith), with no raid on
+// them at it after dark: 91-builders.js hNightSmith), with no raid on and the town not risen
 // (6.2) the smiths whose trade the forge is, wherever they are now: those who will be at an order given now
 function hOrderCrew(o) { const key = hOrderKey(o); if (!key || key === '0p' || hStation(o) !== 'forge') return 0; return HS.folk.filter(f => f.job === key && !f.out).length; }
-function hOrderSmiths(o) { const key = hOrderKey(o); if (!key || key === '0p' || hStation(o) !== 'forge' || hRaidOn()) return 0; return HS.folk.filter(f => f.job === key && !f.out && f.st !== 'home').length; }
+function hOrderSmiths(o) { const key = hOrderKey(o); if (!key || key === '0p' || hStation(o) !== 'forge' || hRaidOn() || hRevolt()) return 0; return HS.folk.filter(f => f.job === key && !f.out && f.st !== 'home').length; }
 // what the hands at it add up to, as a share of all its hands (the forge: three smiths; a rune or a brew: the warden)
 function hOrderPace(o) {
   const W = BALANCE_CONFIG.work, wd = hOrderWarden(o); if (hStation(o) !== 'forge') return wd ? 1 : 0;

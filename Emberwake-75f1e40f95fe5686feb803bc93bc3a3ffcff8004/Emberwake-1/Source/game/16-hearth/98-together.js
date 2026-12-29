@@ -674,6 +674,8 @@ hReport = function (title, col, lines, wait) {
 const hCoTellLine = (text, col, k) => { if (HCO.says.length < 12) HCO.says.push([String(text).slice(0, k === 2 ? 600 : 240), typeof col === 'string' ? col.slice(0, 9) : '', k]); };
 const hCoPass = (text, col, k) => { if (HCO.tickOn && !HCO.own) hCoTellLine(text, col, k); };
 const hCoMum = f => { HCO.mum++; try { return f(); } finally { HCO.mum--; } };
+// what everyone in the town should hear for themselves, on the screen of every game (from the game the town runs in)
+function hCoAloud(text, col) { hCoWord(text, col, { long: 1 }); if (netHost()) sendAll({ t: 'Hword', s: String(text).slice(0, 240), c: col }); }
 const hSay0 = hSay, hLog0 = hLog;
 hSay = function (text, col, o) { hCoMum(() => hSay0(text, col, o)); hCoPass(text, col, o && o.long ? 1 : 0); };
 hLog = function (text, col, imp) { hLog0(text, col, imp); if (!HCO.mum) hCoPass(text, col, 2); };
@@ -798,9 +800,9 @@ drawTownHud = function (c) {
     if (inR(px, y, pw, h) && !TOWN.tip) tip = [[w.n.toUpperCase(), HUI.gold], [hCoWhereShort(u.x, u.y), HUI.paper, null, 1]].concat(short && !open ? [[(mobileDevice ? 'touch' : 'click') + ': GIVE and CALL', HUI.mute]] : []);   // (their name is on the plate already: what is said is where they are)
     y += h + HUD_GAP;
   }
-  // out of sight: an arrow at the edge of the screen toward each of them, and toward a call (who calls has that arrow and no
-  // other). Those that would stand by one another are one arrow with all their names; and each is clear of those drawn before
-  // it, and of what is being said
+  // out of sight: an arrow at the edge of the screen toward each who is down, and toward a call. (Where the others are is on
+  // the maps, and under the pointer on their plates.) Those that would stand by one another are one arrow with all their
+  // names; and each is clear of those drawn before it, and of what is being said
   const off = HCOV.box ? [HCOV.box] : [], far = [], k = (TOWN.z || 2) / VS.ui; HCO.signs = [];
   const sign = (x, yy, col, s) => {
     const sx = (x - TOWN.vl) * k, sy = (yy - TOWN.vt) * k; if (sx > 10 && sx < uw - 10 && sy > 10 && sy < uh - 10) return;
@@ -808,7 +810,6 @@ drawTownHud = function (c) {
   };
   for (const w of W) if (w.u.st === 'down') sign(w.u.x, w.u.y - 12, '#ff6b6b', w.n + ' is down');
   for (const q of HCO.calls) if (q.n) sign(q.x, q.y, HUI.gold, q.n + ' calls');
-  for (const w of W) if (w.u.st !== 'down' && !HCO.calls.some(q => q.n === w.n)) sign(w.u.x, w.u.y - 12, '#8ff5e6', w.n);
   for (const q of far) { const M = hEdgeSign(c, uw, uh, q.sx, q.sy, q.col, q.L, off); off.push([M.tip[0] - 8, M.tip[1] - 8, 16, 16]); if (M.lab) off.push(M.lab); HCO.signs.push({ s: q.L, tip: M.tip, lab: M.lab }); }
   // (what the pointer is on, said over all of it: the town's own tip was drawn before these plates were, 8-panels.js)
   const said = () => { if (tip && !HARMY.wheel && (!mobileDevice || mouse.held)) hTipDraw(c, TOWN.tip = tip); };

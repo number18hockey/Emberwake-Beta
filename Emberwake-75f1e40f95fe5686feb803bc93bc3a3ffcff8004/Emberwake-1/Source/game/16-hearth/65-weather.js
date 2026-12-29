@@ -96,8 +96,9 @@ function hWxRoofAt(x, y, r) {
 function hWxAlight() { for (const key in HS.lots) if (HS.lots[key].fire) return true; return false; }
 // whether someone stands within a step of a tree's foot: they push past it (12-units.js), and it keeps the hail off them
 function hWxTreeBy(u) {
-  const C = HC; if (!C.k) return false; const cx = floor((u.x - C.x0) / 256), cy = floor((u.y - C.y0) / 256); if (cx < 0 || cy < 0 || cx >= (C.W >> 8) || cy >= (C.H >> 8)) return false;
-  for (const t of hThings(cx, cy)) { const dy = t[0] - u.y; if (dy < -2) continue; if (dy > 7) break; if (abs(t[1] - u.x) >= 7) continue; const K = HWX_TREES[t[2]]; if (K && K[t[3]] || t[2] === 'wild' && t[3] === 0) return true; }
+  const C = HC; if (!C.k) return false; const X = u.x - C.x0, Y = u.y - C.y0, ex = min(floor((X + 7) / 256), (C.W >> 8) - 1), ey = min(floor((Y + 7) / 256), (C.H >> 8) - 1);
+  for (let cy = max(0, floor((Y - 2) / 256)); cy <= ey; cy++) for (let cx = max(0, floor((X - 7) / 256)); cx <= ex; cx++)   // (the square they stand in, nearly always; on its edge, the next as well: the tree may stand in that one)
+    for (const t of hThings(cx, cy)) { const dy = t[0] - u.y; if (dy < -2) continue; if (dy > 7) break; if (abs(t[1] - u.x) >= 7) continue; const K = HWX_TREES[t[2]]; if (K && K[t[3]] || t[2] === 'wild' && t[3] === 0) return true; }
   return false;
 }
 // under cover: in a wood, by a tree, or among the town's roofs
@@ -166,7 +167,7 @@ function hWeatherTick() {
   W.t++; if (mine) hWxMist();
   if (mine && !W.nk && W.t >= W.end) W.nk = hWxPick();
   if (!mine) hCoSky();
-  else if (W.nk) { W.amt = max(0, W.amt - 1 / 900); if (W.amt <= 0 || W.k === 'clear') { W.k = W.nk; W.nk = ''; W.t = 0; W.most = hWxSev(W.k); const L = HWX_LONG[W.k]; W.end = L[0] + ((Math.random() * (L[1] - L[0])) | 0); W.torAsk = W.k === 'storm' && hTownDay() >= 3 && Math.random() < .45; W.boltT = 600; } }
+  else if (W.nk) { W.amt = max(0, W.amt - 1 / 900); if (W.amt <= 0 || W.k === 'clear') { W.k = W.nk; W.nk = ''; W.t = 0; W.most = hWxSev(W.k); const L = HWX_LONG[W.k]; W.end = L[0] + ((Math.random() * (L[1] - L[0])) | 0); W.torAsk = W.k === 'storm' && hTownDay() >= 3 && Math.random() < B.tor.storms; if (W.torAsk) W.most = max(W.most, B.tor.heavy); W.boltT = 600; } }   // (a storm that is to raise a tornado is one of the heavy ones)
   else if (W.k !== 'clear') W.amt = min(W.most || 1, W.amt + 1 / 900);
   const a = W.amt, k = W.k, storm = k === 'storm' ? a : 0, cold = !!u && hWxSnows(u.x, u.y), hv = clamp((a - .6) / .4, 0, 1), P = B.pace; if (!storm) W.said = 0;
   W.rain = cold ? 0 : k === 'rain' || k === 'storm' || k === 'snow' ? a : k === 'sleet' ? a * .6 : 0;   // (what is heard of it: rain wherever it falls as rain, and nothing where it falls as snow)
@@ -181,7 +182,7 @@ function hWeatherTick() {
       if (Math.random() >= L.aim) {
         const q = Math.random() * TAU, d = L.off[0] + Math.random() * (L.off[1] - L.off[0]); x += cos(q) * d; y += sin(q) * d * .7;
         const roof = hInWalls({ x, y }, 30) && Math.random() < L.roof && !hWxAlight() ? hWxRoofAt(x, y, 70) : null, tr = roof ? null : hWxTallAt(x, y, L.tall);
-        if (roof) { x = roof[0]; y = roof[1]; } else if (tr && hypot(tr.x - v.x, tr.y - v.y) > L.r) { x = tr.x; y = tr.y; }
+        if (roof && hypot(roof[0] - v.x, roof[1] - v.y) > L.r) { x = roof[0]; y = roof[1]; } else if (tr && hypot(tr.x - v.x, tr.y - v.y) > L.r) { x = tr.x; y = tr.y; }
       }
       if (hInCountry(x, y, 20)) hWxBolt(x, y);
     }

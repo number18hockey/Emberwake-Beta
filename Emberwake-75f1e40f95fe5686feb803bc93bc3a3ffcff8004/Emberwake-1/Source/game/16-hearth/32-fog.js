@@ -5,9 +5,8 @@
 //  your scouts have put on the map; and once drawn back it stays back. The home vale is known from the first.
 //    HFOG.bits    one byte to each 64-pixel square of the country: 1, seen        hFogReveal  draw it back from a circle
 //    hFogSave     the squares, packed a bit to each into letters (HS.witch.fog)   hFogDraw    the fog over the view
-//    hInkDraw     black ink over it on every map (thinned, once the council       hFogRegion  a whole region, seen
-//                 knows cartography: the land shows through, though its ground    hPlaceKnown whether a place may be marked
-//                 is not seen)                                                                on the maps
+//    hInkDraw     black ink over it on every map                                  hFogRegion  a whole region, seen
+//    hPlaceKnown  whether a place may be marked on the maps
 // ============================================================
 const HFOG = { cell: 64, cw: 0, ch: 0, bits: null, cv: null, g: null, dirty: true, key: null, col: '', n: 0, v: 0 };   // (v: goes up by one whenever what has been seen changes. The maps' ink goes by it)
 const hFogOn = () => !!(HFOG.bits && HFOG.key === HC.key);
@@ -115,6 +114,7 @@ function hFogDraw(c, left, top, vw, vh) {
 }
 
 // ---------------- the maps ----------------
+// What nobody of yours has seen is black on every one of them, whatever the council knows: it is for whoever goes there.
 // may a place of the country, or a waystone, be marked on the maps? Once its own ground has been seen (to have set foot in
 // its land is neither enough nor needed), or it is yours, or the council knows cartography. What the game has told you of is
 // marked whether this says so or not: a lit waystone, the word on the road, a raid
@@ -171,5 +171,5 @@ function hInkFresh() {
 function hInkDraw(c, x, y, w, h, sx = 0, sy = 0, sw = HC.tw, sh = HC.th) {
   if (!hFogOn()) { c.fillStyle = rgb(BALANCE_CONFIG.map.ink.col); c.fillRect(x, y, w, h); return; }
   hInkFresh(); const a = c.globalAlpha, sm = c.imageSmoothingEnabled;
-  c.globalAlpha = hTech('maps') ? BALANCE_CONFIG.map.ink.thin : 1; c.imageSmoothingEnabled = w !== sw; c.drawImage(HINK.cv, sx, sy, sw, sh, x, y, w, h); c.globalAlpha = a; c.imageSmoothingEnabled = sm;
+  c.globalAlpha = 1; c.imageSmoothingEnabled = w !== sw; c.drawImage(HINK.cv, sx, sy, sw, sh, x, y, w, h); c.globalAlpha = a; c.imageSmoothingEnabled = sm;
 }

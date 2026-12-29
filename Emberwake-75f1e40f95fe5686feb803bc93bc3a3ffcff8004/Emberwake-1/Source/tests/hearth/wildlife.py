@@ -158,6 +158,11 @@ if 'meat' in want:
     t.check('what the pack has no room for goes to the store', o2['full'][1] == 2 and o2['full'][2] == o2['full'][0] - 2 and o2['full'][3] == 0, o2['full'])
     t.check('a kill nobody is near goes straight to the store, as it did; one a beast makes is nobody\'s', o2['far'][0] and o2['far'][1] > 0 and o2['far'][2] == 0 and o2['foe'] == [True, 0], [o2['far'], o2['foe']])
 
+    # (a dire wolf is none of the wild's own beasts, 30-bestiary.js: what it leaves is food too, and lies there with it as any other kill's does)
+    o3 = t.js("""(() => { const [x, y] = OPEN(), u = HU.cmd, r = {}; go(x, y); for (let i = 0; i < 5; i++) tick(); for (const q of HRES) HS.pack[q] = 0; const s0 = HS.stock.food, d = hCre('dire', x + 40, y, { calm: 1 }); d.brain = null; hFell(d, u); r.lies = [!!d.dead, d.meat, HS.stock.food - s0, HS.pack.food];
+      for (let i = 0; i < 12; i++) tick(); go(d.x - 10, d.y + 2); for (let i = 0; i < 3; i++) tick(); hNearScan(); r.near = HWD.near ? HWD.near.label : null; HOLD(%d); r.took = [d.meat, HS.pack.food]; HS.pack.food = 0; return r; })()""" % (M['hold'] + 6))
+    t.check('a dire wolf brought down lies there with its meat on it too, to be taken with E', o3['lies'][0] and (o3['lies'][1] or 0) >= 3 and o3['lies'][2:] == [0, 0] and o3['near'] == 'take the meat' and o3['took'] == [0, o3['lies'][1]], o3)
+
 # ---------------------------------------------------------------- fox
 if 'fox' in want:
     F = K['fox']

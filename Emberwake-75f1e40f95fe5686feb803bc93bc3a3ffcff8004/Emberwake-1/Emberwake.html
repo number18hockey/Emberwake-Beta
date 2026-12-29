@@ -1201,7 +1201,6 @@ const BALANCE_CONFIG = {
     // than .4, or ground that has been seen is never quite clear of it
     ink: {
       col: [7, 6, 10],   // its colour
-      thin: .42,         // how much of it is left once the council knows cartography (1: all of it)
       creep: .26,        // how far it runs in over the edge of what has been seen, more here and less there (0: evenly)
       soft: .14          // how soft its edge is (never 0: the smaller, the sharper)
     }
@@ -1998,6 +1997,8 @@ const BALANCE_CONFIG = {
     low: [58, 30, 36],   // the colour of the dark while the sun is low: it turns to the night's own blue as it deepens
     // a tornado (16-hearth/65-whirlwind.js). Each has a power, 1 to 5; where a pair is given it is [at power 0, more for each power]
     tor: {
+      storms: .6,                    // the share of the thunderstorms that raise one, from the town's third day on
+      heavy: .92, at: .85,           // such a storm grows at least this heavy; and it comes once the storm is this heavy
       p: [40, 28, 18, 10, 4],        // how often each power comes, 1 to 5 (of a hundred)
       cap: [[0, 3], [6, 4], [12, 5]],   // ...and none stronger than this: [from which day of the town, the most]
       grow: 600, still: 480, fade: 600,   // ticks: it grows, stands that long before it sets off, and at the last dies away
@@ -2051,10 +2052,11 @@ const BALANCE_CONFIG = {
       // by size: how long its shadow is, the least depth it keeps to, how fast it swims, how high and how far it leaps, and what it costs a swimmer it comes down on
       kinds: [{ len: 4, deep: 3.5, sp: .32, up: 7, far: 12, dmg: 2 }, { len: 6, deep: 8, sp: .27, up: 10, far: 16, dmg: 4 }, { len: 9, deep: 13, sp: .22, up: 13, far: 21, dmg: 6 }]
     },
-    shine: {            // silver on the water, on some nights (there is no moon in it)
-      nights: .45,      // the share of the nights that have it, under a clear enough sky
-      least: .55,       // how strong the faintest of those nights is (the strongest: 1)
-      patches: 9,       // the most patches of it in sight at once, on the strongest night
+    shine: {            // silver on the water, on some days (there is no moon in it)
+      days: .45,        // the share of the days that have it, and the nights after them, under a clear enough sky
+      least: .55,       // how strong the faintest of them is (the strongest: 1)
+      light: .6,        // ...and how much of that there is by daylight (the whole of it once it is dark)
+      patches: 9,       // the most patches of it in sight at once, at its strongest
       r: [14, 70],      // world pixels: how far a patch reaches from its middle (no further than the water there has room for)
       life: [500, 1100],   // ticks a patch lasts
       deep: 5,          // how deep the water at its middle has to be
@@ -6653,7 +6655,7 @@ function seasonSun() {
 // the sound of rain: one quiet loop of hiss, faded with the weather (and muffled underground)
 let RAINS = null, RAINL = -1;
 function rainSound() {
-  if (!AC || !noiseBuf || !master) return; const lv = G.state === 'play' && !muted ? wxA('rain') * (1 - (G.underK || 0) * .85) : 0;
+  if (!AC || !noiseBuf || !master) return; const lv = G.state === 'play' && !muted && !document.hidden ? wxA('rain') * (1 - (G.underK || 0) * .85) : 0;
   if (!RAINS) { if (lv < .02) return; try { const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noiseBuf; s.loop = true; f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = .35; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(master); s.start(); RAINS = { s, g }; RAINL = -1; } catch (e) { return; } }
   if (abs(lv - RAINL) > .02) { RAINL = lv; try { RAINS.g.gain.setTargetAtTime(lv * .07, AC.currentTime, .5); } catch (e) { } }
 }
@@ -19869,7 +19871,7 @@ function drawPause(c) {
   const setTab = nm => { if (PANEL.tab !== nm) { PANEL.tab = nm; KIT.sy.pause = 0; KIT.sy.pauseN = 0; } };
   const idle = kb('Esc or P goes back to the world.', 'RESUME or CLOSE goes back to the world.');
   // (the year beside the heading: where it is too long for its room, its last parts give way whole, the weather first and
-  // then the season, rather than a part being cut: 'DAY 1 MIDDAY - EMBERFALL'. And the heading comes first: it is written
+  // then the season, rather than a part being cut: 'DAY 1 - EMBERFALL'. And the heading comes first: it is written
   // whole, and the year has the room that is left. A room was kept for the year and the heading had the rest: so a year
   // that had given way left 'THE WORLD HELD..' standing beside a gap (in a low window, always), and one that just fitted
   // its room cut the heading too: in the ordinary window whenever it rained, and on every dry afternoon. Where not even
@@ -28136,7 +28138,9 @@ cv.addEventListener('wheel', e => {
 }, { passive: false });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouse.l = mouse.r = false; });
 addEventListener('resize', () => { resize(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'play' && !WORLD.arena && G.dirty) saveWorld(true); if (document.hidden && netGuest()) guestSave(); });
+// (put behind another page, nothing here is drawn any more, so what goes on sounding by itself, the rain, the wind and the
+// fire, is hushed here, and is heard again the moment the page is back)
+document.addEventListener('visibilitychange', () => { rainSound(); hNatSound(); if (document.hidden && G.state === 'play' && !WORLD.arena && G.dirty) saveWorld(true); if (document.hidden && netGuest()) guestSave(); });
 addEventListener('pagehide', e => {
   if (netGuest()) guestSave(); else if (G.state === 'play' && !WORLD.arena && WORLD.id) saveWorld(true);
   // closing the window: tell friends at once instead of leaving them waiting
@@ -29612,8 +29616,8 @@ const hDayPhase = () => (((G.clock - BALANCE_CONFIG.calendar.dawn) % 1) + 1) % 1
 function hDayTick() { const S = HS; if (!S) return; const p = hDayPhase(), p0 = S.dayP; if (p0 !== undefined && p < p0 - .5) { S.day = hTownDay() + 1; G.dirty = true; } S.dayP = p; }
 // the clock put on by a stretch of the day at once (the road: 49-wayside.js): the hours pass, and the dawns in them
 function hClockAdd(dc) { const S = HS, p = hDayPhase(); G.clock = (G.clock + dc) % 1; tickYear(dc); if (S) { S.day = hTownDay() + floor(p + dc); S.dayP = hDayPhase(); } }
-// the day and the hour, as the pause menu says them: the same as the bar at the top
-const hYearLine = () => 'DAY ' + hTownDay() + ' ' + hHourWord() + ' - ' + SEASON().n + (HWX.amt > .3 && HWX.k !== 'clear' ? ' - ' + HWX.k.toUpperCase() : '');   // (9.1: the Hearth's own sky, 65-weather.js: it named the old game's unseen weather)
+// the day and the season, as the pause menu says them (the hour is for the sky to say)
+const hYearLine = () => 'DAY ' + hTownDay() + ' - ' + SEASON().n + (HWX.amt > .3 && HWX.k !== 'clear' ? ' - ' + HWX.k.toUpperCase() : '');   // (9.1: the Hearth's own sky, 65-weather.js: it named the old game's unseen weather)
 // what a season changes in the town, said when it turns (03-world/9-the-year.js asks: here a season is the length of the
 // day and of the night, and the weather that comes with it; nothing else)
 const hSeasonSub = k => k === 'highsun' ? 'the days run long now, and the nights short' : k === 'ashrest' ? 'the days run short now, and the nights long. snow comes' : k === 'kindling' ? 'the long nights are over: day and night run even again' : 'the long days are over: day and night run even again';
@@ -31772,7 +31776,7 @@ let HRSK = 40;
 function hRaidBlank() { return { rivals: [], raid: null, nextRaid: 0, gate: { w: { lv: 0, hp: 0 }, e: { lv: 0, hp: 0 } }, raids: 0, won: 0, dayN: 0 }; }
 function hRaidLoad(S, d) {
   if (!S || !d) return;
-  if (Array.isArray(d.rivals)) for (const q of d.rivals.slice(0, 6)) { if (!q || typeof q.n !== 'string' || !HRT[q.trait]) continue; const has = isFinite(q.site); S.rivals.push({ n: q.n.slice(0, 12), hold: String(q.hold || 'the road').slice(0, 20), trait: q.trait, str: clamp(num(q.str, 1), 1, 12), col: clamp(q.col | 0, 0, 2), beat: max(0, q.beat | 0), site: has ? q.site | 0 : -1, out: has && q.out ? 1 : 0, cd: max(0, q.cd | 0), grudge: max(0, num(q.grudge, 0)), truce: has ? max(0, num(q.truce, 0)) : 0, asked: max(0, num(q.asked, 0)), peace: q.peace ? 1 : 0, owe: typeof q.owe === 'string' ? q.owe : null, cowed: max(0, q.cowed | 0), down: max(0, q.down | 0), capN: HRCAPN.includes(q.capN) ? q.capN : '', capScar: max(0, q.capScar | 0), capDown: max(0, q.capDown | 0), capBack: q.capBack ? 1 : 0, scar: max(0, q.scar | 0), lordBack: q.lordBack ? 1 : 0, fade: max(0, num(q.fade, 0)), termsT: q.termsT > 0 ? HU.t + (q.termsT | 0) : 0, termsP: q.termsP && typeof q.termsP === 'object' ? q.termsP : null }); }   // (1.7, 1.10: the director's fields)
+  if (Array.isArray(d.rivals)) for (const q of d.rivals.slice(0, 6)) { if (!q || typeof q.n !== 'string' || !HRT[q.trait]) continue; const has = isFinite(q.site); S.rivals.push({ n: q.n.slice(0, 12), hold: String(q.hold || 'the road').slice(0, 20), trait: q.trait, str: clamp(num(q.str, 1), 1, 12), col: clamp(q.col | 0, 0, 2), beat: max(0, q.beat | 0), site: has ? q.site | 0 : -1, out: has && q.out ? 1 : 0, cd: max(0, q.cd | 0), grudge: max(0, num(q.grudge, 0)), truce: has ? max(0, num(q.truce, 0)) : 0, asked: max(0, num(q.asked, 0)), peace: q.peace ? 1 : 0, owe: typeof q.owe === 'string' ? q.owe : null, cowed: max(0, q.cowed | 0), down: max(0, q.down | 0), capN: HRCAPN.includes(q.capN) ? q.capN : '', capScar: max(0, q.capScar | 0), capDown: max(0, q.capDown | 0), capBack: q.capBack ? 1 : 0, scar: max(0, q.scar | 0), lordBack: q.lordBack ? 1 : 0, fade: max(0, num(q.fade, 0)), termsT: q.termsT > 0 ? HU.t + min(q.termsT | 0, round(HTERMS().answer * HDAY)) : 0, termsP: q.termsP && typeof q.termsP === 'object' ? q.termsP : null }); }   // (1.7, 1.10: the director's fields)
   S.doused = max(0, d.doused | 0); S.rebuild = null; if (d.rebuild && typeof d.rebuild.want === 'object') { const w = {}; for (const r of HRES) { const n = d.rebuild.want[r] | 0; if (n > 0) w[r] = n; } S.rebuild = { want: w, day: max(1, d.rebuild.day | 0) }; }   // (4.12: the fire stays out, and the way back stays asked, across a reload)
   S.rest = max(0, d.rest | 0); S.sacks = max(0, d.sacks | 0); S.lastRi = isFinite(d.lastRi) ? d.lastRi | 0 : -1; S.lastN = max(0, d.lastN | 0); S.nightN = max(0, d.nightN | 0); S.lit = d.lit || d.raids > 0 ? 1 : 0;
   for (const s of ['w', 'e']) { const g = d.gate && d.gate[s]; if (g) { const lv = clamp(g.lv | 0, 0, HGATE.length - 1); S.gate[s] = { lv, hp: lv ? clamp(num(g.hp, 0), 0, HGATE[lv].hp) : 0, down: lv && (!(g.hp > 0) || (g.dn && g.hp <= HGATE[lv].hp * .25)) ? 1 : 0, mw: g.mw | 0, up: (g.up | 0) === lv + 1 && HGATE[lv + 1] ? lv + 1 : 0, b: (g.up | 0) === lv + 1 ? clamp(num(g.b, 0), 0, 1) : 0 }; } }   // (dn, mw: still down while it is mended, the wood it has taken. up, b: the next going up, and how far (8.7). Older saves have none of them)
@@ -32206,16 +32210,17 @@ function hSackBurn(R) {
   if (keys.length) { const L = S.lots[keys[0]]; hSetFire(keys[0]); return { n: hDef(L).n.toLowerCase(), how: 'alight' }; }
   return null;
 }
-function hSackTake(p) {
+// (they go on foot, out at the door they had shut behind them and off on the raiders' side: 96-hearts.js hWalker)
+function hSackTake(p, side) {
   const S = HS, at = S.folk.filter(f => !f.out); if (S.folk.length <= 4 || !at.length || Math.random() >= p) return '';
-  const f = at[at.length - 1]; S.folk.splice(S.folk.indexOf(f), 1); hAssign(); return f.n;
+  const f = at[at.length - 1]; if (hFolkGone(f)) { hWalker(f, 'leave'); f.away.sg = side; f.away.n = 0; hAwayAim(f); } return f.n;
 }
 function hSack(R) {
   const S = HS, rv = S.rivals[R.ri], K = BALANCE_CONFIG.raid.sack; R.sacked = 1; R.lost = {};
   const keepW = ceil(K.keep * hFireDay()); R.left = {};   // (4.12: they never take the fire's wood for the day to come)
   for (const r of HRES) { let left = floor(S.stock[r] * (1 - K.share)); if (r === 'wood') left = max(left, min(floor(S.stock.wood), keepW)); const n = round(S.stock[r] - left); if (n > 0) R.lost[r] = n; S.stock[r] = left; R.left[r] = floor(left); }
   S.fuel = 0; S.low = 1; S.doused = K.doused; hRebuildStart(R);
-  R.hurt = K.burn > 0 ? hSackBurn(R) : null; R.taken = hSackTake(K.taken);
+  R.hurt = K.burn > 0 ? hSackBurn(R) : null; R.taken = hSackTake(K.taken, R.side);
   const what = HRES.filter(r => R.lost[r] > 0).map(r => hResN(R.lost[r], r));
   G.banner = { keep: 1, text: 'THE HEARTH IS SACKED', sub: (what.length ? what.slice(0, 3).join(', ') + (what.length > 3 ? ' and more' : '') + ' gone down the road' : 'there was nothing in the store to take') + ', and the fire is out', t: 0 }; sfx('roar', 0); G.shake = max(G.shake, 5); G.dirty = true;
   hChron(rv.n + "'s people have the hearth. They take what they want and put the fire out." + (R.hurt ? (R.hurt.how === 'gutted' ? ' The ' + R.hurt.n + ' is gutted.' : ' The ' + R.hurt.n + ' is alight.') : '') + (R.taken ? ' ' + R.taken + ' is carried off down the road.' : ''), '#ff6b6b', { imp: 1 });   // (6.1: the banner and the card tell it. 6.11: kept in IMPORTANT)
@@ -34511,7 +34516,22 @@ function hCount(x, y, R, team, foes) { let n = 0; hNear(x, y, R, o => { if (hAli
 
 // ---------------- a tick of everyone ----------------
 // a world has opened: nobody is anywhere yet
-function hUnitsBegin() { const U = HU; U.list = []; U.projs = []; U.fx = []; U.cmd = null; U.t = 0; U.kills = 0; U.truce = {}; U.grid = null; U.used = []; HQ.list = []; HQ.t = 0; }
+function hUnitsBegin() { const U = HU; hClocksBegin(U.t); U.list = []; U.projs = []; U.fx = []; U.cmd = null; U.t = 0; U.kills = 0; U.truce = {}; U.grid = null; U.used = []; HQ.list = []; HQ.t = 0; }
+// (was: HU.t as it stood. That clock starts at nothing with each town, and so does the game's own, G.time, though the page is
+// the same: what was done "at such a time" in the town before would else lie in the future of this one, and be waited for
+// as long as that town was played. Whatever is kept by either of them outside a save and outside the units is named here,
+// and so is what was still going on there: a rest until dawn, the light held on a first night, lines not yet said)
+function hClocksBegin(was) {
+  if (HS) for (const r of HS.rivals || []) if (r.termsT > 0) r.termsT = max(1, r.termsT - was);   // (an answer to terms on the road: read out of the save by the clock as it stood, 7-raids.js hRaidLoad)
+  HGAME.fox = null; HGAME.henOf = 0; HGAME.tramp = {}; HGAME.trod.clear(); HGAME.gone.clear();   // (68-wildlife.js: the fox, and what it was at)
+  HSWAY.tripT = 0; HDEN.hintT = HSTONE.t = HSTONE.deny = -1e9; HMUD.stepT = 0;   // (67-sway.js, 95-dens.js, 72-throw.js, 65-wet-ground.js)
+  HWD.abuf = HWD.rbuf = -99; HWD.combo = HWD.comboT = HWD.spent = HWD.bankT = 0; HWD.putT = -9999; HWD.salveT = HWD.weakT = undefined;   // (15-warden.js, 72-breath.js)
+  HFH.n1 = null; HREST.on = 0; HARMY.guardT = -1e9; HYARD.f = {}; HWORN.gapT = -1e9; HRUI.leave = 0;   // (69-first-hour.js, 65-orders.js, 81-muster.js, 97-worn.js, 24-realm-ui.js)
+  HMSG.dockT = -1e9; HFH.dockN = -1; HUI.toasts.length = 0; if (Array.isArray(G.bannerQ)) G.bannerQ.length = 0; G.banner = null;   // (68-messages.js: the queue before the banner, or the next of it would come up)
+  HEC.said = HEC.saidW = HEC.warn = HEC.away = HEC.gw = null; HEC.eveDay = HEC.fullT = undefined;   // (90-flow.js: when the store was last said to run short, or to be too bare for the fire's night, or full; what came in while the warden was away; the wood the gates took)
+  HARMY.t = HARMY.rally = HARMY.foeT = HARMY.hintT = 0; HARMY.promQ = [];   // (6-army.js. t: whoever led a squad leads it when the town opens, 96-leaders.js)
+  HFH.hint = null; HJOB.pick = HJOB.follow = null; HHEART.festD = 0; HWORK.told = {}; HWORK.waitK = {}; HWORK.waitT = 0;   // (69-first-hour.js, 92-people.js, 96-hearts.js; 52-works.js: a building waits for hands, said once for each)
+}
 function hUnitsTick() {
   const U = HU; U.t++; hGridBuild(); let gone = false;
   for (const u of U.list) {
@@ -36453,7 +36473,7 @@ const hRoadT = (x0, y0, x1, y1) => { const k = (hTech('roads') ? .67 : 1) * hRid
 function hMissionSqName(bits, M) { if (bits & 16) return M && M.fk ? M.fk.n : 'One of your folk'; const n = []; for (let i = 0; i < 3; i++) if (bits >> i & 1) n.push(HSQ[i].n); const s = n.length ? (n.length > 1 ? 'Squads ' : 'Squad ') + (bits & 8 || n.length < 3 ? n.join(bits & 8 ? ', ' : ' and ') : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1]) : ''; return s + (bits & 8 ? (s ? ' and the pack' : 'The pack') : ''); }
 function hMissionAt(M) { if (M.rw >= 0 && HS.realm && HS.realm.w[M.rw]) return HS.realm.w[M.rw].hn + ', in the realm'; const s = HC.sites[M.site], R = HC.regs[M.reg] || HC.regs[0]; return s ? hSiteName(s) : HS.seen[R.id] ? R.name : 'the dark ' + hWay(R.cx, R.cy).replace('a short way ', ''); }
 function hMissionWhy(k, s, R, bits) {
-  const S = HS; if (!HMIS[k] || !hMissionKinds(s, R).includes(k)) return 'there is nothing to be done there';
+  const S = HS; if (hRevolt()) return 'the town has risen: nobody will go for you'; if (!HMIS[k] || !hMissionKinds(s, R).includes(k)) return 'there is nothing to be done there';
   if (bits & 16) { if (k !== 'scout') return 'one of your folk goes only to look'; if (S.folk.length < 2) return 'the town cannot spare its last pair of hands'; if (!hFolkScout()) return 'nobody in the town is free to go'; }   // (4.11)
   else { if (!bits) return k === 'scout' ? 'choose who goes: a squad, the pack, or one of your folk' : 'choose who goes: a squad, or the pack'; const lead = hSqBitsWhy(bits); if (lead) return lead; const W = hMissionWho(bits); if (!W[0].length && !W[1].length) return 'nobody in it is fit to go'; }
   if (S.missions.length >= 3) return 'three parties are out already'; if (s && hSiteWatched(s)) return 'your own people stand there now: lead them';
@@ -37827,7 +37847,7 @@ const HTECH = [
   { id: 'charter', br: 1, tier: 3, n: 'TOWN CHARTER', d: 'every home has two beds more', c: hC({ planks: 40, blocks: 40, steel: 6 }), req: 'granary' },
   { id: 'sun', br: 1, tier: 4, n: 'THE SUNHEARTH RITE', d: 'what the last fire needs: without it the hearth goes no higher than a crown', c: hC({ steel: 20, crystal: 6, relics: 4 }), req: 'crystal' },
   { id: 'packs', br: 2, tier: 1, n: 'PACK FRAMES', d: 'your pack holds half as much again', c: hC({ wood: 30, iron: 6 }) },
-  { id: 'maps', br: 2, tier: 1, n: 'CARTOGRAPHY', d: 'the war table shows the whole country, and every place in it', c: hC({ wood: 20, iron: 8, food: 20 }) },
+  { id: 'maps', br: 2, tier: 1, n: 'CARTOGRAPHY', d: 'every place in the country is marked on your maps', c: hC({ wood: 20, iron: 8, food: 20 }) },
   { id: 'roads', br: 2, tier: 2, n: 'PATHFINDERS', d: 'parties sent from the war table go and come back a third faster', c: hC({ planks: 20, food: 40 }) },
   { id: 'relicl', br: 2, tier: 3, n: 'RELIC LORE', d: 'barrows, ruins and halls give up twice the relics', c: hC({ blocks: 20, steel: 8, relics: 1 }) },
   { id: 'crystal', br: 2, tier: 3, n: 'CRYSTAL LORE', d: 'crystal can be cut with any tools, and the crown of embers can be lit', c: hC({ blocks: 30, steel: 12, ember: 15 }), req: 'seams' }
@@ -38631,7 +38651,7 @@ function hWares(i) {
 // a raid on a hearth of the realm: sent from here like a war table party, and weighed the same way when it gets there
 const hRealmFoe = W => W.mt * 1.4;
 function hRealmRaidWhy(i, bits) {
-  const S = HS, R = S.realm, W = R.w[i]; if (!W || W.fall) return 'nobody there'; if (W.h >= 0 && W.h === R.me.h) return 'they are of your own house'; if (S.missions.some(M => M.rw === i)) return 'your people are on the road to them';
+  const S = HS, R = S.realm, W = R.w[i]; if (hRevolt()) return 'the town has risen: nobody will go for you'; if (!W || W.fall) return 'nobody there'; if (W.h >= 0 && W.h === R.me.h) return 'they are of your own house'; if (S.missions.some(M => M.rw === i)) return 'your people are on the road to them';
   if (!bits) return 'choose who goes'; { const lead = hSqBitsWhy(bits); if (lead) return lead; } const Wh = hMissionWho(bits); if (!Wh[0].length && !Wh[1].length) return 'nobody in it is fit to go'; if (S.missions.length >= 3) return 'three parties are out already'; return HWD.fall ? 'not now' : '';
 }
 function hRealmRaid(i, bits) {
@@ -38771,7 +38791,7 @@ function hRealmTalk(c, x, y, w, h) {
   const R = HS.realm, chs = [['ALL', 'all', 'everything said in the realm'], ['REALM', 'realm', 'news, boasts, wars, and what they make of you'], ['TRADE', 'trade', 'offers to sell and to buy, and the auction block']];
   if (R.me.h >= 0) chs.push(['HOUSE', 'house', 'the wardens of ' + HHOUSE[R.me.h].n.toLowerCase() + ', among themselves']); else if (HRUI.ch === 'house') HRUI.ch = 'all';
   let cx = x; for (const [n, k, d] of chs) { hBtn(c, cx, y, 44, 12, n, () => { HRUI.ch = k; HRUI.back = 0; sfx('ui'); }, { flat: 1, on: HRUI.ch === k, col: k === 'house' ? HHOUSE[R.me.h].col : HR_CH[k], tag: 'btn:realm ch ' + k, tip: [[n, HUI.gold], [d, HUI.dim]] }); cx += 47; }
-  { const s = 'day ' + hTownDay() + ', ' + hHourWord().toLowerCase();   // (the town's own day and hour, as the bar at the top has them: one calendar)
+  { const s = 'day ' + hTownDay();   // (the town's own day: one calendar)
     if (cx + textW(s) + 6 < x + w) drawText(c, s, x + w - textW(s), y + 3, HUI.mute); }
   // (6.14) what touches you, first: one line over the talk, with its button
   const Ld = hRealmLead(), LL = Ld ? wrapText(Ld[0], w - textW(Ld[1]) - 32) : [], lh0 = 4 + LL.length * 9, lt = Ld ? lh0 + 2 : 0;   // (whole, on as many lines as it takes)
@@ -40255,7 +40275,7 @@ function hWitchSave() {
 // a world has opened: nothing is on the ground yet, and nothing is cooling
 function hWitchBegin() {
   if (!HS.witch) HS.witch = hWitchBlank();
-  Object.assign(HWITCH, { cd: {}, zones: [], boss: null, t: 0, lowT: -99, castT: -99, castK: '', thorns: [], oil: 0, near: 0 });
+  Object.assign(HWITCH, { cd: {}, zones: [], boss: null, t: 0, lowT: -99, castT: -99, castK: '', thorns: [], oil: 0, near: 0, night: 0 });
   hComboBegin();
   if (typeof hFogBegin === 'function') hFogBegin(); if (typeof hWildBegin === 'function') hWildBegin(); if (typeof hBestBegin === 'function') hBestBegin();
   if (typeof hWildOwed === 'function') hWildOwed();   // (what a place done had still to give: 31-wild-places.js)
@@ -41486,9 +41506,8 @@ HDRAW.poi = function (K, lv, o) {
 //  your scouts have put on the map; and once drawn back it stays back. The home vale is known from the first.
 //    HFOG.bits    one byte to each 64-pixel square of the country: 1, seen        hFogReveal  draw it back from a circle
 //    hFogSave     the squares, packed a bit to each into letters (HS.witch.fog)   hFogDraw    the fog over the view
-//    hInkDraw     black ink over it on every map (thinned, once the council       hFogRegion  a whole region, seen
-//                 knows cartography: the land shows through, though its ground    hPlaceKnown whether a place may be marked
-//                 is not seen)                                                                on the maps
+//    hInkDraw     black ink over it on every map                                  hFogRegion  a whole region, seen
+//    hPlaceKnown  whether a place may be marked on the maps
 // ============================================================
 const HFOG = { cell: 64, cw: 0, ch: 0, bits: null, cv: null, g: null, dirty: true, key: null, col: '', n: 0, v: 0 };   // (v: goes up by one whenever what has been seen changes. The maps' ink goes by it)
 const hFogOn = () => !!(HFOG.bits && HFOG.key === HC.key);
@@ -41596,6 +41615,7 @@ function hFogDraw(c, left, top, vw, vh) {
 }
 
 // ---------------- the maps ----------------
+// What nobody of yours has seen is black on every one of them, whatever the council knows: it is for whoever goes there.
 // may a place of the country, or a waystone, be marked on the maps? Once its own ground has been seen (to have set foot in
 // its land is neither enough nor needed), or it is yours, or the council knows cartography. What the game has told you of is
 // marked whether this says so or not: a lit waystone, the word on the road, a raid
@@ -41652,7 +41672,7 @@ function hInkFresh() {
 function hInkDraw(c, x, y, w, h, sx = 0, sy = 0, sw = HC.tw, sh = HC.th) {
   if (!hFogOn()) { c.fillStyle = rgb(BALANCE_CONFIG.map.ink.col); c.fillRect(x, y, w, h); return; }
   hInkFresh(); const a = c.globalAlpha, sm = c.imageSmoothingEnabled;
-  c.globalAlpha = hTech('maps') ? BALANCE_CONFIG.map.ink.thin : 1; c.imageSmoothingEnabled = w !== sw; c.drawImage(HINK.cv, sx, sy, sw, sh, x, y, w, h); c.globalAlpha = a; c.imageSmoothingEnabled = sm;
+  c.globalAlpha = 1; c.imageSmoothingEnabled = w !== sw; c.drawImage(HINK.cv, sx, sy, sw, sh, x, y, w, h); c.globalAlpha = a; c.imageSmoothingEnabled = sm;
 }
 
 // ============================================================
@@ -46948,16 +46968,20 @@ function hSanctMake() {
     }
     return null;
   };
+  // (a place that finds no room where it belongs is looked for again, much further about and on a little less ground: in one
+  // world of the fourth kind in a hundred the outcrop found none, and with it the only ore near the town was missing. A
+  // country of an older kind keeps what it was begun with)
+  const sure = (k, px, py, r, o = {}) => find(k, px, py, r, o) || (C.cv > 3 ? find(k, px, py, round(r * .8), Object.assign({}, o, { far: (o.far || 300) * 2.5 })) : null);
   // the signpost: on the road's verge, out past the town's ground toward the camp
   { const x = mid + sd * A.sign; let by = 184, br = 1e9; for (let y = -60; y < 430; y += 4) { const rd = hMapAt(C.rd, x - C.x0, y - C.y0); if (rd < br) { br = rd; by = y; } }
-    if (!find('sign', x, by - 24, 16, { verge: 1, far: 160 })) find('sign', x, by - 40, 16, { far: 240 }); }
+    if (!find('sign', x, by - 24, 16, { verge: 1, far: 160 })) sure('sign', x, by - 40, 16, { far: 240 }); }
   // the cold brazier, the watchtower, the fallen forge and the outcrop over it, the shrine
   // (where the street's verge there is crowded, a little smaller, further along it, over the road, or on the other side)
   for (const [s, y, r, far] of [[1, 228, 40, 96], [1, 228, 32, 180], [1, 140, 32, 160], [-1, 228, 32, 180], [-1, 140, 32, 160]]) if (find('oldfire', mid + s * sd * A.oldfire, y, r, { town: 1, far })) break;
-  find('watch', mid + sd * A.watch, A.watchY, 50);
-  const sm = find('smithy', mid + sd * A.smithy, A.smithyY, 56);
-  const oc = sm ? find('outcrop', sm.x - sd * 30, sm.y - 190, 70, { far: 260 }) : null;
-  find('runes', mid + sd * A.runes, A.runesY, 46);
+  sure('watch', mid + sd * A.watch, A.watchY, 50);
+  const sm = sure('smithy', mid + sd * A.smithy, A.smithyY, 56);
+  const oc = sm ? sure('outcrop', sm.x - sd * 30, sm.y - 190, 70, { far: 260 }) : null;
+  sure('runes', mid + sd * A.runes, A.runesY, 46);
   // the overlook (2.9): a cairn this side of the outlaws' palisade, as far before it as the scouting goal asks, on the
   // line from the hearth. Counting them from it scouts the place without a fight: it stands well outside the stakes, and
   // no other band's ground lies near it (a little less clear, a little further off, where the country is crowded)
@@ -46974,7 +46998,7 @@ function hSanctMake() {
     }
     if (best && bs > .2) {
       const [gx, gy] = best, d = hypot(mid - gx, 184 - gy) || 1; Q.grove = { x: gx, y: gy, r: B.grove.r };
-      cp = find('camp', round(gx + (mid - gx) / d * B.grove.r * .8), round(gy + (184 - gy) / d * B.grove.r * .8), 54, { far: 200 });
+      cp = sure('camp', round(gx + (mid - gx) / d * B.grove.r * .8), round(gy + (184 - gy) / d * B.grove.r * .8), 54, { far: 200 });
     }
   }
   // each is open ground: the wood, the marsh and the rock in it made grass (in the town's band, only its wood, which
@@ -48701,10 +48725,10 @@ function hOrderWarden(o) {
   return max(r[0] - u.x, 0, u.x - r[0] - r[2]) <= n && max(r[1] - u.y, 0, u.y - r[1] - r[3]) <= n;
 }
 // the forge's smiths at work: those whose trade it is, by day and night alike while it has an order (5-folk.js keeps
-// them at it after dark: 91-builders.js hNightSmith), with no raid on
+// them at it after dark: 91-builders.js hNightSmith), with no raid on and the town not risen
 // (6.2) the smiths whose trade the forge is, wherever they are now: those who will be at an order given now
 function hOrderCrew(o) { const key = hOrderKey(o); if (!key || key === '0p' || hStation(o) !== 'forge') return 0; return HS.folk.filter(f => f.job === key && !f.out).length; }
-function hOrderSmiths(o) { const key = hOrderKey(o); if (!key || key === '0p' || hStation(o) !== 'forge' || hRaidOn()) return 0; return HS.folk.filter(f => f.job === key && !f.out && f.st !== 'home').length; }
+function hOrderSmiths(o) { const key = hOrderKey(o); if (!key || key === '0p' || hStation(o) !== 'forge' || hRaidOn() || hRevolt()) return 0; return HS.folk.filter(f => f.job === key && !f.out && f.st !== 'home').length; }
 // what the hands at it add up to, as a share of all its hands (the forge: three smiths; a rune or a brew: the warden)
 function hOrderPace(o) {
   const W = BALANCE_CONFIG.work, wd = hOrderWarden(o); if (hStation(o) !== 'forge') return wd ? 1 : 0;
@@ -51107,8 +51131,9 @@ function hCalmControls(c, uw, uh) {
 }
 
 // ---------------- hardcore, and the end of a life ----------------
-// (a world you are only visiting, or a friend's you have joined, is never yours to lose)
-function hHardOn() { return !!(HS && HS.hard) && !netGuest() && ONLINE.role !== 'visitor' && !WORLD.guest; }
+// (a world you are only visiting, or a friend's you have joined, is never yours to lose. Nor is a town its members keep,
+// 99-members.js: each of them has it, and it would go on in their games when it had ended in this one)
+function hHardOn() { return !!(HS && HS.hard) && !netGuest() && ONLINE.role !== 'visitor' && !WORLD.guest && !WORLD.sh; }
 // the warden has fallen, and the dark has closed over them (15-warden.js hWardenTick asks, once the fade is done)
 function hCalmDeath() {
   const hard = hHardOn(); HCALM.dead = { day: hTownDay(), hard };
@@ -51351,7 +51376,7 @@ function hTermsAsk(r) {
   const lines = [r.n + ' of ' + r.hold + ': ' + HRT[r.trait].d + '. ' + (hStrWord(r)[0].toUpperCase() + hStrWord(r).slice(1)) + ', ' + hRivalComes(r) + '.'];
   if (hTermsRefuse(r)) lines.push(r.n + ' will not sell you peace while they mean to pay you back. Their rider names a counter: ' + hTermsWord(full) + ', and your word to keep off their road while it holds.');
   else lines.push('Peace can be bought: ' + hTermsWord(full) + ', for ' + T.days + ' days with no raids.');
-  lines.push(onRoad ? 'Your rider is already on the road to ' + r.hold + ' with your terms. The answer comes within the day.' : 'Or send a rider to ask for terms at half that (' + hTermsWord(half) + '): ' + yes + ' in a hundred that ' + r.n + ' says yes. The answer comes within the day, and nothing is paid until it is sealed.');
+  lines.push(onRoad ? 'Your rider is already on the road to ' + r.hold + ' with your terms. The answer comes within the day.' : 'Or send a rider to ask for terms at half that (' + hTermsWord(half) + '): ' + yes + ' in a hundred that ' + r.n + ' says yes. The answer comes within the day, and ' + (hCoOn() ? 'a yes is paid for from the store as it comes.' : 'nothing is paid until it is sealed.'));
   if (hHouseK(r) < 1) lines.push(HHOUSE[HS.realm.me.h].n + ', your house, rides with ' + r.n + ' and speaks for you: the price is the less for it.');   // (4.10: the Houses take sides)
   lines.push(hRivalLine(r));
   if (UI.open === 'wartable' || UI.open === 'realm') closeUI();   // (the card is drawn over the town, and the game waits while it stands. 4.10: R > HEARTHS asks it too)
@@ -51364,6 +51389,7 @@ function hTermsAsk(r) {
 function hTermsAnswer(r) {
   const S = HS, T = HTERMS(), col = HRCOL[r.col][0], p = r.termsP || hTermsPrice(r, 1), yes = Math.random() < hTermsYes(r); r.termsT = 0;
   if (r.truce) return;
+  if (hCoOn()) { const ok = yes && hTermsCan(p); if (ok) { hTermsPay(p); hTruce(r, T.days); } hCoAloud(ok ? r.n + ' of ' + r.hold + ' takes your terms: ' + hTermsWord(p) + ' from the store, for ' + T.days + ' days of peace.' : yes ? r.n + ' of ' + r.hold + ' would have taken your terms, but the store had not enough left for them.' : r.n + ' of ' + r.hold + ' sends your rider back: half is not enough.', ok ? '#7ddc6f' : '#ff9a8a'); return; }   // (with friends in the town: whoever asked may not be the one in whose game the answer comes, and a card there would stop the day for everybody. The word given when it was asked for stands)
   if (yes) hAsk('A RIDER FROM ' + r.hold.toUpperCase(), col, [r.n + ' takes your terms: ' + hTermsWord(p) + ', and there are ' + T.days + ' days of peace between you. Seal it now, and the rider carries it home.', 'While it holds, their people will not touch yours, and yours must not touch theirs.'],
     [['SEAL IT: ' + hTermsWord(p), () => { hTermsPay(p); hTruce(r, T.days); hSay('Sealed: ' + T.days + ' days of peace with ' + r.n + ' of ' + r.hold + ', for ' + hTermsWord(p) + '.', '#7ddc6f'); }, !hTermsCan(p), 'not enough in the store'], ['LET IT LAPSE', () => { r.grudge += .5; hRelWhy(r, 'you let their terms lapse'); hSay('The rider goes home with nothing sealed. ' + r.n + ' will remember the asking.', '#ff9a8a'); }]], 1);
   else { const full = hTermsRefuse(r) ? hTermsCounter(r) : hTermsPrice(r); hAsk('A RIDER FROM ' + r.hold.toUpperCase(), col, [r.n + ' sends your rider back: half is not enough. ' + (r.trait === 'bold' ? r.n + ' does not haggle.' : r.trait === 'cruel' ? 'They will have the full price, or your roofs.' : 'The full price would be taken: ' + hTermsWord(full) + '.')],
@@ -52319,8 +52345,9 @@ function hWxRoofAt(x, y, r) {
 function hWxAlight() { for (const key in HS.lots) if (HS.lots[key].fire) return true; return false; }
 // whether someone stands within a step of a tree's foot: they push past it (12-units.js), and it keeps the hail off them
 function hWxTreeBy(u) {
-  const C = HC; if (!C.k) return false; const cx = floor((u.x - C.x0) / 256), cy = floor((u.y - C.y0) / 256); if (cx < 0 || cy < 0 || cx >= (C.W >> 8) || cy >= (C.H >> 8)) return false;
-  for (const t of hThings(cx, cy)) { const dy = t[0] - u.y; if (dy < -2) continue; if (dy > 7) break; if (abs(t[1] - u.x) >= 7) continue; const K = HWX_TREES[t[2]]; if (K && K[t[3]] || t[2] === 'wild' && t[3] === 0) return true; }
+  const C = HC; if (!C.k) return false; const X = u.x - C.x0, Y = u.y - C.y0, ex = min(floor((X + 7) / 256), (C.W >> 8) - 1), ey = min(floor((Y + 7) / 256), (C.H >> 8) - 1);
+  for (let cy = max(0, floor((Y - 2) / 256)); cy <= ey; cy++) for (let cx = max(0, floor((X - 7) / 256)); cx <= ex; cx++)   // (the square they stand in, nearly always; on its edge, the next as well: the tree may stand in that one)
+    for (const t of hThings(cx, cy)) { const dy = t[0] - u.y; if (dy < -2) continue; if (dy > 7) break; if (abs(t[1] - u.x) >= 7) continue; const K = HWX_TREES[t[2]]; if (K && K[t[3]] || t[2] === 'wild' && t[3] === 0) return true; }
   return false;
 }
 // under cover: in a wood, by a tree, or among the town's roofs
@@ -52389,7 +52416,7 @@ function hWeatherTick() {
   W.t++; if (mine) hWxMist();
   if (mine && !W.nk && W.t >= W.end) W.nk = hWxPick();
   if (!mine) hCoSky();
-  else if (W.nk) { W.amt = max(0, W.amt - 1 / 900); if (W.amt <= 0 || W.k === 'clear') { W.k = W.nk; W.nk = ''; W.t = 0; W.most = hWxSev(W.k); const L = HWX_LONG[W.k]; W.end = L[0] + ((Math.random() * (L[1] - L[0])) | 0); W.torAsk = W.k === 'storm' && hTownDay() >= 3 && Math.random() < .45; W.boltT = 600; } }
+  else if (W.nk) { W.amt = max(0, W.amt - 1 / 900); if (W.amt <= 0 || W.k === 'clear') { W.k = W.nk; W.nk = ''; W.t = 0; W.most = hWxSev(W.k); const L = HWX_LONG[W.k]; W.end = L[0] + ((Math.random() * (L[1] - L[0])) | 0); W.torAsk = W.k === 'storm' && hTownDay() >= 3 && Math.random() < B.tor.storms; if (W.torAsk) W.most = max(W.most, B.tor.heavy); W.boltT = 600; } }   // (a storm that is to raise a tornado is one of the heavy ones)
   else if (W.k !== 'clear') W.amt = min(W.most || 1, W.amt + 1 / 900);
   const a = W.amt, k = W.k, storm = k === 'storm' ? a : 0, cold = !!u && hWxSnows(u.x, u.y), hv = clamp((a - .6) / .4, 0, 1), P = B.pace; if (!storm) W.said = 0;
   W.rain = cold ? 0 : k === 'rain' || k === 'storm' || k === 'snow' ? a : k === 'sleet' ? a * .6 : 0;   // (what is heard of it: rain wherever it falls as rain, and nothing where it falls as snow)
@@ -52404,7 +52431,7 @@ function hWeatherTick() {
       if (Math.random() >= L.aim) {
         const q = Math.random() * TAU, d = L.off[0] + Math.random() * (L.off[1] - L.off[0]); x += cos(q) * d; y += sin(q) * d * .7;
         const roof = hInWalls({ x, y }, 30) && Math.random() < L.roof && !hWxAlight() ? hWxRoofAt(x, y, 70) : null, tr = roof ? null : hWxTallAt(x, y, L.tall);
-        if (roof) { x = roof[0]; y = roof[1]; } else if (tr && hypot(tr.x - v.x, tr.y - v.y) > L.r) { x = tr.x; y = tr.y; }
+        if (roof && hypot(roof[0] - v.x, roof[1] - v.y) > L.r) { x = roof[0]; y = roof[1]; } else if (tr && hypot(tr.x - v.x, tr.y - v.y) > L.r) { x = tr.x; y = tr.y; }
       }
       if (hInCountry(x, y, 20)) hWxBolt(x, y);
     }
@@ -52837,9 +52864,9 @@ function hTorSize(T) {
 function hWxTornadoTick(mine, storm) {
   const W = HWX, u = HU.cmd, B = BALANCE_CONFIG.weather.tor;
   if (HTOR.s !== HS) { HTOR.s = HS; HTOR.deb.length = 0; }
-  if (mine && W.torAsk && !W.tor && storm > .85 && u) {
-    W.torAsk = false; const a = Math.random() * TAU, v = hCoAny(); let x = v.x + cos(a) * 340, y = v.y + sin(a) * 230; x = clamp(x, HC.x0 + 60, HC.x0 + HC.W - 60); y = clamp(y, HC.y0 + 60, HC.y0 + HC.H - 60);
-    if (!hOnTown(x, y)) W.tor = hTorMake(x, y, hTorPower(), Math.random() * TAU);
+  if (mine && W.torAsk && !W.tor && storm > B.at && u) {
+    const a = Math.random() * TAU, v = hCoAny(); let x = v.x + cos(a) * 340, y = v.y + sin(a) * 230; x = clamp(x, HC.x0 + 60, HC.x0 + HC.W - 60); y = clamp(y, HC.y0 + 60, HC.y0 + HC.H - 60);
+    if (!hOnTown(x, y)) { W.torAsk = false; W.tor = hTorMake(x, y, hTorPower(), Math.random() * TAU); }   // (never on the town itself: some other way from there, a tick later)
   }
   const T = W.tor;
   if (T) {
@@ -53825,9 +53852,10 @@ function hNatSkyDraw(c) {
 // ---------------- the sound of it ----------------
 // the wind and the rain, always going and only as loud as the weather (among trees, the wind in their leaves: 67-sway.js);
 // birdsong by day, in every land, and crickets at
-// night; by the hearth its fire is heard, burning. Quiet in the menus, on the title only a breeze and a bird now and then
+// night; by the hearth its fire is heard, burning. Quiet in the menus, on the title only a breeze and a bird now and then;
+// and not a sound of it from a page that is put behind another (14-main/1-main.js asks once more as it goes)
 function hNatSound() {
-  if (!AC || !master || !noiseBuf) return; const N = HNAT, play = G.state === 'play' && hearthOver() && !!HS, title = G.state === 'title', on = (play || title) && !muted;
+  if (!AC || !master || !noiseBuf) return; const N = HNAT, play = G.state === 'play' && hearthOver() && !!HS, title = G.state === 'title', on = (play || title) && !muted && !document.hidden;
   if (!N.au) {
     if (!on) return;
     try {
@@ -54566,8 +54594,8 @@ const HGAME_BRAIN = { squirrel: hSquirrelBrain };
 // ---------------- what a kill leaves ----------------
 // brought down by one of yours with a warden by: its meat stays on it, to be taken (else as it was: straight home)
 { const f0 = hWildDie; hWildDie = function (u, by) {
-  const B = HBST[u.kind], M = BALANCE_CONFIG.wildlife.meat;
-  if (!by || by.team !== 0 || u.drop || !B || !B.food || hCoGuest() || hCoLeast(u.x, u.y) > M.far) return f0(u, by);
+  const D = u.drop, B = D ? D[0] === 'food' ? { food: D[1] } : null : HBST[u.kind], M = BALANCE_CONFIG.wildlife.meat;   // (a dire wolf has its own: 30-bestiary.js HCRE. What leaves something else, an ember or iron, has no meat)
+  if (!by || by.team !== 0 || !B || !B.food || hCoGuest() || hCoLeast(u.x, u.y) > M.far) return f0(u, by);
   u.meat = max(1, round(hTraitK('meat', B.food))) + (u.hen ? 1 : 0); u.meatT = HU.t + M.keep;
 }; }
 // the kills that still have their meat on them: they lie there until it is taken, or it has lain too long
@@ -56642,7 +56670,7 @@ function hDummyDraw(c, x, y, since) {
 // done training: the new soldier steps out from where they drilled, not out of the air at their squad
 function hYardOut(a, u) { const f = HYARD.f[a.id]; if (!f || f.a !== a || HU.t - (f.seen | 0) > 120) return; delete HYARD.f[a.id]; const x = f.u.x, y = f.u.y; if (hFree(x, y, 4, 0)) return; u.x = u.px = x; u.y = u.py = y; }
 // the tip over a recruit at the yard (8-panels.js hUnitTip asks)
-function hYardTip(a) { return [[a.n + ', ' + HCLS[a.c].n.toLowerCase() + ' in training', HSQ[a.sq].col, HUI_IC.sword], [a.wk ? 'on the way to the yard, to drill there' : (k => k ? 'at the yard: ' + ceil(a.tr / 60 / k) + 's of drill to go' + (k < 1 ? ', by torchlight at ' + hSatPace(k) : '') : 'at the yard: the drill waits for daylight')(hTrainK()), HUI.paper], ['then to Squad ' + HSQ[a.sq].n + ' (' + hSqCount(a.sq) + ' under arms)', HUI.dim]]; }
+function hYardTip(a) { return [[a.n + ', ' + HCLS[a.c].n.toLowerCase() + ' in training', HSQ[a.sq].col, HUI_IC.sword], [a.wk ? 'on the way to the yard, to drill there' : (k => k ? 'at the yard: ' + ceil(a.tr / 60 / k) + 's of drill to go' + (k < 1 ? ', by torchlight at ' + hSatPace(k) : '') : hRevolt() ? 'at the yard: nobody drills while the town is risen' : 'at the yard: the drill waits for daylight')(hTrainK()), HUI.paper], ['then to Squad ' + HSQ[a.sq].n + ' (' + hSqCount(a.sq) + ' under arms)', HUI.dim]]; }
 // how tall a lot's card is: the barracks' is taller, for its six arms with their roles and prices (8-panels.js asks)
 const hCardHh = key => abs(hKeyI(key)) > hReach() ? 56 : HS.lots[key] && HS.lots[key].k === 'barracks' && HS.lots[key].lv > 0 ? HCARD.h + 30 + (hLotRaiseOver(key) ? 10 : 0) : 0;   // (8.2: and with the yards to take one from under the arms; raised, the yard trains on, and its row stays. 8.3: a line more when RAISE's price goes over its button: 8-panels.js hLotRaiseOver)
 
@@ -56827,11 +56855,11 @@ function hWaitWatch() {
 }
 
 // ---------------- SAVE ----------------
-// (the pause menu's SAVE: 10-interface/6-panel-menus.js) what it did, in words: 'Saved, day 6 dawn'. Nothing, if
+// (the pause menu's SAVE: 10-interface/6-panel-menus.js) what it did, in words: 'Saved, day 6'. Nothing, if
 // nothing was saved (a friend's town you only visit)
 function hSavedLine() {
   const N = G.savedNote; if (!N) return ''; if (!N.ok) return 'Could not save.';
-  return WORLD.hearth && HS ? 'Saved, day ' + hTownDay() + ' ' + hHourWord().toLowerCase() : 'Saved.';
+  return WORLD.hearth && HS ? 'Saved, day ' + hTownDay() : 'Saved.';
 }
 
 // ---------------- THIS WORLD, at the start ----------------
@@ -57494,7 +57522,8 @@ function hOvnRun(src, fn) {
 }
 // each tick, before the town's (1-hearth.js hearthStep)
 function hOvnTick() {
-  const S = HS, O = HOVN, M = BALANCE_CONFIG.told.morning; if (!S || !S.fire) { O.on = 0; O.card = null; return; }
+  const S = HS, O = HOVN, M = BALANCE_CONFIG.told.morning; if (O.w !== WORLD.id) { O.w = WORLD.id; O.on = 0; O.card = null; O.at = -1; }   // (w: the town it was counted in. The store of another says nothing of this one's night)
+  if (!S || !S.fire) { O.on = 0; O.card = null; return; }
   const night = G.dn <= M.dusk;
   if (night && !O.on) { O.on = 1; O.card = null; O.at = -1; for (const r of HRES) { O.s0[r] = S.stock[r]; O.by[r] = {}; O.noted[r] = 0; } }
   else if (!night && O.on) { O.card = hOvnLines(); O.on = 0; O.at = -1; }
@@ -58104,7 +58133,7 @@ function hCrewSite(f) {
 // after dark: is this one of those who stay out to build by a lamp (as many as the lit sites take)? 5-folk.js asks it
 // once a tick of each who would otherwise go home
 function hNightCrew(f) {
-  const P = HWORK.plan; if (!P || !P.sites.length || f.job || f.out || f.draft || f.st === 'come' || hRaidOn() || P.night >= P.most) return false;
+  const P = HWORK.plan; if (!P || !P.sites.length || f.job || f.out || f.draft || f.st === 'come' || hRaidOn() || hRevolt() || P.night >= P.most) return false;
   P.night++; return true;
 }
 // a pair of the town's hands at a building this tick (42-townlife.js hBuilder)
@@ -58209,14 +58238,14 @@ function hBldLit(key) {
   return hWorkLights().some(p => hRectGap(key, p[0], p[1]) <= Nn.lamp);
 }
 // how fast those in training drill now: by day in full; after dark by torchlight, while the hearth burns and no raid is
-// on, at night.train (6-army.js, 19-beasts.js, 81-muster.js)
-const hTrainK = () => G.dn > .3 ? 1 : HS.fire > 0 && !HS.low && !hRaidOn() ? hSatNight('train') : 0;   // (9.11: more in fur cloaks: 88-satchel.js)
+// on, at night.train (6-army.js, 19-beasts.js, 81-muster.js). Not at all while the town is risen
+const hTrainK = () => hRevolt() ? 0 : G.dn > .3 ? 1 : HS.fire > 0 && !HS.low && !hRaidOn() ? hSatNight('train') : 0;   // (9.11: more in fur cloaks: 88-satchel.js)
 // the forge has an order in its line: its smiths stay at it after dark (5-folk.js), and work it if the bloom runs out
 const hForgeBusy = () => hOrders().some(o => hStation(o) === 'forge');
-const hNightSmith = f => !!f.job && !f.out && !!HS.lots[f.job] && HS.lots[f.job].k === 'forge' && !hRaidOn() && hForgeBusy();
+const hNightSmith = f => !!f.job && !f.out && !!HS.lots[f.job] && HS.lots[f.job].k === 'forge' && !hRaidOn() && !hRevolt() && hForgeBusy();
 // dusk: what works on through the night is said once, when there is anything to say (and not on a town opened in the dark)
 function hNightTell() {
-  const S = HS, night = G.dn <= .3, was = HWORK.nightW === WORLD.id ? HWORK.night : undefined; HWORK.night = night; HWORK.nightW = WORLD.id; if (!night || was !== false || !S.fire) return;   // (another town opened: its first tick says nothing)
+  const S = HS, night = G.dn <= .3, was = HWORK.nightW === WORLD.id ? HWORK.night : undefined; HWORK.night = night; HWORK.nightW = WORLD.id; if (!night || was !== false || !S.fire || hRevolt()) return;   // (another town opened: its first tick says nothing. Nor is there anything to say while the town is risen: nobody works)
   const on = hSites().filter(k => !hFellWait(k)), lit = on.filter(hBldLit), dark = on.filter(k => !hBldLit(k));
   if (lit.length) hSay('Night: by lamplight the builders work on at ' + hNamesSaid(lit) + ', at ' + hSatPace(hSatNight('build')) + '.', '#ffd35a');
   if (dark.length) hSay(cap1(hNamesSaid(dark)) + (dark.length > 1 ? ' wait' : ' waits') + ' for daylight: no lamp near ' + (dark.length > 1 ? 'them' : 'it') + '. Your own hands count at any hour.', HUI.dim);
@@ -58229,6 +58258,7 @@ function hNightTell() {
 function hNightWords() {
   const S = HS, W = HWORK; if (!S || !S.fire || G.dn > .3) return null;
   if (W.nwW === WORLD.id && TOWN.t - W.nwT >= 0 && TOWN.t - W.nwT < BALANCE_CONFIG.hud.night) return W.nw; W.nwW = WORLD.id; W.nwT = TOWN.t;
+  if (hRevolt()) return W.nw = ['NIGHT: the town is risen', ['nobody works until it is over: your own hands count at any hour']];
   const on = hSites().filter(k => !hFellWait(k)), lit = on.filter(hBldLit), raid = hRaidOn();
   const tr = hTrainK() > 0 && (S.army.some(a => a.tr > 0 && !a.aw) || S.beasts.some(b => b.tr > 0)), sm = !raid && hForgeBusy() && !!hKindOn('forge'), rs = !!S.res && hHallLv() > 0;
   const bw = !on.length ? '' : lit.length === on.length ? 'builders work by lamplight' : lit.length ? 'some builders work by lamplight' : 'builders rest until dawn';
@@ -61166,8 +61196,8 @@ function hMapView(c, vx, vy, w, h) {
     // (and the trails of the home vale, thinner and broken, so that they are not taken for roads: 79-trails.js)
     if (k >= 2 && C.trails && C.trails.length) { c.setLineDash([max(2, k), max(2, k)]); for (const t of C.trails) line(t.pts, 'rgba(244,226,178,.8)', max(1, k * .45)); c.setLineDash([]); }
     M.drawn = { roads: (C.roads || []).length, rivers: (C.rivers || []).length, trails: k >= 2 ? (C.trails || []).length : 0, k }; c.restore(); }
-  // black ink over all that nobody of yours has seen, its roads and rivers with it (32-fog.js. Thinned, once the council
-  // knows cartography). No line is drawn between one region and the next: they lay on the land as a grid
+  // black ink over all that nobody of yours has seen, its roads and rivers with it (32-fog.js). No line is drawn between
+  // one region and the next: they lay on the land as a grid
   hInkDraw(c, ...land);
   // the places known: the country's own (whose ground somebody has seen), the old places found, those about the hearth
   for (const s of C.sites) { if (!hPlaceKnown(s)) continue; const p = P(s.x, s.y); if (!inV(p, 8)) continue; const q = hSiteMapCol(s); hTableIcon(c, p[0], p[1], s.kind, q[0]); mk('site', p, hSiteName(s), [[hSiteName(s).toUpperCase(), q[0]], [q[1], '#e9dcc0']], -2); }
@@ -61521,11 +61551,12 @@ Object.assign(SFX, {
 });
 
 // ---------------- silver on the water ----------------
-// On some nights, by the day's own number, under a clear enough sky, the water is brighter: broad patches of it lie
-// silver, the water under each a little lighter, with a scatter of glints that come and go. Other nights have none of it
+// On some days, by the day's own number, under a clear enough sky, the water is brighter: broad patches of it lie silver,
+// the water under each a little lighter, with a scatter of glints that come and go; more of it after dark than by daylight.
+// Other days, and the nights after them, have none of it
 function hTinyShine() {
-  const S = HS, Q = BALANCE_CONFIG.tiny.shine; if (!S || hNightK() < .5 || (HWX.amt > .25 && HWX.k !== 'clear')) return 0;
-  const d = S.day | 0; return hh(d, 7, SEED ^ 21331) < Q.nights ? Q.least + (1 - Q.least) * hh(d, 9, SEED ^ 733) : 0;
+  const S = HS, Q = BALANCE_CONFIG.tiny.shine; if (!S || (HWX.amt > .25 && HWX.k !== 'clear')) return 0;
+  const d = S.day | 0; return hh(d, 7, SEED ^ 21331) < Q.days ? (Q.least + (1 - Q.least) * hh(d, 9, SEED ^ 733)) * (Q.light + (1 - Q.light) * hNightK()) : 0;
 }
 function hShineTick(A, Q, L, T, vw, vh) {
   A.shK = clamp(A.shK + clamp(hTinyShine() - A.shK, -.008, .008), 0, 1); if (A.shK <= 0) { if (A.sh.length || A.gl.length) { A.sh = []; A.gl = []; } return; }
@@ -62846,6 +62877,8 @@ hReport = function (title, col, lines, wait) {
 const hCoTellLine = (text, col, k) => { if (HCO.says.length < 12) HCO.says.push([String(text).slice(0, k === 2 ? 600 : 240), typeof col === 'string' ? col.slice(0, 9) : '', k]); };
 const hCoPass = (text, col, k) => { if (HCO.tickOn && !HCO.own) hCoTellLine(text, col, k); };
 const hCoMum = f => { HCO.mum++; try { return f(); } finally { HCO.mum--; } };
+// what everyone in the town should hear for themselves, on the screen of every game (from the game the town runs in)
+function hCoAloud(text, col) { hCoWord(text, col, { long: 1 }); if (netHost()) sendAll({ t: 'Hword', s: String(text).slice(0, 240), c: col }); }
 const hSay0 = hSay, hLog0 = hLog;
 hSay = function (text, col, o) { hCoMum(() => hSay0(text, col, o)); hCoPass(text, col, o && o.long ? 1 : 0); };
 hLog = function (text, col, imp) { hLog0(text, col, imp); if (!HCO.mum) hCoPass(text, col, 2); };
@@ -62970,9 +63003,9 @@ drawTownHud = function (c) {
     if (inR(px, y, pw, h) && !TOWN.tip) tip = [[w.n.toUpperCase(), HUI.gold], [hCoWhereShort(u.x, u.y), HUI.paper, null, 1]].concat(short && !open ? [[(mobileDevice ? 'touch' : 'click') + ': GIVE and CALL', HUI.mute]] : []);   // (their name is on the plate already: what is said is where they are)
     y += h + HUD_GAP;
   }
-  // out of sight: an arrow at the edge of the screen toward each of them, and toward a call (who calls has that arrow and no
-  // other). Those that would stand by one another are one arrow with all their names; and each is clear of those drawn before
-  // it, and of what is being said
+  // out of sight: an arrow at the edge of the screen toward each who is down, and toward a call. (Where the others are is on
+  // the maps, and under the pointer on their plates.) Those that would stand by one another are one arrow with all their
+  // names; and each is clear of those drawn before it, and of what is being said
   const off = HCOV.box ? [HCOV.box] : [], far = [], k = (TOWN.z || 2) / VS.ui; HCO.signs = [];
   const sign = (x, yy, col, s) => {
     const sx = (x - TOWN.vl) * k, sy = (yy - TOWN.vt) * k; if (sx > 10 && sx < uw - 10 && sy > 10 && sy < uh - 10) return;
@@ -62980,7 +63013,6 @@ drawTownHud = function (c) {
   };
   for (const w of W) if (w.u.st === 'down') sign(w.u.x, w.u.y - 12, '#ff6b6b', w.n + ' is down');
   for (const q of HCO.calls) if (q.n) sign(q.x, q.y, HUI.gold, q.n + ' calls');
-  for (const w of W) if (w.u.st !== 'down' && !HCO.calls.some(q => q.n === w.n)) sign(w.u.x, w.u.y - 12, '#8ff5e6', w.n);
   for (const q of far) { const M = hEdgeSign(c, uw, uh, q.sx, q.sy, q.col, q.L, off); off.push([M.tip[0] - 8, M.tip[1] - 8, 16, 16]); if (M.lab) off.push(M.lab); HCO.signs.push({ s: q.L, tip: M.tip, lab: M.lab }); }
   // (what the pointer is on, said over all of it: the town's own tip was drawn before these plates were, 8-panels.js)
   const said = () => { if (tip && !HARMY.wheel && (!mobileDevice || mouse.held)) hTipDraw(c, TOWN.tip = tip); };
@@ -64051,7 +64083,7 @@ for (const n in HMEM_ASK) {
   };
 }
 // ---------------- hearing one another ----------------
-// What another member's warden does that makes a sound (their steps through the grass, a roll, a blow turned on the
+// What another member's warden does that makes a sound (their steps, on grass, stone or snow, a roll, a blow turned on the
 // shield, a salve, the strokes of their work, a thing picked up) is heard in your game as it would come across that much
 // ground: whole beside you, fainter with every step between, and nothing past HEAR.far. Each game says what its own
 // warden sounded, by name ('Hsnd': only the names of HEAR_N, and only while somebody stands near enough to hear it), and
@@ -64059,7 +64091,7 @@ for (const n in HMEM_ASK) {
 // each game's own: off, the others go about without a sound, as they did. (Their blows, their swimming and their falls
 // were heard already, where they are on the screen: 98-together.js hCoSetSt, 66-lands.js hSwimSee)
 const HEAR = { near: 40, far: 320, gap: 140, own: 0, last: {} };
-const HEAR_N = new Set(['rustle', 'step', 'dodge', 'guard', 'heal', 'pickup']);
+const HEAR_N = new Set(['rustle', 'step', 'dodge', 'guard', 'heal', 'pickup', 'footgrass', 'footearth', 'footleaf', 'footsnow', 'footstone', 'footwood', 'footmud', 'footwade']);   // (foot...: 97-small.js hTinyFoot)
 function hHearOn() { return SETTINGS.hHear !== false; }
 // how loud a thing at (x, y) comes to your own ears: 1 beside you, 0 out of earshot
 function hHearK(x, y) { const c = HU.cmd; if (!c) return 0; const d = hypot(x - c.x, y - c.y); if (d <= HEAR.near) return 1; if (d >= HEAR.far) return 0; const k = 1 - (d - HEAR.near) / (HEAR.far - HEAR.near); return k * k; }
@@ -64072,7 +64104,7 @@ function sfxFar(n, k, cd = 60) {
 // what is sounded while your own warden's tick runs, while its body does what a fight asks of it (a roll, a blow turned),
 // at a thing it works or picks up, with a salve taken, or as the grass goes down under its own feet, is your warden's doing
 const hHearOwn = f => function () { HEAR.own++; try { return f.apply(this, arguments); } finally { HEAR.own--; } };
-hWardenTick = hHearOwn(hWardenTick); hCmdBrain = hHearOwn(hCmdBrain); hInteract = hHearOwn(hInteract); hUseSalve = hHearOwn(hUseSalve);
+hWardenTick = hHearOwn(hWardenTick); hCmdBrain = hHearOwn(hCmdBrain); hInteract = hHearOwn(hInteract); hUseSalve = hHearOwn(hUseSalve); hTinyFeet = hHearOwn(hTinyFeet);
 { const f0 = hNatTread; hNatTread = function (u, me) { if (!me) return f0(u, me); HEAR.own++; try { return f0(u, me); } finally { HEAR.own--; } }; }
 { const f0 = sfx; sfx = function (n, cd) { if (HEAR.own > 0 && HEAR_N.has(n)) hHearTell(n); return f0.apply(this, arguments); }; }
 // your own warden sounded n: said to whoever stands in earshot (a name at most once in HEAR.gap of a second's thousandths)

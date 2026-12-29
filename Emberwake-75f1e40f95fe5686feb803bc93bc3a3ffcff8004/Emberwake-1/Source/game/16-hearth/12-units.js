@@ -63,7 +63,22 @@ function hCount(x, y, R, team, foes) { let n = 0; hNear(x, y, R, o => { if (hAli
 
 // ---------------- a tick of everyone ----------------
 // a world has opened: nobody is anywhere yet
-function hUnitsBegin() { const U = HU; U.list = []; U.projs = []; U.fx = []; U.cmd = null; U.t = 0; U.kills = 0; U.truce = {}; U.grid = null; U.used = []; HQ.list = []; HQ.t = 0; }
+function hUnitsBegin() { const U = HU; hClocksBegin(U.t); U.list = []; U.projs = []; U.fx = []; U.cmd = null; U.t = 0; U.kills = 0; U.truce = {}; U.grid = null; U.used = []; HQ.list = []; HQ.t = 0; }
+// (was: HU.t as it stood. That clock starts at nothing with each town, and so does the game's own, G.time, though the page is
+// the same: what was done "at such a time" in the town before would else lie in the future of this one, and be waited for
+// as long as that town was played. Whatever is kept by either of them outside a save and outside the units is named here,
+// and so is what was still going on there: a rest until dawn, the light held on a first night, lines not yet said)
+function hClocksBegin(was) {
+  if (HS) for (const r of HS.rivals || []) if (r.termsT > 0) r.termsT = max(1, r.termsT - was);   // (an answer to terms on the road: read out of the save by the clock as it stood, 7-raids.js hRaidLoad)
+  HGAME.fox = null; HGAME.henOf = 0; HGAME.tramp = {}; HGAME.trod.clear(); HGAME.gone.clear();   // (68-wildlife.js: the fox, and what it was at)
+  HSWAY.tripT = 0; HDEN.hintT = HSTONE.t = HSTONE.deny = -1e9; HMUD.stepT = 0;   // (67-sway.js, 95-dens.js, 72-throw.js, 65-wet-ground.js)
+  HWD.abuf = HWD.rbuf = -99; HWD.combo = HWD.comboT = HWD.spent = HWD.bankT = 0; HWD.putT = -9999; HWD.salveT = HWD.weakT = undefined;   // (15-warden.js, 72-breath.js)
+  HFH.n1 = null; HREST.on = 0; HARMY.guardT = -1e9; HYARD.f = {}; HWORN.gapT = -1e9; HRUI.leave = 0;   // (69-first-hour.js, 65-orders.js, 81-muster.js, 97-worn.js, 24-realm-ui.js)
+  HMSG.dockT = -1e9; HFH.dockN = -1; HUI.toasts.length = 0; if (Array.isArray(G.bannerQ)) G.bannerQ.length = 0; G.banner = null;   // (68-messages.js: the queue before the banner, or the next of it would come up)
+  HEC.said = HEC.saidW = HEC.warn = HEC.away = HEC.gw = null; HEC.eveDay = HEC.fullT = undefined;   // (90-flow.js: when the store was last said to run short, or to be too bare for the fire's night, or full; what came in while the warden was away; the wood the gates took)
+  HARMY.t = HARMY.rally = HARMY.foeT = HARMY.hintT = 0; HARMY.promQ = [];   // (6-army.js. t: whoever led a squad leads it when the town opens, 96-leaders.js)
+  HFH.hint = null; HJOB.pick = HJOB.follow = null; HHEART.festD = 0; HWORK.told = {}; HWORK.waitK = {}; HWORK.waitT = 0;   // (69-first-hour.js, 92-people.js, 96-hearts.js; 52-works.js: a building waits for hands, said once for each)
+}
 function hUnitsTick() {
   const U = HU; U.t++; hGridBuild(); let gone = false;
   for (const u of U.list) {

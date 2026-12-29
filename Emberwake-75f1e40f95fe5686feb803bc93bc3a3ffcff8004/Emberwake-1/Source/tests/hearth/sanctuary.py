@@ -38,8 +38,9 @@ t.check('the grove of old timber stands thick with giants', r[0] > 20 and r[1] >
 r = t.js("""(() => { const out = []; for (const p of HC.sanct.list) { const C = HC, cx = (p.x - C.x0) >> 8, cy = (p.y - C.y0) >> 8; let n = 0;
   for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const e of hThings(cx + a, cy + b)) if ((e[2] === 'wild' && e[3] <= 5 || e[2] === 'wild' && e[3] >= 12 && e[3] <= 14) && Math.hypot(e[1] - p.x, e[0] - p.y) < p.r * .8) n++; if (n) out.push([p.k, n]); } return out; })()""")
 t.check('no tree stands in any of them', r == [], r)
-# (a second world, and a third: the sanctuary is laid out in every one)
-r = t.js("""(() => { const seed = SEED, out = []; for (const s of [7, 31, 777]) { SEED = s; HC.key = null; hearthBegin(false); out.push(HC.sanct.list.map(p => p.k).sort().join()); } SEED = seed; HC.key = null; hearthBegin(false); return out; })()""")
+# (a second world, and a third: the sanctuary is laid out in every one. The last two are worlds whose outcrop finds no room
+# where it belongs: it is laid further off, with its ore)
+r = t.js("""(() => { const seed = SEED, out = []; for (const s of [7, 31, 777, 161272, 557222]) { SEED = s; HC.key = null; hearthBegin(false); out.push(HC.sanct.list.map(p => p.k).sort().join() + (HC.nodes.filter(n => n.sanct && n.k === 'ore').length >= 2 ? '' : ' no ore')); } SEED = seed; HC.key = null; hearthBegin(false); return out; })()""")
 t.check('every world has the whole of it', all(x == ','.join(sorted(['sign', 'oldfire', 'watch', 'smithy', 'outcrop', 'runes', 'camp', 'overlook'])) for x in r), r)
 t.js("HS.fire = 1; HS.fuel = 1; HS.witch.told.bolt = 1; HBESTS.t = 1e12; HS.nextRaid = 1e12; HS.come = 1e12; G.clock = .35"); t.step(5)
 

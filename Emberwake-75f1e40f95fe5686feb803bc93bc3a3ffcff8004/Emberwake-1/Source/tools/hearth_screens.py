@@ -298,8 +298,8 @@ def phone(t):
 def together(w):
     h, g = w.host, w.guest
     h.evaluate("(() => { HS.nextRaid = 1e12; HS.come = 1e12; HBESTS.t = 1e12; HSITE.ambT = 1e15; window.hWayTick = () => {}; HVIL.fest = 0; G.clock = .3; const u = HU.cmd; u.x = u.px = hMid() + 40; u.y = u.py = 206; u.ang = Math.PI; u.inv = 1e9; HS.pack.wood = 8; HS.pack.food = 5; HS.gear.salve = 2; return 1; })()")
-    g.evaluate("(() => { const u = HU.cmd; u.x = u.px = hMid() - 6; u.y = u.py = 212; u.ang = 0; return 1; })()"); w.run(420, 6)   # (long enough for the note and the ring of an arrival to be gone)
-    h.evaluate("(() => { TOWN.snap = 1; HCO.give = { to: 'g1' }; mouse.out = true; G.banner = null; G.says = []; G.sayCur = null; TOWN.feed = []; for (let i = 0; i < 60; i++) render(1); return 1; })()"); w.run(4, 4)
+    g.evaluate("(() => { const u = HU.cmd; u.x = u.px = hMid() + 6; u.y = u.py = 212; u.ang = 0; return 1; })()"); w.run(420, 6)   # (within reach of GIVE; and long enough for the ring of an arrival to be gone)
+    h.evaluate(HUSH); h.evaluate("(() => { TOWN.snap = 1; HCO.give = { to: 'g1' }; mouse.out = true; for (let i = 0; i < 60; i++) render(1); return 1; })()"); w.run(4, 4); h.evaluate(HUSH)
     h.evaluate("for (let i = 0; i < 60; i++) render(1)"); return Image.open(io.BytesIO(h.screenshot())).convert('RGB')
 
 

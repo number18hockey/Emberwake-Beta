@@ -70,7 +70,7 @@ async def main():
         await pg.evaluate("G.says.length=0; G.sayCur=null; G.banner=null; G.cine=null; 0")
 
     bA, A = await window()
-    save(await A.screenshot(), 'title.jpg')
+    save(await A.screenshot(), 'hearth_title.jpg')   # (title.jpg is the home page of the game as it was, which is gone: it is kept as it is)
     await world(A, 'ALPHA')
     await A.evaluate("keys.KeyD = true; 0"); await A.wait_for_timeout(700); await A.evaluate("keys.KeyD = false; 0"); await A.wait_for_timeout(900)
     await A.evaluate("G.says.length=0; G.sayCur=null; G.banner=null; 0"); await A.wait_for_timeout(300)

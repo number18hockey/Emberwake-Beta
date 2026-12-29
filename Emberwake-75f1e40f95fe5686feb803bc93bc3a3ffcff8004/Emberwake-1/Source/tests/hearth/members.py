@@ -8,7 +8,7 @@
 # (helpers/wire.py).
 #
 # In parts, all of them by default: python3 tests/hearth/members.py asks squads give panel hear copy
-import re, sys
+import re, sys, time
 import os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from wire import Wire
 
@@ -278,6 +278,14 @@ if 'hear' in PARTS:
     stand((0, 0), (0, 0), (-500, 0))
     a = roll(g)
     w.check('out of earshot nothing of it is heard', a[0] == [['dodge', 1]] and a[1] == [] and a[2] == [], a)
+    # (their steps, as they walk about: each foot as it comes down, by whoever is in earshot)
+    # (the host's warden a little to one side: walked into, they are pushed a step themselves, and that is heard too)
+    stand((20, -30), (0, 0), (-500, 0))
+    g.evaluate("keys.KeyD = true; 0")
+    for _ in range(8): w.run(8, 4); time.sleep(.04)
+    g.evaluate("keys.KeyD = false; 0"); w.run(6)
+    a = [[q for q in p.evaluate("window.__heard.splice(0)") if q[0].startswith('foot')] for p in P3]
+    w.check("a friend's steps are heard as they walk beside you, and not from out of earshot; they are not played to the one who walks a second time", len(a[0]) >= 1 and all(k > .3 for _, k in a[0]) and a[1] == [] and a[2] == [], [a[0][:4], a[1][:2], a[2][:2]])
     stand((600, 0), (0, 0), (-500, 0))
     g.evaluate(ROLL); g.evaluate("tick(); tick(); tick(); 0")
     n = [g.evaluate("HU.cmd.st"), g.evaluate(SENT)]

@@ -84,7 +84,7 @@ function hWitchSave() {
 // a world has opened: nothing is on the ground yet, and nothing is cooling
 function hWitchBegin() {
   if (!HS.witch) HS.witch = hWitchBlank();
-  Object.assign(HWITCH, { cd: {}, zones: [], boss: null, t: 0, lowT: -99, castT: -99, castK: '', thorns: [], oil: 0, near: 0 });
+  Object.assign(HWITCH, { cd: {}, zones: [], boss: null, t: 0, lowT: -99, castT: -99, castK: '', thorns: [], oil: 0, near: 0, night: 0 });
   hComboBegin();
   if (typeof hFogBegin === 'function') hFogBegin(); if (typeof hWildBegin === 'function') hWildBegin(); if (typeof hBestBegin === 'function') hBestBegin();
   if (typeof hWildOwed === 'function') hWildOwed();   // (what a place done had still to give: 31-wild-places.js)

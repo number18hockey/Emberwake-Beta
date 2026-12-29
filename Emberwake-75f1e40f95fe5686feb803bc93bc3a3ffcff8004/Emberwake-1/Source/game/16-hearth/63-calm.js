@@ -155,8 +155,9 @@ function hCalmControls(c, uw, uh) {
 }
 
 // ---------------- hardcore, and the end of a life ----------------
-// (a world you are only visiting, or a friend's you have joined, is never yours to lose)
-function hHardOn() { return !!(HS && HS.hard) && !netGuest() && ONLINE.role !== 'visitor' && !WORLD.guest; }
+// (a world you are only visiting, or a friend's you have joined, is never yours to lose. Nor is a town its members keep,
+// 99-members.js: each of them has it, and it would go on in their games when it had ended in this one)
+function hHardOn() { return !!(HS && HS.hard) && !netGuest() && ONLINE.role !== 'visitor' && !WORLD.guest && !WORLD.sh; }
 // the warden has fallen, and the dark has closed over them (15-warden.js hWardenTick asks, once the fade is done)
 function hCalmDeath() {
   const hard = hHardOn(); HCALM.dead = { day: hTownDay(), hard };

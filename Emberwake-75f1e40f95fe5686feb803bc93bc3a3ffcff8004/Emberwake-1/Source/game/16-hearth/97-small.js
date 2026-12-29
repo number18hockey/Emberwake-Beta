@@ -213,11 +213,12 @@ Object.assign(SFX, {
 });
 
 // ---------------- silver on the water ----------------
-// On some nights, by the day's own number, under a clear enough sky, the water is brighter: broad patches of it lie
-// silver, the water under each a little lighter, with a scatter of glints that come and go. Other nights have none of it
+// On some days, by the day's own number, under a clear enough sky, the water is brighter: broad patches of it lie silver,
+// the water under each a little lighter, with a scatter of glints that come and go; more of it after dark than by daylight.
+// Other days, and the nights after them, have none of it
 function hTinyShine() {
-  const S = HS, Q = BALANCE_CONFIG.tiny.shine; if (!S || hNightK() < .5 || (HWX.amt > .25 && HWX.k !== 'clear')) return 0;
-  const d = S.day | 0; return hh(d, 7, SEED ^ 21331) < Q.nights ? Q.least + (1 - Q.least) * hh(d, 9, SEED ^ 733) : 0;
+  const S = HS, Q = BALANCE_CONFIG.tiny.shine; if (!S || (HWX.amt > .25 && HWX.k !== 'clear')) return 0;
+  const d = S.day | 0; return hh(d, 7, SEED ^ 21331) < Q.days ? (Q.least + (1 - Q.least) * hh(d, 9, SEED ^ 733)) * (Q.light + (1 - Q.light) * hNightK()) : 0;
 }
 function hShineTick(A, Q, L, T, vw, vh) {
   A.shK = clamp(A.shK + clamp(hTinyShine() - A.shK, -.008, .008), 0, 1); if (A.shK <= 0) { if (A.sh.length || A.gl.length) { A.sh = []; A.gl = []; } return; }

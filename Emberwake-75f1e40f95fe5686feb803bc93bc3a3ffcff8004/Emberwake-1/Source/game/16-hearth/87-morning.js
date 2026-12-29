@@ -29,7 +29,8 @@ function hOvnRun(src, fn) {
 }
 // each tick, before the town's (1-hearth.js hearthStep)
 function hOvnTick() {
-  const S = HS, O = HOVN, M = BALANCE_CONFIG.told.morning; if (!S || !S.fire) { O.on = 0; O.card = null; return; }
+  const S = HS, O = HOVN, M = BALANCE_CONFIG.told.morning; if (O.w !== WORLD.id) { O.w = WORLD.id; O.on = 0; O.card = null; O.at = -1; }   // (w: the town it was counted in. The store of another says nothing of this one's night)
+  if (!S || !S.fire) { O.on = 0; O.card = null; return; }
   const night = G.dn <= M.dusk;
   if (night && !O.on) { O.on = 1; O.card = null; O.at = -1; for (const r of HRES) { O.s0[r] = S.stock[r]; O.by[r] = {}; O.noted[r] = 0; } }
   else if (!night && O.on) { O.card = hOvnLines(); O.on = 0; O.at = -1; }

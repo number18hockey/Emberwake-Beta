@@ -536,13 +536,21 @@ def one_town():
         # the command view: squads chosen, and the bar of orders
         t.key('Tab'); t.step(40); t.js("(() => { HARMY.sel = 3; TOWN.camX = %f; TOWN.camY = %f; TOWN.snap = 1; })()" % ((sx + camp['sx']) / 2, (sy + camp['sy']) / 2)); t.step(4); t.js(CLEAR); save(t, 'hearth_plan.jpg')
         t.key('Tab'); t.step(20)
-        # the fight: in at the charge
-        t.pg.evaluate(PUT, [camp['sx'] - math.cos(ang) * (camp['r'] + 46), camp['sy'] - math.sin(ang) * (camp['r'] + 46), ang]); t.step(30); t.pg.mouse.move(560 + math.cos(ang) * 90, 315 + math.sin(ang) * 90)
-        # (the pointer near the top of the screen leans the view up onto the camp behind its stakes; under the bar, whose own words
-        # it would open. Taken while it is a fight: four foes or more to be seen, and two of them struck just now by somebody near)
-        t.js("HARMY.sel = 15; hOrder('charge'); HARMY.sel = 0"); t.step(30); t.pg.mouse.move(560 + math.cos(ang) * 300, 315 + math.sin(ang) * 240); t.step(20)
-        ok = t.until("""(() => { const E = HU.list.filter(u => u.team !== 0 && hAlive(u) && u.onScreen), F = HU.list.filter(u => u.team === 0 && hAlive(u));
-          return E.length >= 4 && E.filter(u => u.hurtT > HU.t - 40 && F.some(f => Math.hypot(f.x - u.x, f.y - u.y) < 44)).length >= 2; })()""", 900, 2)
+        # the fight: in at the charge. A camp behind stakes has its gate in the south wall: up to it from there (gx, gy: a step
+        # before the gate; a camp with none is come at from the side the squads are on)
+        k = t.js("(id => { const K = HC.castles[id]; return K && K.gb ? { x: K.gate.x, y: K.yS } : null; })(%d)" % camp['id'])
+        if k: ang = -math.pi / 2
+        gx, gy = (k['x'], k['y'] + 8) if k else (camp['sx'] - math.cos(ang) * 34, camp['sy'] - math.sin(ang) * 34)
+        away = 70 if k else camp['r'] + 12
+        t.pg.evaluate(PUT, [gx - math.cos(ang) * away, gy - math.sin(ang) * away, ang]); t.step(30); t.pg.mouse.move(560 + math.cos(ang) * 90, 315 + math.sin(ang) * 90)
+        # (a camp behind stakes with its gate broken, so that both sides are in the gateway; and the warden close behind their own, so
+        # that the fight stands in the middle of the picture, clear of the plate at the top. Taken while it is a fight: four foes or
+        # more to be seen, and two of them struck just now by somebody near)
+        t.js("(id => { const K = HC.castles[id]; if (K && K.gb) hCastleGateHurt(K.gb, 1e6, HU.cmd); })(%d)" % camp['id'])
+        t.js("HARMY.sel = 15; hOrder('charge', %f, %f); HARMY.sel = 0" % (gx + math.cos(ang) * 64, gy + math.sin(ang) * 64)); t.step(20)
+        t.pg.evaluate(STAND, [gx + 14, gy + 20, ang]); t.pg.mouse.move(560 + math.cos(ang) * 60, 315 + math.sin(ang) * 60); t.step(10)
+        ok = t.until("""(([gx, gy]) => { const E = HU.list.filter(u => u.team !== 0 && hAlive(u) && u.onScreen), F = HU.list.filter(u => u.team === 0 && hAlive(u) && u !== HU.cmd), near = u => Math.hypot(u.x - gx, u.y - gy) < 90;
+          return E.filter(near).length >= 4 && F.filter(near).length >= 5 && E.filter(u => u.hurtT > HU.t - 40 && F.some(f => Math.hypot(f.x - u.x, f.y - u.y) < 44)).length >= 2; })(%s)""" % json.dumps([gx, gy]), 900, 2)
         print('the fight:', ok, flush=True)
         t.step(4); t.js(CLEAR); t.js(QUIET); save(t, 'hearth_battle.jpg'); t.pg.mouse.move(1118, 628)
         # home again, whole

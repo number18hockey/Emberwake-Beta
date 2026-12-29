@@ -121,7 +121,7 @@ const HTECH = [
   { id: 'charter', br: 1, tier: 3, n: 'TOWN CHARTER', d: 'every home has two beds more', c: hC({ planks: 40, blocks: 40, steel: 6 }), req: 'granary' },
   { id: 'sun', br: 1, tier: 4, n: 'THE SUNHEARTH RITE', d: 'what the last fire needs: without it the hearth goes no higher than a crown', c: hC({ steel: 20, crystal: 6, relics: 4 }), req: 'crystal' },
   { id: 'packs', br: 2, tier: 1, n: 'PACK FRAMES', d: 'your pack holds half as much again', c: hC({ wood: 30, iron: 6 }) },
-  { id: 'maps', br: 2, tier: 1, n: 'CARTOGRAPHY', d: 'the war table shows the whole country, and every place in it', c: hC({ wood: 20, iron: 8, food: 20 }) },
+  { id: 'maps', br: 2, tier: 1, n: 'CARTOGRAPHY', d: 'every place in the country is marked on your maps', c: hC({ wood: 20, iron: 8, food: 20 }) },
   { id: 'roads', br: 2, tier: 2, n: 'PATHFINDERS', d: 'parties sent from the war table go and come back a third faster', c: hC({ planks: 20, food: 40 }) },
   { id: 'relicl', br: 2, tier: 3, n: 'RELIC LORE', d: 'barrows, ruins and halls give up twice the relics', c: hC({ blocks: 20, steel: 8, relics: 1 }) },
   { id: 'crystal', br: 2, tier: 3, n: 'CRYSTAL LORE', d: 'crystal can be cut with any tools, and the crown of embers can be lit', c: hC({ blocks: 30, steel: 12, ember: 15 }), req: 'seams' }

@@ -76,6 +76,15 @@ if 'forms' in want:
         print('   ', o, flush=True)
         t.check('the storm that raised it blows itself out, and a gale stays for as long as it lives: a middling one', o['next'] == 'gale' and o['now'][:2] == ['gale', ''] and o['held'][:3] == ['gale', '', True] and B['gale'] * .6 - .01 <= o['held'][3] <= B['gale'] + .01, o)
         t.check('...and when it is gone the wind drops', o['after'][0] is False and o['after'][1] == 'clear' and o['after'][2] < 1200, o)
+    # (asked for while the town's own ground lies every way from the warden, it waits for a place that is off it. It was
+    # given up at the first such try: a storm that was to raise one mostly raised none)
+    o = t.js("""(() => { const W = HWX, u = HU.cmd, x0 = u.x, y0 = u.y, f0 = hOnClaim, r = {}; go(hMid(), 300); SKY('storm', 1); W.tor = null; W.torAsk = true; hOnClaim = () => true; try { for (let i = 0; i < 400; i++) { W.torAsk = W.torAsk; hWeatherTick(); if (W.tor) break; } r.held = [W.torAsk, W.tor ? hInTown(W.tor.x - hMid(), W.tor.y) : false]; r.none = !W.tor; } finally { hOnClaim = f0; }
+      W.tor = null; W.torAsk = true; let n = 0; while (!W.tor && n < 4000) { hWeatherTick(); n++; } r.came = [!!W.tor, W.torAsk, W.tor ? hOnTown(W.tor.x, W.tor.y) : null]; SKY('clear', 0); go(x0, y0); return r; })()""")
+    t.check('with the town every way from the warden it waits, still to come; and it comes as soon as there is a place off the town for it', o['none'] and o['held'] == [True, False] and o['came'] == [True, False, False], o)
+    # (how many heavy storms raise one: the game's own dice, a storm begun of itself some thousands of times over)
+    o = t.js("""(() => { const W = HWX, p0 = window.hWxPick, B = BALANCE_CONFIG.weather, N = 6000; let ask = 0, low = 9; window.hWxPick = () => 'storm'; const d0 = HS.day; try { for (let i = 0; i < N; i++) { SKY('clear', 0); W.nk = 'storm'; W.t = 0; W.amt = 0; hWeatherTick(); if (W.torAsk) { ask++; low = Math.min(low, W.most); } } HS.day = 2; let early = 0; for (let i = 0; i < 400; i++) { SKY('clear', 0); W.nk = 'storm'; W.t = 0; W.amt = 0; hWeatherTick(); if (W.torAsk) early++; }
+        return { k: W.k, share: +(ask / N).toFixed(3), low, early, storms: B.tor.storms, at: B.tor.at }; } finally { window.hWxPick = p0; HS.day = d0; SKY('clear', 0); } })()""")
+    t.check('about %d thunderstorms in a hundred are to raise one, from the third day on, and each of those grows heavy enough for it' % round(100 * o['storms']), o['k'] == 'storm' and abs(o['share'] - o['storms']) < .04 and o['low'] > o['at'] and o['early'] == 0, o)
     t.js("SKY('clear', 0)")
 
 # ---------------------------------------------------------------- seen

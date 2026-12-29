@@ -294,6 +294,21 @@ if 'revolt' in want:
     t.check('a rising: the town is told, and it is to last %g days' % RV['days'], e['up'] and abs(e['until'] - RV['days']) < .02 and e['said'] == ['The town has risen against you: nobody will work, and the soldiers will not hear you.'], e)
     t.check('by day they are out in the street with their fists up ("will not work"), and no yard does any work', e['n'] >= 6 and e['riot'] == e['n'] and e['now'] == ['will not work'] and len(e['work']) >= 1 and all(k == 0 for k in e['work']), e)
     t.check('the squads stand at their posts and take no order, nor the rally (an order was taken before)', bool(e['before']) and e['order'] is False and e['rally'] is False and e['deny'] >= 2 and all(o in ('post', '-') for o in e['posts']) and 'post' in e['posts'], e)
+    # (what nobody does for you while it lasts. ASKED(): with an order at the forge and its smith at it, a building going up
+    # and a builder to spare: the hands at the order, how fast the yard drills, whether the smith and the builder stay out
+    # after dark, and what the night is said to be. By day, then after dark; each as it is, and as it would be with no rising)
+    k = t.js("""(() => { const S = HS, H = S.hearts, was = [S.lots, S.orders, HWORK.plan, G.clock, H.rev, S.missions.length], s = HC.sites.find(q => q.kind === 'camp') || HC.sites[0], R = HC.regs[s.reg], out = {};
+      out.why = hMissionKinds(s, R).concat(['scout']).map(k => hMissionWhy(k, s, R, 1)); out.sent = [!!hMissionSend('scout', null, HC.regs.find(q => !q.home), 1), !!hRealmRaid(0, 1), S.missions.length - was[5]]; out.realm = S.realm.w.length ? hRealmRaidWhy(0, 1) : null;
+      S.lots = Object.assign({}, S.lots, { '4s': { k: 'forge', lv: 1, up: 0, b: 0, seed: 5, acc: 0 } }); const o = { k: 'gear', ref: HGEAR_W[1].n, n: HGEAR_W[1].n, secs: 14, b: .4, m: 1, c: [], at: null, x: 0, y: 0 }; S.orders = [o];
+      const L = S.folk.filter(q => q.st !== 'come'), f = L[0], g = L[1], keep = [f, g].map(q => [q.job, q.out, q.st, q.draft]); Object.assign(f, { job: '4s', out: 0, st: 'work', draft: 0 }); Object.assign(g, { job: null, out: 0, st: 'idle', draft: 0 });
+      const look = () => { HWORK.plan = { sites: ['3s'], n: {}, share: 2, most: 4, night: 0 }; HWORK.nwW = null; const w = hNightWords(); return [hOrderSmiths(o), +hTrainK().toFixed(2), hNightSmith(f), hNightCrew(g), w ? w[0] : null]; };
+      try { const both = () => { const a = look(); H.rev = 0; const b = look(); H.rev = was[4]; return [a, b]; }; G.clock = .3; updateSun(); out.day = both(); G.clock = .8; updateSun(); out.night = both(); }
+      finally { [S.lots, S.orders, HWORK.plan, G.clock, H.rev] = was; [f, g].forEach((q, i) => { [q.job, q.out, q.st, q.draft] = keep[i]; }); HWORK.nwW = null; updateSun(); } return out; })()""")
+    print('    what is done for you:', json.dumps(k), flush=True)
+    RISEN = 'the town has risen: nobody will go for you'
+    t.check('nobody goes for you: no party from the war table, whatever for, and none against a hearth of the realm', len(k['why']) >= 2 and all(w == RISEN for w in k['why']) and k['sent'] == [False, False, 0] and k['realm'] in (RISEN, None), k)
+    t.check('an order at the forge stands still, and nobody drills, by day or by night (with no rising both go on)', [k['day'][0][0], k['day'][0][1], k['night'][0][0], k['night'][0][1]] == [0, 0, 0, 0] and k['day'][1][0] == 1 and k['day'][1][1] == 1 and 0 < k['night'][1][1] < 1, [k['day'], k['night']])
+    t.check('and no builder or smith stays at it after dark; the night is said to be a risen town\'s', k['night'][0][2:] == [False, False, 'NIGHT: the town is risen'] and k['night'][1][2:4] == [True, True] and 'risen' not in str(k['night'][1][4]), k['night'])
     t.step(2); t.shot('hearts_rising.png')
     f = t.js("""(() => { const S = HS, n0 = S.folk.length, k0 = SAID.length; for (const q of S.folk) q.day0 = S.day; DICE(1, () => RND(0, hHeartMorning)); const hurt0 = S.folk.filter(hHurt).length; DICE(1, () => RND(0, hHurtAtWork));
       const r = { left: n0 - S.folk.length, hurt: S.folk.filter(hHurt).length - hurt0, said: SAID.slice(k0) }; for (const q of S.folk) q.day0 = 1; S.hearts.dawn = S.day; return r; })()""")
@@ -340,6 +355,14 @@ if 'leave' in want:
       go(hMid(), HPLAN.fire + 40); return { n, step: +step.toFixed(2), fade, early, aims, gone: !HHEART.gone.includes(g), took: fade ? n - fade.n : null }; })()""")
     print('    followed:', json.dumps(c), flush=True)
     t.check('followed all the way they walk on, and go from sight only among trees well past the land (or where the land ends), fading as they go', c['gone'] and c['early'] is None and c['fade'] and (c['fade']['wood'] and c['fade']['gap'] > LV['far'] - 4 or c['fade']['edge'] < 60) and 0 < c['step'] < 1.6 and abs(c['took'] - LV['fade']) <= 3, c)
+    # (one the raiders carry off when they sack the hearth, 7-raids.js hSackTake: they were gone in a blink. They walk, on the
+    # raiders' side of the town, with a bundle on their back)
+    t.js("RESET(8, [['3s', 'farm', 1]])")
+    c = t.js("""(() => { const S = HS, out = []; for (const side of [-1, 1]) { const n0 = S.folk.length, name = RND(0, () => hSackTake(1, side)), g = HHEART.gone[HHEART.gone.length - 1]; if (!g) { out.push(null); continue; } go(hMid(), HPLAN.fire + 40); const x0 = g.x, r = { name, who: g.n, n: [n0, S.folk.length], act: [g.away.k, g.carry, g.away.sg], job: g.job, roll: S.folk.includes(g) }; let step = 0;
+        for (let i = 0; i < 1500 && HHEART.gone.includes(g); i++) { const px = g.x, py = g.y; tick(); step = Math.max(step, Math.hypot(g.x - px, g.y - py)); } r.went = Math.round((g.x - x0) * side); r.step = +step.toFixed(2); out.push(r); }
+      S.folk.length = 4; const few = RND(0, () => hSackTake(1, 1)); return { out, few }; })()""")
+    t.check("one the raiders carry off is not gone in a blink: off the roll, they walk away on the raiders' side with a bundle on their back. A town of four loses nobody so",
+            all(r and r['name'] and r['who'] == r['name'] and r['n'][1] == r['n'][0] - 1 and r['act'] == ['leave', 'bundle', s] and not r['roll'] and not r['job'] and r['went'] > 100 and 0 < r['step'] < 1.6 for r, s in zip(c['out'], (-1, 1))) and c['few'] == '', c)
     # the morning's chance, with the game's own dice and every throw the same: p for one who came today, by how they live
     t.js("RESET(8, [['3s', 'farm', 1]])")
     d = t.js("""(() => { const S = HS, B = BALANCE_CONFIG.hearts.leave, out = {}, f = S.folk[2], p0 = B.p * B.mood[hMoodOf(f)], n0 = S.folk.length, s0 = hSay; hSay = () => {};

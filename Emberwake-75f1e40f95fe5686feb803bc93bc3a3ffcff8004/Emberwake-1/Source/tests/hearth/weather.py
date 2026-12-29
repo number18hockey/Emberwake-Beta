@@ -101,6 +101,11 @@ if 'hail' in want:
     t.check('heavier hail hurts whoever stands out in the open, and the heaviest the most', 0 < o['mid'][0] < o['heavy'][0] and 0 < o['mid'][1] < o['heavy'][1] and o['heavy'][0] > 15, o)
     t.check('nobody under a tree is hit, nor in the town, nor the small game that has gone to ground', o['heavy'][2] <= 0 and o['heavy'][3] == 0 and o['heavy'][4] == 0 and o['roofed'] == [False, False, True if o['roofed'][2] is not None else None, True], o)
 
+    # (a tree whose foot is on the edge of one of the country's squares, 256 a side, by which its things are kept: under it
+    # from over that edge is under it too. It was not: about one tree in sixty let the hail through to one side of it)
+    o = t.js("""(() => { const C = HC, out = [0, 0, 0]; for (let cy = 1; cy < (C.H >> 8); cy++) for (let cx = 1; cx < (C.W >> 8); cx++) for (const q of hThings(cx, cy)) { const K = HWX_TREES[q[2]]; if (!K || !K[q[3]]) continue; const X = q[1] - C.x0 - cx * 256, Y = q[0] - C.y0 - cy * 256; let at = null; if (Y >= 0 && Y < 6) at = { x: q[1], y: q[0] - Y - 1 }; else if (X >= 0 && X < 5) at = { x: q[1] - X - 1, y: q[0] - 1 }; if (!at) continue; out[0]++; if (hWxTreeBy(at)) out[1]++; if (hWxTreeBy({ x: at.x - 40, y: at.y - 60 }) && !hThings(cx - 1, cy - 1).length) out[2]++; } return out; })()""")
+    t.check('under a tree is under it from every side, on the edge of a square of the country too (%d such trees)' % o[0], o[0] > 20 and o[1] == o[0], o)
+
 # ---------------------------------------------------------------- bolt
 if 'bolt' in want:
     L = B['bolt']
@@ -126,6 +131,10 @@ if 'bolt' in want:
     print('   ', o, flush=True)
     t.check('hardly any is meant for where a warden stands: one or two in a hundred, or fewer', o['n'] > 2500 and 0 < o['aimed'] / o['n'] < .03 and L['aim'] <= .02, o)
     t.check('...and the rest land clear of them: none within its reach', o['nearest'] > L['r'] and o['furthest'] <= L['off'][1] + L['tall'] + 1, o)
+    # (in the town, beside a house: a roof near where it is to land draws it, but never one so near the warden that it would reach them)
+    r = t.js("""(() => { const u = HU.cmd, f0 = hWxBolt, L = Object.keys(HS.lots).filter(k => k !== HKEEP && HS.lots[k].lv > 0).map(k => hLotRect(k)).sort((a, b) => Math.abs(a[0] - hMid()) - Math.abs(b[0] - hMid())), q = L[0], tops = L.map(q => [Math.round(q[0] + q[2] / 2), Math.round(q[1] + q[3] - 3)]), rec = []; go(q[0] + q[2] / 2, q[1] + q[3] + 9); SKY('storm', 1); hWxBolt = function (bx, by) { rec.push([Math.hypot(bx - u.x, by - u.y), tops.some(p => p[0] === bx && p[1] === by)]); };
+      try { for (let i = 0; i < 4000; i++) { HWX.boltT = 1; hWeatherTick(); } } finally { hWxBolt = f0; } SKY('clear', 0); HWX.hits.length = 0; const [x, y] = OPEN(); go(x, y); const off = rec.filter(q => q[0] > 1); return { n: rec.length, by: +Math.hypot(tops[0][0] - (q[0] + q[2] / 2), 12).toFixed(1), roofs: off.filter(q => q[1]).length, near: Math.round(Math.min(...off.map(q => q[0]))) }; })()""")
+    t.check('beside a house in the town, one in many falls on a roof, and never on one within its reach of the warden (the house stands %s from them)' % r['by'], r['n'] > 3500 and r['roofs'] > 0 and r['near'] > L['r'] - 1 and r['by'] < L['r'], r)
     t.check('a bolt comes every five to fifteen seconds in the heaviest storm, and less often in a lighter one', o['wait'][0] >= L['every'][0] and o['wait'][1] <= L['every'][1] and 1.2 < o['slow'] / o['wait'][2] < 1.5, o)
 
 # ---------------------------------------------------------------- fire
@@ -223,12 +232,14 @@ if 'light' in want:
 # ---------------------------------------------------------------- sounds
 if 'sounds' in want:
     o = t.js("""(() => { const was = [AC, master, noiseBuf, muted, HNAT.au, hBirdCall, hCricket, hFireSnap], now = performance.now, loop = () => ({ l: -1, g: { gain: { setTargetAtTime() { } } }, f: { frequency: { setTargetAtTime() { } } } }); let T = 1e9, song = 0;
-      const hear = (k, amt) => { AC = { currentTime: 0 }; master = noiseBuf = {}; muted = false; HNAT.au = { wind: loop(), rain: loop(), drip: loop(), pour: loop(), fire: loop(), hail: loop() }; HNAT.songT = HNAT.crikT = HNAT.snapT = 0; song = 0; window.hBirdCall = () => { song++; }; window.hCricket = window.hFireSnap = () => { }; performance.now = () => T;
-        try { SKY(k, amt); G.clock = .3; updateSun(); for (let i = 0; i < 200; i++) { T += 400; hNatSound(); } return { hail: +HNAT.au.hail.l.toFixed(4), patter: +HNAT.au.drip.l.toFixed(4), wind: +HNAT.au.wind.l.toFixed(4), song }; }
-        finally { performance.now = now; AC = was[0]; master = was[1]; noiseBuf = was[2]; muted = was[3]; HNAT.au = was[4]; window.hBirdCall = was[5]; window.hCricket = was[6]; window.hFireSnap = was[7]; } };
-      const r = { clear: hear('clear', 0), light: hear('hail', .3), heavy: hear('hail', 1), gale: hear('gale', 1), sleet: hear('sleet', 1), made: typeof SFX.hailhit === 'function' && typeof SFX.thunderFar === 'function' }; SKY('clear', 0); return r; })()""")
+      const hid = on => { if (on) Object.defineProperty(document, 'hidden', { get: () => true, configurable: true }); else delete document.hidden; };
+      const hear = (k, amt, away) => { AC = { currentTime: 0 }; master = noiseBuf = {}; muted = false; HNAT.au = { wind: loop(), rain: loop(), drip: loop(), pour: loop(), fire: loop(), hail: loop() }; HNAT.songT = HNAT.crikT = HNAT.snapT = 0; song = 0; window.hBirdCall = () => { song++; }; window.hCricket = window.hFireSnap = () => { }; performance.now = () => T;
+        try { SKY(k, amt); G.clock = .3; updateSun(); for (let i = 0; i < 200; i++) { T += 400; hNatSound(); } const loud = Object.values(HNAT.au).filter(L => L.l > 0).length; if (away) { song = 0; hid(1); document.dispatchEvent(new Event('visibilitychange')); const at = Object.values(HNAT.au).filter(L => L.l > 0).length; for (let i = 0; i < 200; i++) { T += 400; hNatSound(); } return { loud, at, after: Object.values(HNAT.au).filter(L => L.l > 0).length, song }; } return { hail: +HNAT.au.hail.l.toFixed(4), patter: +HNAT.au.drip.l.toFixed(4), wind: +HNAT.au.wind.l.toFixed(4), song }; }
+        finally { hid(0); performance.now = now; AC = was[0]; master = was[1]; noiseBuf = was[2]; muted = was[3]; HNAT.au = was[4]; window.hBirdCall = was[5]; window.hCricket = was[6]; window.hFireSnap = was[7]; } };
+      const r = { away: hear('storm', 1, 1), fair: hear('clear', 0, 1), clear: hear('clear', 0), light: hear('hail', .3), heavy: hear('hail', 1), gale: hear('gale', 1), sleet: hear('sleet', 1), made: typeof SFX.hailhit === 'function' && typeof SFX.thunderFar === 'function' }; SKY('clear', 0); return r; })()""")
     print('   ', o, flush=True)
     t.check('hail is heard, louder the heavier it falls; under a clear sky it is not', o['clear']['hail'] <= 0 and 0 < o['light']['hail'] < o['heavy']['hail'] and o['made'], o)
+    t.check('with the page put behind another the whole of it falls silent at once and stays so: wind, rain, fire and birds', all(o[k]['loud'] >= n and o[k]['at'] == 0 and o[k]['after'] == 0 and o[k]['song'] == 0 for k, n in (('away', 3), ('fair', 1))), [o['away'], o['fair']])
     t.check('a gale is the wind, loud; sleet is heard as a thin rain; and the birds sing on a fair day and not through hail or a gale', o['gale']['wind'] > o['clear']['wind'] * 2 and o['sleet']['patter'] > 0 and o['clear']['song'] > 0 and o['heavy']['song'] == 0 and o['gale']['song'] == 0, o)
 
 t.shot('hearth_weather.png')

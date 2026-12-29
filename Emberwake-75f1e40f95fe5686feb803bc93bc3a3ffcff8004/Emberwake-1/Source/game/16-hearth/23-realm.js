@@ -400,7 +400,7 @@ function hWares(i) {
 // a raid on a hearth of the realm: sent from here like a war table party, and weighed the same way when it gets there
 const hRealmFoe = W => W.mt * 1.4;
 function hRealmRaidWhy(i, bits) {
-  const S = HS, R = S.realm, W = R.w[i]; if (!W || W.fall) return 'nobody there'; if (W.h >= 0 && W.h === R.me.h) return 'they are of your own house'; if (S.missions.some(M => M.rw === i)) return 'your people are on the road to them';
+  const S = HS, R = S.realm, W = R.w[i]; if (hRevolt()) return 'the town has risen: nobody will go for you'; if (!W || W.fall) return 'nobody there'; if (W.h >= 0 && W.h === R.me.h) return 'they are of your own house'; if (S.missions.some(M => M.rw === i)) return 'your people are on the road to them';
   if (!bits) return 'choose who goes'; { const lead = hSqBitsWhy(bits); if (lead) return lead; } const Wh = hMissionWho(bits); if (!Wh[0].length && !Wh[1].length) return 'nobody in it is fit to go'; if (S.missions.length >= 3) return 'three parties are out already'; return HWD.fall ? 'not now' : '';
 }
 function hRealmRaid(i, bits) {

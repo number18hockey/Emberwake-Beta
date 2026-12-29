@@ -4,13 +4,13 @@
 # (helpers/wire.py).
 #
 # In parts, all of them by default: python3 tests/hearth/together5.py gifts roles words raise names menus junk welcome
-# asks books people realm cards story phone
+# asks terms books people realm cards story phone
 import sys
 import os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from wire import Wire
 from hearth import TIP
 
-PARTS = sys.argv[1:] or ['gifts', 'roles', 'words', 'raise', 'names', 'menus', 'junk', 'welcome', 'asks', 'books', 'people', 'realm', 'cards', 'story', 'phone']
+PARTS = sys.argv[1:] or ['gifts', 'roles', 'words', 'raise', 'names', 'menus', 'junk', 'welcome', 'asks', 'terms', 'books', 'people', 'realm', 'cards', 'story', 'phone']
 bad = errs = 0
 
 
@@ -269,6 +269,11 @@ if 'raise' in PARTS:
     w.run(10)
     w.check('with nobody near enough to come, nothing is promised', not said(g, 'can raise you'), g.evaluate(SAID))
     # one life, and it is over
+    # (a town its members keep, each the whole of it, is nobody's to lose, 99-members.js: WORLD.sh, set once somebody has come in by its code. Whoever falls there wakes)
+    g.evaluate("HCOV.L.length = 0; 0")
+    r = h.evaluate("(() => { const id = WORLD.id; HS.hard = 1; WORLD.sh = 1; const on = hHardOn(); hCalmDeath(); render(1); render(1); const r = [on, HCALM.dead.hard, WORLD.id === id, HITS.some(q => q.tag === 'btn:wake up')]; closeUI(); HCALM.dead = null; WORLD.sh = 0; return r; })()")
+    w.pump()
+    w.check('in a town its members keep nobody falls for good, though it was begun with one life: it is still there, the fallen can wake, and nobody is told otherwise', r == [False, False, True, True] and not said(g, 'one life'), [r, g.evaluate(SAID)])
     h.evaluate("(() => { HS.hard = 1; hCalmDeath(); })()")
     w.pump()
     w.check('when the host of a town with one life falls for good, their friends are told what that means', said(g, 'this town had one life'), g.evaluate(SAID))
@@ -295,7 +300,11 @@ if 'names' in PARTS:
     stand(w, h, at[0], at[1], 12)
     SIGNS = "(() => { render(1); render(1); const L = (HCO.signs || []).map(q => q.lab).filter(Boolean), hit = (p, q) => p[0] < q[0] + q[2] && p[0] + p[2] > q[0] && p[1] < q[1] + q[3] && p[1] + p[3] > q[1]; let n = 0; for (let i = 0; i < L.length; i++) { for (let j = i + 1; j < L.length; j++) if (hit(L[i], L[j])) n++; for (const r of TOWN.hudR) if (hit(L[i], r)) n++; } return { signs: HCO.signs || [], n }; })()"
     r = h.evaluate(SIGNS)
-    w.check('two friends far off the same way are one arrow with both their names, clear of every plate', [sorted(q['s']) for q in r['signs']] == [['BRAMBLE', 'WAKER']] and r['n'] == 0 and all(q['lab'] for q in r['signs']), r)
+    w.check('friends far off are no arrows on the screen: where they are is on the maps, and on their plates', r['signs'] == [], r)
+    CALL = "HCO.callT = -1e9; hCoCall(); 0"
+    a.evaluate(CALL); b.evaluate(CALL); w.pump(); w.run(4, 4)
+    r = h.evaluate(SIGNS)
+    w.check('two who call from the same way are one arrow with both their names, clear of every plate', [sorted(q['s']) for q in r['signs']] == [['BRAMBLE calls', 'WAKER calls']] and r['n'] == 0 and all(q['lab'] for q in r['signs']), r)
     w.shot(h, 'together5_names.png')
     h.evaluate("(() => { render(1); const r = TOWN.hudR.find(r => r[1] >= HCO.hudY && r[3] === 31 && r[0] > VS.uw / 2); mouse.out = false; mouse.ux = r[0] + 6; mouse.uy = r[1] + 5; mouse.x = mouse.ux * VS.ui; mouse.y = mouse.uy * VS.ui; return 0; })()")
     r = ' '.join(h.evaluate(TIP))
@@ -307,13 +316,12 @@ if 'names' in PARTS:
     w.shot(h, 'together5_give.png')
     h.evaluate("HCO.give = null; 0")
     stand(w, b, at[0] - 1100, at[1] + 20, 12)
+    h.evaluate("HCO.calls.length = 0; 0"); a.evaluate(CALL); b.evaluate(CALL); w.pump(); w.run(4, 4)
     r = h.evaluate(SIGNS)
-    w.check('... and one each when they are not, each with its own name', sorted(q['s'][0] for q in r['signs']) == ['BRAMBLE', 'WAKER'] and len(r['signs']) == 2 and r['n'] == 0, r)
-    a.evaluate("hCoCall(); 0")
-    w.pump()
-    w.run(4, 4)
+    w.check('... and one each when they are not, each with its own name', sorted(q['s'][0] for q in r['signs']) == ['BRAMBLE calls', 'WAKER calls'] and len(r['signs']) == 2 and r['n'] == 0, r)
+    h.evaluate("HCO.calls.length = 0; 0"); b.evaluate("(() => { const u = HU.cmd; u.inv = 0; u.hp = 0; hCmdFall(u); })()"); w.run(12, 4)
     r = [s for q in h.evaluate(SIGNS)['signs'] for s in q['s']]
-    w.check('a friend who calls has the call\'s arrow, not two', sorted(r) == ['BRAMBLE calls', 'WAKER'], r)
+    w.check('one who is down has an arrow too, and says so; the other, who is well and calls nobody, has none', r == ['WAKER is down'], r)
     h.evaluate("HCO.give = { to: 'g1' }; 0")
     # a book open over the card: Esc shuts the book, and the card is still there after
     r = h.evaluate("(() => { hearthKey('KeyB', {}); const was = UI.open; hearthKey('Escape', {}); return [was, UI.open, !!HCO.give]; })()")
@@ -490,6 +498,37 @@ if 'asks' in PARTS:
     ok = g.evaluate("k => { UI.open = null; TOWN.sel = k; render(1); render(1); const b = HITS.find(q => q.tag === 'btn:BUCKET LINE'); if (!b) return HITS.map(q => q.tag).filter(Boolean); b.fn(); return 1; }", key); w.pump(); w.run(12)
     a = [p.evaluate("k => [HS.lots[k].fire > 0, HS.lots[k].bucket]", key) for p in (h, g)]
     w.check('a partner calls for a bucket line at a burning house: the hands go, in both games', ok == 1 and a == [[True, 1], [True, 1]], [ok, a])
+    over(w)
+
+if 'terms' in PARTS:
+    # terms asked of a rival by a friend, in a town with friends in it. The answer is settled where the town runs, as it
+    # comes: a yes is paid from the store there and then, and both games are told in the same words. No card is put before
+    # anybody (it stood before whoever's game runs the town, and stopped the day for everyone, though another had asked)
+    w = Wire(setup=STILL)
+    h, g = w.host, w.guest
+    for p in (h, g): p.evaluate(CALM)
+    w.run(200, 20); w.town()
+    FRESH = "(food => { const r = HS.rivals[0]; r.out = r.truce = r.grudge = r.termsT = 0; r.owe = null; delete HU.truce[3]; for (const q of HRES) HS.stock[q] = 200; HS.stock.food = food; HS.nextRaid = 1e12; G.banner = null; G.bannerQ.length = 0; TOWN.ask = TOWN.report = null; TOWN.repq = []; HCOV.L.length = 0; return [r.n, r.hold]; })"
+    # (the rider is back, and the die they throw falls as v says; until the answer is given)
+    ANSWER = "(v => { const r = HS.rivals[0], r0 = Math.random; let n = 0; r.termsT = HU.t; Math.random = () => v; try { while (n < 600 && (r.termsT || r.owe)) { G.banner = null; G.bannerQ.length = 0; tick(); n++; } } finally { Math.random = r0; } return [n, TOWN.ask ? TOWN.ask.title : null, r.truce, hTownDay()]; })"
+    PAY = "(() => { const p = HS.rivals[0].termsP; return [p.food, p.wood, p.iron]; })()"
+    HAS = "['food', 'wood', 'iron'].map(k => Math.round(HS.stock[k]))"
+    out = []
+    for v, food in ((0, 200), (0, 200), (.999, 200)):
+        k = len(out); who = h.evaluate(FRESH + "(%d)" % food); w.town(); g.evaluate("HCOV.L.length = 0; 0")
+        g.evaluate("hTermsSend(0); 0"); w.pump(); w.run(6)
+        sent = h.evaluate("HS.rivals[0].termsT > HU.t"); pay = h.evaluate(PAY)
+        if k == 1: h.evaluate("HS.stock.food = 0; 0")   # (spent, while the rider was on the road)
+        s0 = h.evaluate(HAS); a = h.evaluate(ANSWER + "(%r)" % v); s1 = h.evaluate(HAS); w.pump(); w.run(20); w.town()
+        out.append({'sent': sent, 'ask': [a[1], g.evaluate("TOWN.ask ? TOWN.ask.title : null")], 'truce': [a[2] - a[3] if a[2] else 0, g.evaluate("HS.rivals[0].truce ? HS.rivals[0].truce - hTownDay() : 0")], 'paid': [x - y for x, y in zip(s0, s1)], 'pay': pay, 'said': [p.evaluate(SAID) for p in (h, g)]})
+    DAYS = h.evaluate("HTERMS().days")
+    q = out[0]
+    w.check('a friend asks a rival for terms, and the rider brings a yes: paid from the store at once, and there is peace, in both games', q['sent'] and q['ask'] == [None, None] and q['truce'][0] >= DAYS and q['truce'][1] == q['truce'][0] and q['paid'] == q['pay'], q)
+    w.check('... and both are told so, in the same words', all(any('takes your terms: ' in s and 'from the store' in s for s in L) for L in q['said']), q['said'])
+    q = out[1]
+    w.check('a yes the store can no longer pay buys nothing, takes nothing, and is told in both games', q['sent'] and q['ask'] == [None, None] and q['truce'] == [0, 0] and q['paid'] == [0, 0, 0] and all(any('had not enough left' in s for s in L) for L in q['said']), q)
+    q = out[2]
+    w.check('... and so is a no', q['sent'] and q['ask'] == [None, None] and q['truce'] == [0, 0] and q['paid'] == [0, 0, 0] and all(any('sends your rider back' in s for s in L) for L in q['said']), q)
     over(w)
 
 if 'story' in PARTS:

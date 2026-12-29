@@ -184,9 +184,10 @@ function hNatSkyDraw(c) {
 // ---------------- the sound of it ----------------
 // the wind and the rain, always going and only as loud as the weather (among trees, the wind in their leaves: 67-sway.js);
 // birdsong by day, in every land, and crickets at
-// night; by the hearth its fire is heard, burning. Quiet in the menus, on the title only a breeze and a bird now and then
+// night; by the hearth its fire is heard, burning. Quiet in the menus, on the title only a breeze and a bird now and then;
+// and not a sound of it from a page that is put behind another (14-main/1-main.js asks once more as it goes)
 function hNatSound() {
-  if (!AC || !master || !noiseBuf) return; const N = HNAT, play = G.state === 'play' && hearthOver() && !!HS, title = G.state === 'title', on = (play || title) && !muted;
+  if (!AC || !master || !noiseBuf) return; const N = HNAT, play = G.state === 'play' && hearthOver() && !!HS, title = G.state === 'title', on = (play || title) && !muted && !document.hidden;
   if (!N.au) {
     if (!on) return;
     try {

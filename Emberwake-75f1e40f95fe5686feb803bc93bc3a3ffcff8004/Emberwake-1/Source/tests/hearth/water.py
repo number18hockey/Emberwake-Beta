@@ -12,8 +12,8 @@
 #   fish    shadows under the water, the bigger ones only where it is deep; they leap, more often out in the deep, with a
 #           splash as big as the fish; one that comes down on a swimmer costs a little, by its size, never the last of a
 #           life, and bounces off; and none of it is aimed
-#   night   there is no moon in the water; on some nights, by the day's number, it lies silver in patches, brighter, and
-#           only where there is water; never by day or in the rain
+#   night   there is no moon in the water; on some days, by the day's number, it lies silver in patches, brighter, and
+#           only where there is water: by daylight, and more of it after dark; never in the rain
 #   wind    the wind draws strokes on the water, more of them in a gale, going its way; it is the same wind for everyone
 #   others  those who cannot swim wade at its margins, to the waist at the most
 #   sounds  the water's own sounds are there, soft ones; a bigger fish's splash is louder
@@ -206,7 +206,7 @@ if 'night' in want:
       out.gone = [typeof hTinyMoonAt, typeof hTinyLights, BALANCE_CONFIG.tiny.moon === undefined, !('mn' in HTINY)];
       const d0 = HS.day, at = (c, k) => { G.clock = c; updateSun(); HWX.k = k; HWX.nk = ''; HWX.amt = k === 'clear' ? 0 : 1; const v = []; for (let d = 1; d <= 300; d++) { HS.day = d; v.push(hTinyShine()); } HS.day = d0; return v; };
       const night = at(.8, 'clear'), again = at(.8, 'clear'), day = at(.3, 'clear'), rain = at(.8, 'rain'), some = night.filter(v => v > 0); HWX.k = 'clear'; HWX.amt = 0;
-      out.share = +(some.length / 300).toFixed(2); out.strong = [+Math.min(...some).toFixed(2), +Math.max(...some).toFixed(2), Q.least]; out.day = day.filter(v => v > 0).length; out.rain = rain.filter(v => v > 0).length; out.same = JSON.stringify(night) === JSON.stringify(again); out.nights = Q.nights;
+      out.share = +(some.length / 300).toFixed(2); out.strong = [+Math.min(...some).toFixed(2), +Math.max(...some).toFixed(2), Q.least]; out.day = [day.filter(v => v > 0).length, day.every((v, i) => (v > 0) === (night[i] > 0) && Math.abs(v - night[i] * Q.light) < 1e-6), Q.light]; out.rain = rain.filter(v => v > 0).length; out.same = JSON.stringify(night) === JSON.stringify(again); out.days = Q.days;
       // (a night that has it, at its strongest: the patches, each with its rim on water; the glints; and the picture with them and without)
       const sh = hTinyShine; G.clock = .8; updateSun(); try { hTinyShine = () => 1; A.sh = []; A.gl = []; A.shK = 0; A.fi = []; A.wv = []; for (let i = 0; i < 900; i++) { hTinyTick(); A.fi = []; A.wv = []; A.r = []; A.b = []; A.f = []; }
         const rim = p => { if (hTinyDeep(p.x, p.y) < Q.deep) return false; for (const dr of [0, -.25, .25, -.5, .49]) { let wet = true; for (let i = 0; i < 8 && wet; i++) if (hTinyDeep(p.x + Math.cos(i / 8 * Math.PI * 2) * (p.r + dr), p.y + Math.sin(i / 8 * Math.PI * 2) * (p.r + dr) * .62) < 1) wet = false; if (wet) return true; } return false; };   // (a patch is fitted to the water, and its width then kept to the whole pixel: its rim is on water within that half pixel)
@@ -221,13 +221,19 @@ if 'night' in want:
         hTinyShine = () => 0; for (let i = 0; i < 300; i++) hTinyTick(); out.none = [A.sh.length, A.gl.length, A.shK]; } finally { hTinyShine = sh; } G.clock = .3; updateSun(); return out; })()""")
     print('   ', o, flush=True)
     t.check('there is no moon in the water any more', o['gone'] == ['undefined', 'undefined', True, True], o['gone'])
-    t.check('on some nights the water lies silver, by the day\'s own number: about %d in a hundred, some fainter than others, and the same nights whenever they are asked for' % round(100 * o['nights']), abs(o['share'] - o['nights']) < .1 and o['strong'][2] <= o['strong'][0] < o['strong'][1] <= 1 and o['same'], [o['share'], o['strong']])
-    t.check('never by day, and never in the rain', o['day'] == 0 and o['rain'] == 0, [o['day'], o['rain']])
+    t.check('on some days the water lies silver, by the day\'s own number: about %d in a hundred, some fainter than others, and the same days whenever they are asked for' % round(100 * o['days']), abs(o['share'] - o['days']) < .1 and o['strong'][2] <= o['strong'][0] < o['strong'][1] <= 1 and o['same'], [o['share'], o['strong']])
+    t.check('by daylight as well as after dark, on the same days, and less of it by daylight; never in the rain', o['day'][0] > 60 and o['day'][1] and .2 <= o['day'][2] < 1 and o['rain'] == 0, [o['day'], o['rain']])
     t.check('it lies in patches, each all on water, with glints coming and going in them', 1 <= o['patches'][0] <= o['patches'][3] and o['patches'][1] and 8 <= o['glints'][0] <= o['glints'][2] and o['glints'][1] >= .95 * o['glints'][0], [o['patches'], o['glints']])
     t.check('the water is brighter for it', o['pic'][0] > 150 and o['pic'][0] > 4 * o['pic'][1], o['pic'])
     t.check('...and only the water: every pixel of the silver lies on it', o['own'][0] > 300 and o['own'][1] >= .99 * o['own'][0], o['own'])
     t.check('a patch that has a bank or an island inside it leaves the dry ground dark', o['isle'][0] > 100 and o['isle'][1] == 0 and o['isle'][2] > 200, o['isle'])
-    t.check('and a night without it has none of it', o['none'] == [0, 0, 0], o['none'])
+    t.check('and a day without it has none of it', o['none'] == [0, 0, 0], o['none'])
+    # (by daylight, as strong as such a day has it: a picture to look at, and the water is the brighter for it here too)
+    o = t.js("""(() => { const L = LAKE(), A = HTINY, Q = BALANCE_CONFIG.tiny.shine, sh = hTinyShine; go(L.shore - 10, L.y); HWX.k = 'clear'; HWX.amt = 0; G.clock = .3; updateSun(); render(1); render(1); try { hTinyShine = () => Q.light; A.sh = []; A.gl = []; A.shK = 0; for (let i = 0; i < 900; i++) { hTinyTick(); A.fi = []; A.wv = []; A.r = []; A.b = []; A.f = []; }
+        const pic = () => { render(1); return ctx.getImageData(0, 0, cv.width, cv.height).data; }; for (let i = 0; i < 60; i++) render(1); const a = pic(), keep = [A.sh, A.gl]; A.sh = []; A.gl = []; const b = pic(), b2 = pic(); A.sh = keep[0]; A.gl = keep[1]; let more = 0, less = 0;
+        for (let y = 0; y < cv.height; y += 2) for (let x = 0; x < cv.width; x += 2) { const o = (y * cv.width + x) * 4, dl = a[o] + a[o + 1] + a[o + 2] - b[o] - b[o + 1] - b[o + 2]; if (Math.abs(b2[o] + b2[o + 1] + b2[o + 2] - b[o] - b[o + 1] - b[o + 2]) > 6) continue; if (dl > 12) more++; else if (dl < -12) less++; } render(1); return [A.sh.length, more, less]; } finally { hTinyShine = sh; } })()""")
+    t.shot('water_silver_day.png')
+    t.check('...the water is brighter for it by daylight too', o[0] >= 1 and o[1] > 100 and o[1] > 4 * o[2], o)
 
 if 'wind' in want:
     o = t.js("""(() => { const L = LAKE(), A = HTINY, R = BALANCE_CONFIG.tiny.ripples, out = {}, w0 = HWX.wind, d0 = G.days; G.clock = .3; updateSun(); go(L.x - 40, L.y); render(1); render(1);   // (out on the lake, where the most water is in sight; nothing ticks but the small life, so nobody sinks)

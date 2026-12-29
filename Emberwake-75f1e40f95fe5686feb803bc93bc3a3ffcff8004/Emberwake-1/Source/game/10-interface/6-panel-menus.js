@@ -311,7 +311,7 @@ function drawPause(c) {
   const setTab = nm => { if (PANEL.tab !== nm) { PANEL.tab = nm; KIT.sy.pause = 0; KIT.sy.pauseN = 0; } };
   const idle = kb('Esc or P goes back to the world.', 'RESUME or CLOSE goes back to the world.');
   // (the year beside the heading: where it is too long for its room, its last parts give way whole, the weather first and
-  // then the season, rather than a part being cut: 'DAY 1 MIDDAY - EMBERFALL'. And the heading comes first: it is written
+  // then the season, rather than a part being cut: 'DAY 1 - EMBERFALL'. And the heading comes first: it is written
   // whole, and the year has the room that is left. A room was kept for the year and the heading had the rest: so a year
   // that had given way left 'THE WORLD HELD..' standing beside a gap (in a low window, always), and one that just fitted
   // its room cut the heading too: in the ordinary window whenever it rained, and on every dry afternoon. Where not even

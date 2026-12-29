@@ -59,14 +59,14 @@ The cog by the map, or **VIEW AND POPUPS** in the menu's own **SETTINGS** (**Esc
 | **QUEST POPUPS** | **OFF** (the default) or **ON** |
 | **MAP** | the map at the top right, **ON** or **OFF** |
 | **SOUND** | a bar: how loud, from nothing (**OFF**) to **100%**. It starts at **75%** |
-| **OTHERS' SOUNDS** | in a town you share: **ON** (the default), you hear what the others near you do, fainter the further off they are. **OFF**, they go about without a sound |
+| **OTHERS' SOUNDS** | in a town you share: **ON** (the default), you hear what the others near you do, their steps too, fainter the further off they are. **OFF**, they go about without a sound |
 | **MY HEALTH BAR** | the small bar over your own head when you are hurt: **ON** (the default) or **OFF**. Your wounds are on the card at the bottom left either way |
 | **FRAME CAP** | **60** (the default), **30**, or **NONE**. Fewer frames is lighter on a slow computer |
 | **WEATHER BLUR** | how rain and fog soften the screen, **ON** or **OFF** |
 
 ### Hardcore
 
-A new world is forged with its **LIVES**: **HARDCORE** or **UNLIMITED**. Hardcore is the default. A hardcore world has one life: when you fall, the world is gone. With unlimited lives you wake up again. It cannot be changed once the world has begun.
+A new world is forged with its **LIVES**: **HARDCORE** or **UNLIMITED**. Hardcore is the default. A hardcore world has one life: when you fall, the world is gone. With unlimited lives you wake up again. It cannot be changed once the world has begun. One thing does change it: once a friend has come in by the town's code the town belongs to all of you, and nobody's fall ends it any more. Whoever falls wakes again.
 
 Either way, a fall ends on a screen of its own: **YOU DIED**, and the day. With unlimited lives, **WAKE UP** goes on; **EXIT** goes to the home page.
 
@@ -173,7 +173,7 @@ The sanctuary is laid out in every world, a world from before it was made too, a
 
 The fire has eight levels, and every card shows where it stands as **FIRE: CAMPFIRE 2/8**. It is one of two ladders: the other is the town's (**TOWN: HAMLET 2/5**, see *The town's tiers*). Its light claims the land the town builds on, more of it at every level, and only lit ground can be built on. Each tier of the town past a camp makes it a little larger again. Click the hearth (or press **E** at it) for its card: a map of the land the next fire would claim, laid over the country, what it costs, why it cannot be raised yet if it cannot, and **RAISE**. The card also makes a salve, opens the page of your emberkin, and takes the road once there is one to take. Past a beacon, the fire also wants a council hall big enough to keep it, and the last two want things only the council can learn (see *The council*).
 
-![The hearth's card: FIRE: GREAT FIRE 3/8 and TOWN: HAMLET 2/5, the land's own ways, and RAISE: BEACON](pictures/hearth_ladders.jpg)
+![The hearth's card: FIRE: GREAT FIRE 3/8 and TOWN: HAMLET 2/5, the land the next fire would claim, and RAISE: BEACON with what it costs](pictures/hearth_ladders.jpg)
 
 | | The fire | It costs | Its land, in squares (across, and deep about the fire) | It also needs |
 | --- | --- | --- | --- | --- |
@@ -391,7 +391,7 @@ When the council sits idle, its card and **UPGRADES** say why in the same words:
 
 | Opens at | What it learns | It needs | What it does | It costs |
 | --- | --- | --- | --- | --- |
-| HAMLET | **CARTOGRAPHY** | a hamlet | the war table shows the whole country, and every place in it | 20 wood, 8 iron, 20 food |
+| HAMLET | **CARTOGRAPHY** | a hamlet | every place in the country is marked on your maps | 20 wood, 8 iron, 20 food |
 | HAMLET | **MUSTER ROLLS** | a hamlet | every barracks has room for two more | 40 wood, 6 iron, 30 food |
 | HAMLET | **DRILL SERGEANTS** | a hamlet | a squad is drilled a third faster | 30 wood, 10 iron |
 | VILLAGE | **PATHFINDERS** | a village | parties sent from the war table go and come back a third faster | 20 planks, 40 food |
@@ -510,7 +510,7 @@ None of this changes what the town makes, and none of it is saved. It is there s
 - **The right tool.** Each has the tool of their trade in hand: a farmer a hoe, a sawyer a saw, drawn through the mill's own log, a mason a mallet and a chisel at a block of stone, a smith a sledge at the anvil, a builder a hammer, a woodcutter an axe and a miner a pick.
 - **Builders** go to the store between blows for what the building is made of, and carry it back.
 - **Chores.** Those with no trade mend a gate that was hacked at (faster than it mends by itself, out of the same wood), and run water to a fire: every bucket thrown puts it out sooner. A fire takes a mender off the gate.
-- **Night is not idle.** Builders work on by lamplight (above), the smiths stay at the forge while it has an order, the council reads on while it learns, and recruits and beasts in training drill by torchlight at half pace while the hearth burns. At dusk the chronicle says what works on.
+- **Night is not idle.** Builders work on by lamplight (above), the smiths stay at the forge while it has an order, the council reads on while it learns, and recruits and beasts in training drill by torchlight at half pace while the hearth burns. At dusk the chronicle says what works on. (In a town that has risen nobody does.)
 - **The tavern** has an innkeeper at its door (one of your own, once someone keeps it as their post), and after dark some of the town stand drinking there before bed.
 - What is made, and how fast, is as it was: a yard counts its hands wherever they stand.
 
@@ -541,7 +541,7 @@ Nothing on the screen says any of this. The street shows it, and the chronicle t
 - **They can die.** Of an enemy's second blow, or of being hurt again at rough work (dusk, a storm, an empty store) before the first hurt has mended. The chronicle says so, they lie where they fell for a little while, and the whole town takes it hard.
 - **How they are in themselves.** Each of them carries a number that nothing shows. Every morning it moves toward where their life puts it: a happy home high, a glum one low (*Home, supper and lanterns*, above), and lower for an empty store and for a town where nothing new has been finished in days. A building finished, the fire raised, a festival and a raid beaten lift it at once. A death, a soldier fallen in a raid, a raid lost, bought off or hidden from, and a hurt of their own lower it.
 - **Your own blows.** Strike one of your people and they reel. They think much the less of you for it, and so does everyone near enough to see. A second blow soon after hurts them, as work would. Your blows never kill them, and a swing that lands on an enemy does not count.
-- **The town rises.** A town of five or more whose people are low in themselves, or where nothing new has been finished for about a week, may rise one morning. Nobody works. By day they run about the street with their fists in the air; at night they go home. Your squads walk to their posts and take no order (*The town has risen: the soldiers will not hear you.*). It ends the moment something new is finished (a lantern will do), the fire is raised, a festival is held or a raid is beaten; left alone it wears itself out in a day and a half. After it the town is in better heart for a while, and does not rise again for three days.
+- **The town rises.** A town of five or more whose people are low in themselves, or where nothing new has been finished for about a week, may rise one morning. Nobody works. By day they run about the street with their fists in the air; at night they go home. Your squads walk to their posts and take no order (*The town has risen: the soldiers will not hear you.*). Nobody goes on a mission for you either, the recruits stop their drill, and no smith or builder works on after dark. It ends the moment something new is finished (a lantern will do), the fire is raised, a festival is held or a raid is beaten; left alone it wears itself out in a day and a half. After it the town is in better heart for a while, and does not rise again for three days.
 - **Some leave.** Of a morning, now and then, someone takes to the road again: the newer they are and the worse they live, the likelier. Far fewer go than come. Of their own accord nobody goes from a town of fewer than five, and nobody who is hurt. They are off the roll at once, and walk out with a bundle on their back, on and on. Follow one, and they keep walking until they are in among trees; turn back, and they are gone once nobody can see them. Nobody vanishes where they stand. Whoever leaves for want of food goes the same way, and so does anyone sent away. Nobody new is given the name of one of the last few who went.
 - **One who means harm.** Very rarely (0.14% for each of them, four times a day, in a town of four or more, and never two at once) one of your people turns against the town. Nothing shows it. A few times a day, when nobody is near, they take from the store (the count simply drops), break part of a building that is going up, trample a field, or at night set a house alight. Should anyone see them at it (you, a soldier, the watch, anyone awake out of doors), they are caught: what they took goes back to the store, and they are sent away for good, walking out like anyone who leaves. If raiders get into the street first, they go over to them and fight in their colours.
 
@@ -814,7 +814,7 @@ Under a leader the badly hurt step back to mend whatever the squad's drill, hear
 - **RALLY**: your own voice. Those running turn round, and the hurt who had stepped back go into the line again, all but the worst of them. It can be called again after a while.
 - **FORMATION**: how they stand (see below).
 
-While the town is risen (*Hurt, heart and trouble*, above) the squads keep to their posts, and no order or rally is heard.
+While the town is risen (*Hurt, heart and trouble*, above) the squads keep to their posts, no order or rally is heard, and nobody can be sent out from the war table.
 
 Before you let go, **1**, **2** and **3** choose one squad, **4** the pack and **0** everyone, so one squad can hold the road while another goes round.
 
@@ -877,7 +877,7 @@ The land itself is grander than it was: three rivers cross it, with stone bridge
 
 **The fog, and the black of the map.** Over the ground itself a pale fog lies wherever nobody of yours has looked. On every map (the corner map, **M**, the war table and THE ROAD) the same ground is black, as if ink had run over it: no land, no river, no road and no place can be read through it. To find out, go and look, or send scouts. Both draw back from you as you walk (further with a hawk at your shoulder), from your soldiers, from the top of a watchtower, and from any stretch your scouts have put on the map; once drawn back, they stay back. The home vale is clear from the first.
 
-A place is marked on your maps once its own ground has been seen, or when it is yours. Stepping over the border of a land gives you its name and no more. What you have been told of is marked on the black too: a waystone you have lit, a place **WORD ON THE ROAD** names, a raid on its road. Once the council knows **CARTOGRAPHY**, the black is thinned so that the land shows through it, and every place is marked (the ground itself is still under its fog until somebody looks).
+A place is marked on your maps once its own ground has been seen, or when it is yours. Stepping over the border of a land gives you its name and no more. What you have been told of is marked on the black too: a waystone you have lit, a place **WORD ON THE ROAD** names, a raid on its road. Once the council knows **CARTOGRAPHY**, every place in the country is marked on the black. The land about it stays black until somebody looks.
 
 ![Far out on a fair day: as light as at home, with small birds down in the grass and butterflies over it](pictures/hearth_far.jpg)
 
@@ -900,6 +900,8 @@ A place you have cleared stays quiet for some days, and then somebody or somethi
 ### Old chests
 
 In every den, every barrow and every ruin stands an old chest bound with iron, and one stands before the fire of every stronghold. Nothing marks them and nobody tells you of them. A chest stays shut while anything of the place is about. Once the place is quiet, stand by the chest and hold **E** to open it. A stronghold's opens once the place is yours.
+
+![An old chest in a den gone quiet, just opened: the blade that was in it](pictures/hearth_old_chest.jpg)
 
 - **The first chest you ever open has a rare blade in it**, wherever it stands (see *Rare blades*).
 - **After that a blade is luck**, until you have had all four: about one den's chest in five has one, three ruins' in ten, two barrows' in five, and every stronghold's. They come in the order of the table under *Rare blades*.
@@ -987,7 +989,7 @@ Nobody else swims. Where water comes over ground they can walk, your people and 
 
 ### Grass, birds and berries
 
-Tall grass, flowers, ferns and reeds rustle and lie flat as you walk through them, and stand up again a few minutes later, swaying as they rise. Everything that grows sways in the wind, the trees too, and hard in a gale. Flowers come in many colours and sizes. Bushes come small and large, of several kinds: walk through one and it shakes and rustles, and is not flattened; the trees of a wood rustle as you push through them. Birds go over by day, one alone, a few in a line or a swarm of two dozen, of eight kinds and colours, and fly on until they are out of sight. Small birds come down by day where it is quiet, in every land, a robin or a sparrow in the vale and other kinds further out, and go up as you walk at them. Butterflies wander over the grass wherever there is no snow. Still water has its rings. Fish are shadows under it, the big ones only out in the deep. Now and then one leaps, most often far out, with a splash as big as the fish. One that comes down on a swimmer's head costs a little life and bounces off: it is never aimed at you, and it never takes the last of a life. The wind draws short strokes across the water, a few in a light air and many in a gale. There is no moon in the water; on some nights it lies silver in patches instead, and is brighter for it. A berry bush shows what is left on it, and stands bare once picked. Ore wants a pickaxe: iron tools from the forge.
+Tall grass, flowers, ferns and reeds rustle and lie flat as you walk through them, and stand up again a few minutes later, swaying as they rise. Everything that grows sways in the wind, the trees too, and hard in a gale. Flowers come in many colours and sizes. Bushes come small and large, of several kinds: walk through one and it shakes and rustles, and is not flattened; the trees of a wood rustle as you push through them. Birds go over by day, one alone, a few in a line or a swarm of two dozen, of eight kinds and colours, and fly on until they are out of sight. Small birds come down by day where it is quiet, in every land, a robin or a sparrow in the vale and other kinds further out, and go up as you walk at them. Butterflies wander over the grass wherever there is no snow. Still water has its rings. Fish are shadows under it, the big ones only out in the deep. Now and then one leaps, most often far out, with a splash as big as the fish. One that comes down on a swimmer's head costs a little life and bounces off: it is never aimed at you, and it never takes the last of a life. The wind draws short strokes across the water, a few in a light air and many in a gale. There is no moon in the water. On some days it lies silver in patches instead, a little by daylight and more after dark, and is brighter for it. A berry bush shows what is left on it, and stands bare once picked. Ore wants a pickaxe: iron tools from the forge.
 
 **Rocks.** Run straight on to a rock and you stumble: you keep your feet, and lose a little life and half a second's pace. The more weight you have on you (armour, a weapon, a shield, a full pack), the more it costs: 4 with empty hands, up to 16 fully laden. Walking on to a rock, or rolling over it, costs nothing, and a stumble never takes the last of a life.
 
@@ -999,7 +1001,7 @@ A tree is not there for ever. Now and then one near you creaks and comes down, m
 
 Game keeps clear of you. It is quick, but it can be caught, and falls to a few blows. Which beasts there are goes by the land: deer, hares and foxes in the vale; squirrels in the woods, up the nearest tree once they have got clear of you; wild goats on the crags and the moors; otters in the fens; badgers after dark; and in the snow the moose and its cows, the white fox and the white hare.
 
-A beast brought down while a warden is near lies where it fell with its meat on it. **Hold E** beside it to take the meat into your pack (what the pack has no room for goes to the store). The bigger the beast, the more: a bear 9, a moose 8 (its cow 7), a boar or a stag 5, a doe 4, a wild goat 3, a wolf or a badger 2, a hare, a fox, a squirrel or an otter 1. Left lying, it is lost after two minutes. A beast your people bring down with no warden near sends its meat straight to the store.
+A beast brought down while a warden is near lies where it fell with its meat on it. **Hold E** beside it to take the meat into your pack (what the pack has no room for goes to the store). The bigger the beast, the more: a bear 9, a moose 8 (its cow 7), a boar or a stag 5, a doe 4, a wild goat or a dire wolf 3, a wolf or a badger 2, a hare, a fox, a squirrel or an otter 1. Left lying, it is lost after two minutes. A beast your people bring down with no warden near sends its meat straight to the store.
 
 ### What walks out there
 
@@ -1045,7 +1047,7 @@ Where a place is kept (the crypt, the clearing, the reliquary and the lairs), it
 
 Out in the country, something worth stopping for comes along every little while: hardly ever more than twenty seconds of walking without it, and mostly sooner. Some of it stands by the roads from the first, one every so often along every road past the home vale. When a stretch of country has nothing left to show you, the road itself turns something up ahead of you, just past the edge of what you can see (along the road and round its bends, if you are going along one; straight on, if you are crossing it or off it). Come near one and it is on the corner map, and the chronicle has a line on what it is. Stand at it and hold **E**.
 
-![A waystone lit at dusk where the roads cross, the warden come up to it with the bear at heel](pictures/hearth_wayside.jpg)
+![A waystone lit at dusk where the roads cross, and the warden come up to it](pictures/hearth_wayside.jpg)
 
 | A place | What is done there |
 | --- | --- |
@@ -1078,7 +1080,7 @@ Lit, a waystone:
 
 **Taking the road.** At a lit waystone, or at the gate of a place you hold (or a stronghold you cleared, while it is quiet), hold **E** to **take the road**. At the hearth, click **TAKE THE ROAD** on its card (E there only opens the card). On the war table, a region with a lit waystone and a place the road goes have **TRAVEL HERE** while you stand where the road can be taken from (the town's ground, a lit waystone, a place of yours). A board shows where the road goes: the hearth first, then every lit waystone and every place you hold, nearest first, each by a name no other place has (*the barrow in Sallow Fell (husks)*, *the barrow by the old road*; in brackets, who held it) and how long the road would take; under the map, what waits at the one chosen, when you would be there and who goes with you. Choose one (click it, or the number keys, or the arrows) and **TAKE THE ROAD** (Enter). The day goes on as the road would take it (half as fast again as a walk, and never more than a quarter of a day), and you are there, with the squads following you, your emberkin and the beast at your heel. The road is not taken with foes at hand, nor while a raid is on the town. The day waits while the board is open.
 
-![THE ROAD, opened from the hearth's card: every place by a name of its own, who held it and the hours](pictures/hearth_travel.jpg)
+![THE ROAD, opened at a waystone: every place by a name of its own, and how long the road there takes](pictures/hearth_travel.jpg)
 
 Every world has its waystones and the places by its roads, a world from before too.
 
@@ -1249,7 +1251,7 @@ The other wardens empty them too, and carry off what was kept there.
 
 **M** opens the map of the country about you, and the day waits while you look. You see:
 
-- the land and its rivers and roads, and black ink over all that nobody of yours has seen (thinned once the council knows cartography);
+- the land and its rivers and roads, and black ink over all that nobody of yours has seen (with every place marked on it, once the council knows cartography);
 - the places whose ground has been seen, the waystones (lit, or cold once found), and the walls and a gateway on each road;
 - your fire, and raids on the road;
 - you, and an amber **!** on whatever wants you this moment: raiders at the fire, a ram, somebody carried off, a holding of yours under attack. With **QUEST POPUPS** on, a **gold flag** too, where the task at hand is.
@@ -1438,7 +1440,7 @@ The evening before a peace ends, the chronicle says so (*Ilse's peace ends at da
 
 ![Terms: sue for peace, or ask for them](pictures/hearth_terms.jpg)
 
-**Terms you can ask for.** On the war table every warden has **TERMS**: **SUE FOR PEACE** at their price (by their strength, more from the cruel) for four days with no raids; or **ASK FOR TERMS** at half the price, with the chance of a yes shown, answered by a rider within the day, and nothing paid until it is sealed. A cruel warden who means to pay you back sells no peace, and names a counter-offer instead. After a sack the winner is home with your stores for a day, and the war table says so; after a second sack, a House you are sworn to sends soldiers or a cart.
+**Terms you can ask for.** On the war table every warden has **TERMS**: **SUE FOR PEACE** at their price (by their strength, more from the cruel) for four days with no raids; or **ASK FOR TERMS** at half the price, with the chance of a yes shown, answered by a rider within the day, and nothing paid until it is sealed. (With a friend in the town it is sealed, and paid out of the store, the moment they say yes.) A cruel warden who means to pay you back sells no peace, and names a counter-offer instead. After a sack the winner is home with your stores for a day, and the war table says so; after a second sack, a House you are sworn to sends soldiers or a cart.
 
 **Their halls.** After a beaten raid the chronicle says whether their hall could be answered now (only when the odds there are at least fair, and the war table knows where it lies), or what it would take (*You'd want about 4 more under arms, or burn their stores first*).
 

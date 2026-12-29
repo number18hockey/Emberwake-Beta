@@ -69,7 +69,7 @@ function hCrewSite(f) {
 // after dark: is this one of those who stay out to build by a lamp (as many as the lit sites take)? 5-folk.js asks it
 // once a tick of each who would otherwise go home
 function hNightCrew(f) {
-  const P = HWORK.plan; if (!P || !P.sites.length || f.job || f.out || f.draft || f.st === 'come' || hRaidOn() || P.night >= P.most) return false;
+  const P = HWORK.plan; if (!P || !P.sites.length || f.job || f.out || f.draft || f.st === 'come' || hRaidOn() || hRevolt() || P.night >= P.most) return false;
   P.night++; return true;
 }
 // a pair of the town's hands at a building this tick (42-townlife.js hBuilder)
@@ -174,14 +174,14 @@ function hBldLit(key) {
   return hWorkLights().some(p => hRectGap(key, p[0], p[1]) <= Nn.lamp);
 }
 // how fast those in training drill now: by day in full; after dark by torchlight, while the hearth burns and no raid is
-// on, at night.train (6-army.js, 19-beasts.js, 81-muster.js)
-const hTrainK = () => G.dn > .3 ? 1 : HS.fire > 0 && !HS.low && !hRaidOn() ? hSatNight('train') : 0;   // (9.11: more in fur cloaks: 88-satchel.js)
+// on, at night.train (6-army.js, 19-beasts.js, 81-muster.js). Not at all while the town is risen
+const hTrainK = () => hRevolt() ? 0 : G.dn > .3 ? 1 : HS.fire > 0 && !HS.low && !hRaidOn() ? hSatNight('train') : 0;   // (9.11: more in fur cloaks: 88-satchel.js)
 // the forge has an order in its line: its smiths stay at it after dark (5-folk.js), and work it if the bloom runs out
 const hForgeBusy = () => hOrders().some(o => hStation(o) === 'forge');
-const hNightSmith = f => !!f.job && !f.out && !!HS.lots[f.job] && HS.lots[f.job].k === 'forge' && !hRaidOn() && hForgeBusy();
+const hNightSmith = f => !!f.job && !f.out && !!HS.lots[f.job] && HS.lots[f.job].k === 'forge' && !hRaidOn() && !hRevolt() && hForgeBusy();
 // dusk: what works on through the night is said once, when there is anything to say (and not on a town opened in the dark)
 function hNightTell() {
-  const S = HS, night = G.dn <= .3, was = HWORK.nightW === WORLD.id ? HWORK.night : undefined; HWORK.night = night; HWORK.nightW = WORLD.id; if (!night || was !== false || !S.fire) return;   // (another town opened: its first tick says nothing)
+  const S = HS, night = G.dn <= .3, was = HWORK.nightW === WORLD.id ? HWORK.night : undefined; HWORK.night = night; HWORK.nightW = WORLD.id; if (!night || was !== false || !S.fire || hRevolt()) return;   // (another town opened: its first tick says nothing. Nor is there anything to say while the town is risen: nobody works)
   const on = hSites().filter(k => !hFellWait(k)), lit = on.filter(hBldLit), dark = on.filter(k => !hBldLit(k));
   if (lit.length) hSay('Night: by lamplight the builders work on at ' + hNamesSaid(lit) + ', at ' + hSatPace(hSatNight('build')) + '.', '#ffd35a');
   if (dark.length) hSay(cap1(hNamesSaid(dark)) + (dark.length > 1 ? ' wait' : ' waits') + ' for daylight: no lamp near ' + (dark.length > 1 ? 'them' : 'it') + '. Your own hands count at any hour.', HUI.dim);
@@ -194,6 +194,7 @@ function hNightTell() {
 function hNightWords() {
   const S = HS, W = HWORK; if (!S || !S.fire || G.dn > .3) return null;
   if (W.nwW === WORLD.id && TOWN.t - W.nwT >= 0 && TOWN.t - W.nwT < BALANCE_CONFIG.hud.night) return W.nw; W.nwW = WORLD.id; W.nwT = TOWN.t;
+  if (hRevolt()) return W.nw = ['NIGHT: the town is risen', ['nobody works until it is over: your own hands count at any hour']];
   const on = hSites().filter(k => !hFellWait(k)), lit = on.filter(hBldLit), raid = hRaidOn();
   const tr = hTrainK() > 0 && (S.army.some(a => a.tr > 0 && !a.aw) || S.beasts.some(b => b.tr > 0)), sm = !raid && hForgeBusy() && !!hKindOn('forge'), rs = !!S.res && hHallLv() > 0;
   const bw = !on.length ? '' : lit.length === on.length ? 'builders work by lamplight' : lit.length ? 'some builders work by lamplight' : 'builders rest until dawn';

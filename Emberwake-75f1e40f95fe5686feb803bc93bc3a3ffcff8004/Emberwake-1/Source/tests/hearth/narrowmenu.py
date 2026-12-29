@@ -8,8 +8,8 @@ At six desk windows and six phones, and in the ordinary window, for each page: i
 plate and button of it is on the screen; nothing lies on anything; no sentence stops short; and no heading is cut to dots.
 (The menu's heading was: it read 'THE WORLD HELD..', in a low window and on a phone held sideways because the day beside it
 kept room for words it did not say, and in a wide one whenever the day with its season just fitted the room kept for it.)
-The menu's head is looked at at every hour's word of each of the four seasons, dry and in rain: the heading is whole,
-and the day is there, with as much after it as there is room for and nothing cut.
+The menu's head is looked at by day and by night in each of the four seasons, dry and in rain: the heading is whole,
+and the day is there, with as much after it as there is room for and nothing cut. (It names no hour: the light does.)
 
 On the home page's settings, what the line under the card says of each setting is said whole, under the card and on the
 screen. (It was one line cut to the screen's width: what TOWN MARKS does was cut to dots in every window, and on a phone
@@ -20,7 +20,7 @@ And on a phone the end of a life is shut by its own buttons alone, as at a desk,
 shuts it: the phone's own CLOSE is not there. (It was, and a press on it put the page away for one moment and no more.)
 
     python3 tests/hearth/narrowmenu.py [desks] [phones] [640x900] ...   (the desk windows, the phones, or some sizes; with none named, all of them)"""
-import sys, os, json
+import sys, os, json, re
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'helpers')); sys.path.insert(0, HERE)
 want = sys.argv[1:]; sys.argv = sys.argv[:1]   # (narrow.py takes the command line for its own when it is taken in)
@@ -53,25 +53,25 @@ TOWN_PAGES = [
     ('the end of a life, hardcore', "closeUI(); HCALM.dead = { day: hTownDay(), hard: true }; UI.open = 'hdead'; 1", "UI.open === 'hdead'"),
 ]
 AWAY = "closeUI(); HCALM.dead = null; 0"
-# (rain, so that the day beside the menu's heading says all it ever says: 'DAY 1 MORNING - EMBERFALL - RAIN'; and clear skies)
+# (rain, so that the day beside the menu's heading says all it ever says: 'DAY 1 - EMBERFALL - RAIN'; and clear skies)
 RAIN, CLEAR = "HWX.k = 'rain'; HWX.amt = 1; 0", "HWX.k = 'clear'; HWX.amt = 0; 0"   # (9.1: the Hearth's own sky, 65-weather.js; it was the old game's unseen weather)
 # the menu's head: what its cards' headings say, and the day written on the menu (not the one in the bar over the town)
 HEAD = """(() => { const C = __K.cards.filter(k => k.id === 'pause'), on = t => C.some(k => t.q[0] >= k.q[0] && t.q[0] + t.q[2] <= k.q[0] + k.q[2] && t.q[1] >= k.q[1] && t.q[1] + t.q[3] <= k.q[1] + k.q[3]);
   return { heads: [...new Set(C.flatMap(k => k.fit))], day: [...new Set(__T.T.filter(t => on(t) && /^DAY \\d/.test(t.s)).map(t => t.s))], yl: hYearLine() }; })()"""
 
 
-HOURS = [(.03, 'DAWN'), (.1, 'MORNING'), (.3, 'MIDDAY'), (.45, 'AFTERNOON'), (.6, 'DUSK'), (.8, 'NIGHT')]   # (the clock, and its word: 16-hearth/8-panels.js hHourWord)
+HOURS = [(.1, 'MORNING'), (.8, 'NIGHT')]   # (the clock, and its word, 16-hearth/8-panels.js hHourWord: the menu names no hour)
 
 
 def seasons(t):
-    """The menu's head at every hour's word of each season of the year, dry and in rain: gives what is wrong, and how many
-    days were looked at."""
+    """The menu's head in each season of the year, by day and by night, dry and in rain: gives what is wrong, and how many
+    times it was looked at."""
     was = t.js("[G.days, G.clock]"); found, n = [], 0; MENU('SETTINGS')(t); stand(t)
     for k in range(4):
         for clock, word in HOURS:
             for wet in (RAIN, CLEAR):
                 t.js("G.days = %d * SEASON_DAYS + .2; G.clock = %s; 0" % (k, clock)); t.js(wet); t.js("__K.cards.length = 0; 0"); t.js("__tidy()"); h = t.js(HEAD); n += 1
-                if (' %s - ' % word) not in h['yl'] or h['yl'].endswith(' - RAIN') != (wet == RAIN): found.append(['the day as the test set it', h['yl']])
+                if word in h['yl'] or not re.match(r'DAY \d+ - [A-Z]', h['yl']) or h['yl'].endswith(' - RAIN') != (wet == RAIN): found.append(['the day as the test set it', h['yl']])
                 if not any(s.endswith('THE WORLD HELD STILL') for s in h['heads']) or any(s.endswith('..') for s in h['heads'] + h['day']) or len(h['day']) != 1 or not h['yl'].startswith(h['day'][0]): found.append([h['yl'], h['heads'], h['day']])
     t.js("G.days = %s; G.clock = %s; 0" % (json.dumps(was[0]), json.dumps(was[1]))); t.js(RAIN)
     return found, n
@@ -171,7 +171,7 @@ def walk(S, phone):
         sn = seasons(t)
         t.js(AWAY); t.js(CLEAR); t.look()
         t.check('%s: the menu and each of its tabs, the settings by the map, the manual and the end of a life (%d pages): every word and button on the screen, nothing on anything else, no sentence short and no heading cut to dots' % (tag, n), n >= 6 and not found, found[:4])
-        t.check("%s: at every hour's word of every season, dry and in rain (%d days), the menu's heading is whole, and the day stands by it with nothing cut" % (tag, sn[1]), sn[1] == 48 and not sn[0], [len(sn[0])] + sn[0][:2])
+        t.check("%s: in every season, by day and by night, dry and in rain (%d looks), the menu's heading is whole, and the day stands by it with nothing cut and no hour named" % (tag, sn[1]), sn[1] == 16 and not sn[0], [len(sn[0])] + sn[0][:2])
     if phone: t.resize(*S[0]); t.step(3); fall(t, '%dx%d phone' % S[0])
     # the home page, with a town kept: the page, and each page it leads to
     t.js("G.dirty = true; saveWorld(true)"); t.pg.wait_for_timeout(600); t.js("quitToTitle()"); t.pg.wait_for_function("G.state === 'title'", timeout=20000); t.look()

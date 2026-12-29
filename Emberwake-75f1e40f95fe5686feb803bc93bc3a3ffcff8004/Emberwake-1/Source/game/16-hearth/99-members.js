@@ -218,7 +218,7 @@ for (const n in HMEM_ASK) {
   };
 }
 // ---------------- hearing one another ----------------
-// What another member's warden does that makes a sound (their steps through the grass, a roll, a blow turned on the
+// What another member's warden does that makes a sound (their steps, on grass, stone or snow, a roll, a blow turned on the
 // shield, a salve, the strokes of their work, a thing picked up) is heard in your game as it would come across that much
 // ground: whole beside you, fainter with every step between, and nothing past HEAR.far. Each game says what its own
 // warden sounded, by name ('Hsnd': only the names of HEAR_N, and only while somebody stands near enough to hear it), and
@@ -226,7 +226,7 @@ for (const n in HMEM_ASK) {
 // each game's own: off, the others go about without a sound, as they did. (Their blows, their swimming and their falls
 // were heard already, where they are on the screen: 98-together.js hCoSetSt, 66-lands.js hSwimSee)
 const HEAR = { near: 40, far: 320, gap: 140, own: 0, last: {} };
-const HEAR_N = new Set(['rustle', 'step', 'dodge', 'guard', 'heal', 'pickup']);
+const HEAR_N = new Set(['rustle', 'step', 'dodge', 'guard', 'heal', 'pickup', 'footgrass', 'footearth', 'footleaf', 'footsnow', 'footstone', 'footwood', 'footmud', 'footwade']);   // (foot...: 97-small.js hTinyFoot)
 function hHearOn() { return SETTINGS.hHear !== false; }
 // how loud a thing at (x, y) comes to your own ears: 1 beside you, 0 out of earshot
 function hHearK(x, y) { const c = HU.cmd; if (!c) return 0; const d = hypot(x - c.x, y - c.y); if (d <= HEAR.near) return 1; if (d >= HEAR.far) return 0; const k = 1 - (d - HEAR.near) / (HEAR.far - HEAR.near); return k * k; }
@@ -239,7 +239,7 @@ function sfxFar(n, k, cd = 60) {
 // what is sounded while your own warden's tick runs, while its body does what a fight asks of it (a roll, a blow turned),
 // at a thing it works or picks up, with a salve taken, or as the grass goes down under its own feet, is your warden's doing
 const hHearOwn = f => function () { HEAR.own++; try { return f.apply(this, arguments); } finally { HEAR.own--; } };
-hWardenTick = hHearOwn(hWardenTick); hCmdBrain = hHearOwn(hCmdBrain); hInteract = hHearOwn(hInteract); hUseSalve = hHearOwn(hUseSalve);
+hWardenTick = hHearOwn(hWardenTick); hCmdBrain = hHearOwn(hCmdBrain); hInteract = hHearOwn(hInteract); hUseSalve = hHearOwn(hUseSalve); hTinyFeet = hHearOwn(hTinyFeet);
 { const f0 = hNatTread; hNatTread = function (u, me) { if (!me) return f0(u, me); HEAR.own++; try { return f0(u, me); } finally { HEAR.own--; } }; }
 { const f0 = sfx; sfx = function (n, cd) { if (HEAR.own > 0 && HEAR_N.has(n)) hHearTell(n); return f0.apply(this, arguments); }; }
 // your own warden sounded n: said to whoever stands in earshot (a name at most once in HEAR.gap of a second's thousandths)
