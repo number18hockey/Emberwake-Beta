@@ -95,7 +95,7 @@ function hearthRenderOver(al) {
   if (x1 > mid - 900 && x0 < mid + 900 && y1 > -60 && y0 < 380) hTownList(list, lights, shine, x0, x1); flames(0);
   hThingsList(list, lights, x0, x1, y0, y1); hMountList(list, x0, x1, y0, y1); hNatList(list, x0, x1, y0, y1);   // (the mountains: 66-lands.js; the grass, the flowers and the leaves: 67-nature.js)
   { const n = lights.length; hSitesList(list, lights, shine, x0, x1, y0, y1); flames(n); } hWildList(list, lights, shine, x0, x1, y0, y1); hSanctList(list, lights, shine, x0, x1, y0, y1); hWayList(list, lights, shine, x0, x1, y0, y1); hArmyList(list, x0, x1, y0, y1);
-  hExploreList(list, lights, x0, x1, y0, y1); hEndList(list, lights, x0, x1, y0, y1);   // (the mule, the outposts and their carts: 60-explore.js; the camp: 61-modes.js; a rift: 62-endgame.js)
+  hExploreList(list, lights, x0, x1, y0, y1); hChestList(list, x0, x1, y0, y1);   // (the mule, the outposts and their carts: 60-explore.js; the camp: 61-modes.js; the old chests: 95-loot.js)
   hTwistList(list, lights);   // (4.9: a ram at the gate: 78-twists.js)
   hWornList(list, x0, x1, y0, y1);   // (the milestones of the old road: 97-worn.js)
   for (const f of S.folk) {

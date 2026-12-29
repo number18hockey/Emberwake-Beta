@@ -176,9 +176,6 @@ t.check('a click on GO TO THE FORGE: the card is put away, and the forge\'s card
 t.shot('victory_forge.png')
 if t.js("!!TOWN.sel"):
     t.key('Escape'); t.step(2)
-# (the rift the taking calls up, 62-endgame.js: it tears open only once the card is closed, and comes on its own)
-r = t.js("FRAMES(400)")
-t.check('the shadow rift the taking called up waited for the card to be closed, and comes after it on its own', all('RIFT' not in k for k, n in s1) and [k for k, n in shown(r['seq'])] == ['banner: A SHADOW RIFT TEARS OPEN'] and r['most'] <= 1, [s1, shown(r['seq'])])
 
 # ---------------- kept: the armoury and the strongroom, still to break open ----------------
 arm = [p for p in GEO['loot'] if p[0] == 'armory'][0]

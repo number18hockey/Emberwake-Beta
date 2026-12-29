@@ -243,8 +243,7 @@ const HGOAL = [
   ['den', () => hGoalDen()],
   ['tower', () => { const g = HS.raids ? hGoB('tower', 'RAISE', 'someone up high sees a raid sooner, tells you what is in it, and shoots') : null; return g && !g.fire && !g.noroom ? g : null; }, 1],   // (an urgent one that fits nowhere waits: it never puts the raise of the fire on top)
   ['gate', () => HS.raids || hWallLv() || hGateGoing() ? hGoalGate() : null, 1],   // (8.7: and once a gate stands or goes up, until both roads are shut)
-  ['kennel', () => HS.told.kennel ? null : hGoB('kennel', 'BUILD', 'what lived in a den you have cleared can be brought home and tamed', { opt: 1 })],
-  ['young', () => hHas('kennel') && !HS.beasts.length && !HS.told.beast ? { t: 'BRING A YOUNG ONE HOME', s: 'a den you have cleared has one left alone in it, for a few days. it wants meat from your pack: hunt on the way' } : null],
+  ['kennel', () => HS.told.kennel ? null : hGoB('kennel', 'BUILD', 'a hound, a boar or a bear of your own, to go with you or to keep the gate', { opt: 1 })],
   ['mine', () => hGoB('mine', 'DIG', 'its folk bring ore in from the hills. you can dig it yourself too')],
   ['table', () => HS.told.table ? null : { t: 'LOOK AT THE WAR TABLE', s: hTableWay() + ': the whole country, who holds what, and where a squad could be sent without you', hint: mobileDevice ? 'WAR TABLE opens it' : hKeyLetter('map') + ' opens the map; ' + hKeyLetter('board') + ', the war table' }],   // (6.8: one tab over the map: 97-map.js. 6.5: the letters from the key table)
   ['sawmill', () => hGoB('sawmill', 'BUILD', 'two wood make a plank. the better buildings all want planks')],
@@ -264,7 +263,7 @@ const hBook = () => hKey('upgrades');   // (the upgrade trees, in the ledger: 46
 
 // what to do next, while the town is young: the first step not done, never one passed (bar the urgent ones)
 function hGoal() {
-  if (!HS || !HS.told) return null; const T = HS.told; if (HS.army.length && !T.trained) T.trained = 1; let far = T.gf ? HGOAL.findIndex(q => q[0] === T.gf) : -1, g = null, at = -1;
+  if (!HS || !HS.told) return null; const T = HS.told; if (T.gf === 'young') { T.gf = 'kennel'; T.gft = ''; } if (HS.army.length && !T.trained) T.trained = 1; let far = T.gf ? HGOAL.findIndex(q => q[0] === T.gf) : -1, g = null, at = -1;
   for (let i = 0; i < HGOAL.length; i++) {
     const q = HGOAL[i]; if (i < far && !q[2]) continue;
     const r = q[1](); if (!r) continue; g = r; at = i; break;

@@ -2,12 +2,12 @@
 # one true town, and what comes of it is theirs. Two pages joined by a wire worked by hand (helpers/wire.py), QUEST
 # POPUPS off, as the game comes.
 #
-# In parts, all of them by default: python3 tests/hearth/together4.py places wild road gates rift town
+# In parts, all of them by default: python3 tests/hearth/together4.py places wild road gates chest town
 import json, sys
 import os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
 from wire import Wire
 
-PARTS = sys.argv[1:] or ['places', 'wild', 'road', 'gates', 'rift', 'town']
+PARTS = sys.argv[1:] or ['places', 'wild', 'road', 'gates', 'chest', 'town']
 bad = errs = 0
 
 
@@ -248,7 +248,7 @@ if 'gates' in PARTS:
     if c:
         stand(w, g, c['x'], c['y'], 60)
         h.evaluate("c => { const V = HSITE.live[c.id]; if (V) { for (const u of V.units) u.calm = 1; } for (const u of HU.list) if (u.team !== 0) { u.x = u.px = u.x; u.dm = 0; } }", c)
-        g.evaluate("HU.cmd.maxhp = HU.cmd.hp = 9000; HU.cmd.stam = 100; 0")
+        g.evaluate(SAFE); g.evaluate("HU.cmd.stam = 100; 0")
         g0 = h.evaluate("c => hCastleGateHp(HC.sites[c.id], hCastleOf(HC.sites[c.id]))", c)
         g.evaluate("c => { const u = HU.cmd; u.x = u.px = c.x; u.y = u.py = c.y; }", c)
         for _ in range(12):
@@ -279,36 +279,25 @@ if 'gates' in PARTS:
         w.check("... and the banner a friend raises there is the town's", own == [True, True], [lab, own])
     over(w)
 
-if 'rift' in PARTS:
-    # ---- a rift: woken by a friend at its heart, and it goes on while they stand in it, the host at home
+if 'chest' in PARTS:
+    # ---- an old chest: each opens it for themselves, and each has a blade out of it
     w = Wire(setup=STILL)
     h, g = w.host, w.guest
     h.evaluate(CALM)
-    h.evaluate("(() => { const u = HU.cmd; u.x = u.px = hMid(); u.y = u.py = HPLAN.fire + 60; hRiftOpen(HS); G.dirty = true; })()")
-    w.town()
-    # (the host waits on the far side of the town: some worlds open their first rift close by)
-    r = h.evaluate("(() => { const R = HS.endg.rift, u = HU.cmd; if (!R) return null; u.x = u.px = hMid() + (R.x > hMid() ? -500 : 500); return { x: R.x, y: R.y, d: hypot(R.x - u.x, R.y - u.y), leave: BALANCE_CONFIG.rift.leave }; })()")
-    if r:
-        g.evaluate("HU.cmd.maxhp = HU.cmd.hp = 90000; 0")
-        lab = stand(w, g, r['x'], r['y'] + 14, 40)
-        g.evaluate("() => { pressed[HKEY.use] = true; keys[HKEY.use] = true; }")
-        g.evaluate("tick()")
-        g.evaluate("() => { pressed[HKEY.use] = false; keys[HKEY.use] = false; tick(); }")   # (a tap: with a stone to break in reach as well, it counts as the key comes up)
-        q = g.evaluate("() => { const A = TOWN.ask; if (!A || !A.rift) return ''; const o = A.opts[0]; TOWN.ask = null; o[1](); return o[0]; }")
-        w.run(60)
-        st = [p.evaluate("HS.endg.rift && HS.endg.rift.st") for p in (h, g)]
-        w.check("a rift a friend wakes is awake in the one town", q == 'STEP IN' and st == ['on', 'on'], [r, lab, q, st])
-        for _ in range(8):
-            g.evaluate("r => { const u = HU.cmd; u.x = u.px = r.x; u.y = u.py = r.y + 30; u.hp = u.maxhp = 90000; }", r)
-            w.run(40, 10)
-        st = [p.evaluate("HS.endg.rift && [HS.endg.rift.st, HS.endg.rift.wave]") for p in (h, g)]
-        n = [p.evaluate("HU.list.filter(u => u.rift && !u.dead && !u.gone).length") for p in (h, g)]
-        w.check("... and it goes on while the friend stands in it, though the host is far off", bool(st[0]) and st[0][0] == 'on' and st[0][1] >= 1 and st[0] == st[1] and r['d'] > r['leave'] + 40, [st, n])
-        w.check("... with the same of the dark in both games", n[0] > 0 and n[0] == n[1], n)
-        g.evaluate("(() => { const u = HU.cmd; u.x = u.px = hMid(); u.y = u.py = HPLAN.fire + 40; })()")
-        w.run(60)
-        st = h.evaluate("HS.endg.rift ? HS.endg.rift.st : 'gone'")
-        w.check("... and once they have walked out of it, it closes over what came out", st == 'open', st)
+    g.evaluate(SAFE)
+    c = h.evaluate("""(() => { const q = hChests().find(q => q.s.kind === 'den' && !hCastleOf(q.s)); if (!q) return null; const L = hLandOf(q.s); L.c = max(.01, r2(worldDays())); L.n = 0; L.left = null; hDirty(); return { id: q.s.id, x: q.x, y: q.y }; })()""")
+    if c:
+        HAS = "id => [HS.gear.r | 0, hChestOf(HC.sites[id]).open, HU.cmd.kit]"
+        w.town()
+        lab = stand(w, g, c['x'], c['y'] + 8, calm=True)
+        hold(w, g, 90)
+        r = [q.evaluate(HAS, c['id']) for q in (h, g)]
+        w.check("a friend opens an old chest: the blade in it is in their hand", lab == 'open the old chest' and r[1] == [1, True, 'skyglass'], [lab, r])
+        w.check("... and the host's own chest is as it was, and so is the host's hand", r[0][:2] == [0, False] and r[0][2] != 'skyglass', r)
+        lab = stand(w, h, c['x'], c['y'] + 8, calm=True)
+        hold(w, h, 90)
+        r = [q.evaluate(HAS, c['id']) for q in (h, g)]
+        w.check("... the host finds a blade of their own in it", lab == 'open the old chest' and r == [[1, True, 'skyglass'], [1, True, 'skyglass']], [lab, r])
     over(w)
 
 if 'town' in PARTS:

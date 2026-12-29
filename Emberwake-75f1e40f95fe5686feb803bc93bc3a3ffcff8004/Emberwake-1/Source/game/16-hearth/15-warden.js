@@ -19,8 +19,8 @@ const HWD = { near: null, act: null, danger: 0, hot: 0, fade: 0, fall: 0, combo:
 const HGEAR_W = [{ n: 'A CLUB', kit: 'club', it: 'wood_club', dm: 1 }, { n: 'COPPER SWORD', kit: 'sword', it: 'copper_shortsword', dm: 1.15, c: [0, 0, 6], forge: 1 }, { n: 'IRON SWORD', kit: 'sword', it: 'iron_sword', dm: 1.5, c: [0, 0, 18], forge: 2 }, { n: 'STEEL SWORD', kit: 'sword', it: 'steel_sword', dm: 1.9, c: hC({ iron: 10, steel: 14 }), forge: 3 }];
 const HGEAR_A = [{ n: 'NO ARMOUR', arm: 0 }, { n: 'LEATHER', arm: .15, c: [10, 0, 2], forge: 1 }, { n: 'MAIL', arm: .3, c: [0, 0, 20], forge: 2 }, { n: 'PLATE', arm: .42, c: hC({ iron: 12, steel: 20 }), forge: 3 }];
 const HGEAR_S = { n: 'A SHIELD', c: [10, 0, 4], forge: 1 }, HGEAR_SALVE = { n: 'SALVE', c: [1, 0, 0, 0], food: 4 }, HGEAR_POT = { n: 'FIRE POT', c: [2, 0, 0, 2], forge: BALANCE_CONFIG.siege.pot.forge };   // (4.7: the bloomery makes them)
-// what is carried and worn, as a save has it, made safe (the town's own: 1-hearth.js; a friend's kit: 98-together.js). e: the edge on the blade, 1 sharp to 0 blunt (96-arms.js)
-const hGearLoad = g => ({ w: clamp(g.w | 0, 0, HGEAR_W.length - 1), a: clamp(g.a | 0, 0, HGEAR_A.length - 1), sh: g.sh ? 1 : 0, salve: clamp(g.salve | 0, 0, 9), pots: clamp(g.pots | 0, 0, 9), t: clamp(g.t | 0, 0, HTOOL.length - 1), lad: clamp(g.lad | 0, 0, 9), e: clamp(num(g.e, 1), 0, 1) });
+// what is carried and worn, as a save has it, made safe (the town's own: 1-hearth.js; a friend's kit: 98-together.js). e: the edge on the blade, 1 sharp to 0 blunt (96-arms.js). r: the rare blade in hand, 0 none; ch: the old chests opened (95-loot.js)
+const hGearLoad = g => ({ w: clamp(g.w | 0, 0, HGEAR_W.length - 1), a: clamp(g.a | 0, 0, HGEAR_A.length - 1), sh: g.sh ? 1 : 0, salve: clamp(g.salve | 0, 0, 9), pots: clamp(g.pots | 0, 0, 9), t: clamp(g.t | 0, 0, HTOOL.length - 1), lad: clamp(g.lad | 0, 0, 9), e: clamp(num(g.e, 1), 0, 1), r: clamp(g.r | 0, 0, HBLADES.length - 1), ch: hChestLoad(g.ch) });
 // what lies about to be gathered: res, how much a load is, how many loads, ticks for a load, days until it is there again (0: never)
 const HNODE = {
   log: { res: 'wood', per: 4, of: 3, t: 44, lab: 'cut wood', snd: 'chop', back: 3 }, stone: { res: 'stone', per: 3, of: 3, t: 52, lab: 'break stone', snd: 'mine', back: 4 },
@@ -89,8 +89,8 @@ function hCmdMake(x, y) {
 }
 // what you carry and wear, as the unit and its picture have it
 function hCmdGear() {
-  const u = HU.cmd, g = HS.gear, key = g.w + ':' + g.a + ':' + g.sh + ':' + HS.fire + ':' + HWD.perk.hp + ':' + G.skin + ':' + hWardenKey(); if (!u || key === HWD.gkey) return; HWD.gkey = key;
-  const W = HGEAR_W[g.w], k = u.maxhp ? u.hp / u.maxhp : 1; u.kit = W.kit; u.dm = W.dm * (1 + BALANCE_CONFIG.econ.warden.dmFire * HS.fire) * hWardenDm(); u.arm = HGEAR_A[g.a].arm + hWardenArm(); u.maxhp = 100 + BALANCE_CONFIG.econ.warden.hpFire * HS.fire + HWD.perk.hp + hWardenHp(); u.hp = max(1, round(u.maxhp * k)); u.wsh = g.sh ? 1 : 0;   // (hWarden*: the rare works and the heirlooms. 60-explore.js, 62-endgame.js)   // (a shield: the guard holds longer, and it takes arrows. 50-combat.js)
+  const u = HU.cmd, g = HS.gear, key = g.w + ':' + (g.r | 0) + ':' + g.a + ':' + g.sh + ':' + HS.fire + ':' + HWD.perk.hp + ':' + G.skin + ':' + hWardenKey(); if (!u || key === HWD.gkey) return; HWD.gkey = key;
+  const W = hBlade(g), k = u.maxhp ? u.hp / u.maxhp : 1; u.kit = W.kit; u.dm = W.dm * (1 + BALANCE_CONFIG.econ.warden.dmFire * HS.fire) * hWardenDm(); u.arm = HGEAR_A[g.a].arm + hWardenArm(); u.maxhp = 100 + BALANCE_CONFIG.econ.warden.hpFire * HS.fire + HWD.perk.hp + hWardenHp(); u.hp = max(1, round(u.maxhp * k)); u.wsh = g.sh ? 1 : 0;   // (hWarden*: the rare works and the heirlooms. 60-explore.js, 62-endgame.js)   // (a shield: the guard holds longer, and it takes arrows. 50-combat.js)
   u.look = hLookMan(SK[G.skin] || SK[0], IT[W.it] && IT[W.it].held ? IT[W.it] : null, g.sh ? IT.shield : null, { kit: 'sword' });
 }
 // which way the keys (or the thumb) say to go
@@ -185,18 +185,18 @@ function hNearScan() {
     if (!S.fire) put(hMid(), HPLAN.fire + 2, 26, { label: S.stock.wood + S.pack.wood >= 6 ? 'strike the spark' : 'the hearth is cold: it wants 6 wood', no: S.stock.wood + S.pack.wood < 6, ref: 'hearth', h: 30, act: () => { hBank(true); hRaiseFire(); } });
     else hHearthNear(put);   // (press: its card, or your load into the store. hold, at night: rest until dawn. Never the road: 8.12. 69-first-hour.js)
   }
-  if (typeof hSiteNear === 'function') hSiteNear(put); if (typeof hBeastNear === 'function') hBeastNear(put);
+  if (typeof hSiteNear === 'function') hSiteNear(put); if (typeof hBeastNear === 'function') hBeastNear(put); hChestNear(put);   // (an old chest: 95-loot.js)
   // (2.8: a building going up: hold E at it and your hands count for more. Above 'talk to': the work comes first. Any of
   // the queue, wherever it was laid out, inside the ring drawn round it; a little outside it, grey words say to come
   // closer. And a gate that wants mending: hold E at it. 91-builders.js)
   hBuildNear(put); hGateNear(put);
   if (typeof hWildNear === 'function') hWildNear(put); if (typeof hSanctNear === 'function') hSanctNear(put); if (typeof hWayNear === 'function') hWayNear(put); if (typeof hBindNear === 'function') hBindNear(put);   // (the wild places, and a beast that can be bound: 30, 31)
-  hTwistNear(put);   /* (4.9: set a ram alight: 78-twists.js) */ hExploreNear(put); hEndNear(put);   // (the mule, an outpost to claim: 60-explore.js; the camp, 61-modes.js; a rift's heart, 62-endgame.js)
+  hTwistNear(put);   /* (4.9: set a ram alight: 78-twists.js) */ hExploreNear(put);   // (the mule, an outpost to claim: 60-explore.js; the camp, 61-modes.js)
   const best = HWD.near = hNearPick(C); if (HWD.act && (!best || best.ref !== HWD.act.n)) HWD.act = null;
 }
 // (6.7) which of the things in reach E is for. The goal's own thing comes first (BALANCE_CONFIG.prompt.goal: its action
 // beats the road); then everything as near as it counts (its bias); a word with someone, patting the dog, or the road from
-// a place that is yours or quiet (a cub may be waiting there), only where there is nothing else to do; a thing that can't be done now (grey) only where nothing can. Two that overlap share the
+// a place that is yours or quiet (an old chest may be waiting there), only where there is nothing else to do; a thing that can't be done now (grey) only where nothing can. Two that overlap share the
 // key: a held thing takes a quick press of the other (tap), and a thing done at once takes a hold of the other (held),
 // both said under the prompt; anything else that close is named there, so nothing in reach hides another
 const HNEAR_IDLE = /^(talk to |pat the |take the road from (?!the waystone))/;

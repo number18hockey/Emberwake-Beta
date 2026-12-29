@@ -792,32 +792,17 @@ const BALANCE_CONFIG = {
     heart: 1,   // and ember-hearts into the satchel
     bonus: { fire: .25, relics: 1, ember: 5, heart: 1 }   // more for how well it went: relics if the dark took less than fire of the fuel and never put it out; ember if no roof was lost; ember-hearts if the champion fell
   },
-  // ---- the Shadow Rift (62-endgame.js) ----
-  // fire: the town level that opens it (or a stronghold taken); r: how far its broken walls stand from its heart; waves:
-  // how many; n: [foes in a wave at the first depth, more each depth, at most]; hp, dm: so much harder each depth past the
-  // first; seal: ticks of E to seal its heart; leave: walk this far from it and it throws you out; reward: by depth
-  rift: { fire: 4, r: 150, waves: 3, n: [3, 1, 9], hp: .18, dm: .08, seal: 90, leave: 640, gap: 90, reward: { ember: [4, 2], relics: [1, .5], blacksteel: [1, .34], emberheart: 3 },
-    keep: 1,   // 1: a fall in the rift, or walking out of it, loses only the wave you were in; the waves already cleared stay cleared ("THE RIFT: 1 OF 3 HELD"). 0: all of them come again
-    breath: 360,   // ticks between the last of one wave falling and the next coming: a countdown on the HUD ("WAVE 2 IN 6") and a swirl at its heart
-    near: 600,   // world pixels: every rift opens within this of its region's waystone (THE ROAD goes to it, once lit), and never nearer than r + 80
-    edge: 30,   // world pixels past its broken walls: a fall inside the ring leaves your pack this far out, at the ring's edge
-    cairns: 30,   // the cairns kept, one where each rift was sealed, with its depth (on the war table, the map and the land); past this many the oldest goes
-    // what each mutator does, in numbers (the card before you step in says them): frenzy strikes dm times harder and
-    // moves spd times faster; iron is hp times tougher and armour turns arm more of each blow (to at most `most`); swarm
-    // is n times as many, each hp as hardy; gloom darkens the ring by dark (and out past its walls); blight eats hp
-    // health every `every` ticks from whoever stands in the ring (never the last 1)
-    mut: { frenzy: { dm: 1.3, spd: 1.15 }, iron: { hp: 1.4, arm: .1, most: .7 }, swarm: { n: 1.5, hp: .7 }, gloom: { dark: .32, out: 120 }, blight: { hp: 1, every: 45 } } },
   // ---- Rekindle the Ember (62-endgame.js) ----
   // fire: the town level from which the ember may be rekindled (9.8: a HIGH BEACON. Or every warden's hall taken, or a Last Hearth gone cold).
   // hold (9.8, the owner's choice): days the fire must have stood at `fire` before that road opens (scripted good runs reached V on
   // days 7-9, before the brief's "about day 12-16"); at wait.fire (VI, the old road) it opens at once.
-  // or (9.8): the other roads to it: a second blood moon (moons) weathered with the fire at moonFire or higher, or a rift of depth `rift` sealed.
+  // or (9.8): the other road to it: a second blood moon (moons) weathered with the fire at moonFire or higher.
   // wait (9.8): rekindled with the fire at this level or higher, the ember is worth k times as much (LEGACY: "at VI: worth 30").
   // legacy: what each thing done is worth, in embers of legacy; nr: each New Realm past the first, the dark is so much stronger
   // and the legacy so much richer. heir: the heirlooms bought with banked embers, kept from one realm to the next: cost, by
   // level; stock: wood, stone and food each new town begins with (and at once, when bought); carry: more in the pack;
   // dm: harder blows; fuel: the hearth eats so much of what it did
-  rekindle: { fire: 5, hold: 3, or: { moons: 2, moonFire: 4, rift: 3 }, wait: { fire: 6, k: 1.5 }, legacy: { fire: 2, tier: 2, taken: 2, rift: 1, moon: 1, days: .1 }, nr: .1, nrLegacy: .25,
+  rekindle: { fire: 5, hold: 3, or: { moons: 2, moonFire: 4 }, wait: { fire: 6, k: 1.5 }, legacy: { fire: 2, tier: 2, taken: 2, moon: 1, days: .1 }, nr: .1, nrLegacy: .25,
     heir: { stores: { cost: [3, 6, 10], stock: 40 }, pack: { cost: [3, 6, 10], carry: 8 }, blade: { cost: [4, 8, 12], dm: .1 }, hearth: { cost: [4, 8], fuel: .85 } } },
   // ==== never trap the player: the calendar, a fall and the waking after it, raids that end, orders that end ====
   //
@@ -916,8 +901,7 @@ const BALANCE_CONFIG = {
       answer: .3,   // ASK FOR TERMS is answered after this much of a day (always within the day)
       burn: { watch: 2.5, perStr: .35, night: .7, few: 1.3, many: .7 },   // BURN is a small party against the watch, not the garrison: the watch is worth watch plus perStr for each point of the rival's strength (by night, times night); a party of three or fewer counts few times, of six or more many times
       help: { n: 2, food: 20, wood: 30, iron: 6 }   // after a second sack a House you are sworn to sends n soldiers, or this cart
-    },
-    riftQuiet: .5   // (9.9) days after a shadow rift opens in which no warden's raid starts: the dark is busy elsewhere (63-director.js, 85-moon.js)
+    }
   },
   //
   // ---- the riders, the rivals and their borders (brief 4.10: 63-director.js, 7-raids.js hEnvoy, 24-realm-ui.js) ----
@@ -1027,7 +1011,6 @@ const BALANCE_CONFIG = {
     rumours: 3,   // pins for the nearest places folk tell of (a spell or rune found there, from the SPELLS and RUNES pages), at most this many
     walls: 1800,   // ticks the minimap's walls blink, with "the walls are wider" under it, after the walls move out
     news: 6,   // pins on the war table for places WORD ON THE ROAD named that are still in fog, at most this many
-    riftNear: 300,   // world pixels: a word of the road this near an open shadow rift wears no pin of its own (the rift's mark is there)
     here: 120,   // world pixels: a place nearer you than this is "here" on the map's side column, not "a short way" off
     look: 30,   // ticks between looks at how wide the walls stand: "the walls are wider" comes at most this late after they move
     bright: .16   // how much the war table lifts the land of a region you have seen (0: as dark as the map)
@@ -1707,6 +1690,26 @@ const BALANCE_CONFIG = {
       slow: .004,   // and each one past that takes this much off the warden's pace (a pack of 30 wood: some 10 in a hundred)...
       least: .55    // ...which is never less than this much of what it is with empty hands
     }
+  },
+  // ---- the old chests, and the rare blades in them (16-hearth/95-loot.js) ----
+  loot: {
+    hold: 60,     // ticks E is held to open one
+    at: { den: [14, 8], barrow: [-16, 10], ruin: [14, 8], hold: [0, 16] },   // where a chest stands, in world pixels from the heart of its place (a stronghold's: from before its fire)
+    blade: { den: .2, barrow: .4, ruin: .3, hold: 1 },   // the chance that a chest holds the next rare blade, by its place, until all four are found (the first chest of all always does; but where it is 0, never)
+    metal: { iron: [5, 4], ember: [1, 1], steel: [0, 1] },   // else it holds these: [in a place of level 1, more for each level past it]
+    // the four, each by what it has other than the forge's sword (HKIT.sword in 12-units.js: reach 15, arc .95, wind 11, rec 15, dmg 10, kb 1.6). k: how much harder a blow than the forge's own in the same metal
+    blades: {
+      skyglass: { k: 1.05, wind: 9, rec: 13, dmg: 9 },   // SKYGLASS SABRE: quick. Blow after blow it does 15% more harm than the forge's sword in the same metal
+      bonecleaver: { k: 1.2, arc: 1.3, wind: 12, kb: 1.8, cleave: 1 },   // BONE CLEAVER: a wide sweep that takes in three at once with every blow (the sword: two, and three with its third). 15% more to each
+      cinder: { k: 1.15, reach: 21, arc: 1.05, wind: 14, rec: 17, dmg: 13, kb: 2.4, snd: 'heavy' },   // CINDER GREATSWORD: long, and a little slower. 25% more
+      kindled: { k: 1.2, reach: 16, arc: 1, wind: 10, rec: 14, kb: 1.8 }   // KINDLED BLADE: the best of them. 31% more
+    }
+  },
+  // ---- the beasts of the kennel (16-hearth/19-beasts.js) ----
+  kennel: {
+    bring: { hound: 12, boar: 18, bear: 30 },   // food from the store for one at the kennel (a bear wants a beast yard)
+    hawk: 5,      // food from your pack for a wild hawk called down at a spring (it wants a beast yard too)
+    again: 5      // days until another hawk circles over that spring
   },
   // ---- the villages outside the outlaws' camps and the other wardens' halls (16-hearth/96-hamlets.js) ----
   hamlet: {

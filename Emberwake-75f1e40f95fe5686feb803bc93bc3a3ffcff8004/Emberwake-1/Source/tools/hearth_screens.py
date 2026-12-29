@@ -95,7 +95,7 @@ def kin(t):
 
 @picture('legacy', grown=True)
 def legacy(t):
-    # (some way into the long game: a blood moon seen out, a rift sealed, an heirloom bought in the realm before)
+    # (some way into the long game: a blood moon seen out, an heirloom bought in the realm before)
     t.js("""(() => { HS.fire = 5; HS.raids = 9; HS.won = 8; HS.born = worldDays() - 18; HS.day = 18; Object.assign(HS.stock, { wood: 420, stone: 310, food: 260 }); return 1; })()"""); t.step(60); t.js(QUIET)
     t.js("hLedger('town', 'legacy'); 0"); away(t); t.step(2); return shot(t)
 
@@ -126,8 +126,8 @@ def map_(t):
 
 @picture('moon_next', grown=True, size=WIDE)
 def moon_next(t):
-    t.js("""(() => { const E = HS.endg; HS.fire = Math.max(4, BALANCE_CONFIG.rift.fire); HS.day = 4; G.clock = .45; E.riftNext = 0; HS.nextRaid = 0; for (const r of HS.rivals) { r.truce = 0; r.cd = 1; } let n = 0; while (!E.rift && n < 900) { TOWN.report = null; TOWN.repq = []; TOWN.ask = null; tick(); n++; }
-      const h = HC.regs.find(R => R.home); for (const R of HC.regs) if (Math.abs(R.i - h.i) <= 1 && Math.abs(R.j - h.j) <= 1) HS.seen[R.id] = 1; return !!E.rift; })()"""); t.js(HUSH)
+    t.js("""(() => { HS.fire = 4; HS.day = 4; G.clock = .45; HS.nextRaid = 0; for (const r of HS.rivals) { r.truce = 0; r.cd = 1; } for (let i = 0; i < 12; i++) tick(); TOWN.report = null; TOWN.repq = []; TOWN.ask = null;
+      const h = HC.regs.find(R => R.home); for (const R of HC.regs) if (Math.abs(R.i - h.i) <= 1 && Math.abs(R.j - h.j) <= 1) HS.seen[R.id] = 1; return 1; })()"""); t.js(HUSH)
     t.js("hBoardToggle('table'); 0"); away(t); t.step(4); return shot(t)
 
 
@@ -240,19 +240,17 @@ def hamlet(t):
     print('the village:', v, t.js("(id => HHAM.V[id].work.P.map(f => [f.act, f.in]))(%d)" % v[0])); return shot(t)
 
 
-@picture('cub_choice', grown=False)
-def cub_choice(t):
+@picture('old_chest', grown=False)
+def old_chest(t):
+    # (the den by the first fire, quiet, and the old chest in it just opened: the blade that was in it stands over it a moment)
     t.js("(() => { HS.fire = 2; HS.fuel = .9; HS.lit = 1; HS.stock.wood = 60; HS.stock.stone = 40; G.clock = .3; return 1; })()"); t.step(30); t.js(QUIET)
-    d = t.js("(() => { const s = HC.sites.find(q => q.kind === 'den' && HC.regs[q.reg].home); hFogRegion(HC.regs[s.reg]); return { id: s.id, x: s.x, y: s.y, r: s.r }; })()")
+    d = t.js("(() => { const s = HC.sites.find(q => q.kind === 'den' && HC.regs[q.reg].home), q = hChests().find(c => c.s === s); hFogRegion(HC.regs[s.reg]); return { id: s.id, x: s.x, y: s.y, r: s.r, c: [q.x, q.y] }; })()")
     t.pg.evaluate(STAND, [d['x'], d['y'] + d['r'] + 60, -math.pi / 2]); t.step(40)
     t.js("""(id => { const s = HC.sites[id], V = HSITE.live[id]; if (V) for (const u of V.units) if (hAlive(u)) hHit(null, u, 9999); for (let i = 0; i < 400 && !hLandOf(s).c; i++) tick(); return 1; })(%d)""" % d['id'])
-    c = t.js("(id => { const u = HBEASTS.cubs[id]; return u ? [u.x, u.y] : null; })(%d)" % d['id'])
-    if not c: raise SystemExit('hearth_cub_choice.jpg: no cub in the den')
-    t.js("(() => { for (const u of HU.list) if (u.team !== 0 && u.dead) u.gone = true; return 1; })()"); 
-    # (behind the cub, as far as the den leaves room: the card lies over the middle of the picture and would cover the cub in front of the warden)
-    p = t.js("(c => { for (const [x, y] of [[0, -18], [10, -16], [-10, -16], [16, -12], [-16, -12]]) if (!hFree(c[0] + x, c[1] + y, 5, 0)) return [c[0] + x, c[1] + y]; return [c[0] + 14, c[1] + 12]; })(%s)" % json.dumps(c))
-    t.pg.evaluate(STAND, [p[0], p[1], math.pi / 2]); t.step(12); t.js(HUSH); t.key('KeyE'); t.step(3); away(t); t.step(2); t.js(HUSH)
-    if not t.js("!!TOWN.ask"): raise SystemExit('hearth_cub_choice.jpg: nothing was asked: %s' % t.js("HWD.near && HWD.near.label"))
+    t.js("(() => { for (const u of HU.list) if (u.team !== 0 && u.dead) u.gone = true; return 1; })()")
+    t.pg.evaluate(STAND, [d['c'][0] + 13, d['c'][1] + 6, math.pi]); t.step(12); t.js(HUSH); away(t)
+    t.js("keys.KeyE = true; pressed.KeyE = true; 0"); t.step(1); t.js("pressed.KeyE = false; 0"); t.step(t.js("BALANCE_CONFIG.loot.hold") + 4); t.js("keys.KeyE = false; 0"); t.step(22); t.js(HUSH)
+    if not t.js("HS.gear.r"): raise SystemExit('hearth_old_chest.jpg: the chest was not opened: %s' % t.js("HWD.near && HWD.near.label"))
     return shot(t)
 
 
@@ -263,23 +261,11 @@ LATE = """(() => { const S = HS; S.fire = 4; S.fuel = .95; S.low = 0; S.doused =
 @picture('moon_wraith', grown=True)
 def moon_wraith(t):
     t.js(LATE)
-    t.js("""(() => { const S = HS, M = BALANCE_CONFIG.moon; for (const a of S.army) if (a.u) a.u.gone = true; S.army.length = 0; S.endg.rift = null; S.endg.riftNext = 1e9; delete S.lots['3n']; delete S.lots['-3n']; S.endg.moon = 0; S.endg.moonDay = 0; S.day = M.first; S.dayP = undefined; G.clock = M.from - .004; for (let i = 0; i < 5; i++) tick(); let n = 0; while (!S.endg.moon && n < 4000) { tick(); n++; } return S.endg.moon; })()""")
+    t.js("""(() => { const S = HS, M = BALANCE_CONFIG.moon; for (const a of S.army) if (a.u) a.u.gone = true; S.army.length = 0; delete S.lots['3n']; delete S.lots['-3n']; S.endg.moon = 0; S.endg.moonDay = 0; S.day = M.first; S.dayP = undefined; G.clock = M.from - .004; for (let i = 0; i < 5; i++) tick(); let n = 0; while (!S.endg.moon && n < 4000) { tick(); n++; } return S.endg.moon; })()""")
     # (the warden at the street's end while it comes; then a little way off, so that the fire, it and the corner map are all in the picture)
     r = t.js("""(() => { const c = HU.cmd; c.x = c.px = hMid() + 420; c.y = c.py = 190; c.inv = 1e9; const D = HEND.horde.find(u => u.mrole === 'douser'); for (const u of HEND.horde) if (u !== D) u.gone = true; let n = 0; while (D && !D.atFire && hAlive(D) && n < 4000) { tick(); n++; } return [!!D, D && D.atFire]; })()""")
     if not r[1]: raise SystemExit('hearth_moon_wraith.jpg: no wraith at the fire: %s' % r)
     t.pg.evaluate(STAND, [t.js("hMid()") + 96, 214, math.pi]); t.js("(() => { for (const u of HU.list) if (u.team !== 0 && u.mrole !== 'douser') u.gone = true; return 1; })()"); t.pg.mouse.move(400, 330); t.js("HWORN.cur = null; HWORN.a = 0; 0"); t.step(14); t.js(HUSH); return shot(t)
-
-
-@picture('rift_card', grown=True)
-def rift_card(t):
-    t.js(LATE); t.js("(() => { const E = HS.endg; HS.fire = Math.max(4, BALANCE_CONFIG.rift.fire); return 1; })()")
-    r = t.js("""(() => { const E = HS.endg; E.sealed = Math.max(E.sealed | 0, 1); E.best = 1; E.depth = 2; E.riftNext = 0; let n = 0; while (!E.rift && n < 900) { TOWN.report = null; TOWN.repq = []; TOWN.ask = null; tick(); n++; } const R = E.rift; if (!R) return null; hFogRegion(HC.regs[R.reg]); return { x: R.x, y: R.y, d: R.depth }; })()""")
-    if not r: raise SystemExit('hearth_rift_card.jpg: no rift opened')
-    print('rift', r); t.js(QUIET); t.js("G.clock = .4; 0")
-    t.pg.evaluate(STAND, [r['x'] + 200, r['y'] + 60, math.pi]); t.step(6); t.pg.evaluate(WALK, [r['x'] + 20, r['y'] + 10, 900]); t.step(4); away(t); t.js(HUSH)
-    if not t.js("!!TOWN.ask"): t.pg.evaluate(STAND, [r['x'] + 24, r['y'] + 16, math.pi]); t.step(6)
-    if not t.js("!!TOWN.ask"): raise SystemExit('hearth_rift_card.jpg: it did not ask')
-    return shot(t)
 
 
 # ---------------- the page before the town ----------------

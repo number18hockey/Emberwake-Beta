@@ -19,6 +19,16 @@ Newest first.
 - **A town pasted in** stands in **YOUR TOWNS** as what it is at once, with its day and the way it is played. It was listed as a world of the old game until you had played it.
 - **What to know.** The version of the game stands at the foot of the settings now. **SCREEN MOTION: CALM** keeps the wood from drifting, and **EFFECTS: PLAIN** draws a simpler one for a slow computer. Nothing in your towns has changed.
 
+## Old chests, and rare blades
+
+- **An old chest in every old place.** Every den, barrow and ruin has one, and one stands before the fire of every stronghold. Once the place is quiet (a stronghold: once it is yours), hold **E** at the chest to open it. Nothing marks them.
+- **Rare blades.** Four of them lie in the chests, and the forge can make none of them: the **SKYGLASS SABRE** is quick, the **BONE CLEAVER** takes in three at once, the **CINDER GREATSWORD** is long, and the **KINDLED BLADE** is the best of them. The first chest you ever open has one for certain. A blade you find goes straight into your hand.
+- **The forge still counts.** A rare blade is as good as the sword your forge has made you, and then some. Where the forge offered the next sword it offers an **IRON EDGE** or a **STEEL EDGE** for the blade you found.
+- **A hound at the kennel.** Hounds, boars and bears are had at the kennel now, for food. Hawks still come down to you at a spring.
+- **Gone.** The young one left alone in a cleared den, and the shadow rifts with their waves, their cairns and their marks on the map.
+- **With friends.** Each of you opens every chest for yourself. Everyone needs this version of the game to play together.
+- **What to know.** Worlds you have get the chests too. The beasts you raised are still yours. What your deepest rift was worth to the ember is banked as embers. A second blood moon, every hall taken, or the fire at V still lets you rekindle it.
+
 ## Enemies who build, and live
 
 - **A village outside every stronghold.** The outlaws and the other wardens no longer stand behind their walls and wait for you. By each camp and each hall a village grows, a thing a day or so: a fire and a tent, a field, a stockpile, a well, then cottages, a barn, a stall. In about two weeks it is whole.
@@ -589,13 +599,11 @@ Before, a friend's game kept a country of its own beside the town you share, and
 - **E at the forge.** The forge's door has its own prompt, *the bloomery: arms and tools*, and E there opens its card at **ARMS**, as the copper sword's task says.
 - **No errand at dusk.** On the first evening the card no longer sends you out past the town, only to call you home on the way: the task waits for the morning, and the card says so.
 
-![Stepping into a rift: its depth, its waves, each mutator in numbers and what sealing it gives, with STEP IN and NOT YET](pictures/hearth_rift_card.jpg)
-
 ![A steward rides in: their warden lies abed, their hall has no strength left, and it is yours to TAKE or to let them keep](pictures/hearth_yield.jpg)
 
 ![Under a blood moon: a wraith is at the fire, and the corner map shows where](pictures/hearth_moon_wraith.jpg)
 
-![The war table's line under its tabs (the next raid, the next blood moon, the open rift), and each warden's line said whole beside TERMS](pictures/hearth_moon_next.jpg)
+![The war table's line under its tabs (the next raid and the next blood moon), and each warden's line said whole beside TERMS](pictures/hearth_moon_next.jpg)
 
 ## A living village: hands that say why, training from THE ARMY, a forge that names what it waits for, gates built by hand, a morning that tells the night
 

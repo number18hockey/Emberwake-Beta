@@ -97,7 +97,6 @@ for k in range(90):
     elif step == 'sword': t.js("HS.stock.iron = Math.max(HS.stock.iron, 6); STEP(20); HS.gear.w = 1; STEP(30)")
     elif step == 'den': t.js("(() => { const s = HC.sites.find(q => q.kind === 'den' && HC.regs[q.reg].home); if (HSITE.live[s.id]) hSiteDespawn(s); hSiteCleared(s, null); })(); STEP(30)")
     elif step == 'gate': t.js("FILL(1); STEP(30); GATEUP(); STEP(30)")
-    elif step == 'young': t.js("HS.told.beast = 1; STEP(30)")
     elif step == 'night': t.js("(() => { for (const w of HFH.n1 || []) { w.hp = 0; w.dead = true; } })(); STEP(60)")
     elif step == 'rebuild': t.js("HOME(); FILL(1); STEP(30); if (HS.doused) hRelight(); STEP(30)")
     else: t.check('a goal the run knows how to do: ' + g['id'], False, g); break

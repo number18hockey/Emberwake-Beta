@@ -44,20 +44,19 @@ function hRaidPick(live) { return hRaidFrom(live.filter(r => hRaidCan(r))); }
 // a raid has been planned and is on its way (hRaidStart): the count of who came last, and of the night
 function hRaidBegan(R) { const S = HS; S.lastN = S.lastRi === R.ri ? (S.lastN | 0) + 1 : 1; S.lastRi = R.ri; if (R.night) S.nightN = (S.nightN | 0) + 1; }
 // why no raid may start now, or null. rest: the winner of a sack is home with your stores; moon: the moon's own raid is
-// the night's only one; moonEve: the day before a moon is quiet; rift (9.9): half a day after a shadow rift opens, the dark
-// is busy elsewhere (85-moon.js hRiftQuiet); night: one a night until the fire is tall; abed: fewer than half your trained
+// the night's only one; moonEve: the day before a moon is quiet;
+// night: one a night until the fire is tall; abed: fewer than half your trained
 // soldiers are fit; nobody: no rival can (peace, rest, cowed)
 function hRaidWhy() {
   const S = HS, P = HPACE(), d = hTownDay(); if (S.rest > 0) return 'rest';
   if (S.endg && S.endg.moon) return 'moon'; if (P.moonQuiet && typeof hMoonDue === 'function' && hMoonDue(d + 1)) return 'moonEve';
-  if (hRiftQuiet()) return 'rift';
   if (G.dn < .3 && (S.nightN | 0) >= P.nightCap && S.fire < P.nightFire) return 'night';
   const own = S.army.filter(a => a.tr <= 0).length, fit = S.army.filter(hFit).length, tr = hKingdom() ? max(own, min(hArmyCap(), floor((S.folk.length + S.army.length) * HKK().rule.army))) : own;   // (how many should be on their feet. In a king's town, as many as he means to keep: the dead are gone for good, he takes on one a morning, and nobody may do it for him: 96-throne.js hKingDecide)
   if (!fit && !hWallLv()) return 'none';   // (4.3: nobody on their feet to fight and no wall: a rider for tribute, or a probe of two, at the most)
   if (tr && fit < tr * P.fitHalf) return 'abed';
   if (!S.rivals.some(r => hRaidCan(r))) return 'nobody'; return null;
 }
-const HQUIET_W = { rest: ['none till tomorrow: home with your stores', 'the ones who sacked you are home with the carts: no raid for a day'], moon: ['the moon rides tonight', 'on a blood-moon night the moon\'s own raid is the only one'], moonEve: ['quiet before the moon', 'the day before a blood moon no warden rides: make ready'], rift: ['the dark is busy elsewhere', 'a shadow rift has opened: for half a day no warden rides'],
+const HQUIET_W = { rest: ['none till tomorrow: home with your stores', 'the ones who sacked you are home with the carts: no raid for a day'], moon: ['the moon rides tonight', 'on a blood-moon night the moon\'s own raid is the only one'], moonEve: ['quiet before the moon', 'the day before a blood moon no warden rides: make ready'],
   night: ['quiet for the night', 'one raid a night, until the fire is a beacon'], abed: ['quiet while yours lie abed', 'no warden raids a town whose soldiers lie abed: a scout at the gate, or a probe of two, at the most'], nobody: ['quiet for now', 'no warden can come: at peace, licking their wounds, or cowed'],
   none: ['no army, no wall: riders, not raids', 'with no soldier on their feet and no wall, a warden sends a rider for tribute, or a probe of two, at the most. raids are sized to the soldiers you can field'] };
 // your soldiers lie abed: something smaller comes instead of a raid. A sighting, most often; a probe of two sometimes

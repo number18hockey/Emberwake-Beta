@@ -152,7 +152,7 @@ function hGoalArrow(c, uw, uh) {
   const tw = hTwistAt(), g = tw || hGoal(), at = tw ? tw.at : hGoalAt(g), u = HU.cmd, gc = tw ? '#ff6b6b' : '#ffd35a'; if (!at || !u || TOWN.cmdv || UI.open || HWD.in) return;   /* (4.9: a raid's twist, the thing to act on, comes before the goal: 78-twists.js) */ const Z = TOWN.z || 2, k = Z / VS.ui, sx = (at[0] - TOWN.vl) * k, sy = (at[1] - TOWN.vt) * k;
   if (sx > 10 && sx < uw - 10 && sy > 10 && sy < uh - 10) return;
   const d = hypot(at[0] - u.x, at[1] - u.y), far = d < 300 ? 'close by' : d < 900 ? 'a short walk' : 'a long walk', L = wrapText(g.t + ' · ' + far, BALANCE_CONFIG.readable.arrowW);   // (6.3: the goal's name whole, on two lines if it must)
-  // (the arrow and its words, clear of every card and plate: 84-rifts.js hEdgeSign, which the rift's arrow shares. With no
+  // (the arrow and its words, clear of every card and plate: 84-edge-sign.js, which a friend's arrow shares. With no
   // room clear of them, the arrow points alone)
   const M = hEdgeSign(c, uw, uh, sx, sy, gc, L); if (M.lab) { TOWN.goalLab = M.lab; TOWN.goalTip = M.tip; }   // (where its words and its point stood, for the tests: clearof.py)
 }

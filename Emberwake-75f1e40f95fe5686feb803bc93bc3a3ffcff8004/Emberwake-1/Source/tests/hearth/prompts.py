@@ -7,7 +7,7 @@
 # with the one key; a word with someone never hides the work. The drill yard has its prompt, and the forge its own,
 # which opens its card at ARMS (the copper sword's task says to press E at it). And the rules themselves,
 # on what is in reach: the goal's thing first, a grey thing (the rest of the spoils with a full pack) never over one
-# that can be done (the road from your fort), named under it instead; a young one by a den you could also search: one
+# that can be done (the road from your fort), named under it instead; an old chest by a den you could also search: one
 # prompt, the other named.
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
@@ -124,12 +124,12 @@ t.js("TOWN.sel = null; 0")
 # ---------------- the rules, on what is in reach (15-warden.js hNearPick) ----------------
 r = t.js("""(() => { const c = (label, sc, o) => Object.assign({ label, ref: label, sc, x: 0, y: 0, hold: 0, act: () => 0 }, o || {});
   const a = hNearPick([c('the rest of the spoils: your pack is full', 3, { grey: 1, why: 1 }), c('take the road from Blackmoor', 14)]);
-  const b = hNearPick([c('search the den', 6, { hold: 50 }), c('a wolf cub: it wants a kennel to go home to', 10)]);
-  const d = hNearPick([c('take a wolf cub home (4 food)', 6, { hold: 80 }), c('search the den', 12, { hold: 50 })]);
+  const b = hNearPick([c('drink at the spring', 6, { hold: 40 }), c('a hawk: it wants a BEAST YARD to come home to', 10)]);
+  const d = hNearPick([c('open the old chest', 6, { hold: 60 }), c('search the den', 12, { hold: 50 })]);
   const e = hNearPick([c('talk to Bran', 2), c('the hearth', 12, { hold: 45, press: () => 0 })]);
   return [[a.label, hPromptSub(a)], [b.label, hPromptSub(b)], [d.label, hPromptSub(d)], [e.label, hPromptSub(e)]]; })()""")
 t.check('the rest of the spoils with a full pack is greyed: it never hides the road from your fort, it is named under it', r[0] == ['take the road from Blackmoor', ['the rest of the spoils: your pack is full', 1]], r[0])
-t.check('a cub with no kennel and a den to search: one held, the other a tap, both on E', r[1] == ['search the den', ['tap: a wolf cub: it wants a kennel to go home to', 0]], r[1])
-t.check('a cub to take home and a den to search, both held: the nearer is the prompt, the other is named', r[2] == ['take a wolf cub home (4 food)', ['also here: search the den', 0]], r[2])
+t.check('a hawk with no beast yard, over a spring to drink from: one held, the other a tap, both on E', r[1] == ['drink at the spring', ['tap: a hawk: it wants a BEAST YARD to come home to', 0]], r[1])
+t.check('an old chest to open and a den to search, both held: the nearer is the prompt, the other is named', r[2] == ['open the old chest', ['also here: search the den', 0]], r[2])
 t.check('a word with someone standing by the flame never sits over the hearth', r[3][0] == 'the hearth', r[3])
 t.done()

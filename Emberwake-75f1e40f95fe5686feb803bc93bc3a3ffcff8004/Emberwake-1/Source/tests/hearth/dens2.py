@@ -1,7 +1,7 @@
 # Dens and their loot (brief 5.11): a cleared den holds more, and more kinds of thing (food, hides for a hide lining,
 # now and then a bone charm, now and then a traveller's find); the search reaches the whole clearing; a search is held
-# (E let go too soon takes nothing), and kept plain, no prompt is written for it (63-calm.js); the cub is a real choice (leave it, or build a
-# kennel: the game waits on the answer, and the kennel once built is said); the old tower gives what it kept at E.
+# (E let go too soon takes nothing), and kept plain, no prompt is written for it (63-calm.js); the old chest in it opens to E held, once,
+# with a rare blade in the first of them, and comes before the road; the old tower gives what it kept at E.
 import os, sys, json
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(HERE, 'helpers'))
@@ -41,50 +41,28 @@ t.check('held, it is carried off: the food into your pack, and the hides (and an
 t.check("and it says what was taken, the hides with the rest ('Carried off: +11 food, +3 hides ...')", any(l.startswith('Carried off:') and 'hides' in l for l in r['lines']), r['lines'])
 t.check('the finds come once: searched again, the den has nothing more for the satchel', r['again'] is None, r)
 
-# ---------------- the cub: a choice ----------------
-cub = t.js("(id => { const u = HBEASTS.cubs[id]; return u ? [u.x, u.y, u.name] : null; })(%d)" % den['id'])
-t.check('a young one is left in the den', bool(cub), cub)
-young = t.js("(() => { const k = hYoungAt(HC.sites[%d]); return [k, HBK[k].young, HBK[k].pen, HBK[k].food]; })()" % den['id'])
-t.pg.evaluate(WALK, [cub[0] + 4, cub[1] + 10, 1200]); t.step(12)
-r = t.js("(() => { const N = HWD.near; return { label: N && N.label, hold: N && N.hold }; })()")
-t.check("by it, with no kennel at home: '%s: it wants a kennel to go home to'" % young[1], bool(r['label']) and r['label'].startswith(young[1] + ':') and 'kennel' in r['label'], r)
-t.js(TAP)
-r = t.js("(() => { const A = TOWN.ask; render(1); render(1); return { title: A && A.title, hold: A && A.hold, lines: A ? A.lines.map(l => Array.isArray(l) ? l[0] : l) : [], still: hearthSpeed() === 0 }; })()")
-t.check('E by it asks what is to be done with it, and the game waits on the answer', r['title'] == young[1].upper() and r['hold'] and r['still'], r)
-t.check("the question says what it needs: 'You need a kennel: BUILD > KENNEL'", any('BUILD > ' in l for l in r['lines']), r['lines'])
-tags = dict((q[0], q[1:]) for q in t.tags())
-t.check('two answers: BUILD A KENNEL, or LEAVE IT', 'btn:cub kennel' in tags and 'btn:cub leave' in tags, list(tags)[:20])
-t.shot('dens_cub_choice.png')
-t.click(*tags['btn:cub kennel'])
-r = t.js("(() => ({ ask: !!TOWN.ask, wait: HS.told.cubWait, ui: UI.open, tab: HLED.tab, lines: TOWN.log.slice(0, 3).map(l => l.text) }))()")
-t.check('BUILD A KENNEL: the BUILD tab opens, and a line says the cub waits at the den', not r['ask'] and r['wait'] == den['id'] and r['ui'] == 'town' and r['tab'] == 'build' and any('it waits at the den' in l for l in r['lines']), r)
-t.key('Escape'); t.step(4)
-# (the kennel put up at home: what is built is the town's own business, and is set here)
-r = t.js("(() => { HS.lots['1s'] = { k: 'kennel', lv: %d, up: 0, b: 0, seed: 5, acc: 0 }; delete HS.ruins['1s']; TOWN.log.length = 0; for (let i = 0; i < 130; i++) tick(); return { wait: HS.told.cubWait, lines: TOWN.log.slice(0, 4).map(l => l.text) }; })()" % young[2])
-t.check("once the kennel stands, a line says the young one can come home", r['wait'] is None and any(l.startswith('The kennel is ready:') for l in r['lines']), r)
-t.js("HS.pack.food = Math.max(HS.pack.food, 12)")
-r = t.js("(() => { const N = HWD.near; hNearScan(); return { label: HWD.near && HWD.near.label, hold: HWD.near && HWD.near.hold }; })()")
-t.check("now E held takes it home, and the prompt says so: 'take %s home'" % young[1], bool(r['label']) and r['label'].startswith('take ' + young[1] + ' home') and r['hold'] > 0, r)
-# (a quiet den is a place the road goes from too, and the two are close by each other. The nearer won, so a step to the
-# wrong side of the cub and E opened the road. The road comes after whatever else there is to do there)
-r = t.js("""(id => { const u = HU.cmd, c = HBEASTS.cubs[id], a = hTravelSiteAt(HC.sites[id]), was = [u.x, u.y, c.x, c.y]; u.x = u.px = a[0]; u.y = u.py = a[1]; c.x = c.px = a[0] + 20; c.y = c.py = a[1]; hNearScan(); const l = HWD.near && HWD.near.label;
-  c.x = c.px = a[0] + 60; hNearScan(); const far = HWD.near && HWD.near.label; [u.x, u.y, c.x, c.y] = was; u.px = u.x; u.py = u.y; c.px = c.x; c.py = c.y; u.x = u.px = c.x + 4; u.y = u.py = c.y + 10; hNearScan(); return [l, far, HWD.near && HWD.near.label]; })(%d)""" % den['id'])
-t.check('with the road and the cub both in reach, E is for the cub; with the cub out of reach, for the road', all(isinstance(x, str) for x in r) and r[0].startswith('take ' + young[1] + ' home') and r[1].startswith('take the road from ') and r[2].startswith('take ' + young[1] + ' home'), r)
-t.js("(%s)(%d)" % (HOLD, 90)); t.step(4)
-r = t.js("(() => ({ n: HS.beasts.length, banner: G.banner && G.banner.text }))()")
-t.check("and it is yours ('... IS YOURS')", r['n'] == 1, r)
-
-# ---------------- leave it ----------------
-t.js("(id => { const L = hLandOf(HC.sites[id]); L.y = 0; HS.beasts.length = 0; for (const u of HU.list) if (u.b) u.gone = true; delete HS.lots['1s']; return 1; })(%d)" % den['id'])
-t.until("HBEASTS.cubs[%d]" % den['id'], 400, 10)
-cub = t.js("(id => { const u = HBEASTS.cubs[id]; return u ? [u.x, u.y] : null; })(%d)" % den['id'])
-t.pg.evaluate(WALK, [cub[0] + 4, cub[1] + 10, 900]); t.step(12)
-t.js(TAP); t.step(2); t.look()
-tags = dict((q[0], q[1:]) for q in t.tags())
-t.check('again with no kennel: the question', t.js("!!TOWN.ask") and 'btn:cub leave' in tags, list(tags)[:12])
-t.click(*tags['btn:cub leave']); t.step(10)
-r = t.js("(id => ({ ask: !!TOWN.ask, young: hYoungAt(HC.sites[id]), cub: !!HBEASTS.cubs[id], lines: TOWN.log.slice(0, 3).map(l => l.text) }))(%d)" % den['id'])
-t.check('LEAVE IT: it slips away, and is not asked about again', not r['ask'] and r['young'] is None and not r['cub'] and any(l.startswith('You leave ') for l in r['lines']), r)
+# ---------------- the old chest ----------------
+# (95-loot.js: it stands by the den from the first, shut while anything lives there. The first a warden ever opens has a rare
+# blade in it for certain. What all the chests hold, and what each blade does, is loot.py's)
+box = t.js("(id => { const q = hChests().find(c => c.s.id === id); return q ? [q.x, q.y, hChestOf(q.s)] : null; })(%d)" % den['id'])
+t.check('an old chest stands in the den, shut, and it may be opened now that the den is quiet', bool(box) and box[2] == {'can': True, 'open': False, 'left': 0}, box)
+t.pg.evaluate(WALK, [box[0], box[1] + 8, 1200]); t.step(12)
+r = t.js("(() => { const N = HWD.near; return { label: N && N.label, hold: N && N.hold, want: BALANCE_CONFIG.loot.hold }; })()")
+t.check('by it, E is for the chest, and it is held', r['label'] == 'open the old chest' and r['hold'] == r['want'] > 0, r)
+t.shot('dens_old_chest.png')
+t.js(TAP); t.js("UI.open = null; TOWN.ask = null; hNearScan(); 0")   # (a tap is for the road from here, if that is in reach as well)
+r = t.js("(id => [HS.gear.r | 0, hChestOf(HC.sites[id]).open])(%d)" % den['id'])
+t.check('E pressed and let go at once leaves it shut', r == [0, False], r)
+# (a quiet den is a place the road goes from too, and the two are close by each other. The road comes after whatever else
+# there is to do there, whichever is nearer)
+r = t.js("""(id => { const u = HU.cmd, q = hChests().find(c => c.s.id === id), a = hTravelSiteAt(HC.sites[id]), was = [u.x, u.y, q.x, q.y]; u.x = u.px = a[0]; u.y = u.py = a[1]; q.x = a[0] + 20; q.y = a[1]; hNearScan(); const l = HWD.near && HWD.near.label;
+  q.x = a[0] + 60; hNearScan(); const far = HWD.near && HWD.near.label; [u.x, u.y, q.x, q.y] = was; u.px = u.x; u.py = u.y; hNearScan(); return [l, far, HWD.near && HWD.near.label]; })(%d)""" % den['id'])
+t.check('with the road and the chest both in reach, E is for the chest; with the chest out of reach, for the road', all(isinstance(x, str) for x in r) and r[0] == 'open the old chest' and r[1].startswith('take the road from ') and r[2] == 'open the old chest', r)
+r = t.js("""(id => { TOWN.log.length = 0; (%s)(70); const g = HS.gear, o = hChestOf(HC.sites[id]); return { r: g.r | 0, w: g.w, e: g.e, kit: HU.cmd.kit, open: o.open, left: o.left, lines: TOWN.log.slice(0, 4).map(l => l.text) }; })(%d)""" % (HOLD, den['id']))
+t.check("held, it opens: a rare blade, in the warden's hand and sharp, and it is said", r['r'] == 1 and r['w'] == 1 and r['e'] == 1 and r['kit'] == 'skyglass' and r['open'] and r['left'] == 0 and any('skyglass sabre' in l for l in r['lines']), r)
+t.step(12)
+r = t.js("HWD.near && HWD.near.label")
+t.check('and an opened chest is not offered again', r not in ('open the old chest', 'take the rest'), r)
 
 # ---------------- the old tower: what they kept is yours to carry off ----------------
 ru = t.js("(() => { const s = HC.sites.find(q => q.kind === 'ruin' && HC.regs[q.reg].home); return s ? { id: s.id, x: s.x, y: s.y, r: s.r, sp: hSiteParts(s).spot, name: hSiteName(s) } : null; })()")

@@ -124,7 +124,7 @@ function hMsgStage() {
   if (up && B.now && !(A && A.hold)) return 'banner'; if (A) return 'ask'; if (up) return 'banner';
   if (Rp && Rp.t >= 0 && !UI.open) return 'card'; return HMSG.toastOn ? 'toast' : null;
 }
-// (4.8) a question or a card is up, or waiting its turn (a stronghold's card waits under its banner: the rift waits for both, 62-endgame.js)
+// (4.8) a question or a card is up, or waiting its turn (a stronghold's card waits under its banner)
 const hMsgCards = () => !!TOWN.ask || !!TOWN.report || !!(TOWN.repq && TOWN.repq.length);
 // (4.8) something bigger than a toast is up, or waiting its turn: a banner, a question, a card
 const hMsgBusy = () => !!G.banner || hMsgCards();

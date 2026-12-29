@@ -1,7 +1,7 @@
 // ============================================================
 //  THE HEARTH: the places of the country, and what lives in them.
 //  The country is made with its places already in it (10-country.js: HC.sites). This file is what each one is:
-//    den     a wolf den, a boar wallow or a bear's cave, by the land it lies in. Cleared, a young one can be taken from it
+//    den     a wolf den, a boar wallow or a bear's cave, by the land it lies in. An old chest stands in it (95-loot.js)
 //    barrow  the dark's own: husks that stand among the stones until something living comes near; gaunts; a wight
 //    ruin    what is left of somebody's tower, lived in again by whoever found it, with a cache worth having
 //    camp    outlaws: a fire, tents, a watch, and a band of men who fight as a band (hWarband)
@@ -222,7 +222,7 @@ function hSiteCleared(s, V) {
   for (const a of HS.army) { const u = a.u; if (u && hAlive(u) && hypot(u.x - at[0], u.y - at[1]) < 320) { hXp(a, u, xp); u.mor = min(100, u.mor + 20); if (Math.random() < .4) hBark(u, fpick(HBARK.cheer), '#ffd35a'); } }
   if (K || rv) hSiegeSum(s, V, K, rv);   // (the card: who fell, who earned a rank, what waits in its stores. 53-conquest.js)
   if (rv) { rv.str = max(1, rv.str - 1.5); rv.cd = max(rv.cd, 7200); G.banner = { text: nm.toUpperCase() + ' HAS FALLEN', sub: ranW + 'put out their fire and light your own, and it is yours', t: 0 }; hChron('Nobody is left to hold ' + nm + '. Its fire is yours to take.', '#ffd35a'); return; }
-  G.banner = { text: nm.toUpperCase() + ' IS QUIET', sub: ranW + (K ? 'break open what they kept, and raise your banner by its fire: then it is yours, and sends a cart home each morning' : s.kind === 'den' ? 'what is in it is yours. a young one could be raised by hand, with a kennel to keep it' : s.kind === 'mine' ? 'take what it holds, and claim it: it will send ore home' : 'what they kept is yours to carry off'), t: 0 };   // (6.1: the banner is the one message of it: who ran, and what is yours now; the line below is kept by the chronicle)
+  G.banner = { text: nm.toUpperCase() + ' IS QUIET', sub: ranW + (K ? 'break open what they kept, and raise your banner by its fire: then it is yours, and sends a cart home each morning' : s.kind === 'den' ? 'what is in it is yours' : s.kind === 'mine' ? 'take what it holds, and claim it: it will send ore home' : 'what they kept is yours to carry off'), t: 0 };   // (6.1: the banner is the one message of it: who ran, and what is yours now; the line below is kept by the chronicle)
   hChron(nm[0].toUpperCase() + nm.slice(1) + ' is cleared.', '#ffd35a');
 }
 function hSiteTake(s) {

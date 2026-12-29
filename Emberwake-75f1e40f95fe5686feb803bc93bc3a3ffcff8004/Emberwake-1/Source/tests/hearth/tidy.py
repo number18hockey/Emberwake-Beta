@@ -1,6 +1,6 @@
 """Nothing lies on anything else: every screen of a town far along, at the sizes people hold. No line of words across another,
 none past the edge of its plate or off the screen, no button on another or under a thumb's button; and on foot the plates of
-the top middle (a raid's count, a boss, a siege, a rift, the work on order) beside your wounds, the map and the dock, never on
+the top middle (a raid's count, a boss, a siege, the work on order) beside your wounds, the map and the dock, never on
 them. (A town far along has the most to say, so it is the one that is looked at, at every size.) No line stands over the foot
 of its page, no word is broken in the middle or too small to read, and no page says half a sentence or stops in the middle
 of one: a line the plain style leaves unsaid is left out whole. Then three towns still
@@ -38,13 +38,12 @@ want = [a for a in sys.argv[1:] if 'x' in a or a in ('young', 'midway')]
 bad, errs = 0, []
 
 # what may stand along the top of the screen on foot, one after another and together. (nothing here but the words of it: a raid
-# on its road, a boss near, a rift woken, three things on order at the forge)
+# on its road, a boss near, three things on order at the forge)
 PLATES = {
     'nothing': "0",
     'three things on order at the forge': "(() => { const L = hArmsList().map(q => q.n).sort((a, b) => b.length - a.length); for (const n of L.slice(0, 3)) hOrderGive({ k: 'gear', ref: n, n, secs: 400 }); return hOrders().length; })()",
     'a raid on its road, and the bar of a boss': "(() => { HS.jobs = []; hRaidStart(); if (HS.raid) HS.raid.seen = 1; HWITCH.boss = { name: 'the matriarch of the long wood', hp: 60, maxhp: 100, id: 5 }; return !!HS.raid; })()",
     'raiders in the town with a hold at the fire': "(() => { HWITCH.boss = null; if (HS.raid) { HS.raid.st = 'on'; HS.raid.hold = BALANCE_CONFIG.raid.sack.hold * .6; } return !!HS.raid; })()",
-    'a rift between two waves': "(() => { HS.raid = null; HS.endg.rift = { st: 'on', held: 2, wave: 2, mut: [], depth: 3, reg: 0, x: HU.cmd.x + 4000, y: HU.cmd.y }; HEND.wave = []; HEND.pause = 600; return 1; })()",
 }
 
 
@@ -66,7 +65,7 @@ def look(size, phone, full):
         if r['out'] or w: out[name] = [r['out'][:3], w[:3]]
         if name.startswith('three'): t.shot('hearth_tidy_%dx%d.png' % size)
     t.check(P + 'on foot, whatever stands along the top (%s) keeps clear of your wounds, the map, the dock and the thumbs' % ', '.join(list(PLATES)[1:]), not out, out)
-    t.js("HS.endg.rift = null; HEND.pause = 0; 0")
+    t.js("HS.raid = null; 0")
     bad, errs = t.bad, t.errs[:]; t.b.close(); t.pw.stop()
 
 

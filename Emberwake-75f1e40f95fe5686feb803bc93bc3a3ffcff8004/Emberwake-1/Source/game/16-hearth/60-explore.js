@@ -176,17 +176,16 @@ function hEssExtra() { return hRareAdd('ess'); }
 const HFIND = { top: 0 };   // (how far down the satchel's list the wheel has gone)
 const hFindHeld = k => !!HS.witch && ((HS.witch.bag[k] | 0) > 0 || !!HS.witch.told['rg' + k] || (HS.mat && HS.mat.got[k] | 0) > 0);
 // where a find comes from, a few words each: the beasts that leave it (HDROP; a lord by name), what grows or lies out in the
-// country by region (HEXP.node), and every other place that gives one (HEXP, BALANCE_CONFIG.dens, rift, moon, village,
+// country by region (HEXP.node), and every other place that gives one (HEXP, BALANCE_CONFIG.dens, moon, village,
 // travel; HFIND_AT as 31-wild-places.js gives them)
 const HFIND_NODE = { heartoak: 'oaks split by storms', silverleaf: 'the undergrowth', bogiron: 'bog pools', nightshade: 'berry bushes', runeshard: 'broken standing stones' };
 const HFIND_AT = [["the hedge-witch's hut", ['root']], ['burned camps', ['root', 'ash']], ["the Ash Choir's ring", ['sigil']]];
 function hFindFrom(k) {
-  const C = BALANCE_CONFIG, out = [], at = b => 'the ' + HBIO_N[b], pl = s => s.replace(/f$/, 've').replace(/(ch|sh|s|x)$/, '$1e') + 's', reag = HREAG_K.includes(k), Rw = C.rift.reward[k], D = C.dens;
+  const C = BALANCE_CONFIG, out = [], at = b => 'the ' + HBIO_N[b], pl = s => s.replace(/f$/, 've').replace(/(ch|sh|s|x)$/, '$1e') + 's', reag = HREAG_K.includes(k), D = C.dens;
   for (const b in HDROP) if (HBEST[b] && HDROP[b].some(q => q[0] === k)) out.push(HBOSS[b] && HCRE[b] ? HCRE[b].n : pl(HBEST[b].n.toLowerCase()));
   for (const nk in HEXP.node) if (HEXP.node[nk].reag === k) { const B = Object.keys(HEXP.nodes).filter(b => HEXP.nodes[b].some(q => q[0] === nk)); out.push((HFIND_NODE[nk] || 'the wild') + (B.length ? ' in ' + hNameList(B.map(at)) : '')); }
   if (HEXP.ruin[k] > 0) out.push('ruins', 'barrows', 'old mines');   // (made quiet: hMatRuin)
   if ((HEXP.spoils[k] || []).some(n => n > 0) || (k === 'blueprint' && C.craft.hold > 0)) out.push("a stronghold's vaults");
-  if (Array.isArray(Rw) ? Rw.some(n => n > 0) : Rw > 0) out.push('a sealed rift');
   if (k === 'emberheart' && C.moon.heart > 0) out.push('a blood moon held off');
   if (k === 'hide' || (k === 'bonecharm' && D.charm > 0) || (D.trinket > 0 && D.trinkets.includes(k))) out.push('dens you clear');
   { const B = Object.keys(HEXP.outpost.finds).filter(b => HEXP.outpost.finds[b].includes(k)); if (B.length) out.push('outposts in ' + hNameList(B.map(at))); }

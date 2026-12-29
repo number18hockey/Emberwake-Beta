@@ -1,5 +1,5 @@
 # THE TOWN, FINDS, as the satchel fills (brief 8.4). Every find of the satchel that can drop, read off the game's own tables
-# (what beasts leave, what lies out in each region, ruins, strongholds' vaults, rifts, the blood moon, dens, outposts, the
+# (what beasts leave, what lies out in each region, ruins, strongholds' vaults, the blood moon, dens, outposts, the
 # wild places, the road, the village), is picked up the way the game gives it, one kind at a time; then FINDS, opened with
 # its key and its button, and its list turned with the wheel:
 # - FINDS is not offered before a find has been held; the kinds not found yet are one line ('12 more kinds of finds lie
@@ -38,7 +38,6 @@ CAN_DROP = r"""(() => { const C = BALANCE_CONFIG, X = HEXP, src = {}, add = (k, 
   for (const k in X.ruin) if (X.ruin[k] > 0 && k !== 'crag') add(k, 'ruin');
   for (const k in X.spoils) if (X.spoils[k].some(n => n > 0)) add(k, 'vault');
   if (C.craft.hold > 0) add('blueprint', 'vault');
-  for (const k in C.rift.reward) { const R = C.rift.reward[k]; if (Array.isArray(R) ? R.some(n => n > 0) : R > 0) add(k, 'rift'); }
   if (C.moon.heart > 0) add('emberheart', 'moon');
   add('hide', 'den'); if (C.dens.charm > 0) add('bonecharm', 'den'); if (C.dens.trinket > 0) for (const k of C.dens.trinkets) add(k, 'den');
   for (const b in X.outpost.finds) for (const k of X.outpost.finds[b]) add(k, 'outpost');

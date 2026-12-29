@@ -1,33 +1,21 @@
 // =====================================================================
-//  THE LONG GAME: blood moons, shadow rifts, and rekindling the ember in a new realm
+//  THE LONG GAME: blood moons, and rekindling the ember in a new realm
 //
 //  BLOOD MOON   every so many days (by how the hearth is played: BALANCE_CONFIG.modes, moon) a red moon rises at dusk.
 //               The dark's own come down both roads in howls through the night, for the hearth, the houses and the store,
 //               and a wraith for the fire itself (85-moon.js); a warden's raid comes with them, bigger than any other, if
 //               a warden can ride. See it out with the fire still burning and the town has relics, ember and an
 //               ember-heart crystal for it at dawn, and more for how well the night went
-//  SHADOW RIFT  once the town is a beacon (or a stronghold falls) a rift tears open somewhere far out: a ring of broken black
-//               stone about a wound in the world. Step inside and it wakes: waves of the dark, each rift deeper and harder
-//               than the last, with mutators of its own (frenzy, iron, swarm, gloom, blight). Clear them and seal its heart
-//               (hold E) for ember, relics, blacksteel and now and then an ember-heart. Fall, or walk away, and it waits.
-//               Another opens the next day, a depth further down, without end
-//  REKINDLE     at a high beacon's fire (V) that has burned three days, or once a second blood moon is weathered with the fire at IV, or a rift of
-//               depth 3 sealed, or every warden's hall taken, or a Last Hearth gone cold (9.8: BALANCE_CONFIG.rekindle.fire
+//  REKINDLE     at a high beacon's fire (V) that has burned three days, or once a second blood moon is weathered with the fire at IV,
+//               or every warden's hall taken, or a Last Hearth gone cold (9.8: BALANCE_CONFIG.rekindle.fire
 //               and .or, 89-peace.js hEmberRoad), the ember can be carried on: a new world, a New Realm+ where the dark is
 //               10% stronger, with the embers this town earned banked (its level, its tier, the strongholds taken, the
-//               deepest rift, the blood moons, its days; more, rekindled at THE UNDYING FIRE, VI: rekindle.wait). Embers
+//               blood moons, its days; more, rekindled at THE UNDYING FIRE, VI: rekindle.wait). Embers
 //               buy HEIRLOOMS, which every realm after keeps. The old town stays in the list, its ember passed on
 //
-//  All of it from BALANCE_CONFIG.moon, .rift and .rekindle; kept in HS.endg (the moons and the rift) and HS.heir.
+//  All of it from BALANCE_CONFIG.moon and .rekindle; kept in HS.endg (the moons) and HS.heir.
 // =====================================================================
-const HEND = { horde: [], wave: [], walls: null, wkey: '', pause: 0 };
-const HRIFT_MUT = {
-  frenzy: { n: 'FRENZY', col: '#ff6a5a', d: 'they hit harder and move faster' },
-  iron: { n: 'IRON', col: '#9fb8d8', d: 'they are tougher, and armoured' },
-  swarm: { n: 'SWARM', col: '#d9a066', d: 'half as many again, and frailer' },
-  gloom: { n: 'GLOOM', col: '#8a6ac8', d: 'the dark inside the ring is deeper' },
-  blight: { n: 'BLIGHT', col: '#8fd86a', d: 'standing in it eats at you' }
-};
+const HEND = { horde: [] };
 
 // ---------------- the blood moon ----------------
 const hMoonEvery = () => BALANCE_CONFIG.modes[hModeOf()].moon | 0;
@@ -78,140 +66,24 @@ function hMoonBrain(u) {
 }
 // (63-director.js hDirectorTick asks, while no raid is on; and the moon as it rises): a blood moon brings a warden's raid
 // with it, once. 9.9: a raid already on the field when it rises is its raid (no second comes after it), and none rides
-// while the winners of a sack are home with your stores, or while the dark is busy at a rift
+// while the winners of a sack are home with your stores
 function hMoonCalls() {
   const S = HS, E = S && S.endg; if (!E || !E.moon || E.moonRaid) return false;
-  E.moonRaid = 1; if (S.raid || S.fire < 2 || !hModeK('raids') || S.rest > 0 || hRiftQuiet()) return false;
+  E.moonRaid = 1; if (S.raid || S.fire < 2 || !hModeK('raids') || S.rest > 0) return false;
   return !!hRaidStart();
 }
 function hRaidSizeK() { return hModeK('size') * (HS && HS.endg && HS.endg.moon ? BALANCE_CONFIG.moon.size : 1) * hNrK() * hDiffK('raid'); }   // (and how hard the country is: 73-difficulty.js)
 
-// ---------------- the shadow rift ----------------
-function hRiftSpot(S) {
-  const C = HC, R = mulberry32((SEED ^ 0x52494654 ^ (S.endg.depth * 7919)) | 0), Q = BALANCE_CONFIG.rift, r = Q.r, mid = hMid(), sanct = C.sanct ? C.sanct.list : [], way = C.way ? C.way.stones.concat(C.way.spots) : [];
-  const walk = (x, y) => { const i = (x - C.x0) >> 4, j = (y - C.y0) >> 4; if (i < 1 || j < 1 || i >= C.tw - 1 || j >= C.th - 1) return false; const o = j * C.tw + i; return !!C.ok[o] && !!HK_COST[C.k[o]]; };
-  const regs = C.regs.filter(g => !g.home && (g.ring | 0) >= 1); if (!regs.length) return null;
-  // (9.1: by its region's waystone, within rift.near, so THE ROAD comes close (84-rifts.js hRiftNearWay); failing that,
-  // anywhere in the region with a waystone that near. Never on a cairn of one sealed before)
-  for (let t = 0; t < 1000; t++) {
-    const g = regs[(R() * regs.length) | 0], [x, y] = t < 700 ? hRiftNearWay(g, R) : [round(g.x + r + 30 + R() * (HREG.w - 2 * r - 60)), round(g.y + r + 30 + R() * (HREG.h - 2 * r - 60))];
-    if (x === undefined || x < g.x + r + 30 || x > g.x + HREG.w - r - 30 || y < g.y + r + 30 || y > g.y + HREG.h - r - 30) continue;
-    if (abs(x - mid) < 1300 && y > -400 && y < 800) continue; if (!walk(x, y) || C.k[hTileOf(x, y)] !== HK.grass) continue;
-    let ok = true; for (let a = 0; a < 12 && ok; a++) for (const f of [.8, .55, .3]) ok = ok && walk(round(x + cos(a / 12 * TAU) * r * f), round(y + sin(a / 12 * TAU) * r * f)); if (!ok) continue;   // (9.2: open ground all through the ring, where its waves come out and you fight them, not only round its edge)
-    if (C.sites.some(s => hypot(s.x - x, s.y - y) < s.r + r + 40) || (C.wild || []).some(q => hypot(q.x - x, q.y - y) < q.r + r + 40) || sanct.some(q => hypot(q.x - x, q.y - y) < q.r + r + 40) || way.some(q => hypot(q.x - x, q.y - y) < r + 80) || hInCastle(x, y, r + BALANCE_CONFIG.hamlet.reach)) continue;   // (well clear of a stronghold: its village stands outside the walls, 96-hamlets.js)
-    if (S.post.list.some(p => hypot(p.x - x, p.y - y) < r + 80) || !C.way || !C.way.stones.some(q => hypot(q.x - x, q.y - y) <= Q.near) || hCairns().some(q => hypot(q.x - x, q.y - y) < r + 40)) continue;
-    return { x, y, reg: g.id, seed: (R() * 1e6) | 0 };
-  }
-  return null;
-}
-function hRiftOpen(S) {
-  const E = S.endg, at = hRiftSpot(S); if (!at) { E.riftNext = hTownDay() + 1; return; }
-  const R = mulberry32(at.seed), keys = Object.keys(HRIFT_MUT), mut = [], n = min(3, 1 + floor((E.depth - 1) / 2)); while (mut.length < n) { const k = keys[(R() * keys.length) | 0]; if (!mut.includes(k)) mut.push(k); }
-  E.rift = { x: at.x, y: at.y, reg: at.reg, seed: at.seed, depth: E.depth, st: 'open', wave: 0, mut }; TOWN.bkey = ''; G.dirty = true;
-  if (typeof hFogReveal === 'function') hFogReveal(at.x, at.y, 320); const G2 = HC.regs[at.reg];
-  G.banner = { keep: 1, text: 'A SHADOW RIFT TEARS OPEN', sub: 'in ' + (G2 ? G2.name : 'the far country') + ', depth ' + E.depth + ': ' + mut.map(k => HRIFT_MUT[k].n.toLowerCase()).join(', ') + '. the map shows where' + hKeyAfter('map'), t: 0 };
-  hNews('A shadow rift tore open in ' + (G2 ? G2.name : 'the far country') + ' (depth ' + E.depth + ').', '#c58cf2', [at.x, at.y]); hLog('A shadow rift tore open in ' + (G2 ? G2.name : 'the far country') + ', depth ' + E.depth + '.', '#c58cf2'); sfx('rite', 0);
-}
-const hRiftHas = k => { const R = HS && HS.endg.rift; return !!R && R.mut.includes(k); };
-function hRiftWave(S) {
-  const E = S.endg, R = E.rift, Q = BALANCE_CONFIG.rift, M = Q.mut, dp = R.depth - 1, sw = hRiftHas('swarm'), n = hRiftWaveN(R);   // (how many, and what each mutator does: as its card says, 84-rifts.js)
-  const pool = R.depth >= 5 ? ['dire', 'wraith', 'cultist', 'knight', 'witch', 'golem'] : R.depth >= 3 ? ['dire', 'wraith', 'cultist', 'knight', 'witch'] : ['dire', 'wraith', 'cultist'];
-  R.wave++; HEND.wave.length = 0;
-  for (let k = 0; k < n; k++) {
-    let kind = pool[(Math.random() * pool.length) | 0]; if (kind === 'golem' && Math.random() < .7) kind = 'knight';   // (a bone golem only now and then)
-    const a = Math.random() * TAU, d = Math.random() * Q.r * .45;
-    const u = hCre(kind, R.x + cos(a) * d, R.y + sin(a) * d * .8, { team: 2, brain: hRiftBrain, rift: 1 });
-    const hk = (1 + Q.hp * dp) * (hRiftHas('iron') ? M.iron.hp : 1) * (sw ? M.swarm.hp : 1); u.maxhp = round(u.maxhp * hk); u.hp = u.maxhp;
-    u.dm *= (1 + Q.dm * dp) * (hRiftHas('frenzy') ? M.frenzy.dm : 1); if (hRiftHas('frenzy')) u.spd *= M.frenzy.spd; if (hRiftHas('iron')) u.arm = min(M.iron.most, (u.arm || 0) + M.iron.arm);
-    HEND.wave.push(u); hFx('puff', u.x, u.y - 8, { life: 20 });
-  }
-  hToast('THE RIFT: WAVE ' + R.wave + ' OF ' + Q.waves, n + ' come out of the dark', '#c58cf2'); sfx('drum', 0);
-}
-function hRiftBrain(u) {
-  if (u.st !== 'idle') return; const R = HS.endg.rift; const t = hFoeNear(u, 420); if (t) { hFight(u, t); return; }
-  if (R && hypot(u.x - R.x, u.y - R.y) > BALANCE_CONFIG.rift.r * .6) hWalkTo(u, R.x, R.y, 1);
-}
-function hRiftClear(note) {
-  for (const u of HEND.wave) if (hAlive(u)) { u.gone = true; hFx('puff', u.x, u.y - 8, { life: 18 }); } HEND.wave.length = 0;
-  const R = HS.endg.rift; if (R) { R.held = BALANCE_CONFIG.rift.keep ? R.held | 0 : 0; R.st = 'open'; R.wave = R.held; } if (note) hRiftLeft(R, note); G.dirty = true;   // (9.2: only the wave you were in is lost, and the banner says what waits: 84-rifts.js)
-}
-function hRiftTick(S) {
-  const E = S.endg, Q = BALANCE_CONFIG.rift, u = HU.cmd, d = hTownDay();
-  if (!E.rift) { if ((S.fire >= Q.fire || E.riftCall) && d >= (E.riftNext | 0) && TOWN.t % 120 === 30 && !hMsgCards()) hRiftOpen(S); return; }   // (4.8: not while a card is up or waiting, as a stronghold's is under its banner: 68-messages.js)
-  const R = E.rift; if (!u) return; const dist = hypot(u.x - R.x, u.y - R.y), down = u.st === 'down' || HWD.fall > 0;
-  if (R.st === 'open') { hRiftDoor(R, down); return; }   // (9.3: a step into the ring asks first, and STEP IN wakes it: 84-rifts.js)
-  if (R.st === 'seal' && Q.keep) return;   // (9.2: its waves all cleared, it waits to be sealed, whatever befalls you and however far you go)
-  const out = dist > Q.r + Q.leave, F = down || out ? hCoThere(R.x, R.y, Q.r + Q.leave) : null; if (!down && !out) R.who = ''; else if (F) R.who = F;   // (a friend stands in it still: it goes on, and it is they who leave it in the end. 99-abroad.js)
-  if (down && !F) { hRiftClear(R.who ? R.who + ' left the rift. What came out of it has gone back in.' : 'You fell in the rift, and it spat you out.'); return; }
-  if (out && !F) { hRiftClear((R.who || 'You') + (R.who ? ' left' : ' walked away from') + ' the rift. What came out of it has gone back in.'); return; }
-  hRiftEats(R);
-  if (R.st === 'on') {
-    for (let i = HEND.wave.length - 1; i >= 0; i--) if (!hAlive(HEND.wave[i])) HEND.wave.splice(i, 1);
-    if (HEND.wave.length) return; if (R.wave > (R.held | 0)) { R.held = R.wave; if (R.wave < Q.waves) HEND.pause = Q.breath; }   // (9.2: a wave cleared is held, and a breath follows it, counted down on the HUD)
-    if (HEND.pause > 0) { HEND.pause--; return; }
-    if (R.wave < Q.waves) { hRiftWave(S); return; }
-    R.st = 'seal'; G.banner = { text: 'THE RIFT LIES OPEN', sub: 'nothing more comes out of it. seal its heart: hold ' + hKeyE() + ' by it', t: 0 }; sfx('quest', 0); G.dirty = true;
-  }
-}
-// standing in a rift of blight eats at you, never to the last of it (each game sees to its own warden: a friend's health is kept in theirs)
-function hRiftEats(R) {
-  const Q = BALANCE_CONFIG.rift, u = HU.cmd; if (HU.t % Q.mut.blight.every !== 0 || !hRiftHas('blight') || !u || u.st === 'down' || u.hp <= 1 || hypot(u.x - R.x, u.y - R.y) >= Q.r) return;
-  u.hp = max(1, u.hp - Q.mut.blight.hp); if (u.onScreen) hFx('spark', u.x, u.y - 10, { life: 8, col: '#8fd86a' });
-}
-function hRiftSeal() {
-  const S = HS, E = S.endg, R = E.rift; if (!R || R.st !== 'seal') return false; const W = hRiftGives(R.depth), got = [];   // (what its card said it gives: 84-rifts.js)
-  const em = hAdd('ember', W.ember), rl = hAdd('relics', W.relics), bs = W.blacksteel, eh = W.heart;
-  if (em) got.push(em + ' ember'); if (rl) got.push(hResN(rl, 'relics')); if (bs && hMatAdd('blacksteel', bs, R.x, R.y - 30)) got.push(bs + ' blacksteel'); if (eh && hMatAdd('emberheart', 1, R.x, R.y - 40)) got.push('an ember-heart crystal');
-  E.best = max(E.best | 0, R.depth); E.sealed = (E.sealed | 0) + 1; E.depth = R.depth + 1; E.rift = null; E.riftNext = hTownDay() + 1; HEND.walls = null; TOWN.bkey = ''; G.dirty = true; hCairnRaise(R);   // (9.3: a cairn where it was)
-  hFx('ring', R.x, R.y - 10, { life: 40, r: 60, col: '#c58cf2' }); sfx('rite', 0); G.shake = max(G.shake, 5);
-  G.banner = { keep: 1, text: 'THE RIFT IS SEALED', sub: 'depth ' + R.depth + '. ' + (got.join(', ') || 'the store had no room for what it held') + '. ' + hRiftNextWords(E.depth), t: 0 };   // (9.3: and what is next)
-  hNews('A shadow rift was sealed, depth ' + R.depth + '.', '#c58cf2'); hLog('A shadow rift was sealed at depth ' + R.depth + (got.length ? ': ' + got.join(', ') : '') + '. ' + cap1(hRiftNextWords(E.depth)) + '.', '#c58cf2'); return false;
-}
-// its broken walls: a ring of black stones, with gaps to come in by (worked out once for each rift)
-function hRiftWalls() {
-  const R = HS && HS.endg.rift; if (!R) return null; const key = R.x + ',' + R.y; if (HEND.wkey === key && HEND.walls) return HEND.walls;
-  const Q = BALANCE_CONFIG.rift, rng = mulberry32(R.seed ^ 0x57414c4c), n = round(TAU * Q.r / 20), gaps = [0, 1, 2].map(i => (i / 3 + rng() * .12) * TAU), gw = Q.gap / Q.r / 2, out = [];
-  for (let i = 0; i < n; i++) { const a = i / n * TAU; if (gaps.some(g => abs(((a - g + PI * 3) % TAU) - PI) < gw)) continue; out.push({ x: round(R.x + cos(a) * Q.r), y: round(R.y + sin(a) * Q.r * .8), h: 12 + ((rng() * 12) | 0), s: (rng() * 99) | 0 }); }
-  HEND.wkey = key; HEND.walls = out; return out;
-}
-function hEndBlocks() { const W = hRiftWalls(); if (W) for (const q of W) hBlock(q.x - 6, q.y - 4, q.x + 6, q.y); }
-function hRiftStone(q) {
-  const c = ctx, x = q.x, y = q.y, h = q.h, lean = (q.s % 3) - 1;
-  c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x - 7, y - 1, 14, 2); c.fillStyle = '#16121e'; c.fillRect(x - 5, y - h, 10, h); c.fillStyle = '#2a2236'; c.fillRect(x - 5 + lean, y - h - 3, 6, 4); c.fillRect(x - 5, y - h, 3, h);
-  c.fillStyle = '#6a4aa8'; c.fillRect(x + 3, y - h + 2, 1, h - 4); if ((TOWN.t + q.s * 7) % 90 < 45) { c.fillStyle = '#c79bff'; c.fillRect(x - 1, y - h + 4 + (q.s % 5), 1, 2); }
-}
-function hRiftHeart(R) {
-  const c = ctx, t = TOWN.t * .05, x = R.x, y = R.y, sealable = R.st === 'seal';
-  c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x - 16, y - 2, 32, 4);
-  for (let k = 0; k < 7; k++) { const a = t + k * .9, rr = 4 + k * 2; c.fillStyle = k & 1 ? (sealable ? '#c79bff' : '#6a3aa8') : '#1a0f2a'; c.fillRect(round(x + cos(a) * rr * .6) - 2, round(y - 16 + sin(a) * rr * .9) - 2, 4, 4); }
-  c.fillStyle = '#0a0612'; c.fillRect(x - 2, y - 26, 4, 22); c.fillStyle = sealable ? '#f3e8ff' : '#9a6be0'; c.fillRect(x - 1, y - 24, 2, 18);
-  hRiftSwirl(c, R);   // (9.2: the breath between waves, gathering: 84-rifts.js)
-}
-
-// ---------------- the frame, E, each tick ----------------
-function hEndList(list, lights, x0, x1, y0, y1) {
-  hCairnList(list, x0, x1, y0, y1);   // (9.3: where a rift was sealed, its cairn: 84-rifts.js)
-  const R = HS && HS.endg && HS.endg.rift; if (!R || R.x < x0 - 220 || R.x > x1 + 220 || R.y < y0 - 200 || R.y > y1 + 200) return;
-  for (const q of hRiftWalls() || []) if (q.x > x0 - 10 && q.x < x1 + 10 && q.y > y0 && q.y < y1 + 30) list.push([q.y, 2, () => hRiftStone(q)]);
-  list.push([R.y, 2, () => hRiftHeart(R)]); lights.push([R.x, R.y - 14, R.st === 'seal' ? 90 : 60]);
-}
-function hEndNear(put) {
-  const R = HS && HS.endg && HS.endg.rift, u = HU.cmd; if (!R || !u || abs(R.x - u.x) > 60 || abs(R.y - u.y) > 60) return;
-  if (R.st === 'seal') put(R.x, R.y, 30, { label: 'seal the rift', ref: 'rift', hold: BALANCE_CONFIG.rift.seal, h: 28, act: hRiftSeal }, -10);
-  else put(R.x, R.y, 30, { label: R.st === 'open' ? 'the rift: depth ' + R.depth : 'the rift: wave ' + R.wave + ' of ' + BALANCE_CONFIG.rift.waves, ref: 'rift:' + R.st, h: 28, act: () => { if (R.st === 'open') { if (!TOWN.ask) hRiftAsk(R); return false; } hSay('Depth ' + R.depth + ': ' + R.mut.map(k => HRIFT_MUT[k].n.toLowerCase() + ' (' + HRIFT_MUT[k].d + ')').join(', ') + '. Clear its waves, then seal its heart.', '#c58cf2'); return false; } }, 4);
-}
-// darker in a rift of gloom, red under a blood moon (14-view.js asks, over the night); and in a land of EMBER SKIES a red
+// ---------------- the frame, each tick ----------------
+// red under a blood moon (14-view.js asks, over the night); and in a land of EMBER SKIES a red
 // light over everything as the day comes and goes, deepest with the sun low, none by noon or in the dead of night (90-flow.js)
 const hDuskRed = () => wt('embersky') ? BALANCE_CONFIG.flow.trait.embersky.red * clamp(1 - abs(G.dn - .6) / .4, 0, 1) : 0;
 function hEndTint(left, top, vw, vh) {
-  const S = HS; if (!S || !S.endg) return; const R = S.endg.rift, u = HU.cmd, red = hDuskRed();
+  const S = HS; if (!S || !S.endg) return; const red = hDuskRed();
   if (red > .004) { ctx.fillStyle = 'rgba(255,84,38,' + red.toFixed(3) + ')'; ctx.fillRect(left, top, vw, vh); }
   if (S.endg.moon) { ctx.fillStyle = 'rgba(150,16,28,' + (G.dn <= .3 ? .2 : .1) + ')'; ctx.fillRect(left, top, vw, vh); hMoonMark(); }   // (9.5: and a mark over the wraith that makes for the fire: 85-moon.js)
-  if (R && R.st !== 'open' && u && R.mut.includes('gloom') && hypot(u.x - R.x, u.y - R.y) < BALANCE_CONFIG.rift.r + BALANCE_CONFIG.rift.mut.gloom.out) { ctx.fillStyle = 'rgba(20,6,40,' + BALANCE_CONFIG.rift.mut.gloom.dark + ')'; ctx.fillRect(left, top, vw, vh); }
 }
-function hEndTick() { const S = HS; if (!S || !S.endg || S.ended) return; hMoonTick(S); hRiftTick(S); }
-// a stronghold has fallen (53-conquest.js hConquer asks): a rift opens even before the town is a beacon
-function hEndConquer(s) { if (HS && HS.endg) HS.endg.riftCall = 1; }
+function hEndTick() { const S = HS; if (!S || !S.endg || S.ended) return; hMoonTick(S); }
 
 // ---------------- rekindling the ember ----------------
 function hNrK() { return 1 + ((HS && HS.heir && HS.heir.nr) | 0) * BALANCE_CONFIG.rekindle.nr; }
@@ -224,11 +96,11 @@ const HHEIR_N = { stores: ["THE FOUNDERS' STORES", D => D.stock + ' wood, stone 
 // (9.8: f, the fire to count it at: LEGACY says what it would be at VI, where the ember is worth the more: rekindle.wait)
 function hLegacyNow(f) {
   const S = HS, K = BALANCE_CONFIG.rekindle, L = K.legacy, E = S.endg, taken = S.conq && S.conq.sites ? Object.keys(S.conq.sites).length : 0, fire = f === undefined ? S.fire : f;
-  return round((L.fire * fire + L.tier * hTierLv() + L.taken * taken + L.rift * (E.best | 0) + L.moon * (E.moons | 0) + L.days * hTownDay()) * (fire >= K.wait.fire ? K.wait.k : 1) * (1 + ((S.heir.nr | 0) * K.nrLegacy)));
+  return round((L.fire * fire + L.tier * hTierLv() + L.taken * taken + L.moon * (E.moons | 0) + L.days * hTownDay()) * (fire >= K.wait.fire ? K.wait.k : 1) * (1 + ((S.heir.nr | 0) * K.nrLegacy)));
 }
 function hRekindleWhy() {
   const S = HS; if (S.heir.done) return 'this town has passed its ember on'; if (WORLD.guest || !onlineCanBuild() || hCoOn()) return 'not while others are in the town with you';   // (one rule for every member: the ember is carried on from a town played alone)
-  return hEmberRoad() ? '' : hEmberNeed();   // (9.8: the fire at V, a second blood moon at IV, a deep rift sealed, every hall taken, or the Last Hearth cold: 89-peace.js)
+  return hEmberRoad() ? '' : hEmberNeed();   // (9.8: the fire at V, a second blood moon at IV, every hall taken, or the Last Hearth cold: 89-peace.js)
 }
 function hRekindleAsk() {
   const why = hRekindleWhy(); if (why) { sfx('deny'); hSay('The ember cannot be rekindled yet: ' + why + '.', '#ff9a8a'); return; } const S = HS, e = hLegacyNow(), W = BALANCE_CONFIG.rekindle.wait;
@@ -264,10 +136,7 @@ function hLedLegacy(c, x, y, w, h) {
   const para = (s, col, ww, xx, yy) => hQuiet(c, hStop(hSentence(s)), xx + 3, yy, ww - 6, col);   // (6.3: whole, never cut; and no room kept for what goes unsaid)
   hHead(c, x, ly, lw, 'HOW IT IS PLAYED', HUI.gold, HMODE_N[HMODE_K.indexOf(mk)].toLowerCase()); ly += 12; ly += para(HMODE_D[mk], HUI.paper, lw, x, ly) + 4;
   hHead(c, x, ly, lw, 'TRIALS', '#ff9a8a'); ly += 12;
-  const nx = hMoonNext(); ly += para('blood moons weathered: ' + (E.moons | 0) + (E.moon ? ' (one is up now)' : nx ? ', the next on day ' + nx : ', none in this way of play'), E.moon ? HUI.bad : HUI.text, lw, x, ly) + 1;
-  const R = E.rift, G2 = R && HC.regs[R.reg];
-  ly += para(R ? 'a rift, depth ' + R.depth + ', in ' + (G2 ? G2.name : 'the far country') + (R.st === 'seal' ? ': seal it' : R.st === 'on' ? ': wave ' + R.wave : '') : (S.fire >= BALANCE_CONFIG.rift.fire || E.riftCall) ? 'the next rift opens soon, at depth ' + E.depth : 'rifts open once the town is a ' + HFIRE[BALANCE_CONFIG.rift.fire].n.toLowerCase(), R ? '#c58cf2' : HUI.mute, lw, x, ly) + 1;
-  ly += para('rifts sealed: ' + (E.sealed | 0) + (E.best ? ', the deepest ' + E.best : ''), E.sealed ? HUI.text : HUI.dim, lw, x, ly) + 3;
+  const nx = hMoonNext(); ly += para('blood moons weathered: ' + (E.moons | 0) + (E.moon ? ' (one is up now)' : nx ? ', the next on day ' + nx : ', none in this way of play'), E.moon ? HUI.bad : HUI.text, lw, x, ly) + 3;
   // the ember, and what it buys
   let ry = two ? y : ly + 2; const H = S.heir, why = hRekindleWhy(), step = hEmberStep();
   hHead(c, rx, ry, rw, 'THE EMBER', HUI.ember, (H.gen | 0) ? 'realm ' + ((H.gen | 0) + 1) : 'the first realm'); ry += 12;
@@ -287,14 +156,17 @@ function hLedLegacy(c, x, y, w, h) {
 }
 
 // ---------------- kept with the town ----------------
-function hEndBlank() { return { endg: { moon: 0, moonDay: 0, moonRaid: 0, moons: 0, rift: null, depth: 1, best: 0, sealed: 0, riftNext: 0, riftCall: 0 }, heir: { embers: 0, nr: 0, gen: 0, done: 0, lv: {} } }; }
+function hEndBlank() { return { endg: { moon: 0, moonDay: 0, moonRaid: 0, moons: 0 }, heir: { embers: 0, nr: 0, gen: 0, done: 0, lv: {} } }; }
 function hEndLoad(S, d) {
-  HEND.horde.length = 0; HEND.wave.length = 0; HEND.walls = null; HEND.wkey = '';
+  HEND.horde.length = 0;
   const e = d.endg; if (e && typeof e === 'object') {
-    const E = S.endg; E.moon = e.moon ? 1 : 0; E.moonDay = e.moonDay | 0; E.moons = max(0, e.moons | 0); E.depth = max(1, e.depth | 0); E.best = max(0, e.best | 0); E.sealed = max(0, e.sealed | 0); E.riftNext = max(0, e.riftNext | 0); E.riftCall = e.riftCall ? 1 : 0;
-    const R = e.rift, W = BALANCE_CONFIG.rift.waves, h = R ? clamp(R.held | 0, 0, W) : 0; if (R && isFinite(R.x) && isFinite(R.y) && Array.isArray(R.mut)) E.rift = { x: round(+R.x), y: round(+R.y), reg: R.reg | 0, seed: R.seed | 0, depth: max(1, R.depth | 0), st: h >= W ? 'seal' : 'open', wave: h, held: h, mut: R.mut.filter(k => HRIFT_MUT[k]).slice(0, 3) };   // (a rift left in the middle of a fight waits, as one walked away from, with the waves held that were: an old save, none)
-    E.cairns = hCairnLoad(e.cairns);   // (9.3: where rifts were sealed: 84-rifts.js. An old save has none)
+    const E = S.endg; E.moon = e.moon ? 1 : 0; E.moonDay = e.moonDay | 0; E.moons = max(0, e.moons | 0);
   }
   const h = d.heir; if (h && typeof h === 'object') { const H = S.heir; H.embers = max(0, h.embers | 0); H.nr = max(0, h.nr | 0); H.gen = max(0, h.gen | 0); H.done = h.done ? 1 : 0; if (h.lv && typeof h.lv === 'object') for (const k in BALANCE_CONFIG.rekindle.heir) H.lv[k] = clamp(h.lv[k] | 0, 0, BALANCE_CONFIG.rekindle.heir[k].cost.length); if (isFinite(h.m4) && h.m4 !== null) H.m4 = max(0, h.m4 | 0); if (isFinite(h.v5) && h.v5 !== null) H.v5 = max(0, h.v5 | 0); }   // (9.8: m4, the moons weathered before the fire stood at IV; v5, the day it first stood at V; an older save counts each from its first tick there: 89-peace.js hEmberMoons)
+  // (a town from before the shadow rifts were taken out: what its deepest was worth to the ember is banked, this once, for
+  // hEndSave keeps none of it; one that has passed its ember on had it counted then. Whatever else the town still kept of a
+  // rift or of a young one that waited is let go)
+  if (e && e.best > 0 && !S.heir.done) S.heir.embers += min(99, e.best | 0); if (S.told) for (const k of ['riftQK', 'riftQAt', 'cubWait']) delete S.told[k];
 }
-function hEndSave() { const S = HS, E = S.endg, R = E.rift; return { endg: { moon: E.moon, moonDay: E.moonDay, moons: E.moons, depth: E.depth, best: E.best, sealed: E.sealed, riftNext: E.riftNext, riftCall: E.riftCall, rift: R ? { x: R.x, y: R.y, reg: R.reg, seed: R.seed, depth: R.depth, mut: R.mut, held: R.held | 0 } : 0, cairns: hCairns() }, heir: S.heir }; }
+function hEndSave() { const S = HS, E = S.endg; return { endg: { moon: E.moon, moonDay: E.moonDay, moons: E.moons }, heir: S.heir }; }
+const hSaysRift = s => /\brift\b/i.test(s);   // (a line about a shadow rift in an old town's news or chronicle: it is not read in any more. 18-wartable.js, 35-ledger.js)

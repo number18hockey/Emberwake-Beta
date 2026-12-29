@@ -1,5 +1,5 @@
 // =====================================================================
-//  THE BLOOD MOON'S NIGHT, AND ONE SCHEDULE FOR RAIDS, MOONS AND RIFTS (brief 9.4, 9.5, 9.9)
+//  THE BLOOD MOON'S NIGHT, AND ONE SCHEDULE FOR RAIDS AND MOONS (brief 9.4, 9.5, 9.9)
 //
 //  62-endgame.js raises the moon and sets it; this is the night between, and what is said before it and of it.
 //  THE NIGHT     the dark comes in howls (BALANCE_CONFIG.moon.waves), each bigger than the last, spaced across the night
@@ -12,22 +12,19 @@
 //  HOW IT WENT   what the dark took of the fire, the roofs it tore down, the champion fallen or not: the reward says it
 //  THE WARNING   the evening before, 'Tomorrow night the moon rises red' (the chronicle), and from then until it sets a red
 //                moon in the place of the day's sun on the top bar, which says when if pointed at
-//  THE SCHEDULE  a rift's opening keeps the wardens at home for half a day (BALANCE_CONFIG.raid.riftQuiet, 63-director.js
-//                hRaidWhy), and the war table's 'next' line says when the next raid could come, and the moon, and the rift
+//  THE SCHEDULE  the war table's 'next' line says when the next raid could come, and the moon (hNextLine)
 //  The night's state (HMOON) is not kept in the save: a moon loaded in the middle of its night takes it up from the clock.
 // =====================================================================
 // S: the town it is for. k: howls sent. plan: how many in each. at: the world's day it rose. empty: ticks the field has
 // stood empty. took: the fire's fuel the dark took. out: the wraith put the fire out. lost: the roofs torn down. spoilt:
 // goods spoiled in the store. champ, fell: the hollow warden, and whether it fell. said: what was said tonight. wear: blows
-// at each house. arrow: when the arrow to the wraith was last drawn (the tests read it). rw: a rift was open last tick
-const HMOON = { S: null, k: 0, plan: [], at: 0, empty: 0, took: 0, out: 0, lost: [], spoilt: 0, champ: null, fell: 0, said: {}, wear: {}, arrow: -1, rw: undefined };
+// at each house. arrow: when the arrow to the wraith was last drawn (the tests read it)
+const HMOON = { S: null, k: 0, plan: [], at: 0, empty: 0, took: 0, out: 0, lost: [], spoilt: 0, champ: null, fell: 0, said: {}, wear: {}, arrow: -1 };
 const hMoonFresh = () => ({ k: 0, plan: [], at: worldDays(), empty: 0, took: 0, out: 0, lost: [], spoilt: 0, champ: null, fell: 0, said: {}, wear: {} });
 // (a new town, or one loaded: the night's count starts afresh. A moon loaded in the middle of its night takes it up from
-// the clock: its warden's raid has had its chance, and the howl due now comes again. A rift open in a town saved before
-// the schedule knew of rifts brings no quiet now)
+// the clock: its warden's raid has had its chance, and the howl due now comes again)
 function hMoonState(S) {
-  const H = HMOON; if (H.S === S) return H; H.S = S; Object.assign(H, hMoonFresh()); H.rw = undefined; const E = S.endg, T = S.told, M = BALANCE_CONFIG.moon;
-  if (E && E.rift && T && T.riftQK === undefined) { T.riftQK = hRiftKey(E.rift); T.riftQAt = -9; }
+  const H = HMOON; if (H.S === S) return H; H.S = S; Object.assign(H, hMoonFresh()); const E = S.endg, M = BALANCE_CONFIG.moon;
   if (E && E.moon) { E.moonRaid = 1; H.plan = hMoonPlan(S); const p = min(1, hMoonPart()); H.at = worldDays() - p * hMoonSpan(); let n = 0; while (n < M.waves && p >= M.at[n]) n++; H.k = max(0, n - 1); }
   return H;
 }
@@ -93,7 +90,7 @@ function hMoonHowl(S) {
 // said, the next howl (on its hour, or sooner on an empty field) or stragglers after the last, the wraith at the fire; and
 // at moon.until it sets, never on a day's turning, and at once if a jump of the clock (THE ROAD) carried past it
 function hMoonGo(S) {
-  const E = S.endg, M = BALANCE_CONFIG.moon, H = hMoonState(S); hRiftSeen(S);
+  const E = S.endg, M = BALANCE_CONFIG.moon, H = hMoonState(S);
   if (!E.moon) { hMoonEve(S); const d = hTownDay(); if (S.fire >= 1 && E.moonDay !== d && hMoonDue(d) && hMoonPart() < M.at[M.waves - 1]) hMoonRise(S, d); return; }
   for (let i = HEND.horde.length - 1; i >= 0; i--) if (!hAlive(HEND.horde[i])) HEND.horde.splice(i, 1);
   if (H.champ && !H.fell && H.champ.dead) { H.fell = 1; hSay('The hollow warden falls!', '#ffd35a', { imp: 1 }); sfx('quest', 0); }
@@ -243,15 +240,6 @@ function hMoonMark() {
 }
 
 // ---------------- one schedule (9.9) ----------------
-// a rift's opening is noted the tick it is first seen (one there now where none was the tick before, or one not known by
-// its seed and depth), and kept with the town (HS.told): a town loaded with one open takes it as known
-const hRiftKey = R => R.seed + '/' + R.depth;
-function hRiftSeen(S) {
-  const R = S && S.endg && S.endg.rift, H = HMOON; if (!S || !S.told) return; const was = H.rw; H.rw = R ? 1 : 0; if (!R) return;
-  const k = hRiftKey(R); if (S.told.riftQK !== k || was === 0) { S.told.riftQK = k; S.told.riftQAt = worldDays(); }
-}
-// (63-director.js hRaidWhy) half a day after a rift opens, no warden's raid starts: the dark is busy elsewhere
-function hRiftQuiet() { const S = HS; if (!S || !S.told) return false; hMoonState(S); hRiftSeen(S); const at = S.told.riftQAt; return at !== undefined && worldDays() - at < BALANCE_CONFIG.raid.riftQuiet; }
 // ticks of the town from now, as days of the clock (it runs slower or faster through the night, by the season and the world;
 // past some days of it, at the pace it kept until then: a count held off for ever is not walked through)
 function hNextDays(ticks) {
@@ -262,19 +250,18 @@ function hNextDays(ticks) {
 // when the next raid could start at the earliest, and whose: { t: days of the clock from now, r: the rival, moon: it rides
 // with the blood moon, on: one is on now }, or null if none can come. By the rules the director keeps (63-director.js): its
 // count to the next raid (or to the first), a sack's rest, each rival's rest, peace and cowing, the quiet eve before a moon,
-// the moon's own night (whose raid rides with it, if a rival is free by its rising), and a rift's quiet half day
+// and the moon's own night (whose raid rides with it, if a rival is free by its rising)
 function hNextRaid(only) {
   const S = HS, E = S.endg, P = HPACE(), M = BALANCE_CONFIG.moon; if (!hModeK('raids') || S.fire < 2) return null; if (S.raid) return { on: 1, r: S.rivals[S.raid.ri] };
   const d = hTownDay(), ph = hDayPhase(), toDawn = D => max(0, D - d - ph), rise = hMoonPh(M.from), set = hMoonPh(M.until) || 1;
   // (each rival's own time, but for one who may not come yet again: 63-director.js. Then the name: whoever the director would
   // choose of those free by the raid's time)
   const bar = only ? null : hRaidBarred(), A = []; for (const r of only ? [only] : S.rivals) if (!r.out && r !== bar) A.push({ r, t: max(hNextDays(r.cd), r.truce ? toDawn(r.truce) : 0, r.cowed > d ? toDawn(r.cowed) : 0) });
-  if (!A.length) return null; const best = A.reduce((a, q) => q.t < a.t ? q : a), who = t => only || hRaidFrom(A.filter(q => q.t <= t + 1e-4).map(q => q.r)) || best.r, rest = hNextDays(S.rest), qa = S.told && S.told.riftQAt, qEnd = qa !== undefined ? qa + BALANCE_CONFIG.raid.riftQuiet - worldDays() : 0;
+  if (!A.length) return null; const best = A.reduce((a, q) => q.t < a.t ? q : a), who = t => only || hRaidFrom(A.filter(q => q.t <= t + 1e-4).map(q => q.r)) || best.r, rest = hNextDays(S.rest);
   const lit = S.lit ? hNextDays(S.nextRaid) : hNextDays(P.first[0] / max(.1, hModeK('raids'))) + (S.army.some(a => a.tr <= 0) ? 0 : toDawn(P.firstDay));
   let t = max(best.t, rest, lit);
   for (let i = 0; i < 9; i++) {
     const at = ph + t, D = d + floor(at), p = at - floor(at);
-    if (qEnd > t) { t = qEnd; continue; }
     if (E.moon && t < (1 - hMoonPart()) * hMoonSpan()) { t = (1 - hMoonPart()) * hMoonSpan(); continue; }
     if (P.moonQuiet && hMoonDue(D + 1)) { t = toDawn(D + 1); continue; }
     if (hMoonDue(D) && D !== E.moonDay && p >= rise && p < set) { t = D - d + set - ph; continue; }
@@ -282,11 +269,11 @@ function hNextRaid(only) {
   }
   // (a moon to rise before then brings its raid with it, if a rival is free by its rising)
   const md = hMoonEvery() && !E.moon && S.fire >= 2 ? hMoonNext() : 0, mt = md ? md - d + rise - ph : -1;
-  if (mt >= 0 && mt < t && best.t <= mt && rest <= mt && !(qEnd > mt)) return { t: mt, r: who(mt), moon: 1 };
+  if (mt >= 0 && mt < t && best.t <= mt && rest <= mt) return { t: mt, r: who(mt), moon: 1 };
   return { t, r: who(t) };
 }
 // (63-director.js hRivalRest) when one rival could come, by the same rules as the 'next' line (its rest, and the director's
-// count, a sack's rest, a rift's quiet, a moon's eve), so that the war table never says 'could come any time' of a rival
+// count, a sack's rest, a moon's eve), so that the war table never says 'could come any time' of a rival
 // while its line under the tabs says 'not before midday'; nor of anyone before the campfire, or in a Realm Builder's country
 function hRivalWhen(r) { if (!hModeK('raids')) return 'they never ride here'; if (HS.fire < 2) return 'not before your fire is ' + hFireA(2); const N = hNextRaid(r); return !N || N.on || N.t < .01 ? 'could come any time' : N.moon ? 'with the blood moon' : hNextWhen(N.t); }
 const HNEXT_H = { DAWN: 'dawn', MORNING: 'morning', MIDDAY: 'midday', AFTERNOON: 'afternoon', DUSK: 'evening', NIGHT: 'night' };
@@ -297,13 +284,11 @@ function hNextWhen(t) {
   if (D === d + 1) return 'not before ' + (w === 'DAWN' ? 'dawn' : 'tomorrow ' + HNEXT_H[w]);
   return 'not before day ' + D;
 }
-// the war table's 'next' line: the next raid, the next blood moon and the rift, each while it can come at all
+// the war table's 'next' line: the next raid and the next blood moon, each while it can come at all
 function hNextLine() {
-  const S = HS, E = S.endg, d = hTownDay(), out = [], R = hNextRaid(), Q = BALANCE_CONFIG.rift, F = E.rift;
+  const S = HS, E = S.endg, d = hTownDay(), out = [], R = hNextRaid();
   if (R) out.push('next raid: ' + (R.on ? 'on now' : R.moon ? 'with the blood moon' : hNextWhen(R.t)) + (R.r ? ' (' + R.r.n + ')' : ''));
   if (E.moon) out.push('blood moon: now, ' + hMoonEndWord()); else if (hMoonEvery() && S.fire >= 1) { const m = hMoonNext(); out.push('blood moon: ' + (m === d ? 'tonight' : m === d + 1 ? 'tomorrow night' : 'day ' + m)); }
-  if (F) { const g = HC.regs[F.reg]; out.push('rift: ' + (F.st === 'on' ? 'awake, ' : 'open, ') + (g ? g.name : 'the far country')); }
-  else if (S.fire >= Q.fire || E.riftCall) out.push('rift: ' + ((E.riftNext | 0) > d ? 'day ' + E.riftNext : 'soon'));
   return out;
 }
 // (18-wartable.js) drawn under the board's tabs: one line where it fits, else as many as it takes, a part whole on each

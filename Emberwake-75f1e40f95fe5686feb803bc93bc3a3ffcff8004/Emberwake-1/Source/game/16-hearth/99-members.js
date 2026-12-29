@@ -170,6 +170,7 @@ const HMEM_ASK = (() => {
     hKinLearn: { i: a => typeof a[0] === 'string' && hKinOf(a[0]) ? [a[0]] : null, snd: 'fire' },
     hBeastRole: { o: beast.o, i: a => { const q = beast.i(a); return q && ['pen', 'pack', 'heel'].includes(q[1]) ? q : null; }, snd: 'ui' },
     hBeastTrain: { o: beast.o, i: a => { const q = beast.i(a); return q ? [q[0]] : null; }, snd: 'craft' },
+    hBeastBring: { i: a => HKENNEL.includes(a[0]) ? [a[0]] : null, snd: 'craft' },
     hDismiss: { o: a => a[0] && hSqOk(a[0].sq) ? [a[0].n] : null, i: a => { const w = HS.army.find(q => q.n === a[0]); return w ? [w] : null; }, snd: 'ui' },
     hSquadMerge: { o: a => hSqOk(a[0]) && hSqOk(a[1]) ? [a[0], a[1]] : null, i: a => I(a[0], 3) && I(a[1], 3) ? [a[0], a[1]] : null, snd: 'drum' },
     hOrder: {

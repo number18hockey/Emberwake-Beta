@@ -79,7 +79,7 @@ The ledger grows with the town: **QUESTS** alone before the fire is lit, **BUILD
 | Tab | Key | What is in it |
 | --- | --- | --- |
 | **BUILD** | **B** | every building the town knows how to build (see *Plans*), in groups (the longhouse and homes; the land, with **CLEAR TREES**, lanterns, border braziers and wayfires; food and materials; craft and trade; defence and military; town life; the village), with its price, how many stand, and why it cannot be built now if it cannot. A group with nothing in it yet is not there. Point at a building and a line says what it is for. After the groups, **PLANS TO LEARN**: the next few plans and how each is learned. Under them all, what is going up and how far along each is |
-| **THE TOWN** | **T** | **STORES**: every kind of thing the town has found (one line says how many kinds are still out there), and how each better thing is made, once you can make it or have held some. **PEOPLE** (**L**): everyone, their trade and what each is doing, and a day's coming and going of wood, stone, food and iron. **BUILDINGS**: everything that stands or is going up, its level and its hands, each a click from its card. **FINDS**: every find you have held, how many, where each comes from and what uses it, and the rare works made of them (see *The regions' rare things*). **LEGACY**: how this town is played, the blood moons and rifts it has seen, and the ember (see *How it is played* and *The long game*) |
+| **THE TOWN** | **T** | **STORES**: every kind of thing the town has found (one line says how many kinds are still out there), and how each better thing is made, once you can make it or have held some. **PEOPLE** (**L**): everyone, their trade and what each is doing, and a day's coming and going of wood, stone, food and iron. **BUILDINGS**: everything that stands or is going up, its level and its hands, each a click from its card. **FINDS**: every find you have held, how many, where each comes from and what uses it, and the rare works made of them (see *The regions' rare things*). **LEGACY**: how this town is played, the blood moons it has seen, and the ember (see *How it is played* and *The long game*) |
 | **THE ARMY** | **K** | **SQUADS**: the TRAIN row, each squad's drill and the next, the armoury, what rank teaches (where the page has room for it; each soldier's own row says it too). **SOLDIERS**, **BEASTS** and **THE FALLEN** |
 | **THE FORGE** | **F** | **ARMS**: what the forge can make for your own hands (blades, armour, a shield, fire pots, tools, the masterworks), what you carry, and a salve from the hearth itself. From a campfire on, **EMBERKIN**: the fire's kin, and the tree of what they can learn from the beasts (see *Emberkin*). |
 | **UPGRADES** | **U** | the upgrade trees: **SETTLEMENT & ECONOMY**, **WARBAND & TACTICS** and **FORGING & CRAFT**, each in four columns opened by the town's tiers, with what the council is learning along the top |
@@ -632,6 +632,17 @@ You begin with a club, no armour and flint tools. Click a **forge**, or press **
 
 **A blade dulls.** Every blow of your sword that lands takes a little off its edge, and hacking at a gate or a wall takes twice as much. The duller it is, the less each blow does, little less at first and then more and more: half-way to blunt it still does nine tenths of what it did sharp, and quite blunt only six tenths. A copper sword is blunt after about two hundred and forty blows that land, an iron one after three hundred and twenty, a steel one after four hundred and twenty: a few days of fighting. Nothing on the screen shows it, so make a habit of it every day or two: stand at the door of any forge (a bloomery, a blacksmith's forge, an armoury) and hold **E** for a second and a half to **sharpen your blade**. A short press of **E** there opens the forge's card, as before. A sword new from the anvil is sharp, and a club has no edge to lose. Your soldiers look after their own.
 
+**Rare blades.** Four blades in the country are better than any a forge can make. They lie in old chests (see *Old chests*). One you find is in your hand at once, sharp, in place of the one before:
+
+| Rare blade | What is its own |
+| --- | --- |
+| **SKYGLASS SABRE** | quick: a string of blows takes about four fifths of the time a sword's does |
+| **BONE CLEAVER** | wide: every blow takes in up to three who stand together |
+| **CINDER GREATSWORD** | long: it reaches well past any sword and knocks them further back, and is a little slower |
+| **KINDLED BLADE** | the best of them: quicker, harder and a little longer than a sword |
+
+A rare blade is as good as the sword your forge has made you (a copper one, if you had only the club), and then some: in a fight the first two do about a seventh more harm, the greatsword a quarter more, the last nearly a third more. So the forge still counts. Where it offered **IRON SWORD** and **STEEL SWORD** it offers **IRON EDGE** and **STEEL EDGE** now, at the same price: the better metal goes on the blade you found. A rare blade dulls, is sharpened and weighs as any sword does. Friends beside you see it in your hand.
+
 **Everything has a weight.** The more you have on you, the slower you go, walking, running and swimming, and the harder you take a stumble on a rock. A club, flint tools and a few salves are nothing. Past that it all counts:
 
 - **In the pack.** Thirty wood takes about a tenth off your pace, and twice as much twice that. Planks weigh what wood does; stone, iron, ore, blocks and steel about half as much again and more; food and ember about half.
@@ -861,15 +872,26 @@ The land itself is grander than it was: three rivers cross it, with stone bridge
 
 | A place | What it is |
 | --- | --- |
-| **A den** | wolves, a boar wallow or a bear's cave, by the land it lies in. Wolves ring you and dart in one at a time (see *Reading a fight*). Boars and bears leave you alone until you come close. A den is never put away while one of its own is hurt or being chased; left with some of them alive, the chronicle says so (*2 wolves fled: the wolf den isn't quiet yet*). Cleared, a den holds food for the pack (eight for a small wolf den, more for a bigger den, a boar's or a bear's), hides for the satchel, now and then a bone charm, and now and then something a traveller carried in and never carried out (a lost blueprint, a grimoire, a runestone shard or silverleaf). Hold **E** anywhere in its clearing to search it |
-| **A barrow** | the dark's own: husks that stand among the stones until something living comes near, and worse |
-| **A ruin** | what is left of somebody's tower, lived in by whoever found it, with a cache worth having |
+| **A den** | wolves, a boar wallow or a bear's cave, by the land it lies in. Wolves ring you and dart in one at a time (see *Reading a fight*). Boars and bears leave you alone until you come close. A den is never put away while one of its own is hurt or being chased; left with some of them alive, the chronicle says so (*2 wolves fled: the wolf den isn't quiet yet*). Cleared, a den holds food for the pack (eight for a small wolf den, more for a bigger den, a boar's or a bear's), hides for the satchel, now and then a bone charm, and now and then something a traveller carried in and never carried out (a lost blueprint, a grimoire, a runestone shard or silverleaf). Hold **E** anywhere in its clearing to search it. An old chest stands in it too |
+| **A barrow** | the dark's own: husks that stand among the stones until something living comes near, and worse. An old chest stands among the stones |
+| **A ruin** | what is left of somebody's tower, lived in by whoever found it, with a cache worth having, and an old chest |
 | **A camp** | outlaws, who fight as a band, behind stakes: a stockade near home, a fort further out (see *Strongholds*). Every country has at least two, and while one stands its bands are about in the land round it by day |
 | **A mine** | an old adit with something living in it. Clear it and claim it (**E**), and it sends ore home every morning |
 | **A spring** | nothing here means harm. Drink, once a day |
 | **A hall** | another warden's, behind stone walls: a castle, or far out a fortress (see *Strongholds* and *The other wardens*) |
 
 A place you have cleared stays quiet for some days, and then somebody or something moves in again. Walk into one with your squads at your heel, or send a squad without you from the war table.
+
+### Old chests
+
+In every den, every barrow and every ruin stands an old chest bound with iron, and one stands before the fire of every stronghold. Nothing marks them and nobody tells you of them. A chest stays shut while anything of the place is about. Once the place is quiet, stand by the chest and hold **E** to open it. A stronghold's opens once the place is yours.
+
+- **The first chest you ever open has a rare blade in it**, wherever it stands (see *Rare blades*).
+- **After that a blade is luck**, until you have had all four: about one den's chest in five has one, three ruins' in ten, two barrows' in five, and every stronghold's. They come in the order of the table under *Rare blades*.
+- **Any other chest** holds iron and a little ember, and steel where the place is harder. What you cannot carry stays in it until you come back.
+- **They fill again.** Once somebody or something has moved into the place again and been driven out again, its chest is shut and full. A stronghold's is opened once and for all.
+
+With friends in the town, each of you opens every chest for yourself, and there is something in it for each.
 
 ### The land's three names
 
@@ -1210,7 +1232,7 @@ The other wardens empty them too, and carry off what was kept there.
 
 - the land and its rivers and roads, and the fog over what nobody of yours has seen (thinner once the council knows cartography);
 - the places you know, the waystones (lit or cold), and the walls and a gateway on each road;
-- your fire, any shadow rift, the cairns where rifts were sealed, and raids on the road;
+- your fire, and raids on the road;
 - you, and an amber **!** on whatever wants you this moment: raiders at the fire, a ram, somebody carried off, a holding of yours under attack. With **QUEST POPUPS** on, a **gold flag** too, where the task at hand is.
 
 The wheel (or **+** and **-**) brings it nearer or takes it further off. The arrows, **W A S D** or a drag look about, and **Space** (or **YOU**) comes back to where you stand. Point at a mark for its name; on a phone, touch it.
@@ -1223,11 +1245,11 @@ Beside the map stands what each mark is (and with **QUEST POPUPS** on, **THE TAS
 
 ![The war table, one tab over from the map: what is known of the country, a den to hunt, and a party on the road](pictures/hearth_table.jpg)
 
-The war table is one tab over from the map: **M**, then **Tab** (or click **WAR TABLE** at the top; on a phone, **WAR TABLE** opens it straight away). It lays the whole country on one board, and the day still waits. The squares you have walked are lit, each with its name over it, clear of the marks. A shadow rift is marked even in the dark, with its region's name. A cairn marks where each rift was sealed, its depth beside it. A place that **WORD ON THE ROAD** names, where nobody of yours has been, wears a **!** pin; point at it for what was said. Click a place, or a stretch of ground, and choose what is to be done there; choose who goes (**1 2 3**, **4** for the pack, and for **SCOUT**, **5**: **FOLK**, one of your folk); and **SEND THEM** (or **Enter**). On a phone the board keeps clear of **CLOSE**: where it is as wide as the screen it starts under the button, so that no land and no place lies behind it.
+The war table is one tab over from the map: **M**, then **Tab** (or click **WAR TABLE** at the top; on a phone, **WAR TABLE** opens it straight away). It lays the whole country on one board, and the day still waits. The squares you have walked are lit, each with its name over it, clear of the marks. A place that **WORD ON THE ROAD** names, where nobody of yours has been, wears a **!** pin; point at it for what was said. Click a place, or a stretch of ground, and choose what is to be done there; choose who goes (**1 2 3**, **4** for the pack, and for **SCOUT**, **5**: **FOLK**, one of your folk); and **SEND THEM** (or **Enter**). On a phone the board keeps clear of **CLOSE**: where it is as wide as the screen it starts under the button, so that no land and no place lies behind it.
 
-Under the tabs, one line says what is coming: *next raid: not before this evening (Dagny); blood moon: day 6; rift: open, Greyshaw*. The next raid is the earliest the wardens could come by the rules they keep. When a shadow rift opens, no warden's raid starts for half a day (*the dark is busy elsewhere*), none comes the day before a blood moon, and on the moon's night its own raid is the only one. Each warden's own line under **THE OTHER WARDENS** keeps the same rules (*Sek musters about 9: not before this evening*), said whole, over two lines where it must be.
+Under the tabs, one line says what is coming: *next raid: not before this evening (Dagny); blood moon: day 6*. The next raid is the earliest the wardens could come by the rules they keep. No warden's raid starts the day before a blood moon, and on the moon's night its own raid is the only one. Each warden's own line under **THE OTHER WARDENS** keeps the same rules (*Sek musters about 9: not before this evening*), said whole, over two lines where it must be.
 
-![The war table's line under its tabs: when the next raid can come, the next blood moon, and the open rift](pictures/hearth_moon_next.jpg)
+![The war table's line under its tabs: when the next raid can come, and the next blood moon](pictures/hearth_moon_next.jpg)
 
 **TRAVEL HERE.** On the card of a region with a lit waystone, or of a place the road goes (one you hold, or cleared and quiet), **TRAVEL HERE** opens THE ROAD with that place chosen, while you stand where the road can be taken from. Greyed, it says why not (*Not with foes this near. Deal with them, or get clear of them first.*).
 
@@ -1267,24 +1289,22 @@ The right of the board lists the other wardens: how many each comes with (*comes
 
 ![The pack: a hound, a boar and a hawk, and a bear at heel](pictures/hearth_beasts.jpg)
 
-What lived in a den need not all die. When you clear a den yourself, a young one is left alone in it for a few days. With a **kennel** at home and meat in your pack, hold **E** beside it and it comes home with you. With no kennel, **E** asks what is to be done: **LEAVE IT**, or **BUILD A KENNEL** (BUILD opens, and the young one waits at the den for its days); when the kennel stands, the chronicle says it can come home. A **hawk** can be called down at a spring the same way.
-
-![A wolf cub alone in a cleared den, and the question: BUILD A KENNEL, or LEAVE IT](pictures/hearth_cub_choice.jpg)
+A **kennel** can give you a beast of your own. Click it for its card: while a pen is free, **HOUND**, **BOAR** and **BEAR** are had there, for food out of the store. The first of yours comes to your heel. A **hawk** is called down at a spring where one circles: hold **E** under it, with 5 food in your pack. After that it is five days until another circles there.
 
 | | In the pack | At your heel |
 | --- | --- | --- |
-| **HOUND** (a wolf cub, 4 food) | quick and loyal: it runs down bowmen, and whoever breaks and runs | it noses out one more of whatever you gather |
-| **BOAR** (a piglet, 6 food) | thick-skinned, and it charges: men go down in front of it | your pack holds 12 more |
-| **BEAR** (a cub, 10 food) | slow, vast and very hard to stop | you have 30 more life |
-| **HAWK** (5 food) | nothing on the ground can reach it, and it stoops on bowmen | the land round you is put on your map |
+| **HOUND** (12 food) | quick and loyal: it runs down bowmen, and whoever breaks and runs | it noses out one more of whatever you gather |
+| **BOAR** (18 food) | thick-skinned, and it charges: men go down in front of it | your pack holds 12 more |
+| **BEAR** (30 food) | slow, vast and very hard to stop | you have 30 more life |
+| **HAWK** (5 food from your pack) | nothing on the ground can reach it, and it stoops on bowmen | the land round you is put on your map |
 
-A bear or a hawk wants a **beast yard**, not a kennel. Click the kennel for its card, where each beast is kept one of three ways:
+A bear or a hawk wants a **beast yard**, not a kennel. On the kennel's card each beast is kept one of three ways:
 
 - **PEN**: at the kennel. It mends fastest there, and can be **trained** (food, and daylight).
 - **PACK**: the fourth squad. It takes orders like any other, and can be sent out from the war table.
 - **HEEL**: one only. It goes where you go, fights what comes at you, and lends you something of its own.
 
-What follows you home from a den is hardly bigger than the young one was, and wears the same coat; a hound of yours wears a red collar. Beasts grow by what they kill and by training, to level 5, and you can see it on them. A kennel can teach as far as level 2, a yard to 4, a menagerie to 5. At level 3 each learns a thing of its own: the hound **hamstrings** what it bites, the boar **tramples** through three at once, the bear **roars** the heart out of them, the hawk goes for the eyes. A beast that goes down drags itself home hurt more often than it dies.
+A hound of yours wears a red collar. Beasts grow by what they kill and by training, to level 5, and you can see it on them. A kennel can teach as far as level 2, a yard to 4, a menagerie to 5. At level 3 each learns a thing of its own: the hound **hamstrings** what it bites, the boar **tramples** through three at once, the bear **roars** the heart out of them, the hawk goes for the eyes. A beast that goes down drags itself home hurt more often than it dies.
 
 What you do with the beasts also teaches the fire. A den made quiet, a beast kept, a beast that has learned its trick: each lets your emberkin learn something of that beast. See *Emberkin*.
 
@@ -1477,39 +1497,13 @@ With every howl, a **bog wraith** goes straight for the fire. A small red mark h
 
 Keep the fire burning until dawn and the town is given **2 relics, 10 ember and an ember-heart crystal**, and more for how it went: a relic if the dark never took a quarter of the fire, 5 ember if not a roof was lost, and an ember-heart crystal if the hollow warden fell. The chronicle says all of it, with what was lost. If it sets on a cold hearth, nothing is given. A warden alone can't hold all of it; soldiers and a tower can. **THE TOWN**, **LEGACY** says when the next one rises.
 
-### Shadow rifts
-
-Once the town is a **beacon**, or as soon as you take a stronghold, a **shadow rift** tears open somewhere far out in the country, never more than about 600 paces from its region's waystone. You are shown where at once:
-
-- a pip at the edge of the corner map, pointing at it;
-- a line in the chronicle, with its region and how deep it is;
-- its mark on the map and the war table, even in the dark;
-- in THE ROAD's list, the waystone it lies by (*the waystone of Kettle Fell (a shadow rift near)*).
-
-It is a ring of broken black stones about a purple heart, with three gaps to come in by. Each rift has one or more **mutators**, more the deeper it goes (three at most):
-
-| Mutator | What it does |
-| --- | --- |
-| **FRENZY** | they strike 30% harder and move 15% faster |
-| **IRON** | they are 40% tougher, and their armour turns 10% more of each blow |
-| **SWARM** | 50% more of them, each 30% frailer |
-| **GLOOM** | it is 32% darker in the ring, and 120 paces out from it |
-| **BLIGHT** | standing in the ring eats 1 health every 0.75 s |
-
-Step into the ring and it **asks first**, and the day waits while you choose. Its card gives its depth, its three waves and how many come in each, how much harder its depth makes them, each mutator in numbers, and what sealing it gives. **STEP IN** wakes it. **NOT YET** (or **Esc**) leaves it asleep until you step out of the ring and in again, or press **E** at its heart. Three foes come in each of the first depth's waves, and one more for each depth past it (nine at most). Each depth past the first adds 18% to their toughness and 8% to the weight of their blows. Witches and black knights come from the third depth, and now and then a bone golem from the fifth. While a wave is up, the top of the screen counts it (*THE RIFT: WAVE 2 OF 3 · 3 LEFT*). Between waves there is a breath of six seconds, counted down (*THE RIFT: 1 OF 3 HELD · WAVE 2 IN 5*), while the dark gathers at its heart.
-
-A wave cleared is **held**. Fall inside the rift, or walk well away from it, and only the wave you were in goes back in: *THE RIFT: 1 OF 3 HELD, wave 2 of 3 waits for you*. The next time you step in, wave 2 comes first. A fall inside the ring leaves your pack at its edge, just out past its walls. Once the last wave is down, the rift waits for you whatever happens. Hold **E** at its heart to **seal** it: ember and relics go to the store and blacksteel to the satchel, more the deeper it was, with an ember-heart crystal at every third depth. The chronicle says what it gave and what is next: *the next rift opens tomorrow, at depth 2, somewhere in the far country (M will show it)*. Where it stood, a **cairn** is left with its depth: on the land, on the map (*where a rift was sealed*), and on the war table with the depth beside it.
-
-![Stepping into a rift of depth 2: its waves, what its depth and each mutator do, in numbers, what sealing it gives, and STEP IN or NOT YET](pictures/hearth_rift_card.jpg)
-
 ### Rekindle the ember
 
-The town's **ember** is worth something: 2 for each level of the fire, 2 for each tier, 2 for each stronghold taken, 1 for each depth of the deepest rift sealed, 1 for each blood moon weathered, and 1 for every ten days. **THE TOWN**, **LEGACY** shows what it is worth now. Rekindled at **THE UNDYING FIRE** (VI), it is worth half as much again.
+The town's **ember** is worth something: 2 for each level of the fire, 2 for each tier, 2 for each stronghold taken, 1 for each blood moon weathered, and 1 for every ten days. **THE TOWN**, **LEGACY** shows what it is worth now. Rekindled at **THE UNDYING FIRE** (VI), it is worth half as much again.
 
 **REKINDLE THE EMBER** carries the town's ember into a new realm once any of these is true:
 - the fire has been a **HIGH BEACON** (V) for three days (raised to **THE UNDYING FIRE**, VI, it may be rekindled at once);
 - a second blood moon has been weathered with the fire at a **BEACON** (IV) or higher;
-- a rift of depth 3 has been sealed;
 - every warden's hall is taken;
 - a last hearth has gone cold.
 

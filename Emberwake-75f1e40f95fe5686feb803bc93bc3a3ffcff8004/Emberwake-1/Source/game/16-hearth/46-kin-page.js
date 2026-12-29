@@ -6,7 +6,7 @@
 // it says how the whole thing works; on a desk that is in the tip of the heading.
 const HKINPG = { page: [0, 0, 0, 0], cards: {}, wake: null, price: null, count: null };   // (where it was last drawn, and each card by its id: tests/hearth/emberkin.py)
 const HKIN_QUIET = '#9c927c';   // (what a step still shut would do: said, but quietly)
-const HKIN_HOW = 'The fire can only shape what it has seen. Make a den quiet, keep what you bring home from it, raise it till it knows its trick: each lets the fire\'s kin learn one more step from that beast. Every emberkin has what the fire has learned.';
+const HKIN_HOW = 'The fire can only shape what it has seen. Make a den quiet, keep a beast of that kind at the kennel, raise it till it knows its trick: each lets the fire\'s kin learn one more step from that beast. Every emberkin has what the fire has learned.';
 function hLedKin(c, x, y, w, h) {
   const S = HS, cap = hKinCap(), N = hKinNumbers(S.fire), narrow = w < 400, gap = narrow ? 4 : 8, cw = floor((w - 3 * gap) / 4);
   HKINPG.page = [x, y, w, h]; HKINPG.cards = {};

@@ -2,8 +2,8 @@
 # waystones and, with QUEST POPUPS on, the gold flag of the task at hand (off, there is no flag and no task beside it).
 # There are no pins for what folk say is found out there: with no spells or runes to find, nothing is said and nothing
 # is written to say so. The war table is one tab over (TAB). The table's region names are outlined and kept off the marks
-# where there is room, the land you know is lit up, and a shadow rift is marked in the fog, as is a place WORD ON THE
-# ROAD names. When the walls move out the corner map shows them; kept plain (63-calm.js), nothing is written under it,
+# where there is room, the land you know is lit up, and a place WORD ON THE ROAD names is marked
+# in the fog. When the walls move out the corner map shows them; kept plain (63-calm.js), nothing is written under it,
 # no words say the day waits while you look, and no arrows at the screen's edge point to the gateways that are off it. All of it by keys, clicks and taps, as a player would.
 import os, sys, json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'helpers'))
@@ -84,7 +84,7 @@ t.key('Tab'); t.step(1); seen = t.js(DRAWN)
 s = t.js("({open: UI.open, tab: HWT.tab, speed: hearthSpeed()})")
 tags = [q[0] for q in t.tags()]
 t.check('TAB turns to the war table, the day still waiting', s == {'open': 'wartable', 'tab': 'table', 'speed': 0} and 'btn:board' in tags, [s, tags[:12]])
-t.check("the table's legend has the shadow rift in it", 'rift' in seen and 'hall' in seen, [q for q in seen if len(q) < 9][:30])
+t.check("the table's legend has the halls in it, and no shadow rift", 'hall' in seen and 'rift' not in seen, [q for q in seen if len(q) < 9][:30])
 
 # its region names: outlined, over the marks, and never over the fire or you (a name wider than its square is written as the
 # board writes it, broken at its join, 'Hearth-' over 'vale': 18-wartable.js hTableNames. In the square country a land's
@@ -102,23 +102,15 @@ lum = t.js("""(() => { const h = HITS.find(q => q.tag === 'btn:board'), R = HC.r
   const b0 = BALANCE_CONFIG.map.bright, lit = L(); BALANCE_CONFIG.map.bright = 0; const dark = L(); BALANCE_CONFIG.map.bright = b0; render(1); return [Math.round(lit), Math.round(dark)]; })()""")
 t.check('the land you know is lit up, to be read', lum[0] > lum[1] + 8, lum)
 
-# a shadow rift, far off in the fog: marked, with its tip; and a place WORD ON THE ROAD names, in the fog: a pin
-t.js("(() => { const E = HS.endg; E.depth = E.depth || 1; hRiftOpen(HS); G.banner = null; G.bannerQ = []; return 0; })()")
+# a place WORD ON THE ROAD names, in the fog: a pin
 for i in range(8):
     if t.js("HS.news.some(q => q[3] && !HS.seen[hRegAt(q[3][0], q[3][1]).id] && /has (hunted|burned|cleared)/.test(q[1]))"):
         break
     t.js("(() => { for (const r of HS.rivals) hRivalClears(r); return 0; })()")   # (the other wardens clear places of their own, and it is word on the road)
 seen = t.js(DRAWN)
-# (the rift's region's name is looked for as the board writes it: whole, its two words one over the other, or one word
-# broken at its join, 'Bracken-' over 'mere' (18-wartable.js hTableNames). Looked for a word at a time, a name broken so
-# was not found, and the check failed in a world whose rift lay in such a land: 80 of the 504 names a land can have)
-rf = t.js("""(() => { const h = HITS.find(q => q.tag === 'btn:board'), C = HC, k = h.w / C.tw, P = (x, y) => [Math.round(h.x + (x - C.x0) / 16 * k), Math.round(h.y + (y - C.y0) / 16 * k)], R = HS.endg.rift;
+rf = t.js("""(() => { const h = HITS.find(q => q.tag === 'btn:board'), C = HC, k = h.w / C.tw, P = (x, y) => [Math.round(h.x + (x - C.x0) / 16 * k), Math.round(h.y + (y - C.y0) / 16 * k)];
   const nw = HS.news.find(q => q[3] && !HS.seen[hRegAt(q[3][0], q[3][1]).id] && /has (hunted|burned|cleared)/.test(q[1]));
-  return {rift: R && P(R.x, R.y), fog: R && !HS.seen[R.reg], tip: R && hRiftTip(R)[0][0], reg: R && HC.regs[R.reg].name, named: R && (nm => { const A = window.__at.map(a => a[0]); return A.some((s, i) => s === nm || i + 1 < A.length && [s + ' ' + A[i + 1], s.replace(/-$/, '') + A[i + 1]].includes(nm)); })(HC.regs[R.reg].name), news: nw && [nw[1], ...P(nw[3][0], nw[3][1])]}; })()""")
-tip = hover(t, rf['rift'][0], rf['rift'][1]) if rf['rift'] else []
-t.check('a shadow rift in the fog is marked on the war table, and the pointer over it names it', bool(rf['rift']) and rf['fog'] and bool(tip) and tip[0] == rf['tip'], [rf, tip])
-t.check("the rift's region is named on the board, in the dark, as WORD ON THE ROAD names it", rf['named'], rf)
-t.shot('hearth_table_rift.png')
+  return {news: nw && [nw[1], ...P(nw[3][0], nw[3][1])]}; })()""")
 if rf['news']:
     tip = hover(t, rf['news'][1], rf['news'][2] - 8)
     t.check('a place WORD ON THE ROAD names, in the fog, wears a pin that says what was said', bool(tip) and tip[0] == 'WORD ON THE ROAD' and rf['news'][0][:20] in ' '.join(tip), [rf['news'], tip])
@@ -133,7 +125,6 @@ t.key('KeyM'); t.step(2); m3 = t.js("UI.open")
 t.key('KeyM'); t.step(2); m4 = t.js("[UI.open, HWT.tab]")
 t.key('Escape'); t.step(2); m5 = t.js("UI.open")
 t.check('a click on MAP and on WAR TABLE turns the tabs; M shuts the board, opens it on the map again, and Escape shuts it', [m1, m2, m3, m4, m5] == ['map', 'table', None, ['wartable', 'map'], None], [m1, m2, m3, m4, m5])
-t.js("HS.endg.rift = null; 0")
 
 # a click on the corner map opens the map
 t.step(2); t.look()

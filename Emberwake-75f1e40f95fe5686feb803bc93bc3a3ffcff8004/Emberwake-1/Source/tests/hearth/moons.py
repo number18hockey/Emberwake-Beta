@@ -1,5 +1,5 @@
 # The blood moon (brief 9.4, 9.5, 9.9: game/16-hearth/85-moon.js, the moon's lines of 62-endgame.js; its numbers in
-# BALANCE_CONFIG.moon, and raid.riftQuiet). Checked here: the banner at the rising says who really rides with the dark
+# BALANCE_CONFIG.moon). Checked here: the banner at the rising says who really rides with the dark
 # (a warden by name once their raid is on the road; with every rival at peace, that none does; a raid already on the
 # field is the moon's own, and no second comes that night); the feed warns the evening before, once ('Tomorrow night
 # the moon rises red.'), and nothing on the HUD writes it, on the day or while it is up (kept plain: 63-calm.js): a red
@@ -9,9 +9,8 @@
 # split between the hearth, the houses and the store, with a wraith for the fire (no arrow points to it), and the field
 # never stands empty a minute: a lone warden loses a third of the fire or a roof, a town with three soldiers and a tower
 # holds it, and the card says how it went; posted soldiers answer a wraith let stand at the fire, and one at a house
-# struck often enough; and over days 3 to 7 no raid starts within half a day of a rift opening or the day before the
-# moon, while the war table's head (by keys, and on a phone by touch) says when the next raid, the next moon and the
-# rift are.
+# struck often enough; and over days 3 to 7 no raid starts the day before the moon, while the war table's head
+# (by keys, and on a phone by touch) says when the next raid and the next moon are.
 import os, sys, json
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(HERE, 'helpers'))
@@ -39,15 +38,15 @@ t = Town()
 t.grow(); t.step(60)
 t.js(HELP); t.js(BOT)
 M = t.js("BALANCE_CONFIG.moon")
-RQ = t.js("[Object.keys(BALANCE_CONFIG.raid).pop(), BALANCE_CONFIG.raid.riftQuiet, BALANCE_CONFIG.calendar.dawn]")
-t.check('the moon has its numbers in BALANCE_CONFIG.moon (waves, until, warn, split), and the rift quiet is the last of BALANCE_CONFIG.raid',
-        M['waves'] >= 2 and len(M['at']) == M['waves'] == len(M['share']) and M['until'] == RQ[2] and len(M['warn']) == 2 and len(M['split']) == 3 and abs(sum(M['split']) - 1) < .01 and RQ[0] == 'riftQuiet' and RQ[1] == .5, [M['waves'], M['until'], M['warn'], M['split'], RQ])
+DAWN = t.js("BALANCE_CONFIG.calendar.dawn")
+t.check('the moon has its numbers in BALANCE_CONFIG.moon (waves, until, warn, split)',
+        M['waves'] >= 2 and len(M['at']) == M['waves'] == len(M['share']) and M['until'] == DAWN and len(M['warn']) == 2 and len(M['split']) == 3 and abs(sum(M['split']) - 1) < .01, [M['waves'], M['until'], M['warn'], M['split'], DAWN])
 
 # ---------------- 9.4: the banner says who really comes ----------------
 # (the town on the moon's day, a little before dusk: peace, every rival at truce; free, nobody at peace; pre, a raid
 # already on the field before it rises. Then the whole night, to count the raids that start in it)
 RISE = """((peace, pre) => { const S = HS, E = S.endg, M = BALANCE_CONFIG.moon; CLEAR();
-  E.moon = 0; E.moonDay = 0; E.moonRaid = 0; E.rift = null; E.riftNext = 1e9; S.rest = 0; S.fire = 4; S.fuel = .95; S.low = 0; S.doused = 0; S.lit = 1; S.nextRaid = 1e9; S.nightN = 0;
+  E.moon = 0; E.moonDay = 0; E.moonRaid = 0; S.rest = 0; S.fire = 4; S.fuel = .95; S.low = 0; S.doused = 0; S.lit = 1; S.nextRaid = 1e9; S.nightN = 0;
   S.rivals.forEach((r, i) => { r.cd = 0; r.cowed = 0; if (peace) { if (!r.truce && !r.out) hTruce(r, 9); } else if (r.truce) { r.truce = 0; delete HU.truce[3 + i]; } });
   S.day = M.first; S.dayP = undefined; G.clock = M.from - .003; for (let i = 0; i < 3; i++) tick();
   if (pre) hRaidStart(); const R0 = S.raid, s0 = __starts.length; let n = 0; while (!E.moon && n < 900) { tick(); n++; }
@@ -111,7 +110,7 @@ t.check('a jump of the clock past its hour (THE ROAD) sets it at once', jump[0] 
 # (lone: no soldiers, no tower. def: three soldiers in one squad, posted, and a watchtower. The same houses, one each side of
 # the fire, and the store; the warden in iron with mail and a shield. The fire at BEACON, the moon's day, a little before
 # it rises)
-SETUP = """((def) => { const S = HS, M = BALANCE_CONFIG.moon; CLEAR(); S.fire = 4; S.fuel = .95; S.low = 0; S.doused = 0; S.nextRaid = 1e12; S.rest = 0; S.endg.rift = null; S.endg.riftNext = 1e9;
+SETUP = """((def) => { const S = HS, M = BALANCE_CONFIG.moon; CLEAR(); S.fire = 4; S.fuel = .95; S.low = 0; S.doused = 0; S.nextRaid = 1e12; S.rest = 0;
   for (const r of S.rivals) if (!r.truce && !r.out) hTruce(r, 9);
   for (const a of S.army) if (a.u) a.u.gone = true; S.army.length = 0;
   if (def) { for (const a of window.__army.slice(0, 3)) S.army.push(Object.assign({}, a, { u: null, tr: 0, sq: 0, dn: null, hurt: 0, w: 0, aw: 0, wk: null, hp: 1 })); S.sq[0].o = 'post'; S.lots['3n'] = { k: 'tower', lv: 2, up: 0, b: 0, seed: 5, acc: 0 }; delete S.lots['-3n']; }
@@ -218,48 +217,43 @@ t.check('and for one of the dark at a house once the house has taken its share o
 t.js("CLEAR(); HS.endg.moon = 0; HS.low = 0; HS.doused = 0; HS.fuel = .9; 0")
 
 # ---------------- 9.9: one schedule, days 3 to 7 ----------------
-# (a director that would raid at every chance it is given: each raid ended as it starts; a rift that opens each day and
-# is gone the next; the moon on day 6, its dark cleared as it comes. What starts, and when, is counted)
+# (a director that would raid at every chance it is given: each raid ended as it starts; the moon on day 6, its
+# dark cleared as it comes. What starts, and when, is counted)
 t.js("""(() => { const S = HS, E = S.endg; CLEAR(); for (const a of S.army) if (a.u) a.u.gone = true; S.army.length = 0; for (const a of window.__army) S.army.push(Object.assign({}, a, { u: null, tr: 0, dn: null, hurt: 0, w: 0, aw: 0, wk: null, hp: 1 }));
   S.rivals.forEach((r, i) => { r.truce = 0; delete HU.truce[3 + i]; r.cd = 0; r.cowed = 0; }); S.fire = 4; S.fuel = .95; S.low = 0; S.doused = 0; S.rest = 0; S.lit = 1; S.nightN = 0;
-  E.moon = 0; E.moonDay = 0; E.rift = null; E.riftNext = 0; E.depth = Math.max(1, E.depth | 0); S.day = 3; S.dayP = undefined; G.clock = .05; __starts.length = 0; window.__opens = []; window.__rw = 0; window.__moons = []; return 0; })()""")
+  E.moon = 0; E.moonDay = 0; S.day = 3; S.dayP = undefined; G.clock = .05; __starts.length = 0; window.__moons = []; return 0; })()""")
 RUN = """((until) => { const S = HS, E = S.endg; let n = 0;
   while (worldDays() < until && n < 60000) { n++;
     if (S.raid) { for (const u of S.raid.units) u.gone = true; S.raid = null; }
     if (S.nextRaid > 3600) S.nextRaid = 3600; for (const r of S.rivals) { r.cd = 0; r.cowed = 0; } S.rest = 0;
-    if (E.rift && !window.__rw) window.__opens.push([worldDays(), hTownDay()]); window.__rw = E.rift ? 1 : 0;
-    if (E.rift && worldDays() - window.__opens[window.__opens.length - 1][0] > .7) { E.rift = null; E.depth++; E.riftNext = hTownDay() + 1; }
     if (E.moon && !window.__moons.some(m => m[2] === E.moonDay)) window.__moons.push([worldDays(), null, E.moonDay]); if (!E.moon && window.__moons.length && window.__moons[window.__moons.length - 1][1] === null) window.__moons[window.__moons.length - 1][1] = worldDays();
     for (const u of HEND.horde) u.gone = true; S.low = 0; S.doused = 0; if (S.fuel < .5) S.fuel = .9;
     if (TOWN.report || TOWN.repq.length || G.banner || TOWN.ask) { TOWN.report = null; TOWN.repq = []; TOWN.ask = null; G.bannerQ.length = 0; G.banner = null; }
     tick(); }
-  return [n, worldDays(), hTownDay(), __starts.length, window.__opens.length]; })"""
+  return [n, worldDays(), hTownDay(), __starts.length]; })"""
 d0 = t.js("worldDays()")
 r = t.js("(%s)(%s)" % (RUN, d0 + 1.45))
 # day 4, the afternoon: the war table, by keys (M, then TAB)
-pre = t.js("[hTownDay(), hDayPhase(), !!HS.endg.rift, hNextLine()]")
+pre = t.js("[hTownDay(), hDayPhase(), hNextLine()]")
 t.key('KeyM'); t.step(2); t.key('Tab'); t.step(2)
 seen = [a[0] for a in t.js(DRAWN)]
 t.shot('hearth_moon_wartable.png')
 st = t.js("[UI.open, HWT.tab]")
-reg = t.js("HS.endg.rift ? HC.regs[HS.endg.rift.reg].name : null")
 line = '; '.join(seen)
-t.check("the war table's head says when the next raid can come, the next blood moon and the rift, all three",
-        st == ['wartable', 'table'] and 'next raid: ' in line and 'blood moon: day %d' % f in line and (reg is None or 'rift: open, ' + reg in line or 'rift: awake, ' + reg in line) and 'rift: ' in line,
-        [st, pre, [s for s in seen if 'next raid' in s or 'blood moon' in s or 'rift:' in s]])
+t.check("the war table's head says when the next raid can come, and the next blood moon, and nothing of a rift",
+        st == ['wartable', 'table'] and 'next raid: ' in line and 'blood moon: day %d' % f in line and 'rift: ' not in line,
+        [st, pre, [s for s in seen if 'next raid' in s or 'blood moon' in s]])
 t.key('Escape'); t.step(40)
 for k in range(8):
     r = t.js("(%s)(%s)" % (RUN, min(d0 + 4.6, t.js("worldDays()") + .45)))
     if r[1] >= d0 + 4.6 - 1e-6:
         break
-S = t.js("[__starts.slice(), window.__opens.slice(), window.__moons.slice(), BALANCE_CONFIG.raid.riftQuiet, hTownDay()]")
-starts, opens, moons, q = S[0], S[1], S[2], S[3]
-print('    raids', [[round(s[0], 2), s[1], s[2], s[3]] for s in starts], 'rifts', [[round(o[0], 2), o[1]] for o in opens], 'moons', moons, flush=True)
-near = [[s[0], o[0]] for s in starts for o in opens if 0 <= s[0] - o[0] < q]
+S = t.js("[__starts.slice(), window.__moons.slice(), hTownDay()]")
+starts, moons = S[0], S[1]
+print('    raids', [[round(s[0], 2), s[1], s[2], s[3]] for s in starts], 'moons', moons, flush=True)
 eve = [s for s in starts if s[1] == f - 1]
 inmoon = [s for s in starts for m in moons if m[1] is not None and m[0] - .001 <= s[0] <= m[1]]
-t.check('days 3 to 7: rifts open and raids come (the run is not empty)', len(opens) >= 3 and len(starts) >= 3 and len(moons) == 1 and S[4] >= f + 1, [len(opens), len(starts), moons, S[4]])
-t.check('no raid starts within half a day (raid.riftQuiet) of a rift opening', not near, near)
+t.check('days 3 to 7: raids come (the run is not empty)', len(starts) >= 3 and len(moons) == 1 and S[2] >= f + 1, [len(starts), moons, S[2]])
 t.check('none starts the day before the moon, and on the moon\'s night only its own', not eve and len(inmoon) <= 1, [eve, inmoon])
 
 # ---------------- on a phone: the war table's head, by touch ----------------
@@ -268,15 +262,15 @@ t.check('none starts the day before the moon, and on the moon\'s night only its 
 bad, errs = t.bad, t.errs[:]; t.b.close(); t.pw.stop()
 p = Town(size=(390, 844), phone=True); p.bad += bad; p.errs[:0] = errs
 p.grow(); p.js(HELP); p.step(60)
-p.js("(() => { const S = HS, E = S.endg; CLEAR(); S.fire = 4; S.lit = 1; S.day = 4; S.dayP = undefined; G.clock = .3; E.depth = Math.max(1, E.depth | 0); if (!E.rift) hRiftOpen(S); CLEAR(); return 0; })()")
+p.js("(() => { const S = HS, E = S.endg; CLEAR(); S.fire = 4; S.lit = 1; S.day = 4; S.dayP = undefined; G.clock = .3; CLEAR(); return 0; })()")
 p.step(30)
 ok = p.tap('WAR TABLE')
 p.js(DRAWN)
 parts = p.js("""(() => { const r = cv.getBoundingClientRect(), k = r.width / cv.width * VS.ui, B = document.getElementById('mobileClose'), b = B && B.offsetParent !== null ? B.getBoundingClientRect() : null;
-  return window.__at.filter(a => /next raid: |blood moon: |rift: /.test(a[0])).map(a => { const x0 = r.left + a[1] * k, x1 = r.left + (a[1] + textW(a[0])) * k, y0 = r.top + a[2] * k, y1 = y0 + 8 * k;
+  return window.__at.filter(a => /next raid: |blood moon: /.test(a[0])).map(a => { const x0 = r.left + a[1] * k, x1 = r.left + (a[1] + textW(a[0])) * k, y0 = r.top + a[2] * k, y1 = y0 + 8 * k;
     return [a[0], x0 >= r.left - .5 && x1 <= r.right + .5, !b || x1 <= b.left || y0 >= b.bottom || y1 <= b.top]; }); })()""")
 p.shot('hearth_moon_wartable_phone.png')
 txt = ' '.join(q[0] for q in parts)
-p.check("on a phone WAR TABLE shows the same three, wrapped to fit inside the screen and clear of CLOSE",
-        ok and p.js("[UI.open, HWT.tab]") == ['wartable', 'table'] and 'next raid: ' in txt and 'blood moon: ' in txt and 'rift: ' in txt and all(q[1] and q[2] for q in parts), parts)
+p.check("on a phone WAR TABLE shows the same two, wrapped to fit inside the screen and clear of CLOSE",
+        ok and p.js("[UI.open, HWT.tab]") == ['wartable', 'table'] and 'next raid: ' in txt and 'blood moon: ' in txt and all(q[1] and q[2] for q in parts), parts)
 p.done()

@@ -2,8 +2,8 @@
 # hRekindleAsk, hLegacyNow and LEGACY; BALANCE_CONFIG.rekindle fire, or and wait). Checked here:
 # - the roads to REKINDLE: the fire at V, once it has burned rekindle.hold days (the owner's choice: the day it first
 #   stood at V is kept with the town; VI, the old road, opens at once); a second blood moon weathered with the fire at IV or higher (the moons
-#   weathered before IV are counted the first tick the fire stands at IV, and kept with the town); a rift of depth 3
-#   sealed; every warden's hall taken. At IV with none of them, it waits, and says for what, once;
+#   weathered before IV are counted the first tick the fire stands at IV, and kept with the town);
+#   every warden's hall taken. At IV with none of them, it waits, and says for what, once;
 # - what the ember is worth now and at VI ("rekindle now: worth N; at VI: worth M"), and LEGACY's next step while no
 #   road is open ("REKINDLE: fire V (you are at IV): wood 0/80, ..., a MOOT HALL");
 # - a scripted good run reaches REKINDLE by day 16. What it scripts: a town at the dawn of day 6 as playtest 4 had it (a
@@ -44,7 +44,7 @@ QUIET = """(() => { window.hSitesTick = () => {}; window.hWayTick = () => {}; wi
   if (HS.raid) HS.raid = null; TOWN.report = null; TOWN.repq = []; TOWN.ask = null; G.banner = null; G.bannerQ.length = 0; G.says = []; G.sayCur = null; return 1; })()"""
 # what LEGACY should show, whole: the way of play, the trials, the ember and its step, the button, each heirloom (what an
 # heirloom does is kept off the plain page: it is under the pointer, or a finger held there)
-WANT = """(() => { const S = HS, H = S.heir, out = [hStop(hSentence(HMODE_D[hModeOf()])), 'Blood moons weathered: ' + (S.endg.moons | 0), 'Rifts sealed: ' + (S.endg.sealed | 0), hStop(hSentence('embers banked: ' + (H.embers | 0) + '.  ' + hEmberWorth())), hStop(hSentence(hEmberStep())), H.done ? 'PASSED ON' : 'REKINDLE THE EMBER', 'HEIRLOOMS'];
+WANT = """(() => { const S = HS, H = S.heir, out = [hStop(hSentence(HMODE_D[hModeOf()])), 'Blood moons weathered: ' + (S.endg.moons | 0), hStop(hSentence('embers banked: ' + (H.embers | 0) + '.  ' + hEmberWorth())), hStop(hSentence(hEmberStep())), H.done ? 'PASSED ON' : 'REKINDLE THE EMBER', 'HEIRLOOMS'];
   if (H.nr) out.push('New Realm+' + H.nr + ': the dark is ' + Math.round((hNrK() - 1) * 100) + '% stronger');
   for (const k in BALANCE_CONFIG.rekindle.heir) { const lv = hHeirLv(k), N = HHEIR_N[k]; out.push(N[0] + (lv ? ' ' + HROMAN[lv] : '')); }
   return out.filter(Boolean); })()"""
@@ -94,7 +94,7 @@ PLAYER = r"""(() => { window.PL = { day: -1, bud: {}, hd: {}, fd: {}, log: [], a
   window.PLrun = (most, last) => { let n = 0; const S = HS;
     while (n < most && !PL.at && hTownDay() <= last) { tick(); n++; if (TOWN.ask) PLanswer(); if (n % 300 === 0) PLstep();
       if (!hRekindleWhy()) { PL.at = now(); PL.road = hEmberRoad(); lg('REKINDLE open: ' + PL.road); } }
-    const E = S.endg; return { day: hTownDay(), fire: S.fire, moons: E.moons, m4: S.heir.m4, rift: E.best | 0, raids: S.raids, won: S.won, sacks: S.sacks | 0, army: S.army.length, folk: S.folk.length, food: S.stock.food | 0, fields: Object.values(S.lots).filter(L => L.k === 'farm').length, at: PL.at, road: PL.road, v5: S.heir.v5 === undefined ? '-' : S.heir.v5 }; };
+    const E = S.endg; return { day: hTownDay(), fire: S.fire, moons: E.moons, m4: S.heir.m4, raids: S.raids, won: S.won, sacks: S.sacks | 0, army: S.army.length, folk: S.folk.length, food: S.stock.food | 0, fields: Object.values(S.lots).filter(L => L.k === 'farm').length, at: PL.at, road: PL.road, v5: S.heir.v5 === undefined ? '-' : S.heir.v5 }; };
   return 1; })()"""
 
 
@@ -191,27 +191,27 @@ t.check('REKINDLE on the card (a click): a new realm, the ember banked in it, Ne
 
 # ---------------- the roads to REKINDLE (in the new realm: a town of its own, its fire set where each check wants it) ----------------
 t.js(QUIET)
-t.check('the roads are in BALANCE_CONFIG: the fire at V, a second moon at IV, a rift of depth 3; the ember worth the more at VI',
-        K['fire'] == 5 and K['hold'] == 3 and K['or'] == {'moons': 2, 'moonFire': 4, 'rift': 3} and K['wait']['fire'] == 6 and K['wait']['k'] > 1, K)
-r = t.js("""(() => { const S = HS, E = S.endg, H = S.heir, o = {}; S.fire = 3; E.moons = 1; E.best = 0; delete H.m4; for (let i = 0; i < 3; i++) tick(); o.m3 = H.m4 === undefined;
+t.check('the roads are in BALANCE_CONFIG: the fire at V, a second moon at IV; the ember worth the more at VI',
+        K['fire'] == 5 and K['hold'] == 3 and K['or'] == {'moons': 2, 'moonFire': 4} and K['wait']['fire'] == 6 and K['wait']['k'] > 1, K)
+r = t.js("""(() => { const S = HS, E = S.endg, H = S.heir, o = {}; S.fire = 3; E.moons = 1; delete H.m4; for (let i = 0; i < 3; i++) tick(); o.m3 = H.m4 === undefined;
   S.fire = 4; for (let i = 0; i < 3; i++) tick(); o.m4 = H.m4; o.why4 = hRekindleWhy(); o.road4 = hEmberRoad();
   E.moons = 2; o.moon2 = [hEmberRoad(), hRekindleWhy()]; H.m4 = 2; o.both = hEmberRoad(); E.moons = 3; o.moon3 = hEmberRoad();
-  E.moons = 0; H.m4 = 0; E.best = 2; o.rift2 = hEmberRoad(); E.best = 3; o.rift3 = [hEmberRoad(), hRekindleWhy()]; E.best = 0;
+  E.moons = 0; H.m4 = 0;
   for (const r of S.rivals) r.out = 1; o.halls = hEmberRoad(); for (const r of S.rivals) r.out = 0;
   S.fire = 5; delete H.v5; tick(); const d = hTownDay(), hold = BALANCE_CONFIG.rekindle.hold; o.v5 = [H.v5 === d, hEmberRoad(), hEmberStep(), d]; H.v5 = d - hold + 1; o.v5b = hEmberRoad();
   H.v5 = d - hold; o.fire5 = [hEmberRoad(), hRekindleWhy()]; delete H.v5; S.fire = 6; o.fire6 = hEmberRoad(); S.fire = 4; delete H.v5; return o; })()""")
 t.check('the moons weathered before the fire stands at IV are counted the first tick it does (none counted while it is lower)', r['m3'] and r['m4'] == 1, r)
-t.check('at IV, with one moon weathered and no deep rift, REKINDLE waits, and says for what: each road, once',
-        r['road4'] == '' and r['why4'] == "when the fire has been a HIGH BEACON (fire 5/8) for 3 days, a second blood moon is weathered at fire 4, a rift of depth 3 is sealed, or every warden's hall is taken", r)
+t.check('at IV, with one moon weathered, REKINDLE waits, and says for what: each road, once',
+        r['road4'] == '' and r['why4'] == "when the fire has been a HIGH BEACON (fire 5/8) for 3 days, a second blood moon is weathered at fire 4, or every warden's hall is taken", r)
 t.check('a second blood moon weathered with the fire at IV opens it; two weathered before IV do not, until one more is weathered at IV',
         r['moon2'] == ['moon', ''] and r['both'] == '' and r['moon3'] == 'moon', r)
-t.check('a rift of depth 3 sealed opens it (depth 2 does not); so does every warden\'s hall taken; and the fire at V', r['rift2'] == '' and r['rift3'] == ['rift', ''] and r['halls'] == 'halls' and r['fire5'] == ['fire', ''], r)
+t.check('every warden\'s hall taken opens it; and so does the fire at V', r['halls'] == 'halls' and r['fire5'] == ['fire', ''], r)
 t.check('the fire at V opens it once it has burned 3 days, not before (the day it first stood at V is marked at once), and LEGACY says on which day; VI, the old road, at once',
         r['v5'][0] and r['v5'][1] == '' and r['v5'][2] == 'REKINDLE: on day %d, when the HIGH BEACON has burned 3 days' % (r['v5'][3] + 3) and r['v5b'] == '' and r['fire6'] == 'fire', r)
 r = t.js("""(() => { const S = HS, E = S.endg, H = S.heir; E.moons = 1; H.m4 = 0; const keep = hEndSave(), d = JSON.parse(JSON.stringify(keep)), B = hEndBlank(); hEndLoad(B, d); const kept = B.heir.m4;
   delete d.heir.m4; const O = hEndBlank(); hEndLoad(O, d); H.v5 = 7; const e = JSON.parse(JSON.stringify(hEndSave())), V = hEndBlank(); hEndLoad(V, e); delete H.v5; return [kept, O.heir.m4 === undefined, V.heir.v5, O.heir.v5 === undefined]; })()""")
 t.check('the moons before IV, and the day the fire first stood at V, are kept with the town; an older save without them counts from its first tick there', r == [0, True, 7, True], r)
-r = t.js("""(() => { const S = HS, E = S.endg, H = S.heir, W = BALANCE_CONFIG.rekindle.wait; S.fire = 5; H.v5 = hTownDay() - BALANCE_CONFIG.rekindle.hold; E.moons = 1; E.best = 0; const a = [hEmberWorth(), hLegacyNow(), hLegacyNow(W.fire)];
+r = t.js("""(() => { const S = HS, E = S.endg, H = S.heir, W = BALANCE_CONFIG.rekindle.wait; S.fire = 5; H.v5 = hTownDay() - BALANCE_CONFIG.rekindle.hold; E.moons = 1; const a = [hEmberWorth(), hLegacyNow(), hLegacyNow(W.fire)];
   S.fire = 6; const b = [hEmberWorth(), hLegacyNow()]; S.fire = 4; const c = hEmberWorth(); delete H.v5; return [a, b, c, hLegacyNow()]; })()""")
 t.check('with a road open: what the ember is worth now, and at VI, where it is worth %sx as much ("rekindle now: worth N; at VI: worth M")' % K['wait']['k'],
         r[0][0] == 'rekindle now: worth %d; at VI: worth %d' % (r[0][1], r[0][2]) and r[0][2] > r[0][1] and r[1][0] == 'rekindle now: worth %d' % r[1][1] and r[1][1] == r[0][2], r)
@@ -244,7 +244,7 @@ for road in ('none', 'fire'):
     want = t.js(WANT)
     m, cut, out = t.js("LMISS(%s)" % json.dumps(want)), t.js("_lcut"), t.js("LOUT()")
     t.check('1280x720, %s: LEGACY draws every line whole (the step, the worth, each heirloom), cuts none, and nothing runs past its page' % ('no road open yet' if road == 'none' else 'the fire at V'),
-            on[2] == 'legacy' and not m and not cut and not out and len(want) >= 11, [m, cut, out, t.js("LEGBOX")])
+            on[2] == 'legacy' and not m and not cut and not out and len(want) >= 10, [m, cut, out, t.js("LEGBOX")])
     t.shot('ember_legacy_%s.png' % road)
 # what each heirloom does: not written in its row, and said whole by the pointer on it
 t.js('LOOK()'); heirs = t.js(HEIRS); told = []
@@ -284,7 +284,7 @@ for size in ((844, 390), (390, 844)):
         want = p.js(WANT)
         m, cut, out = p.js("LMISS(%s)" % json.dumps(want)), p.js("_lcut"), p.js("LOUT()")
         p.check('a phone %dx%d, %s: LEGACY (a finger on LEDGER, its tab and its page) draws every line whole, cuts none, and nothing runs past its page' % (size[0], size[1], 'no road open yet' if road == 'none' else 'the fire at V'),
-                on[2] == 'legacy' and not m and not cut and not out and len(want) >= 11, [on, m, cut, out, p.js("LEGBOX")])
+                on[2] == 'legacy' and not m and not cut and not out and len(want) >= 10, [on, m, cut, out, p.js("LEGBOX")])
         p.shot('ember_legacy_phone_%dx%d_%s.png' % (size[0], size[1], road))
     errs, bad = p.errs, p.bad
     if size == (390, 844):

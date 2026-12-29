@@ -80,7 +80,6 @@ function hConquer(s, K, x, y) {
   const st = HC.way && HC.way.stones ? HC.way.stones.find(w => w.reg === s.reg) : null;
   if (st && S.way && !S.way.lit[s.reg]) { S.way.lit[s.reg] = hTownDay(); hWayKeptFix(); S.seen[s.reg] = 1; TOWN.bkey = ''; if (typeof hFogReveal === 'function') hFogReveal(st.x, st.y, BALANCE_CONFIG.travel.stone.see); got.push(['The waystone of ' + R.name + ' is lit for you.', '#ffb347']); card.push(['THE ' + R.name.toUpperCase() + ' WAYSTONE: travel there from any waystone', '#ffb347', HUI_IC.map]); }
   hMatSpoils(rank, got, x, y);   // (blacksteel and ember-heart crystals out of its vaults: 60-explore.js)
-  hEndConquer(s);   // (a rift tears open where the dark was driven out: 62-endgame.js)
   // its smiths' craft
   if (rank >= C.metal.rank && Q.metal < C.metal.most) {
     Q.metal++; const f = hForgeLv();
@@ -89,7 +88,7 @@ function hConquer(s, K, x, y) {
   // (4.8) the arms your forge can make now that it could not before: the next blade and coat for your own hands, by name,
   // with the way to the forge (only where there is a forge, and only what it truly can now)
   { const fl1 = hForgeArms(), g = S.gear, W = HGEAR_W[g.w + 1], A = HGEAR_A[g.a + 1], n = [];
-    if (hForgeLv() && fl1 > fl0) { if (W && W.forge > fl0 && W.forge <= fl1) n.push(W.n); if (A && A.forge > fl0 && A.forge <= fl1) n.push(A.n); }
+    if (hForgeLv() && fl1 > fl0) { if (W && W.forge > fl0 && W.forge <= fl1) n.push(hForgeNm(W)); if (A && A.forge > fl0 && A.forge <= fl1) n.push(A.n); }
     if (n.length) card.push([n.join(' and ') + ' can be forged now', '#ff9a3d', HUI_IC.anvil, { lab: 'GO TO THE FORGE', fn: hGoForge, tag: 'btn:go to the forge', ic: HUI_IC.anvil }]); }
   // what was in its forge
   const ore = C.ore[rank]; if (ore) { const g = {}; let full = 0; for (const r in ore) { g[r] = hAdd(r, ore[r]); if (g[r] < ore[r]) full = 1; } got.push(['Out of its forge, to your store: ' + (hGoods(g) || 'nothing') + (full ? ' (the store is full: the rest is left)' : '') + '.', HUI.gold]); card.push(['Out of its forge, to your store: ' + (hGoods(g) || 'nothing') + (full ? ' (the store is full)' : ''), HUI.gold, HICON[Object.keys(ore)[0]] || HICON.iron]); }

@@ -46,7 +46,7 @@ function hMissionBlank() { return { missions: [], mid: 0, news: [], imp: [] }; }
 function hMissionLoad(S, d) {
   S.imp = [];   // (6.11: a town saved before IMPORTANT has none of its lines)
   S.missions = []; S.mid = 0; S.news = []; HWT.sel = null; HWT.sq = 0; HWT.k = ''; hTiesLoad(S, d && d.ties); if (!d) return;   // (what the town remembers of its dealings with the others: 63-director.js)
-  if (Array.isArray(d.news)) for (const q of d.news.slice(0, BALANCE_CONFIG.log.news)) if (Array.isArray(q) && typeof q[1] === 'string') { const at = Array.isArray(q[3]) && isFinite(q[3][0]) && isFinite(q[3][1]) ? [q[3][0] | 0, q[3][1] | 0] : null; S.news.push([q[0] | 0, q[1].slice(0, 220), typeof q[2] === 'string' ? q[2].slice(0, 9) : '', ...(at ? [at] : [])]); }   // (a fourth: where it happened, for its pin on the board)
+  if (Array.isArray(d.news)) for (const q of d.news.slice(0, BALANCE_CONFIG.log.news)) if (Array.isArray(q) && typeof q[1] === 'string' && !hSaysRift(q[1])) { const at = Array.isArray(q[3]) && isFinite(q[3][0]) && isFinite(q[3][1]) ? [q[3][0] | 0, q[3][1] | 0] : null; S.news.push([q[0] | 0, q[1].slice(0, 220), typeof q[2] === 'string' ? q[2].slice(0, 9) : '', ...(at ? [at] : [])]); }   // (a fourth: where it happened, for its pin on the board)
   if (Array.isArray(d.imp)) for (const q of d.imp.slice(0, BALANCE_CONFIG.log.keep)) if (Array.isArray(q) && typeof q[2] === 'string') S.imp.push({ d: max(1, q[0] | 0), h: String(q[1] || '').slice(0, 12), text: q[2].slice(0, 220), col: typeof q[3] === 'string' ? q[3].slice(0, 9) : '', n: max(1, q[4] | 0) });
   if (Array.isArray(d.missions)) for (const q of d.missions.slice(0, 4)) {
     if (!q || !HMIS[q.k]) continue; const who = (Array.isArray(q.who) ? q.who : []).map(i => S.army[i]).filter(a => a && !a.aw), pk = (Array.isArray(q.pk) ? q.pk : []).map(i => S.beasts[i]).filter(b => b && !b.aw), fk = q.k === 'scout' && Array.isArray(q.fk) && typeof q.fk[0] === 'string' ? hFolkNew(q.fk[0].slice(0, 12), q.fk[1] | 0, null) : null; if (!who.length && !pk.length && !fk) continue;
@@ -381,11 +381,8 @@ function hTableMap(c, mx, my, k) {
   if (C.way && S.way) for (const ws of C.way.stones) if (S.seen[ws.reg]) { const p = P(ws.x, ws.y); bx(p[0] - 2, p[1] - 3, 5, 6); }
   // (2.4: the goal's place, marked; the outlaws' palisade wears its own mark even before anyone has walked there)
   { const cm = hSanctCamp(); if (cm && !S.seen[cm.reg] && S.sanct && S.sanct.sign) { const p = P(cm.x, cm.y); hTableIcon(c, p[0], p[1], 'camp', HTCOL.camp); bx(p[0] - 5, p[1] - 5, 11, 8); } const at = hGoalAt(); if (at) { const p = P(at[0], at[1]), bb = (G.time >> 3) & 1; c.fillStyle = INK; c.fillRect(p[0] - 4, p[1] - 4, 9, 9); c.fillStyle = bb ? '#fff1a8' : '#ffd35a'; c.fillRect(p[0] - 3, p[1] - 3, 7, 7); c.fillStyle = INK; c.fillRect(p[0] - 1, p[1] - 1, 3, 3); bx(p[0] - 4, p[1] - 4, 9, 9); } }
-  hCairnTable(c, P, bx);   // (9.3: a cairn where each rift was sealed, its depth beside it, under an open rift's mark: 84-rifts.js)
-  // (6.8: a shadow rift, wherever it is, even in the dark: its banner says the board shows where. 62-endgame.js)
-  { const R = S.endg && S.endg.rift; if (R) { const p = P(R.x, R.y); hRiftIcon(c, p[0], p[1], b); bx(p[0] - 4, p[1] - 6, 9, 12); if (inR(p[0] - 5, p[1] - 7, 11, 14)) TOWN.tip = hRiftTip(R); } }
   // (6.8: a place WORD ON THE ROAD names, where nobody of yours has been: a pin where it is, the word under the pointer)
-  { let n = 0; const R0 = S.endg && S.endg.rift; for (const q of S.news) { const a = q[3]; if (n >= HMAPC().news) break; if (!a || S.seen[hRegAt(a[0], a[1]).id] || (R0 && hypot(R0.x - a[0], R0.y - a[1]) < HMAPC().riftNear)) continue; n++; const p = P(a[0], a[1]); hMapPin(c, p[0], p[1], '#e9dcc0', '!'); bx(p[0] - 5, p[1] - 15, 11, 16); if (inR(p[0] - 5, p[1] - 15, 11, 16)) TOWN.tip = [['WORD ON THE ROAD', '#e9dcc0'], ['day ' + q[0] + ': ' + q[1], q[2] || '#b9bdd0', null, 1], ['nobody of yours has been there', '#8b8fa3']]; } }
+  { let n = 0; for (const q of S.news) { const a = q[3]; if (n >= HMAPC().news) break; if (!a || S.seen[hRegAt(a[0], a[1]).id]) continue; n++; const p = P(a[0], a[1]); hMapPin(c, p[0], p[1], '#e9dcc0', '!'); bx(p[0] - 5, p[1] - 15, 11, 16); if (inR(p[0] - 5, p[1] - 15, 11, 16)) TOWN.tip = [['WORD ON THE ROAD', '#e9dcc0'], ['day ' + q[0] + ': ' + q[1], q[2] || '#b9bdd0', null, 1], ['nobody of yours has been there', '#8b8fa3']]; } }
   // the roads your people are on: a dotted line to where they are bound, and where they are along it
   for (const M of S.missions) {
     const out = M.st === 'out', a = out ? P(M.x0, M.y0) : P(M.x1, M.y1), z = out ? P(M.x1, M.y1) : P(hMid(), 184), f = min(1, M.t / (out ? M.t0 : M.tb)), col = M.sq & 15 ? HSQ[M.sq & 1 ? 0 : M.sq & 2 ? 1 : M.sq & 4 ? 2 : 3].col : '#e9dcc0', n = max(1, floor(hypot(z[0] - a[0], z[1] - a[1]) / 4));
@@ -409,20 +406,19 @@ function hTableMap(c, mx, my, k) {
 // drawn smaller, though never smaller than is read (readable.shrink): a name that could not be read in its square is not
 // written on the map at all (the card of a place there names its land). Along the top of its
 // square where it crosses no mark, else at either end of the top, else a little lower, and so on down; where every spot
-// crosses one, the spot that hides the least of them; never under a phone's CLOSE. The region of an open shadow rift is named
-// too, in the dark, as WORD ON THE ROAD names it. On a board so small that its squares are under 31 wide none is named: they
-// would lie over all the marks)
+// crosses one, the spot that hides the least of them; never under a phone's CLOSE. On a board so small that its squares are
+// under 31 wide none is named: they would lie over all the marks)
 // (a land's one-word name at its join: 'Brackenmere' is Bracken and mere, by the endings the lands are named with: 10-country.js)
 const HREG_ENDS = Object.values(HREG_SUF).flat().filter(s => s[0] !== ' ').sort((a, b) => b.length - a.length);
 function hRegSplit(n) { const e = n.includes(' ') ? null : HREG_ENDS.find(q => n.length > q.length + 1 && n.endsWith(q)); return e ? [n.slice(0, -e.length) + '-', e] : null; }
 function hTableNames(c, mx, my, rw, rh, B) {
-  const rf = HS.endg && HS.endg.rift; if (rw < 31) return;
+  if (rw < 31) return;
   for (const R of HC.regs) {
-    const dark = !HS.seen[R.id]; if (dark && !(rf && rf.reg === R.id)) continue; const x = round(mx + R.i * rw), y = round(my + R.j * rh), w = round(mx + (R.i + 1) * rw) - x, h = round(my + (R.j + 1) * rh) - y;
+    if (!HS.seen[R.id]) continue; const x = round(mx + R.i * rw), y = round(my + R.j * rh), w = round(mx + (R.i + 1) * rw) - x, h = round(my + (R.j + 1) * rh) - y;
     const i = R.name.lastIndexOf(' '), lo = BALANCE_CONFIG.readable.shrink, J0 = h >= 24 && (w - 2) / textW(R.name) < BALANCE_CONFIG.readable.mapName ? hRegSplit(R.name) : null, J = J0 && textW(J0[0]) > w - 2 ? [J0[0].slice(0, -1), J0[1]] : J0, L = i > 0 && h >= 24 && textW(R.name) > w - 2 ? [R.name.slice(0, i), R.name.slice(i + 1)] : J || [R.name], W = max(...L.map(l => textW(l))), sc = min(1, (w - 2) / W), tw = ceil(W * sc), th = ceil(8 * sc) * L.length, shut = touchCloseLeft(y, y + h) < x + w; let at = null, least = 1e9;
     if (sc < lo) continue;
     for (let d = 0; d <= h - th - 4 && least > 0; d++) for (const X of [x + floor((w - tw) / 2), x + 1, x + w - tw - 1]) { const Y = y + 3 + d; if (shut && X + tw + 1 > touchCloseLeft(Y - 1, Y + th + 1)) continue; const o = hBoxOver(B, X - 1, Y - 1, tw + 2, th + 2); if (o < least) { least = o; at = [X, Y]; if (!o) break; } }
-    if (!at) continue; B.push([at[0] - 1, at[1] - 1, tw + 2, th + 2]); L.forEach((l, n) => textO(c, l, round(at[0] + (tw - textW(l) * sc) / 2), at[1] + n * ceil(8 * sc), dark ? '#e2c8ff' : R.home ? '#ffd35a' : '#e9dcc0', sc));
+    if (!at) continue; B.push([at[0] - 1, at[1] - 1, tw + 2, th + 2]); L.forEach((l, n) => textO(c, l, round(at[0] + (tw - textW(l) * sc) / 2), at[1] + n * ceil(8 * sc), R.home ? '#ffd35a' : '#e9dcc0', sc));
   }
 }
 // what is known of the chosen place, a telling at a time, what matters most first (the card leaves out the last ones where it
@@ -459,8 +455,8 @@ function hTableCard(c, x, y, w, h, small) {
     textS(c, 'CHOOSE A PLACE', x + 8, y + 5, '#ffd35a'); let ly = y + 19;
     for (const l of wrapText((mobileDevice ? 'Touch a place on the board, or open ground,' : 'Point at a place on the board, or at open ground,') + ' and choose who goes there without you: to scout it, work it, hunt it or raid it. Whoever is out is not at your gate.', w - 16)) { drawText(c, l, x + 8, ly, '#b9bdd0'); ly += 9; }
     // (what the marks are, along the foot: a second row where one will not hold them all)
-    const rows = [[]]; let bx = x + 12; for (const kd of ['hold', 'camp', 'den', 'barrow', 'ruin', 'mine', 'grove', 'rift'].concat(hCairns().length ? ['cairn'] : [])) { const t = HTSHORT[kd] || kd, tw = textW(t); if (bx + tw + 8 > x + w && rows[rows.length - 1].length) { rows.push([]); bx = x + 12; } rows[rows.length - 1].push([kd, t, bx]); bx += tw + 17; }
-    rows.forEach((r, i) => { const by = y + h - 13 - (rows.length - 1 - i) * 11; for (const [kd, t, qx] of r) { if (kd === 'rift') hRiftIcon(c, qx, by + 4, 0); else if (kd === 'cairn') hCairnIcon(c, qx, by + 4); else hTableIcon(c, qx, by + 4, kd, HTCOL[kd]); drawText(c, t, qx + 7, by, '#8b8fa3'); } });
+    const rows = [[]]; let bx = x + 12; for (const kd of ['hold', 'camp', 'den', 'barrow', 'ruin', 'mine', 'grove']) { const t = HTSHORT[kd] || kd, tw = textW(t); if (bx + tw + 8 > x + w && rows[rows.length - 1].length) { rows.push([]); bx = x + 12; } rows[rows.length - 1].push([kd, t, bx]); bx += tw + 17; }
+    rows.forEach((r, i) => { const by = y + h - 13 - (rows.length - 1 - i) * 11; for (const [kd, t, qx] of r) { hTableIcon(c, qx, by + 4, kd, HTCOL[kd]); drawText(c, t, qx + 7, by, '#8b8fa3'); } });
     return;
   }
   const Y = hTableLay(w), { s, R, seen, kinds, one, up } = Y; if (!kinds.includes(T.k)) T.k = kinds[0] || ''; if (T.k !== 'scout') T.sq &= 15;
@@ -575,7 +571,7 @@ function drawWarTable(c) {
   c.fillStyle = 'rgba(8,6,14,.82)'; c.fillRect(0, 0, uw, uh); hPlate(c, 3, 3, uw - 6, uh - 6, 'panel'); const tx = hBoardTabs(c); if (!mobileDevice) hBtn(c, uw - 19, 5, 12, 10, 'x', hBoardClose, { tag: 'btn:close board' });   // (the map and the war table, one tab each: 97-map.js. A touch screen has its own CLOSE in that corner)
   // (kept plain, 63-calm.js: no PAUSED mark by the tabs and no line saying the day waits. It does wait: 83-holds.js)
   if (T.tab !== 'table') { hMapPage(c, uw, uh); if (TOWN.tip) hTipDraw(c, TOWN.tip); return; }
-  const small = uw < 600 || uh < 320, nh = hNextDraw(c, 9, 18, uw);   // (9.9: the next raid, the next blood moon, the rift, under the tabs: 85-moon.js)
+  const small = uw < 600 || uh < 320, nh = hNextDraw(c, 9, 18, uw);   // (9.9: the next raid and the next blood moon, under the tabs: 85-moon.js)
   if (hTableBeside(c, uw, uh, (small ? 17 : 18) + nh, small)) { }   // (a square country, on a screen that is not upright)
   else if (small) {   // a small screen: the board alone; the chosen place lies over the foot of it
     // (the board ends over the one line at the foot of the screen: where it was as tall as the screen, that line was

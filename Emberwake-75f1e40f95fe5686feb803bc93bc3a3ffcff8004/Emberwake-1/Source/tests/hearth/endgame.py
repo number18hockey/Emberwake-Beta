@@ -1,9 +1,7 @@
-# The long game: blood moons, shadow rifts, and rekindling the ember (game/16-hearth/62-endgame.js; its numbers in
-# BALANCE_CONFIG.moon, .rift and .rekindle). Checked here: on its day a blood moon rises at dusk, the dark comes down both
+# The long game: blood moons, and rekindling the ember (game/16-hearth/62-endgame.js; its numbers in
+# BALANCE_CONFIG.moon and .rekindle). Checked here: on its day a blood moon rises at dusk, the dark comes down both
 # roads for the hearth with a warden's raid behind it, the night is redder, and at dawn a town whose fire held is rewarded;
-# a beacon opens a shadow rift far out, a ring of broken stone that stands in the way; stepping inside asks first (9.3),
-# STEP IN wakes it, its waves come one after another, and once they are cleared its heart is sealed for its reward and
-# the next goes deeper; walking away puts it back to sleep; the ember's worth is what the config says; heirlooms bought
+# the ember's worth is what the config says; heirlooms bought
 # with banked embers do what they say; a New Realm+ makes the dark stronger; THE TOWN, LEGACY shows it all; and
 # rekindling makes a new world that carries the embers, the heirlooms and the way of play, while the old one is marked as
 # passed on.
@@ -27,32 +25,9 @@ o = t.js("""(() => { const M = BALANCE_CONFIG.moon; HS.day = M.first; HS.dayP = 
 t.check('on its day a blood moon rises at dusk: the first howl of the dark comes down both roads, and a bigger raid with it', o[1] == o[0] and o[2] == o[3] and o[4] and o[5] == o[6] and o[14] and o[15] == o[16], o)
 t.check('at dawn it sets: the dark is gone, and a town whose fire held has relics and an ember-heart for it', o[7] == 0 and o[8] == 1 and o[9] == o[10] and o[11] == o[12] and o[13] == 0, o)
 
-# ---------------- the shadow rift ----------------
-o = t.js("""(() => { const E = HS.endg, Q = BALANCE_CONFIG.rift; HS.fire = Q.fire; E.riftNext = 0; let n = 0; while (!E.rift && n < 400) { tick(); n++; } const R = E.rift; if (!R) return ['none'];
-  for (let i = 0; i < 7; i++) tick(); const W = hRiftWalls(), blk = HC.blocks.filter(b => Math.hypot((b.x0 + b.x1) / 2 - R.x, (b.y1 - R.y) / .8) > Q.r - 12 && Math.hypot((b.x0 + b.x1) / 2 - R.x, (b.y1 - R.y) / .8) < Q.r + 12).length;
-  return [Math.abs(R.x - hMid()) >= 1300 || R.y <= -400 || R.y >= 800, R.mut.length, R.st, W.length, blk, R.depth, [Math.round(R.x - hMid()), R.y]]; })()""")
-t.check('a beacon tears a shadow rift open far out, with a mutator, its ring of broken stone standing in the way', o[0] is True and o[1] >= 1 and o[2] == 'open' and o[3] > 20 and o[4] >= o[3] - 2 and o[5] == 1, o)
-# (9.3: a step inside asks first, with a card that holds the day; STEP IN, clicked, wakes it)
-asked = t.js("""(() => { const R = HS.endg.rift, u = HU.cmd; u.x = u.px = R.x; u.y = u.py = R.y + 20; u.hp = u.maxhp; u.inv = 99999; TOWN.snap = 1; for (let i = 0; i < 3; i++) tick(); return [R.st, TOWN.ask && TOWN.ask.title, hearthSpeed()]; })()""")
-t.press('rift step in')
-o = t.js("""(() => { const E = HS.endg, R = E.rift, Q = BALANCE_CONFIG.rift, u = HU.cmd; const woke = R.st;
-  const waves = []; let n = 0; while (R.st === 'on' && n < 3000) { tick(); n++; if (HEND.wave.length) { waves.push(HEND.wave.length); for (const q of HEND.wave) q.gone = true; } } u.inv = 0;
-  const s0 = HS.stock.ember, b0 = HS.witch.bag.blacksteel | 0; HS.stock.ember = 0; const seal = R.st; hRiftSeal(); const W = Q.reward;
-  return [woke, waves.length, Q.waves, waves[0], Math.min(Q.n[2], Q.n[0]), seal, HS.stock.ember, W.ember[0], (HS.witch.bag.blacksteel | 0) - b0, W.blacksteel[0], E.rift, E.depth, E.best, E.riftNext - hTownDay()]; })()""")
-t.check('stepping inside asks first, the day waiting; STEP IN wakes it, and its waves come one after another', asked == ['open', 'THE RIFT, DEPTH 1', 0] and o[0] == 'on' and o[1] == o[2] and o[3] >= o[4], [asked, o])
-t.check('cleared, its heart is sealed for ember and blacksteel; the next one opens a day later, a depth deeper', o[5] == 'seal' and o[6] == o[7] and o[8] == o[9] and o[10] is None and o[11] == 2 and o[12] == 1 and o[13] == 1, o)
-# (a rift opens only while no card is up: the MORNING card, raised when the warden stood near home at dawn, is put away as a
-# player would, so the next one can open)
-t.js("""(() => { const E = HS.endg, u = HU.cmd; E.riftNext = 0; let n = 0; while (!E.rift && n < 400) { if (TOWN.report && !TOWN.ask) { TOWN.report = null; TOWN.repq = []; } tick(); n++; } const R = E.rift; if (!R) return 0; u.x = u.px = R.x; u.y = u.py = R.y + 20; TOWN.snap = 1; for (let i = 0; i < 3; i++) tick(); return 1; })()""")
-t.press('rift step in')
-o = t.js("""(() => { const E = HS.endg, Q = BALANCE_CONFIG.rift, u = HU.cmd, R = E.rift; if (!R) return ['none'];
-  for (let i = 0; i < 40; i++) tick(); const on = R.st, k = HEND.wave.length; u.x = u.px = R.x + Q.r + Q.leave + 40; for (let i = 0; i < 3; i++) tick();
-  return [on, k > 0, R.st, HEND.wave.length, R.depth, R.mut.length]; })()""")
-t.check('walk away from a rift and what came out of it goes back in: it waits, still open', o[0] == 'on' and o[1] and o[2] == 'open' and o[3] == 0 and o[4] == 2, o)
-
 # ---------------- the ember ----------------
-o = t.js("""(() => { const L = BALANCE_CONFIG.rekindle.legacy, E = HS.endg, taken = Object.keys(HS.conq.sites).length;
-  const want = Math.round(L.fire * HS.fire + L.tier * hTierLv() + L.taken * taken + L.rift * E.best + L.moon * E.moons + L.days * hTownDay()), why4 = hRekindleWhy(); HS.fire = BALANCE_CONFIG.rekindle.fire; HS.heir.v5 = hTownDay() - BALANCE_CONFIG.rekindle.hold; const why5 = hRekindleWhy(); HS.fire = 4; delete HS.heir.v5;
+o = t.js("""(() => { HS.fire = 4; const L = BALANCE_CONFIG.rekindle.legacy, E = HS.endg, taken = Object.keys(HS.conq.sites).length;
+  const want = Math.round(L.fire * HS.fire + L.tier * hTierLv() + L.taken * taken + L.moon * E.moons + L.days * hTownDay()), why4 = hRekindleWhy(); HS.fire = BALANCE_CONFIG.rekindle.fire; HS.heir.v5 = hTownDay() - BALANCE_CONFIG.rekindle.hold; const why5 = hRekindleWhy(); HS.fire = 4; delete HS.heir.v5;
   return [hLegacyNow(), want, why4 !== '', why5]; })()""")
 t.check("the ember's worth is what the config makes of the town; it may be rekindled once the fire has been a HIGH BEACON (V) for rekindle.hold days, not at IV with no other road open (9.8)", o[0] == o[1] and o[0] > 0 and o[2] and o[3] == '', o)
 o = t.js("""(() => { const H = BALANCE_CONFIG.rekindle.heir, u = HU.cmd; HS.heir.embers = 20; const c0 = hPackCap(); HWD.gkey = ''; hCmdGear(); const d0 = u.dm; hHeirBuy('pack'); hHeirBuy('blade'); HWD.gkey = ''; hCmdGear();

@@ -1,7 +1,7 @@
 # THE SATCHEL: a use for every find (brief 9.11), in a game with no spells, runes or brews (28-witch.js HSPELL_ON). A
 # scripted run of five days: the finds given the way the game gives them
-# (beasts of the dark killed by you, a node's loads taken, dens searched, old places made quiet, wild places done, rifts
-# sealed, a stockade's vault broken open), with chance a seeded one, and the town growing as a good run's does (the
+# (beasts of the dark killed by you, a node's loads taken, dens searched, old places made quiet, wild places done,
+# strongholds' vaults broken open), with chance a seeded one, and the town growing as a good run's does (the
 # CAMPFIRE on day 1; the GREAT FIRE on day 2, with a kennel and a bloomery; the BEACON on day 3; a blacksmith's forge on
 # day 4). Then:
 # - the finds that went only into spells, runes and brews (grave ash, cult sigils, a hag's eye, black cinder, golem
@@ -49,20 +49,19 @@ RUN = r"""(() => {
   const place = (k, fn) => { const p = (HC.wild || []).find(q => q.k === k && !W.wild[q.id]); if (!p) { log.push('no ' + k); return; } hWildFound(p); (fn || (p => HWILD_DO[k](p, false).act()))(p); log.push(k); };
   const den = (r, seed, lv, c) => { const s = { kind: 'den', reg: r.id, seed, lv, x: u.x + 30, y: u.y }, rg = hDenFinds(s, { c }); hDenRgGive(s, rg, []); log.push(hDenKind(s) + ' den ' + JSON.stringify(rg)); };
   const quiet = (kind, r) => { hMatRuin({ kind, reg: r.id, x: u.x + 30, y: u.y }); log.push(kind); };
-  const rift = depth => { S.endg.rift = { x: u.x + 60, y: u.y, reg: home.id, seed: 7, depth, st: 'seal', wave: 3, mut: [] }; hRiftSeal(); log.push('rift ' + depth); };
   const vault = rank => { hMatSpoils(rank, [], u.x + 30, u.y); log.push('vault ' + rank); };
   Math.random = mulberry32(911);
   try {
     day(1, 2, () => { beast('wolf', 6); beast('spirit', 1); });
     day(2, 3, () => { lot('1s', 'kennel', 1); lot('4n', 'forge', 1); den(home, 9111, 1, 2); quiet('ruin', home); place('camp'); beast('dire', 4); node('heartoak', 2); node('silverleaf', 2); });
-    day(3, 4, () => { rift(1); place('hut'); beast('wraith', 3); beast('husk', 3); quiet('barrow', home); });
-    day(4, 4, () => { S.lots['4n'].lv = 2; rift(2); beast('cultist', 4); place('clearing'); place('obelisk', hObeliskRead); node('bogiron', 2); node('nightshade', 2); vault(1); });
-    day(5, 4, () => { rift(3); beast('witch', 1); beast('knight', 2); beast('golem', 1); beast('wight', 1); node('runeshard', 2); den(fen, 9112, 1, 5); quiet('ruin', crag); });
+    day(3, 4, () => { place('hut'); beast('wraith', 3); beast('husk', 3); quiet('barrow', home); });
+    day(4, 4, () => { S.lots['4n'].lv = 2; beast('cultist', 4); place('clearing'); place('obelisk', hObeliskRead); node('bogiron', 2); node('nightshade', 2); vault(1); });
+    day(5, 4, () => { vault(3); beast('witch', 1); beast('knight', 2); beast('golem', 1); beast('wight', 1); node('runeshard', 2); den(fen, 9112, 1, 5); quiet('ruin', crag); });
   } finally { Math.random = R0; }
   return { days, bag: Object.fromEntries(Object.entries(W.bag).filter(e => e[1] > 0)), said: SAID.slice(n0).filter(s => s.startsWith('Into your satchel')) };
 })()"""
-# day 7, the morning: no rift open and none to open, the moon well past
-DAY7 = """(() => { HS.day = 7; HS.endg.riftNext = 99; HS.endg.rift = null; G.clock = .3; hAssign(); TOWN.feed.length = 0; HUI.toasts.length = 0; G.banner = null; G.bannerQ.length = 0; hDirty(); return 1; })()"""
+# day 7, the morning: the moon well past
+DAY7 = """(() => { HS.day = 7; G.clock = .3; hAssign(); TOWN.feed.length = 0; HUI.toasts.length = 0; G.banner = null; G.bannerQ.length = 0; hDirty(); return 1; })()"""
 USE = "(k => { const u = hSatNow(k); return u && { n: u.n, w: u.w, why: u.why, at: u.at, id: u.id }; })(%s)"
 
 t = Town(plans=True)

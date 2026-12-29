@@ -7,8 +7,8 @@
 //  band's own (hLordCost, hLordThin). Carried off three times, a lord loses heart: whatever their next rider came for, it
 //  offers a long peace or tribute (hRiderHeart). And while a lord lies abed, a rival whose strength is spent yields
 //  their hall, if you will have it: a question, which holds the day (hYieldTick, hRiderYield).
-//  9.8. The roads to REKINDLE (hEmberRoad): the fire at V, for rekindle.hold days; a second blood moon weathered with the fire at IV; a rift of
-//  depth 3 sealed; and, as before, every warden's hall taken or a Last Hearth gone cold. What the ember is worth now,
+//  9.8. The roads to REKINDLE (hEmberRoad): the fire at V, for rekindle.hold days; a second blood moon weathered with the fire at IV;
+//  and, as before, every warden's hall taken or a Last Hearth gone cold. What the ember is worth now,
 //  and at VI (hEmberWorth); the next step on LEGACY while no road is open (hEmberStep); the road in words, once, on
 //  REKINDLE's tooltip (hEmberNeed); and the next New Realm+ in a few words (hNrWord). Drawn by 62-endgame.js hLedLegacy.
 //  Numbers: BALANCE_CONFIG.envoy (again, eve, lord, heart, yield) and BALANCE_CONFIG.rekindle (fire, hold, or, wait).
@@ -102,20 +102,19 @@ function hEmberMoons() {
   const S = HS, H = S.heir, K = BALANCE_CONFIG.rekindle; if (!H || !S.endg) return; if (H.m4 === undefined && S.fire >= K.or.moonFire) H.m4 = S.endg.moons | 0;
   if (H.v5 === undefined && S.fire >= K.fire) H.v5 = hTownDay();   // (the day the fire first stood at V: the fire's road opens rekindle.hold days on)
 }
-// which road to REKINDLE is open, or '': the fire, a second moon at IV, a deep rift sealed, every hall taken, the Last Hearth cold
+// which road to REKINDLE is open, or '': the fire, a second moon at IV, every hall taken, the Last Hearth cold
 function hEmberRoad() {
   const S = HS, K = BALANCE_CONFIG.rekindle, O = K.or, E = S.endg || {}, H = S.heir || {}, m = E.moons | 0;
   if (S.ended) return 'cold'; if (S.fire >= K.wait.fire || (S.fire >= K.fire && H.v5 !== undefined && hTownDay() - H.v5 >= K.hold)) return 'fire';   // (V, once it has burned rekindle.hold days; VI, the old road, at once)
   if (m >= O.moons && H.m4 !== undefined && m - H.m4 >= 1) return 'moon';
-  if ((E.best | 0) >= O.rift) return 'rift';
   if (S.rivals && S.rivals.length && S.rivals.every(r => r.out)) return 'halls'; return '';
 }
 // what REKINDLE waits for, in words: the roads this way of play has (said once, on the button's tooltip: 20-ui.js hBtn)
 function hEmberNeed() {
   const K = BALANCE_CONFIG.rekindle, O = K.or, out = ['the fire has been ' + hFireStep(K.fire) + ' for ' + K.hold + ' days'];
   if (hMoonEvery() > 0) out.push('a second blood moon is weathered at fire ' + O.moonFire);
-  out.push('a rift of depth ' + O.rift + ' is sealed'); if (HS.rivals && HS.rivals.length) out.push("every warden's hall is taken");
-  return 'when ' + out.slice(0, -1).join(', ') + ', or ' + out[out.length - 1];
+  if (HS.rivals && HS.rivals.length) out.push("every warden's hall is taken");
+  return 'when ' + (out.length > 1 ? out.slice(0, -1).join(', ') + ', or ' : '') + out[out.length - 1];
 }
 // what the ember is worth: once a road is open, now and at VI ('rekindle now: worth 18; at VI: worth 30')
 function hEmberWorth() {

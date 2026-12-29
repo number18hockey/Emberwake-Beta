@@ -2,7 +2,7 @@
 // ABROAD TOGETHER: what a friend does out in the country (98-together.js has the rest of playing together)
 // ============================================================================
 // Out past the town E opens, lights, claims and mends things that belong to the one true town: what a cleared camp kept,
-// a waystone, a shrine, a brazier, a rift's heart. In a friend's game nothing of that is done. It is asked of the host
+// a waystone, a shrine, a brazier. In a friend's game nothing of that is done. It is asked of the host
 // ('Hdo'), whose game does it as the friend's own doing, with their warden and what they carry, and tells them what came
 // of it ('Hdid'). So a thing is taken once, by whoever was first, and what is found is on the finder's back.
 //
@@ -15,10 +15,10 @@
 //
 // Every wrap below first asks hCoGuest() or hCoHost(): in a town played alone it is as if this file were not there.
 
-Object.assign(HCO, { n0: {}, as: null, asked: null, deeds: {}, rift: null });
+Object.assign(HCO, { n0: {}, as: null, asked: null, deeds: {} });
 // the parts of what E finds that lie out in the country. Of these a friend's game asks the host for everything held, and
 // for the few done at one press; a ladder already up is climbed on your own legs. (HCO_ON goes on for as long as E is held)
-const HCO_DO = ['hSiteNear', 'hBeastNear', 'hWildNear', 'hSanctNear', 'hWayNear', 'hTwistNear', 'hExploreNear', 'hEndNear'];
+const HCO_DO = ['hSiteNear', 'hBeastNear', 'hWildNear', 'hSanctNear', 'hWayNear', 'hTwistNear', 'hExploreNear'];
 const HCO_DO0 = new Set(['sanct:sign', 'ram', 'mule']), HCO_ON = 'sanct:smelt';
 const hCoLegs = r => /^l[cb]\d/.test(r);
 const hCoDoes = (r, o) => !!r && !o.no && !o.grey && !hCoLegs(r) && (o.hold > 0 || HCO_DO0.has(r));
@@ -74,13 +74,6 @@ function hCoShown(m) {
   if (m.fl > 0) { G.flash = max(G.flash, clamp(+m.fl, 0, .5)); G.flashCol = String(m.flc || '255,255,255').replace(/[^0-9,]/g, '').slice(0, 12); } if (m.sh > 0) G.shake = max(G.shake, clamp(+m.sh, 0, 6));
 }
 function hCoLootIn(m) { hCoShown(m); }
-// two answers to a question set something going in the town: asked for by name, and done only while it is there to be done
-const HCO_ANSWER = {
-  hRiftWake: P => { const R = HS.endg && HS.endg.rift; if (R && R.st === 'open' && hRiftIn(R, P.cu, 12)) hRiftWake(R); else sfx('deny'); },
-  hCubLeave: (P, r) => { const s = HC.sites[/^\d{1,4}$/.test(r) ? +r : -1], k = s && hYoungAt(s); if (k && hypot(s.x - P.cu.x, s.y - P.cu.y) < s.r + 120) hCubLeave(s, k); else sfx('deny'); }
-};
-{ const f0 = hRiftWake; hRiftWake = function (R) { if (!hCoGuest()) return f0(R); hCoAsk('hRiftWake', 'rift', null, null); }; }
-{ const f0 = hCubLeave; hCubLeave = function (s, kind) { if (!hCoGuest()) return f0(s, kind); hCoAsk('hCubLeave', String(s.id), null, null); }; }
 
 // ---------------- the host does it, as theirs ----------------
 // For as long as fn takes, a friend's warden is the one warden and what they carry is what is carried; what is said, shown,
@@ -139,11 +132,11 @@ const hCoAll = (f, text, col) => { const n = HCO.says.length; hCoMum(f); if (HCO
 { const f0 = hMsgBannerNew; hMsgBannerNew = function (B) { f0(B); const o = hCoMine(); if (o && HCO.as.how !== 'rpc' && !B.reg) o.b = B; }; }
 // asked for by a friend
 function hCoDoIn(P, m) {
-  const cu = P.cu, q = m.q | 0, r = String(m.r || '').slice(0, 60), by = hCoOwn(HCO_ANSWER, m.f) ? HCO_ANSWER[m.f] : null, near = !by && hCoOwn(HCO.n0, m.f) ? HCO.n0[m.f] : null; P.ack = max(P.ack | 0, q);
-  if (P.permission !== 'partner' || cu.st === 'down' || !(by || near)) { sendTo(P, { t: 'Hdid', q, no: 1, lab: P.permission !== 'partner' ? 'only a partner can change the town' : '' }); return; }
+  const cu = P.cu, q = m.q | 0, r = String(m.r || '').slice(0, 60), near = hCoOwn(HCO.n0, m.f) ? HCO.n0[m.f] : null; P.ack = max(P.ack | 0, q);
+  if (P.permission !== 'partner' || cu.st === 'down' || !near) { sendTo(P, { t: 'Hdid', q, no: 1, lab: P.permission !== 'partner' ? 'only a partner can change the town' : '' }); return; }
   const x0 = cu.x, y0 = cu.y, x = num(m.x, x0), y = num(m.y, y0); if (hypot(x - cu.nx, y - cu.ny) < 160) { cu.x = x; cu.y = y; }   // (where they say they stand, if it is about where they were last seen)
   const o = hCoFor(P, m, () => {
-    if (by) return by(P, r); let b = null, bd = 1e9; near((X, Y, R, p) => { const d = hypot(X - cu.x, Y - cu.y); if (d < R + 24 && d < bd && hCoRef(p) === r) { b = p; bd = d; } });
+    let b = null, bd = 1e9; near((X, Y, R, p) => { const d = hypot(X - cu.x, Y - cu.y); if (d < R + 24 && d < bd && hCoRef(p) === r) { b = p; bd = d; } });
     if (b && hCoDoes(r, b)) return b.act(); const A = HCO.as.o; A.no = 1; A.lab = b ? String(b.label).slice(0, 120) : 'somebody was here first'; return false;
   });
   cu.x = x0; cu.y = y0; hCoTellAll(); sendTo(P, Object.assign({ t: 'Hdid', q }, hCoTold(o)));
@@ -183,18 +176,15 @@ function hCoGateIn(P, m) {
 function hCoDeedIn(P, m) { if (P.permission === 'spectator' || !m.d || typeof m.d !== 'object') return; for (const k of Object.keys(m.d).slice(0, 8)) if (hCoOwn(HCDEED, k)) hCoAs(P, () => hCraftDid(k, clamp(m.d[k] | 0, 0, 200))); }
 
 // ---------------- what no save tells ----------------
-// what the road's luck has put down, which places are being fought over, how the strongholds about a friend stand, the ram
-// a raid has brought, and a rift that is awake: told to each of them whenever it has changed
+// what the road's luck has put down, which places are being fought over, how the strongholds about a friend stand, and the ram
+// a raid has brought: told to each of them whenever it has changed
 function hCoAbroadOut(P) {
-  if (!HC.way || !P.cu) return; const cu = P.cu, M = HTW.ram, R = HS.endg && HS.endg.rift, tw = T => [T.down ? 1 : 0, T.lad ? round(T.lad[0]) : 0, T.lad ? round(T.lad[1]) : 0], c = [];
+  if (!HC.way || !P.cu) return; const cu = P.cu, M = HTW.ram, tw = T => [T.down ? 1 : 0, T.lad ? round(T.lad[0]) : 0, T.lad ? round(T.lad[1]) : 0], c = [];
   for (const id in HSITE.live) { const V = HSITE.live[id], s = HC.sites[id]; if (V.tw && hypot(s.x - cu.x, s.y - cu.y) < 1400) c.push([+id, V.alarm ? 1 : 0, V.sg ? 1 : 0, V.wv | 0, V.sd ? V.sd.team : 0, V.tw.map(tw), (V.gw || []).map(tw)]); }
-  const m = { t: 'Hway', p: HWAY.tmp.map(q => [q.id, q.k, round(q.x), round(q.y), q.reg | 0, q.ring | 0, q.bio || '', q.seed | 0, r2(q.a || 0), q.st | 0]), l: Object.keys(HWAY.live).map(k => [k, HWAY.live[k].k]), c, r: M ? [round(M.x), round(M.y), M.sd, M.st, round(M.bx)] : 0, rf: R && R.st !== 'open' ? [R.st, R.wave | 0, R.held | 0, HEND.wave.some(hAlive) ? 0 : ceil(HEND.pause / 30) * 30] : 0 }, j = JSON.stringify(m);
+  const m = { t: 'Hway', p: HWAY.tmp.map(q => [q.id, q.k, round(q.x), round(q.y), q.reg | 0, q.ring | 0, q.bio || '', q.seed | 0, r2(q.a || 0), q.st | 0]), l: Object.keys(HWAY.live).map(k => [k, HWAY.live[k].k]), c, r: M ? [round(M.x), round(M.y), M.sd, M.st, round(M.bx)] : 0 }, j = JSON.stringify(m);
   if (j !== P.wayJ) { P.wayJ = j; sendTo(P, m); }
 }
-// (a save has a rift open or waiting to be sealed, never awake: so this is said again each time the town has been read in)
-function hCoRiftOn() { const R = HS && HS.endg && HS.endg.rift, q = HCO.rift; if (!R) return; if (q) [R.st, R.wave, R.held] = q; else if (R.st === 'on') { R.st = 'open'; R.wave = R.held | 0; } }
 function hCoWayIn(m) {
-  { const q = Array.isArray(m.rf) && /^(on|seal)$/.test(m.rf[0]) ? m.rf : null; HCO.rift = q && [q[0], clamp(q[1] | 0, 0, 99), clamp(q[2] | 0, 0, 99)]; if (q) HEND.pause = clamp(q[3] | 0, 0, 3600); hCoRiftOn(); }
   if (!HC.way) return; const has = new Set(), arr = (v, n) => Array.isArray(v) ? v.slice(0, n).filter(Array.isArray) : [];
   for (const q of arr(m.p, 24)) {
     if (!/^L\d{1,9}$/.test(q[0]) || !hCoOwn(HWAY_N, q[1])) continue; has.add(q[0]); let p = HWAY.tmp.find(k => k.id === q[0]);
@@ -214,7 +204,7 @@ function hCoWayIn(m) {
 }
 // what only the one true town does: nothing of it is done in a friend's game
 for (const f of ['hCastleAlarm', 'hSiegeFire', 'hRamTick', 'hNightOneTick', 'hCraftWatch']) { const f0 = globalThis[f]; globalThis[f] = function (...a) { if (!hCoGuest()) return f0.apply(this, a); }; }
-{ const f0 = hCoGuestBegin; hCoGuestBegin = function () { for (const p of HWAY.tmp) hWayClear(p, false); HWAY.tmp = []; HWAY.live = {}; HSITE.live = {}; HWILD.live = {}; HTW.ram = null; HSR.u = null; HCO.asked = HCO.rift = null; HCO.deeds = {}; f0(); }; }
+{ const f0 = hCoGuestBegin; hCoGuestBegin = function () { for (const p of HWAY.tmp) hWayClear(p, false); HWAY.tmp = []; HWAY.live = {}; HSITE.live = {}; HWILD.live = {}; HTW.ram = null; HSR.u = null; HCO.asked = null; HCO.deeds = {}; f0(); }; }
 // each tick of a friend's game (98-together.js hCoGuestTick)
 function hCoAbroadTick() {
   const u = HU.cmd, A = HCO.asked, t = TOWN.t, M = HTW.ram; if (!u) return;
@@ -226,8 +216,6 @@ function hCoAbroadTick() {
     HSR.u = null; for (const p of HCO.pups.values()) if (p.ram === 1 && p.team === 0 && !p.gone && !p.dead) HSR.u = p;   // (the town's own ram: its body here is the picture the host tells of)
   }
   if (M && M.net) { M.px = M.x; M.x += clamp(M.nx - M.x, -1.5, 1.5); if (M.st === 'bash') M.bt = (M.bt + 1) % HTWC().ram.every; else if (M.st === 'burn') M.burnT++; }
-  // a rift that is awake: who is out of it, the breath before the next of them, and what standing in it does to you
-  const R = HS.endg && HS.endg.rift; if (R && R.st === 'on') { if (t % 10 === 0) HEND.wave = [...HCO.pups.values()].filter(p => p.rift && !p.gone && hAlive(p)); if (HEND.pause > 0 && !HEND.wave.length) HEND.pause--; hRiftEats(R); } else if (HEND.wave.length) HEND.wave = [];
   // the gates of the strongholds about you, and the one you stand at (41-castles.js hCastlesTick does as much for the host)
   if (!HC.castles || t % 5) return; let b = null;
   for (const id in HC.castles) {

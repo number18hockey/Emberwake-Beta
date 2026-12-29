@@ -6,9 +6,6 @@
 //                   stores (17-sites.js hSiteTake); the rest into the satchel, the first time you search it (hDenRg)
 //    the search     reaches the whole clearing, not only the den's mouth (hClearPut: 17-sites.js hSiteNear asks), and
 //                   anything else to be done nearer to you than dens.near comes first
-//    the cub        with no kennel at home, E by it asks what is to be done: leave it, or build a kennel (BUILD >
-//                   KENNEL) while it waits; the game waits on the answer. Once the kennel stands, a word that it can
-//                   come home (hDensTick)
 //    hold           E only tapped at a thing that has to be held says 'hold E' over it (hHoldHint: 15-warden.js asks)
 //  Numbers: BALANCE_CONFIG.dens; the two works: BALANCE_CONFIG.explore.works (lining, charms)
 // ============================================================
@@ -47,32 +44,8 @@ function hDenRgGive(s, rg, got) {
 
 // ---------------- the search, across the whole clearing ----------------
 // (put: 15-warden.js hNearScan's. Anywhere in the clearing it counts as dens.near off, so whatever else is nearer than
-// that to you, a cub or a log, comes first; and the den's own mouth, as near as you are to it)
+// that to you, a chest or a log, comes first; and the den's own mouth, as near as you are to it)
 function hClearPut(put, s, sp, o) { const u = HU.cmd, d = hypot(sp[0] - u.x, sp[1] - u.y), near = BALANCE_CONFIG.dens.near; put(sp[0], sp[1], max(26, s.r + 12), o, d > near ? near - d : 0); }
-
-// ---------------- the cub: a choice ----------------
-// (19-beasts.js hBeastNear: E by the young one. With no kennel, a question; anything else it wants is said as it was)
-function hCubAct(s, kind) { if (kind !== 'hawk' && hKenLv() < HBK[kind].pen) { hCubAsk(s, kind); return false; } return hTame(s, kind); }
-function hCubDays(s) { const L = HS.land[s.id]; return L && L.c ? max(1, ceil(L.c + HSITE_BACK.den - worldDays())) : HSITE_BACK.den; }
-// (what it needs, said: a kennel, or for a bear cub a kennel raised to a beast yard)
-function hCubNeed(kind) { const K = HBK[kind], k0 = HB.kennel.lv[0], kl = HB.kennel.lv[K.pen - 1] || k0; return K.pen > 1 ? 'a ' + kl.n.toLowerCase() + ': BUILD > ' + k0.n + ' at home, and raise it' : 'a kennel: BUILD > ' + k0.n + ' at home (' + hCostWords(k0.c) + ')'; }
-function hCubAsk(s, kind) {
-  const K = HBK[kind], y = K.young[0].toUpperCase() + K.young.slice(1), n = hCubDays(s);
-  hAsk(K.young.toUpperCase(), '#9bcc68', [y + ', alone in the den and hungry. It could be raised by hand, but it wants a kennel to go home to.',
-    ['You need ' + hCubNeed(kind) + '. It will wait here ' + n + ' day' + (n > 1 ? 's' : '') + '.', HUI.dim]],
-    [['BUILD A KENNEL', () => hCubWait(s, kind), 0, '', 'btn:cub kennel'], ['LEAVE IT', () => hCubLeave(s, kind), 0, '', 'btn:cub leave']], 1);
-  TOWN.ask.esc = () => { };   // (Esc: neither, for now; it is still there)
-}
-function hCubWait(s, kind) {
-  const K = HBK[kind], n = hCubDays(s); HS.told.cubWait = s.id; G.dirty = true;
-  hSay('You need ' + hCubNeed(kind) + '; then come back for ' + K.young + ': it waits at the den ' + n + ' day' + (n > 1 ? 's' : '') + ' more.', '#9bcc68');
-  hLedger('build');   // (the row and its price: away from home, the tab says to walk home to lay it out)
-}
-function hCubLeave(s, kind) {
-  const K = HBK[kind], L = hLandOf(s), cub = HBEASTS.cubs[s.id]; L.y = s.kind === 'den' ? L.c : hTownDay(); if (HS.told.cubWait === s.id) delete HS.told.cubWait;
-  if (cub) { cub.gone = true; delete HBEASTS.cubs[s.id]; } G.dirty = true; sfx('ui');
-  hSay('You leave ' + K.young + ' to the den. It slips away into the bracken.', '#b9bdd0');
-}
 
 // ---------------- hold, said ----------------
 // E only tapped at a thing that has to be held: it says so, over the thing, in the quiet way a press that comes to nothing
@@ -83,11 +56,3 @@ function hHoldHint(A) {
 }
 // the words on the prompt: 'hold: ...' for a thing that is held
 const hPromptWords = (label, hold) => hold > 0 && !/\bhold\b/.test(label) ? 'hold: ' + label : label;
-
-// ---------------- each tick (1-hearth.js) ----------------
-// a cub waiting on a kennel: once the kennel stands, say it can come home (once)
-function hDensTick() {
-  const S = HS; if (!S || TOWN.t % 60 !== 11 || S.told.cubWait === undefined) return; const s = HC.sites[S.told.cubWait];
-  const kind = s && hYoungAt(s); if (!kind) { delete S.told.cubWait; return; } if (hKenLv() < HBK[kind].pen) return;
-  delete S.told.cubWait; G.dirty = true; hSay('The kennel is ready: ' + HBK[kind].young + ' at ' + hSiteName(s) + ' can come home now (' + HBK[kind].food + ' food from your pack).', '#9bcc68');
-}

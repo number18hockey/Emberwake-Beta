@@ -324,7 +324,7 @@ function hBlocksBuild() {
   if (typeof hWildBlocks === 'function') hWildBlocks();
   if (typeof hSanctBlocks === 'function') hSanctBlocks();
   if (typeof hWayBlocks === 'function') hWayBlocks();
-  hPostBlocks(); hEndBlocks();   // (the outposts: 60-explore.js; a rift's walls: 62-endgame.js)
+  hPostBlocks();   // (the outposts: 60-explore.js)
   HFREE.gen++;   // (what is walked round has changed: the town's people look for their ways again)
   for (const b of C.blocks) {
     for (let j = floor(b.y0 / 64); j <= floor(b.y1 / 64); j++) for (let i = floor(b.x0 / 64); i <= floor(b.x1 / 64); i++) { const key = j * 8192 + i; let a = C.bgrid.get(key); if (!a) C.bgrid.set(key, a = []); a.push(b); }

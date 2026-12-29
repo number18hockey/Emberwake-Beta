@@ -129,7 +129,7 @@ function hArmyOddsLine(s) {
 function hTakeWords(s) {
   const K = s.kind !== 'grove' && hCastleOf(s), R = HC.regs[s.reg], side = hSideOf(s), rk = K ? HCT_RANK[K.tier] : 0, F = BALANCE_CONFIG.conquest.flank, out = [];
   if (s.kind === 'hold') return 'taking it: no raid comes down the ' + hSideW(side) + ' road again, ' + R.name + ' is yours, and its carts come to you.';
-  if (s.kind === 'den') return 'clearing it: the wild hunts here less, and a young one left in the den can be carried home.';
+  if (s.kind === 'den') return 'clearing it: the wild hunts here less, and what the den kept is yours.';
   if (s.kind === 'mine') return 'taking it: a cart of ore comes home from it each morning.';
   if (!K) return s.kind === 'barrow' ? 'clearing it: ember, and the dead lie still a while.' : 'clearing it: what they kept, and quiet ground for a while.';
   out.push('lights the ' + R.name + ' waystone'); if (rk >= 2) out.push("its smiths' craft: your forge works one metal past its own"); if (rk >= 3) out.push('what its warlock kept');

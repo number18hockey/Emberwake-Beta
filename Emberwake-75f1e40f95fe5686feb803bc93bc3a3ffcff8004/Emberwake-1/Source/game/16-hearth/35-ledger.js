@@ -141,7 +141,7 @@ const HB_FOR = {
   clear: 'mark trees to be felled, for the wood and the ground', lamp: 'light between the buildings after dark', brazier: 'a ring of new land, out past the edge', campfire: 'a fire out in the country, to rest and mend by',
   farm: 'food, for two pairs of hands', mill: 'the fields give more, and the town eats less', well: 'every field gives more', lumber: 'its folk bring wood home', mason: 'its folk bring stone home', mine: 'its folk dig ore out from under the hill',
   sawmill: 'planks out of wood; rams and ladders too, for a siege', forge: 'iron out of ore, and arms for you and the soldiers', stoneworks: 'squared blocks out of rough stone', market: 'trades what you have plenty of for what is short', lodge: 'more buildings go up at once, and sooner',
-  barracks: 'makes soldiers of folk with no trade', tower: 'an archer up high, who sees a raid sooner', gate: 'whoever comes down the road must break it first', kennel: 'pens for beasts brought home from the dens', range: 'arrows fly further, and strike harder', stables: 'horses: a party is out and home again sooner',
+  barracks: 'makes soldiers of folk with no trade', tower: 'an archer up high, who sees a raid sooner', gate: 'whoever comes down the road must break it first', kennel: 'pens for a hound, a boar or a bear of your own', range: 'arrows fly further, and strike harder', stables: 'horses: a party is out and home again sooner',
   healer: 'the hurt are mended here, and the wounded are up sooner', tavern: 'word of a warm room brings wanderers', council: "where the town's best minds meet, and learn", apothecary: 'salves take less food, and mend more',
   pave: 'feet go quicker on it, and homes like it at their door', flowers: 'the homes about it are the more comfortable', seat: 'somewhere to sit of an evening', paling: 'lengths go side by side, and feet go round', drywall: 'lengths go side by side, and feet go round',
   waypost: 'points the way for those who come up the road', banner: "the town's own colours, on a pole", firebowl: 'light after dark, and somewhere warm to stand'
@@ -370,7 +370,7 @@ function hLedForge(c, x, y, w, h) {
   if (fl) { const b = hSmeltLine(c, x, ly + 1, lw); if (!two) ly = b; }
   // what you carry, and what the hearth can boil for you
   let ry = two ? y : ly + 4; hHead(c, rx, ry, rw, 'WHAT YOU CARRY', HUI.gold); ry += 13;
-  const kit = [[HUI_IC.sword, HGEAR_W[g.w].n], [HUI_IC.heart, HGEAR_A[g.a].n + (g.sh ? ', a shield' : '')], [HUI_IC.pick, hToolOf().n], [HUI_IC.flask, 'salves: ' + g.salve + ' of ' + hSalveMax()], [HUI_IC.fire, 'fire pots: ' + g.pots + ' of ' + hPotMax()]];
+  const kit = [[HUI_IC.sword, hBlade(g).n], [HUI_IC.heart, HGEAR_A[g.a].n + (g.sh ? ', a shield' : '')], [HUI_IC.pick, hToolOf().n], [HUI_IC.flask, 'salves: ' + g.salve + ' of ' + hSalveMax()], [HUI_IC.fire, 'fire pots: ' + g.pots + ' of ' + hPotMax()]];
   for (const [ic, s] of kit) { c.drawImage(ic, rx + 2, ry); drawText(c, fitText(s.toLowerCase(), rw - 16), rx + 13, ry + 1, HUI.text); ry += 10; }
   ry += 4; hHead(c, rx, ry, rw, 'AT THE HEARTH', HUI.ember); ry += 13;
   { const why = !S.fire ? 'the hearth is cold' : hSalveWhy();
@@ -467,9 +467,9 @@ function hLedFireRow(c, x, y, w, h) {
 // what would help most now, as a few lines that each lead to where it is done: the first six of them (hAdviceAll has
 // every line that holds now, most pressing first)
 function hAdvice() { return hAdviceAll().slice(0, 6); }
-// (a thing of the forge's, as one would say it in a sentence: a sword and a fire pot are one thing each and take 'a' or
+// (a thing of the forge's, as one would say it in a sentence: a sword, an edge and a fire pot are one thing each and take 'a' or
 // 'an'; a club and a shield carry theirs in their names; leather, mail, plate and tools take none)
-const hArmSay = n => { const s = String(n).toLowerCase(); return /(sword|pot)$/.test(s) ? hNmA(s) : s; };
+const hArmSay = n => { const s = String(n).toLowerCase(); return /(sword|edge|pot)$/.test(s) ? hNmA(s) : s; };
 function hAdviceAll() {
   const S = HS, out = [], has = k => Object.values(S.lots).some(L => L.k === k && L.lv > 0), go = key => () => { if (hPlaceHome()) { closeUI(); TOWN.sel = key; } };
   { const g = hGoal(); if (g && (hGoalHint(g) || g.s)) out.push({ id: 'goal', ic: HUI_IC.star, t: 'Next: ' + g.t.toLowerCase() + (hGoalHint(g) ? '. ' + hSentence(hGoalHint(g)) + '.' : '.'), col: HUI.gold, go: g.build && !g.up && !g.lock ? () => hLedger('build') : null, where: 'BUILD' }); }   // (2.4)
@@ -516,7 +516,7 @@ function hLog(text, col, imp) {
 // colour, how often], whatever else a save may hold passed over
 const hLogSave = () => TOWN.log.slice(0, BALANCE_CONFIG.log.saved).map(e => [e.d, e.h, e.text, e.col, e.n | 0]);
 function hLogLoad(L) {
-  TOWN.log = (Array.isArray(L) ? L : []).filter(q => Array.isArray(q) && typeof q[2] === 'string').slice(0, BALANCE_CONFIG.log.saved)
+  TOWN.log = (Array.isArray(L) ? L : []).filter(q => Array.isArray(q) && typeof q[2] === 'string' && !hSaysRift(q[2])).slice(0, BALANCE_CONFIG.log.saved)
     .map(q => ({ text: q[2].slice(0, 600), col: typeof q[3] === 'string' ? q[3].slice(0, 9) : '', d: max(1, q[0] | 0), h: String(q[1] || '').slice(0, 12), at: -1e9, n: max(1, q[4] | 0) }));
 }
 // (6.11: the same line again on the same day, among the newest log.merge lines or within log.gap ticks of the last time,
@@ -665,13 +665,13 @@ function hQuestTrack(c, x, y, w, box, dry) {
   const g = hGoal(); if (!g) return 0; const fold = hFoldOn('quest'), brown = '#6e4e30', kl = !mobileDevice && !fold ? (w >= 150 ? hKeyLetter('quests') + ' quests' : hKeyLetter('quests')) : '', kw = kl ? textW(kl) + 8 : 0;   // (9.2: folded away, hFoldOn, 6-army.js, it is its name on one line and no more)
   // (2.4, 6.3: a goal's name and its hint are never cut: as many lines as they take. Then the bar with one counter a thing it
   // asks for, and, once the first minutes are past, the next thing worth doing: whole, where it fits in alsoMost lines, or not at all)
-  const tl = fold ? [fitText(g.t, w - 34)] : wrapText(g.t, w - 24 - kw), hint = !fold && hGoalHint(g) ? wrapText(hSentence(hGoalHint(g)), w - 24) : [], A = !hMsgEarly() ? hAdvice().filter(a => a.id !== 'goal') : [], rl = hRiftCardLine(), al = rl ? wrapText(rl, w - 24) : A.length ? wrapText('also: ' + hUncap(A[0].t), w - 24) : [], also = !fold && al.length <= BALANCE_CONFIG.readable.alsoMost + (rl ? 1 : 0) ? al : [];   // (9.1: an open rift's line comes first: 84-rifts.js)
+  const tl = fold ? [fitText(g.t, w - 34)] : wrapText(g.t, w - 24 - kw), hint = !fold && hGoalHint(g) ? wrapText(hSentence(hGoalHint(g)), w - 24) : [], A = !hMsgEarly() ? hAdvice().filter(a => a.id !== 'goal') : [], al = A.length ? wrapText('also: ' + hUncap(A[0].t), w - 24) : [], also = !fold && al.length <= BALANCE_CONFIG.readable.alsoMost ? al : [];
   const h = 5 + tl.length * 10 + hint.length * 9 + (fold ? 0 : hGoalBarsH(g, w - 26)) + also.length * 9 + 3; if (dry) return h;   // (dry: how high it would stand, and nothing drawn. 8-panels.js)
   box(x, y, w, h); hPlate(c, x, y, w, h, 'parch'); hSeal(c, x + 9, y + 10, 6, HUI_IC.star); let ly = y + 5; tl.forEach(l => { drawText(c, l, x + 19, ly, HUI.inkP); ly += 10; });
   if (kl) { const kx = x + w - kw + 2; c.fillStyle = 'rgba(74,48,26,.2)'; c.fillRect(kx - 2, y + 4, kw - 4, 9); drawText(c, kl, kx, y + 5, brown); }
   hint.forEach(l => { drawText(c, l, x + 19, ly, g.lock || g.noroom ? '#8f2f36' : brown); ly += 9; });
   if (!fold) ly = hGoalBarsDraw(c, x + 19, ly, w - 26, g, brown, HUI.pa[2]);   // (5.18: a bar to each thing it counts, its own counter beside it, never going back: 93-goals.js)
-  also.forEach(l => { drawText(c, l, x + 19, ly, rl ? '#5c2f86' : '#8a6a46'); ly += 9; });
+  also.forEach(l => { drawText(c, l, x + 19, ly, '#8a6a46'); ly += 9; });
   hit(x, y, w, h, () => hLedger('quests', 'now'), false, 'btn:quest'); hFoldMark(c, x + w - 10, fold ? y + 5 : y + h - 10, 'quest', 'btn:quest fold');
   if (inR(x, y, w, h)) TOWN.tip = [[g.t, HUI.gold, HUI_IC.star], ...wrapText(hStop(hSentence(g.s)), 200).map(l => [l, HUI.paper]), ...(g.note ? wrapText(g.note, 200).map(l => [l, HUI.bad]) : []), ...(g.wait ? [['waiting: ' + g.wait.toLowerCase(), HUI.dim]] : []), [(mobileDevice ? 'touch' : 'click, or ' + hKeyLetter('quests')) + ': quests', HUI.mute]];
   return h;
