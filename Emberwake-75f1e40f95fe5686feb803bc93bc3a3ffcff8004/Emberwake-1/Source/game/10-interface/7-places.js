@@ -368,7 +368,8 @@ function drawIntro(c) {
   const px = round(uw / 2) - 14; for (let i = 0; i < INTRO.length; i++) { c.fillStyle = i < G.introI ? '#ff8a3d' : i === G.introI ? '#ffd35a' : '#3a3450'; c.fillRect(px + i * 8, round(uh * .7), 4, 4); }
   if (G.introT > 50) textC(c, kb('click or Enter to continue', 'tap to continue'), uw / 2, round(uh * .78), '#8b8fa3', 1, textS);
 }
-// where the wait leads: [emblem, colour] by the words of the message
+// where the wait leads: [emblem, colour] by the words of the message. (A town of the Hearth has a fire over it instead, and
+// this is not seen: 16-hearth/99-blaze.js. It is, in a browser that can draw no fire)
 function loadingArt() {
   const m = G.loadMsg || '';
   return /^Forging/.test(m) ? ['anvil', '#ff8a3d'] : /^(Opening|Rebuilding)/.test(m) ? ['chart', '#6fb9c9'] : /^(Joining|Following)/.test(m) ? ['beacon', '#7ddc6f']

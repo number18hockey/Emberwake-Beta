@@ -283,7 +283,7 @@ function guestEnter(m) {
   const HP = COOP.peers.get('h'); if (HP) { HP.ok = true; HP.name = COOP.hostName || HP.name; }
   if (w.hearth) {
     G.state = 'loading';
-    G.loadMsg = 'Joining ' + String(w.name || 'the Hearth').slice(0, 30) + '...'; const me = COOP.me;
+    G.loadMsg = 'Joining ' + String(w.name || 'the Hearth').slice(0, 30) + '...'; hBlazeLight(!!w.id && (w.id === WORLD.id || !!HMEM.back && HMEM.back.id === w.id)); const me = COOP.me;   // (the fire that burns until you stand in the town, and not for long where you stood in the same one a moment ago: the line broke, or this game gives way to a friend's. 16-hearth/99-blaze.js, 99-members.js)
     setTimeout(() => {
       if (!(netGuest() && COOP.joined && COOP.me === me)) return;   // (the host went, or the line did, in the moment between: no town of theirs is left standing here with nobody behind it)
       COOP.applying = true;

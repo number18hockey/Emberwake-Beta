@@ -977,6 +977,24 @@ const BALANCE_CONFIG = {
   // dark what a lamp or a lantern lights is turned to the colour of fire, and what the warden's own light does (0 to 1)
   firelight: { far: .3, near: .34, day: .2, lamp: .75, own: .6 },
   //
+  // ---- the fire while a world is made or opened (16-hearth/99-blaze.js) ----
+  //
+  // What is on the screen from the press of PLAY until you stand in the world: a fire that comes to life in the dark. It
+  // grows no faster than this however quick the computer is, and no further than the work has come
+  blaze: {
+    grow: 3.3,   // seconds from the first spark to its full height
+    open: .7,   // seconds in which the view opens when it goes up (twice as long with SCREEN MOTION: CALM)
+    // the ways it comes to life (WAY, in hBlazeEngine, says what each is), and how often each beside the others; 0: never
+    ways: { run: 1, three: 1, smoulder: 1, spire: 1, ring: 1, gust: 1, wake: 1, twins: 1, leaves: 1, climb: 1, hollow: 1, gather: 1 },
+    rest: 5,   // a way comes again only after so many fires of other kinds
+    wait: [.1, .8],   // the work that holds the page still begins so many seconds after the fire is up; and so many after it was lit at the latest
+    settle: 1.2,   // the first looks at the town are taken behind the fire until they come quickly, and after so many seconds they are waited for no longer (two are taken in any case)
+    hurry: 3,   // after a key, a click or a touch, or where you only come back into the same town, it grows so many times as fast once the town is ready
+    late: 1.7,   // and so many times as fast to make good the time it had to wait for the work
+    grace: 60,   // a friend who comes into a town that goes on is safe behind the fire, and for so many ticks (60 a second) after the view opens
+    loud: 1   // how loud it crackles and goes up (0: not at all)
+  },
+  //
   // ---- the fireside (16-hearth/56-fireside.js) ----
   //
   // What makes the fire home: people sit about it, sleep by it and wave you in, a dog lives there, and you sit down too if

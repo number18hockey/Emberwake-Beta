@@ -288,11 +288,11 @@ function hBlockKey() { const S = HS; let s = S.fire + ':' + S.gate.w.lv + S.gate
 function hearthBegin(fresh) {
   const S = HS; G.found.add('village'); if (S.born === undefined) S.born = worldDays();
   if (!(S.day >= 1)) { S.day = 1 + max(0, floor(worldDays() - (S.born || 0))); S.dayP = undefined; }   // (an old world: the day it had by the old count)
-  hCountryMake(); hFreeBegin(); HC.lit = -1; hCountryTown(); hBlocksBuild(); hDoorPaths(); TOWN.bkey = hBlockKey();   // (hDoorPaths: the paths trodden to the town's doors: 79-trails.js)
+  hCountryMake(); hFreeBegin(); HC.lit = -1; hCountryTown(); hBlocksBuild(); hDoorPaths(); TOWN.bkey = hBlockKey(); hBlazeAt(.86);   // (hDoorPaths: the paths trodden to the town's doors: 79-trails.js; hBlazeAt: how far it has come, for the fire that burns meanwhile: 99-blaze.js)
   hUnitsBegin();
   { const c = S.cmd, at = c && hInCountry(c.x, c.y, 30) && hFree(c.x, c.y, 4, 0) === 0 ? [c.x, c.y] : [hMid() + 18, HPLAN.fire + 16], u = hCmdMake(at[0], at[1]); if (c) u.hp = max(1, round(u.maxhp * c.hp)); HWD.reg = -1; HWD.fall = 0; HWD.fade = 0; HWD.act = null; HWD.near = null; HWD.danger = 0; HWD.hot = 0; hWakeBegin(); }
   hSitesBegin(); hArmyBegin(); hRaidBegin(); hBeastBegin(); hMissionBegin(); hRealmBegin(); hWitchBegin(); hVilReset(); hWayBegin(); hLifeBegin(); hSightBegin(); hSpellsBegin(); hKnowBegin();
-  Object.assign(TOWN, { snap: 1, cmdv: false, zoomD: 0, zoomW: null, sel: null });   // (zoomW: a step of the wheel out, waiting on its ground: 82-camera.js)
+  hBlazeAt(.92); Object.assign(TOWN, { snap: 1, cmdv: false, zoomD: 0, zoomW: null, sel: null });   // (zoomW: a step of the wheel out, waiting on its ground: 82-camera.js)
   G.banner = { text: 'HEARTHHOLD', sub: fresh ? 'a cold hearth on the old road. it is yours to light' : S.fire ? 'day ' + hTownDay() + '. the fire is ' + (S.low ? 'low' : 'lit') : 'the hearth is still cold', t: 0 };
   if (fresh) { hNarrate('A ring of cold stones, the stubs of old walls, and the road running out both ways into the trees.', () => !HS.fire); hNarrate('A fire needs wood. Some lies fallen along the road: walk out' + (mobileDevice ? ' with the stick' : ' (W A S D)') + ', stand by it and hold ' + hKeyE() + '.', () => !HS.fire); }   // (said only while still true: 68-messages.js)
 }

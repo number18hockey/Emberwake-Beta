@@ -531,6 +531,7 @@ function frameStep(now) {
   const shared = netLive() || (BR.on && BR.via !== 'solo'), dt = min(shared ? .5 : .1, (now - lastT) / 1000 || 0); lastT = now; rafT = performance.now(); G.away = false;
   try { sigTick(); if (COOP.role) pingTick(rafT); coopRetryTick(rafT); netKeepAwake(netAwakeWanted()); } catch (e) { console.warn('net', e); }
   if (G.manual) return;
+  if (HBLAZE.on && hBlazeFrame()) return;   // (a town being made or opened: a fire burns over the game, and the game waits. 16-hearth/99-blaze.js)
   if (G.state === 'play' && (UI.open !== 'pause' || WORLD.arena || netLive())) {
     G.tscale += ((G.slowT > 0 ? .3 : 1) - G.tscale) * .25; acc += dt * 60 * G.tscale * hearthSpeed(); let n = 0;   // (the Hearth: the day can be hurried, slowed to command by, or stopped over the war table)
     const most = shared ? 30 : typeof hRestMost === 'function' && hearthOver() ? hRestMost() : 6;   // (resting by the fire until dawn: the night goes by in seconds. 16-hearth/69-first-hour.js)
@@ -556,6 +557,7 @@ let rafT = 0, bgLast = 0;
 function bgStep() {
   const now = performance.now(); if (now - rafT < 400) { bgLast = now; return; }
   try { sigTick(); if (COOP.role) pingTick(now); } catch (e) { }
+  if (HBLAZE.on === 1) { if (!document.hidden) { bgLast = now; return; } hBlazeOut(1); }   // (a fire burns over a town being opened: the page was only busy, or its frames stand still, and no time passes behind it. The line to friends is kept, in the line above. With the window put away it goes out, and the town goes on)
   const live = netLive() || (BR.on && BR.via !== 'solo' && (G.state === 'play' || G.state === 'brlobby'));
   if (!live || G.manual) { bgLast = now; return; }
   const dt = min(.5, (now - (bgLast || now)) / 1000); bgLast = now; G.away = !WORLD.arena;

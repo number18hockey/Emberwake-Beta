@@ -3,7 +3,7 @@
 // ============================================================
 function hearthFresh() { createWorld({ name: 'Hearthhold', seed: '', size: 1, shape: 0, mode: 0, skin: G.skin | 0, hearth: 1 }); }
 async function hearthOpen(meta, remoteData) {
-  G.state = 'loading'; G.loadMsg = 'Waking ' + (meta.name || 'Hearthhold') + '...'; let data = null;
+  G.state = 'loading'; G.loadMsg = 'Waking ' + (meta.name || 'Hearthhold') + '...'; hBlazeLight(!!meta.id && meta.id === WORLD.id); let data = null;   // (the fire that burns until you stand in the town, and not for long if you stood in this same one a moment ago: 99-blaze.js)
   try { data = remoteData || await loadWorldData(meta.id); } catch (e) { data = null; }
   if (!data) { worldUnopened(meta); return; }   // (its save could not be read: said, on YOUR TOWNS, and nothing is written over it. It opened as a new town without a word)
   if (ONLINE.role === 'visitor') {

@@ -462,7 +462,7 @@ function hCoRawIn(P, m) {
 }
 function hCoHurtIn(m) {
   const u = HU.cmd; if (!u || u.st === 'down' || HWD.fall) return;
-  if (m.r) { u.hp -= clamp(num(m.r, 0), 0, HCOK().hitMost); u.flash = 5; u.hurtT = HU.t; G.flash = max(G.flash, .22); G.flashCol = '190,40,40'; if (u.hp <= 0) hFell(u, null); return; }
+  if (m.r) { if (u.inv > 0) return; u.hp -= clamp(num(m.r, 0), 0, HCOK().hitMost); u.flash = 5; u.hurtT = HU.t; G.flash = max(G.flash, .22); G.flashCol = '190,40,40'; if (u.hp <= 0) hFell(u, null); return; }   // (inv: nothing may harm them now, and so no burning does either, as in a town of one's own: 28-witch.js hWound. Just come in, they are still behind the fire: 99-blaze.js)
   const o = m.o && typeof m.o === 'object' ? m.o : {}, K = typeof o.k === 'string' ? hCoOwn(HKIT, o.k) ? HKIT[o.k] : HKIT.fist : o.k && typeof o.k === 'object' ? flatObj(o.k) : HKIT.fist;
   hHit(HCO.pups.get(m.a | 0) || null, u, clamp(num(m.d, 0), 0, HCOK().hitMost), { kit: K, arrow: o.arrow ? 1 : 0, ang: num(o.ang, 0), pierce: o.pierce ? 1 : 0 });
 }

@@ -381,7 +381,7 @@ function worldUnopened(meta) {
   G.state = 'worlds'; G.menuNote = there ? (meta.name || 'That world') + ' could not be opened. Nothing was written over it.' : 'That world could not be found.';
 }
 async function openWorld(meta) {
-  G.state = 'loading'; G.loadMsg = 'Opening ' + meta.name + '...';
+  G.state = 'loading'; G.loadMsg = 'Opening ' + meta.name + '...'; if (meta.hearth) hBlazeLight();   // (a town: the fire that burns until you stand in it. 16-hearth/99-blaze.js)
   const data = await loadWorldData(meta.id);
   if (!data) { worldUnopened(meta); return; }
   Object.assign(WORLD, { id: data.id, name: data.name, seed: data.seed | 0, size: clamp(data.size | 0, 0, 2), shape: clamp(data.shape | 0, 0, 2), mode: data.mode ? 1 : 0, arena: false, hearth: data.hearth ? 1 : 0 });
@@ -391,8 +391,8 @@ async function openWorld(meta) {
 // no save of this branch ever did, and say nothing of 'land'. Once it has been saved here it says so itself.
 const forkSave = data => !!data && (data.fork ? true : !('land' in data) && 'hat' in data);
 function startWorld(data) {
-  G.state = 'loading'; G.loadMsg = data ? 'Rebuilding ' + WORLD.name + '...' : 'Forging ' + WORLD.name + '...';
-  setTimeout(() => {
+  G.state = 'loading'; G.loadMsg = data ? 'Rebuilding ' + WORLD.name + '...' : 'Forging ' + WORLD.name + '...'; if (WORLD.hearth) hBlazeLight();
+  hBlazeWait(() => {   // (a town: as soon as its fire is seen to burn. Any other world, or where there is no fire: after the ms at the end of it. 16-hearth/99-blaze.js)
     if (data && data.friend && !(netGuest() && COOP.joined && COOP.me === data.friend)) return;   // (a friend's town, and the line to it gone before it was laid out: where you are now has been said already. 12-playing-together/1-co-op.js)
     // a saved world keeps the land it was made with; a new one gets the widest lands. (Saves have long had a
     // 'gen' field that means something else, so the shape of the land is 'land'. Saves from the update that
@@ -452,10 +452,10 @@ function startWorld(data) {
       if (WORLD.mode === 1) { FORGE_KIT.forEach((id, i) => { if (i < INV_N && IT[id]) inv[i] = { id, n: IT[id].stack }; }); G.flags.dbl = G.flags.e2 = true; }
     }
     // make the land around the fire, and around wherever you were standing
-    streamTo(SPAWN_X * T, true); if (data && data.p && num(data.p.x, -1) > 0) streamTo(num(data.p.x, 0), true);
+    streamTo(SPAWN_X * T, true); if (data && data.p && num(data.p.x, -1) > 0) streamTo(num(data.p.x, 0), true); hBlazeAt(.12);   // (hBlazeAt: how far the work has come, for the fire that burns meanwhile. 16-hearth/99-blaze.js)
     for (const i of PLACED) if (chunkReadyAt(i % WW)) SUP.set(i, 99); { const xs = new Set([...PLACED].filter(i => chunkReadyAt(i % WW)).map(i => i % WW)); for (const x of xs) supRecalc(x, (([...PLACED].find(i => i % WW === x)) / WW) | 0); }
     hearthLoad(WORLD.hearth ? (data && data.town) || null : undefined);   // (the Hearth: the town as it was left, or a cold hearth)
-    if (WORLD.hearth) hLogLoad(data && data.chron);
+    if (WORLD.hearth) { hLogLoad(data && data.chron); hBlazeAt(.2); }
     G.p = newPlayer(); G.fighters = [G.p]; spawnNPCs();
     if (data && data.p) { const x = num(data.p.x, -1), y = num(data.p.y, -1); if ((data.v | 0) >= 6 && data.endless && x > 0 && x < WW * T && y > 0 && y < WH * T - 40 && !boxHits(x, y, 6, 20)) { G.p.x = G.p.px = x; G.p.y = G.p.py = y; } G.p.maxhp = 100 + bonusHP(); G.p.hp = clamp(num(data.p.hp, 100), 1, G.p.maxhp); if (ARMS.includes(data.p.arm)) G.p.arm = data.p.arm; }
     for (const s of G.p.scarf) { s.x = s.ox = G.p.x + 3; s.y = s.oy = G.p.y + 5; }

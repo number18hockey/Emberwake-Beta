@@ -2,6 +2,14 @@
 
 Newest first.
 
+## A fire that comes to life
+
+- **While your town opens, a fire wakes.** The words and the dots are gone. There is a spark in the dark. It all but dies, catches, grows and dances, draws one breath and goes up with a soft poof, and you stand in your town.
+- **Never the same twice.** It comes to life in twelve ways. A spark runs in along a twig. Three small flames find each other. A heap smoulders and suddenly takes. A flame climbs a branch and burns there like a torch. A gust all but blows it out, and it comes back stronger. The wind and the wood are never the same either, and none of the last five ways comes again.
+- **You hear it.** It crackles, softly at first and more as it grows.
+- **With friends.** Whoever comes into your town sees a fire of their own on the way in, and nothing can hurt them until a moment after they stand there.
+- **What to know.** It takes about four seconds, or as long as your computer needs to make the country, if that is longer. Once the town is ready, a key, a click or a touch hurries it. With **SCREEN MOTION: CALM** the view opens more slowly and without the flash of light.
+
 ## A wood from above, and a quieter home page
 
 - **The wood.** Behind the home page lies a wood seen from straight above, as a bird sees it: broad crowns in several greens, firs like dark stars, pale birches, one now and then in its autumn colours, clearings with ferns and fallen trunks. Long gusts of wind run over it, and the trees bend and show the pale side of their leaves. It is another wood each time you open the game.

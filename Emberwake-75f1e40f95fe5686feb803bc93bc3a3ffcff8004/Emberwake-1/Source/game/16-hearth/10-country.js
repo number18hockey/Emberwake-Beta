@@ -123,6 +123,7 @@ function hCountryMake() {
   const N = LW * (th + 1), fw = C.fw = new Float32Array(N), fh = C.fh = new Float32Array(N), fm = C.fm = new Float32Array(N), fa = C.fa = new Uint8Array(N), fd = C.fd = new Uint8Array(N), s = [0, 0, 0, 0, 0, 0].map(() => R() * 900);
   for (let j = 0; j <= th; j++) for (let i = 0; i <= tw; i++) { const o = j * LW + i, lx = i * 16, ly = j * 16; fw[o] = fbm(lx * .0042 + s[0], ly * .0042 + s[1], 3); fh[o] = fbm(lx * .0034 + s[2], ly * .0034 + s[3], 3); fm[o] = fbm(lx * .0046 + s[4], ly * .0046 + s[5], 2); }
   for (const f of [fw, fh, fm]) { let m = 0, v = 0; for (let i = 0; i < N; i++) m += f[i]; m /= N; for (let i = 0; i < N; i++) v += (f[i] - m) * (f[i] - m); const sd = sqrt(v / N) || 1; for (let i = 0; i < N; i++) f[i] = (f[i] - m) / sd; }
+  hBlazeAt(.34);   // (how far it has come, for the fire that burns meanwhile, here and below: 99-blaze.js)
   const B = C.regs.map(r => HBIO[r.bio]), edge = t => { const q = clamp((t - .5) * 3 + .5, 0, 1); return q * q * (3 - 2 * q); };
   for (let j = 0; j <= th; j++) for (let i = 0; i <= tw; i++) {
     const o = j * LW + i, lx = i * 16, ly = j * 16, u = lx / HREG.w - .5, v = ly / HREG.h - .5, i0 = clamp(floor(u), 0, HREG.cols - 2), j0 = clamp(floor(v), 0, HREG.rows - 2), sx = edge(clamp(u - i0, 0, 1)), sy = edge(clamp(v - j0, 0, 1));
@@ -131,7 +132,7 @@ function hCountryMake() {
     const m = hSm(520, 1000, hypot(lx - mx, (ly - my) * 1.6));
     fw[o] += mix(0) + (1 - m) * .5; fh[o] = lerp(-1, fh[o] + mix(1), m); fm[o] = lerp(-1, fm[o] + mix(2), m); fa[o] = round(clamp(mix(3), 0, 1) * 255); fd[o] = round(clamp(mix(4), 0, 1) * 255);
   }
-  if (V2) hCountryShape(LW, th);
+  if (V2) hCountryShape(LW, th); hBlazeAt(.42);
   // rivers, and the roads: each drawn into a map of how far off it is
   const dw = C.dw = W >> 2, dh = C.dh = H >> 2; C.wt = new Uint8Array(dw * dh).fill(255); C.rd = new Uint8Array(dw * dh).fill(255); C.rivers = []; C.roads = []; C.brT = null;
   const sg = R() < .5 ? 1 : -1, RV = (WB.riverAt[C.cv] || WB.riverAt[2]).slice(0, V2 ? WB.rivers : 2).map(([at, more, amp], i) => [mx + (i & 1 ? -sg : sg) * (at + R() * more), amp]);
@@ -147,7 +148,7 @@ function hCountryMake() {
     for (let i = 0; i < HREG.cols - 1; i++) { let a = nd(i, j), b = nd(i + 1, j); if (j === hj && i === hi - 1) b = [mx - 800, my]; if (j === hj && i === hi) a = [mx + 800, my]; road(a[0], a[1], b[0], b[1], hw, 110); }
     const a = nd(0, j), b = nd(HREG.cols - 1, j); road(-30, a[1] + (R() - .5) * 80, a[0], a[1], hw, 40); road(b[0], b[1], W + 30, b[1] + (R() - .5) * 80, hw, 40);
   }
-  road(mx - 800, my, mx + 800, my, 10, 0);
+  road(mx - 800, my, mx + 800, my, 10, 0); hBlazeAt(.5);
   for (let i = 0; i < HREG.cols; i++) for (let j = 0; j < HREG.rows - 1; j++) { let a = nd(i, j), b = nd(i, j + 1); if (i === hi && j === hj - 1) b = [mx - 640, my]; if (i === hi && j === hj) a = [mx + 640, my]; road(a[0], a[1], b[0], b[1], 6, 90); }
   // the places of the country: one at the heart of each region, by its crossroads, and others off in its corners
   C.sites = [];
@@ -171,7 +172,7 @@ function hCountryMake() {
     for (let k = 2 - C.sites.filter(s => s.kind === 'camp').length, i = 0; k > 0 && i < can.length; k--, i++) { can[i].kind = 'camp'; can[i].r = HSITE_R.camp; } }
   // a track leads to every place that is not on a road already
   for (const st of C.sites) { const reg = C.regs[st.reg]; if (st.main) continue; if (reg.home) road(st.x - C.x0, st.y - C.y0, mx + (st.x < hMid() ? -700 : 700), my, 4, 60); else road(st.x - C.x0, st.y - C.y0, reg.cx - C.x0, reg.cy - C.y0, 4, 60); }
-  if (lakes) hLakesMake(LW, th);   // (a new town's lakes: 66-lands.js)
+  if (lakes) hLakesMake(LW, th); hBlazeAt(.56);   // (a new town's lakes: 66-lands.js)
   // what each tile is
   C.k = new Uint8Array(tw * th); C.sol = new Uint8Array(tw * th); C.gt = new Uint8Array(tw * th); C.ok = new Uint8Array(tw * th);
   const by = new Uint8Array(tw * th), none = [];   // (by: the tiles a place's clearing may take in; the rest need not be asked about every place)
@@ -198,13 +199,13 @@ function hCountryMake() {
   // crystal, in the far crags and the ash: placed by a hand of its own, so that the rest of the country is as it always was
   { const R2 = mulberry32((SEED ^ 0x43525953) | 0); for (const reg of C.regs) { if (reg.home) continue; const b = reg.bio, n = b === 'crag' || b === 'ash' ? (reg.ring | 0) : reg.ring >= 2 ? 1 : 0; for (let q = 0; q < n; q++) node(reg, 'crystal', b === 'crag' ? (i, j) => near(i, j, HK.rock) : null, reg.x + 40, reg.y + 40, reg.x + HREG.w - 40, reg.y + HREG.h - 40, R2); } }
   // the old places of the country (31-wild-places.js): last of all, by a hand of their own, so the rest is as it was
-  C.wild = []; C.wildG = null; if (typeof hWildMake === 'function') hWildMake();
+  C.wild = []; C.wildG = null; if (typeof hWildMake === 'function') hWildMake(); hBlazeAt(.64);
   // the strongholds (41-castles.js): last of all, on ground of their own, so the rest is as it was
   C.castles = null; if (typeof hCastlesMake === 'function') hCastlesMake();
   // the sanctuary about the hearth (48-sanctuary.js): after the strongholds, on ground of its own
   C.sanct = null; if (typeof hSanctMake === 'function') hSanctMake();
   // what is met along the roads, and the waystones (49-wayside.js): after the sanctuary, on ground of its own
-  C.way = null; if (typeof hWayMake === 'function') hWayMake();
+  C.way = null; if (typeof hWayMake === 'function') hWayMake(); hBlazeAt(.72);
   // the rare things of each region (60-explore.js): last of all, by a hand of their own, their ids after every other's
   hMatNodes();
   // the first iron near the fire, where none lies there (5.14, 93-goals.js): after all of it, its id after every other's
@@ -215,7 +216,7 @@ function hCountryMake() {
   hDryPlaces(); hTracksJoin();
   C.lay = 0;
   hBlocksBuild();
-  C.ms = round(performance.now() - t0);
+  C.ms = round(performance.now() - t0); hBlazeAt(.8);
 }
 // Every place of the country has ground of its own to stand on. Places are set with an eye to the rivers alone, so one in
 // twenty or so came to lie in a pool of the fens, its stones and its keepers on open water, where none of your people could
