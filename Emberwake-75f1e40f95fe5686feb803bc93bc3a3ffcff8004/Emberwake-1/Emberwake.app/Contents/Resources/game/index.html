@@ -63,7 +63,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh;image-rendering:pixe
 </div>
 <input id="mobileTextInput" type="text" aria-label="Game text input" autocomplete="off" autocapitalize="off" spellcheck="false">
 <script>
-const GAME_VERSION = '2026.12.28';
+const GAME_VERSION = '2026.12.29';
 // ============================================================
 //  BALANCE_CONFIG: the numbers the game is tuned by, kept in one place, first of everything, so that how big, how far
 //  and how fast are changed here and nowhere else. Plain numbers only: nothing here calls anything.
@@ -30933,7 +30933,7 @@ function hArmyLoad(S, d) {
   if (Array.isArray(d.sq)) d.sq.slice(0, 4).forEach((q, i) => { if (!q) return; const o = q.o === 'follow' ? 'follow' : q.o === 'post' || !isFinite(q.y) ? 'post' : 'hold', dl = clamp(q.dl === undefined ? 2 : q.dl | 0, 1, 4), dt = (q.dt | 0) > dl && (q.dt | 0) <= 4 ? q.dt | 0 : 0; const fw = hMemKeyOk(q.fw), away = !WORLD.guest && !!fw && fw !== hMemMe(); S.sq[i] = { o: away && o === 'follow' ? 'post' : o, x: num(q.x, 0), y: num(q.y, 0), dir: num(q.dir, 0), form: HFORM.includes(q.form) && q.form !== 'column' ? q.form : 'line', dl, dt, dp: dt ? clamp(num(q.dp, 0), 0, 1) : 0, ld: hMemKeyOk(q.ld), fw: away ? '' : fw }; });   // (away: it followed a member who is not here as the town is opened, and goes to its post)
   S.arms = d.arms && typeof d.arms === 'object' ? { w: clamp(d.arms.w | 0, 0, HARMS_W.length - 1), a: clamp(d.arms.a | 0, 0, HARMS_A.length - 1) } : Array.isArray(d.army) ? { w: -1, a: -1 } : { w: 0, a: 0 };
 }
-function hArmySave() { const S = HS; return { stood: S.army.map(a => a.u && hAlive(a.u) ? [round(a.u.x), round(a.u.y), a.u.wait ? 1 : 0] : 0), army: S.army.map(a => [a.n, a.sk, a.c, r1(a.xp), r2(a.u && hAlive(a.u) ? a.u.hp / a.u.maxhp : a.hp), a.sq, a.tr | 0, a.k | 0, a.w | 0, a.day | 0, a.raids | 0, a.ld ? 1 : 0]), fallen: S.fallen, sq: S.sq.map(q => Object.assign({ o: q.o, x: round(q.x), y: round(q.y), dir: r2(q.dir), form: q.form, dl: q.dl || 1, dt: q.dt | 0, dp: round((q.dp || 0) * 1000) / 1000 }, q.ld ? { ld: q.ld } : null, q.fw ? { fw: q.fw } : null)), arms: S.arms, kin: S.kin.filter(k => !k.out).map(k => [k.n, r2(k.u && hAlive(k.u) ? k.u.hp / k.u.maxhp : k.hp), k.d | 0, k.kl | 0, k.zz | 0]), kinT: Object.keys(S.kinT), kinSaw: HKIN_LINES.map(L => S.kinSaw[L.k] | 0), armyTo: HARMY.to }; }
+function hArmySave() { const S = HS; return { stood: S.army.map(a => a.u && hAlive(a.u) ? [round(a.u.x), round(a.u.y), a.u.wait === 1 ? 1 : 0] : 0), army: S.army.map(a => [a.n, a.sk, a.c, r1(a.xp), r2(a.u && hAlive(a.u) ? a.u.hp / a.u.maxhp : a.hp), a.sq, a.tr | 0, a.k | 0, a.w | 0, a.day | 0, a.raids | 0, a.ld ? 1 : 0]), fallen: S.fallen, sq: S.sq.map(q => Object.assign({ o: q.o, x: round(q.x), y: round(q.y), dir: r2(q.dir), form: q.form, dl: q.dl || 1, dt: q.dt | 0, dp: round((q.dp || 0) * 1000) / 1000 }, q.ld ? { ld: q.ld } : null, q.fw ? { fw: q.fw } : null)), arms: S.arms, kin: S.kin.filter(k => !k.out).map(k => [k.n, r2(k.u && hAlive(k.u) ? k.u.hp / k.u.maxhp : k.hp), k.d | 0, k.kl | 0, k.zz | 0]), kinT: Object.keys(S.kinT), kinSaw: HKIN_LINES.map(L => S.kinSaw[L.k] | 0), armyTo: HARMY.to }; }
 
 // ---------------- who they are ----------------
 const hRankOf = a => { let r = 0; for (let i = 1; i < 4; i++) if (a.xp >= HRANK_XP[i]) r = i; return r; };
@@ -31163,7 +31163,7 @@ function hOrder(o, x, y, foe, bits) {
     if (o === 'focus') { q.tgt = foe; if (q.mind) q.mind.mkU = q.mind.go = null; done++; return; }   // (your mark, not their leader's: 96-leaders.js)
     if (o === 'form') { const F = ['line', 'wedge', 'ring', 'loose'], f = F.includes(x) ? x : F[(F.indexOf(Q.form) + 1) % 4]; Q.form = f; if (q.form !== 'column') { q.form = f; q.key = ''; } done++; return; }   // (a position is no formation: the wheel's slice cycles it)
     if (o === 'flank') { const fx = q.fn ? q.fx : foe ? foe.x : NaN, fy = q.fn ? q.fy : foe ? foe.y : NaN; if (!isFinite(fx)) return; if (!q.fn) { q.fx = fx; q.fy = fy; q.fn = 1; } const a = atan2(fy - q.cy, fx - q.cx), side = (-sin(a) * (x - fx) + cos(a) * (y - fy)) >= 0 ? 1 : -1; if (!hFlank(q, side)) return; Q.o = 'hold'; q.sally = 0; done++; return; }
-    q.tgt = null; q.tgtWas = 0; q.sally = 0; q.way = null; q.quietT = 0; q.farT = 0; q.routEnd = 0; q.fought = 0; for (const u of q.units) { u.dart = 0; u.wait = 0; if (o === 'charge') { u.rest = 0; q.key = ''; } }
+    q.tgt = null; q.tgtWas = 0; q.sally = 0; q.way = null; q.quietT = 0; q.farT = 0; q.routEnd = 0; q.fought = 0; for (const u of q.units) { u.dart = 0; if (u.wait) u.wait = 2; if (o === 'charge') { u.rest = 0; q.key = ''; } }
     if (q.form === 'column') { q.form = Q.form; q.key = ''; }
     if (o === 'follow') { q.ord = 'follow'; q.goal = null; q.path = null; Q.o = 'follow'; Q.fw = hCoOn() ? hMemNow() : ''; }
     else if (o === 'post') { Q.o = 'post'; const P = hPostFor(i); hSquadGo(q, P[0], P[1], P[2]); }
@@ -33780,6 +33780,7 @@ function hBlocksBuild() {
     const i0 = max(0, (b.x0 - C.x0) >> 4), i1 = min(C.tw - 1, (b.x1 - C.x0) >> 4), j0 = max(0, (b.y0 - C.y0) >> 4), j1 = min(C.th - 1, (b.y1 - C.y0) >> 4);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const cx = C.x0 + i * 16 + 8, cy = C.y0 + j * 16 + 8, o = j * C.tw + i; if (b.g) { C.gt[o] = b.g; C.gates[b.g] = b; } else if (b.thin || (cx > b.x0 - 4 && cx < b.x1 + 4 && cy > b.y0 - 4 && cy < b.y1 + 4)) C.sol[o] = 1; }
   }
+  hCartWaysFix();   // (the ways the outposts' carts go by, those that something now stands in: 60-explore.js)
 }
 // the town's own: the buildings of the far row, what stands in the near one, the hearth, and the walls and gates
 // (a lot put down where you liked: its building, as wide as its picture and as deep as half its height, its foot on its
@@ -35579,10 +35580,11 @@ function hSquadsTick() {
   if (gone) HQ.list = HQ.list.filter(q => !q.gone);
 }
 function hSquadTick(q) {
-  let n = 0, sx = 0, sy = 0, mor = 0, slow = 9, off = 0, m = 0;
-  for (let i = q.units.length - 1; i >= 0; i--) { const u = q.units[i]; if (u.gone || u.dead || u.sq !== q) { q.units.splice(i, 1); q.key = ''; continue; } n++; sx += u.x; sy += u.y; mor += u.mor; if (u.spd < slow) slow = u.spd; if (!u.flee && !u.rest) { off += hypot(u.x - u.sx, u.y - u.sy); m++; } }
+  let n = 0, sx = 0, sy = 0, k = 0, kx = 0, ky = 0, mor = 0, slow = 9, off = 0, m = 0;
+  for (let i = q.units.length - 1; i >= 0; i--) { const u = q.units[i]; if (u.gone || u.dead || u.sq !== q) { q.units.splice(i, 1); q.key = ''; continue; } n++; sx += u.x; sy += u.y; if (u.wait) { k++; kx += u.x; ky += u.y; } mor += u.mor; if (u.spd < slow) slow = u.spd; if (!u.flee && !u.rest) { off += hypot(u.x - u.sx, u.y - u.sy); m++; } }
   q.n = n; if (!n) { if (!q.units.length && !q.keep) q.gone = true; q.fn = 0; q.foe = null; return; }
-  q.cx = sx / n; q.cy = sy / n; q.mor = mor / n; q.slow = slow; q.off = m ? off / m : 0;
+  if (k === n) k = kx = ky = 0;   // (where the squad is: where its people are together. One who waits in the town while it is away, or is on the way out to it, is not reckoned in: 65-orders.js hWaitSlots)
+  q.cx = (sx - kx) / (n - k); q.cy = (sy - ky) / (n - k); q.mor = mor / n; q.slow = slow; q.off = m ? off / m : 0;
   if ((HQ.t + q.t) % 15 === 0) { hSquadLook(q); if (q.brain) q.brain(q); if (q.dl >= 4) hSquadArts(q); }
   hSquadMove(q); hSlots(q); hWaitSlots(q);
   // (war-wise: whoever was sent to stand before a friend stepping back hurt stands between them and the foe, whatever the
@@ -50560,14 +50562,20 @@ function hPostDay(d) {
 const hCartHome = p => { const sd = p.x < hMid() ? -1 : 1; return [hGateX(sd) + sd * 22, 184]; };
 // the way a cart takes from its outpost to the gate on its side: the way-finder's, so by the roads, round water and rock, and
 // past no den or camp there is a way round. Found once for each outpost and for where that gate stands, and no more than one
-// in a tick (null until then)
+// in a tick (null until then); and found anew once something stands in it (hCartWaysFix)
 const HCARTW = { of: new Map(), t: -1 };
 function hCartWay(p) {
   const [hx, hy] = hCartHome(p), key = HC.key + ':' + p.x + ':' + p.y + ':' + hx, W0 = HCARTW.of.get(key); if (W0 || HCARTW.t === HU.t) return W0 || null; HCARTW.t = HU.t;
   const P = hPath(p.x, p.y + 10, hx, hy, { team: 0, most: BALANCE_CONFIG.world.raidSearch[HC.cv] || 60000 }), pts = [[p.x, p.y + 10], ...(P || [])], e = pts[pts.length - 1], at = [0]; if (hypot(e[0] - hx, e[1] - hy) > 1) pts.push([hx, hy]);
   for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-  if (HCARTW.of.size > 40) HCARTW.of.clear(); const W = { pts, at, len: at[at.length - 1] }; HCARTW.of.set(key, W); return W;
+  if (HCARTW.of.size > 40) HCARTW.of.clear(); const W = { pts, at, len: at[at.length - 1], shut: hCartShut(pts) }; HCARTW.of.set(key, W); return W;
 }
+// how many stretches of a way go over what cannot be crossed (by its two ends there may be one: the post it sets out from)
+function hCartShut(P) { let n = 0; for (let i = 1; i < P.length; i++) if (!hOpenLine(P[i - 1][0], P[i - 1][1], P[i][0], P[i][1], 0)) n++; return n; }
+// what can be crossed has been read again (10-country.js hBlocksBuild): a way that a wall or a building now stands in is let
+// go of. (Not at once when the wall is paid for or the fire is raised: a way asked for in the ticks between goes by the ground
+// as it was last read, and is looked at here like the rest)
+function hCartWaysFix() { for (const [k, W] of HCARTW.of) if (hCartShut(W.pts) > W.shut) HCARTW.of.delete(k); }
 const hCartLen = p => { const W = hCartWay(p); return W ? max(60, W.len / HEXP.outpost.speed) : 1e9; };   // (how many ticks it is on the road)
 function hCartOn(W, d) { let i = 1; while (i < W.pts.length - 1 && W.at[i] < d) i++; const a = W.pts[i - 1], b = W.pts[i], k = clamp((d - W.at[i - 1]) / ((W.at[i] - W.at[i - 1]) || 1), 0, 1); return [lerp(a[0], b[0], k), lerp(a[1], b[1], k)]; }
 // where one is, and which way it faces: [x, y, face], or null while its way is not known. (It faces the way it has come over
@@ -52186,10 +52194,11 @@ function hLeashAsk(i) {
   sfx('quest', 0);
 }
 // a soldier out of bed while their squad is away: they wait at the town's posts (their slot is there) until the squad
-// is back near the land, or a fresh order comes (6-army.js: hOrder clears it)
+// is back near the land, or a fresh order comes: then they set out after it (6-army.js hOrder; wait: 1 here, 2 on the way),
+// and are one of it again once they have come up
 function hWaitSlots(q) {
   const O = HORDK(); let any = false; for (const u of q.units) if (u.wait) { any = true; break; } if (!any) return;
-  const back = hClaimGap(q.ax, q.ay) <= O.waitR; for (const u of q.units) { if (!u.wait) continue; if (back || hypot(u.x - q.ax, u.y - q.ay) < 120) { u.wait = 0; continue; } const P = hPostFor(q.slot | 0); u.sx = P[0] + ((u.id * 7) % 21) - 10; u.sy = P[1] + ((u.id * 5) % 9) - 4; u.sa = P[2]; }
+  const back = hClaimGap(q.ax, q.ay) <= O.waitR; for (const u of q.units) { if (!u.wait) continue; if (back || hypot(u.x - q.ax, u.y - q.ay) < 120) { u.wait = 0; continue; } if (u.wait > 1) continue; const P = hPostFor(q.slot | 0); u.sx = P[0] + ((u.id * 7) % 21) - 10; u.sy = P[1] + ((u.id * 5) % 9) - 4; u.sa = P[2]; }
 }
 // you are struck: every soldier near you, whatever their order, makes whoever struck you theirs
 function hGuardWarden(c) {
@@ -53446,7 +53455,7 @@ function hClassPow(cls, str, tier) {
 function hForceAt(x, y, R, towers) {
   const c = HU.cmd, T = HODDS(), F = { n: 0, pow: 0, you: 0, towers: 0 };
   if (c && hAlive(c) && hypot(c.x - x, c.y - y) <= R) { F.you = hUnitPow(c) * T.you; F.pow += F.you; }
-  for (const u of HU.list) { if (!hAlive(u) || u.team !== 0 || u === c || !(u.a || u.b || u.kin) || u.flee > 0 || u.wait) continue; if (hypot(u.x - x, u.y - y) > R) continue; F.n++; F.pow += hUnitPow(u); }
+  for (const u of HU.list) { if (!hAlive(u) || u.team !== 0 || u === c || !(u.a || u.b || u.kin) || u.flee > 0 || u.wait === 1) continue; if (hypot(u.x - x, u.y - y) > R) continue; F.n++; F.pow += hUnitPow(u); }
   if (towers) for (const k in HS.lots) { const L = HS.lots[k]; if (L.k === 'tower' && L.lv > 0 && !L.fire) { F.pow += T.tower * L.lv; F.towers++; } }
   return F;
 }

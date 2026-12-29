@@ -68,10 +68,11 @@ function hLeashAsk(i) {
   sfx('quest', 0);
 }
 // a soldier out of bed while their squad is away: they wait at the town's posts (their slot is there) until the squad
-// is back near the land, or a fresh order comes (6-army.js: hOrder clears it)
+// is back near the land, or a fresh order comes: then they set out after it (6-army.js hOrder; wait: 1 here, 2 on the way),
+// and are one of it again once they have come up
 function hWaitSlots(q) {
   const O = HORDK(); let any = false; for (const u of q.units) if (u.wait) { any = true; break; } if (!any) return;
-  const back = hClaimGap(q.ax, q.ay) <= O.waitR; for (const u of q.units) { if (!u.wait) continue; if (back || hypot(u.x - q.ax, u.y - q.ay) < 120) { u.wait = 0; continue; } const P = hPostFor(q.slot | 0); u.sx = P[0] + ((u.id * 7) % 21) - 10; u.sy = P[1] + ((u.id * 5) % 9) - 4; u.sa = P[2]; }
+  const back = hClaimGap(q.ax, q.ay) <= O.waitR; for (const u of q.units) { if (!u.wait) continue; if (back || hypot(u.x - q.ax, u.y - q.ay) < 120) { u.wait = 0; continue; } if (u.wait > 1) continue; const P = hPostFor(q.slot | 0); u.sx = P[0] + ((u.id * 7) % 21) - 10; u.sy = P[1] + ((u.id * 5) % 9) - 4; u.sa = P[2]; }
 }
 // you are struck: every soldier near you, whatever their order, makes whoever struck you theirs
 function hGuardWarden(c) {

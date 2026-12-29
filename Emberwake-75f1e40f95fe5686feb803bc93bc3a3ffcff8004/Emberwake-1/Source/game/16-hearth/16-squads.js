@@ -41,10 +41,11 @@ function hSquadsTick() {
   if (gone) HQ.list = HQ.list.filter(q => !q.gone);
 }
 function hSquadTick(q) {
-  let n = 0, sx = 0, sy = 0, mor = 0, slow = 9, off = 0, m = 0;
-  for (let i = q.units.length - 1; i >= 0; i--) { const u = q.units[i]; if (u.gone || u.dead || u.sq !== q) { q.units.splice(i, 1); q.key = ''; continue; } n++; sx += u.x; sy += u.y; mor += u.mor; if (u.spd < slow) slow = u.spd; if (!u.flee && !u.rest) { off += hypot(u.x - u.sx, u.y - u.sy); m++; } }
+  let n = 0, sx = 0, sy = 0, k = 0, kx = 0, ky = 0, mor = 0, slow = 9, off = 0, m = 0;
+  for (let i = q.units.length - 1; i >= 0; i--) { const u = q.units[i]; if (u.gone || u.dead || u.sq !== q) { q.units.splice(i, 1); q.key = ''; continue; } n++; sx += u.x; sy += u.y; if (u.wait) { k++; kx += u.x; ky += u.y; } mor += u.mor; if (u.spd < slow) slow = u.spd; if (!u.flee && !u.rest) { off += hypot(u.x - u.sx, u.y - u.sy); m++; } }
   q.n = n; if (!n) { if (!q.units.length && !q.keep) q.gone = true; q.fn = 0; q.foe = null; return; }
-  q.cx = sx / n; q.cy = sy / n; q.mor = mor / n; q.slow = slow; q.off = m ? off / m : 0;
+  if (k === n) k = kx = ky = 0;   // (where the squad is: where its people are together. One who waits in the town while it is away, or is on the way out to it, is not reckoned in: 65-orders.js hWaitSlots)
+  q.cx = (sx - kx) / (n - k); q.cy = (sy - ky) / (n - k); q.mor = mor / n; q.slow = slow; q.off = m ? off / m : 0;
   if ((HQ.t + q.t) % 15 === 0) { hSquadLook(q); if (q.brain) q.brain(q); if (q.dl >= 4) hSquadArts(q); }
   hSquadMove(q); hSlots(q); hWaitSlots(q);
   // (war-wise: whoever was sent to stand before a friend stepping back hurt stands between them and the foe, whatever the

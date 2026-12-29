@@ -37,7 +37,7 @@ function hClassPow(cls, str, tier) {
 function hForceAt(x, y, R, towers) {
   const c = HU.cmd, T = HODDS(), F = { n: 0, pow: 0, you: 0, towers: 0 };
   if (c && hAlive(c) && hypot(c.x - x, c.y - y) <= R) { F.you = hUnitPow(c) * T.you; F.pow += F.you; }
-  for (const u of HU.list) { if (!hAlive(u) || u.team !== 0 || u === c || !(u.a || u.b || u.kin) || u.flee > 0 || u.wait) continue; if (hypot(u.x - x, u.y - y) > R) continue; F.n++; F.pow += hUnitPow(u); }
+  for (const u of HU.list) { if (!hAlive(u) || u.team !== 0 || u === c || !(u.a || u.b || u.kin) || u.flee > 0 || u.wait === 1) continue; if (hypot(u.x - x, u.y - y) > R) continue; F.n++; F.pow += hUnitPow(u); }
   if (towers) for (const k in HS.lots) { const L = HS.lots[k]; if (L.k === 'tower' && L.lv > 0 && !L.fire) { F.pow += T.tower * L.lv; F.towers++; } }
   return F;
 }

@@ -72,6 +72,15 @@ t.check("a soldier on their feet again while the squad holds 500 px out past the
 t.js("(%s)(%s)" % (GO, json.dumps([mid, fire + 30, 2]))); t.js("hArmyRecall(); for (let i = 0; i < 60; i++) tick()")
 w = t.js("HS.army.map(a => a.u && a.u.wait ? 1 : 0)")
 t.check('called home, the squad takes them back into its ranks (nobody waits any more)', sum(w) == 0, w)
+# (where a squad is, is where its people out there are, not part of the way to the one at home: it looks for foes about that place,
+# and sets out from it. Told to go on, the one at home goes after the rest, and is reckoned in once they have come up)
+t.js("HARMY.sel = 7; hOrder('hold', %d, HPLAN.walk)" % x2); t.js("(%s)(%s)" % (PUT, json.dumps([x2, walk]))); t.js("(%s)(%s)" % (GO, json.dumps([x2 - 40, walk + 40, 2])))
+r = t.js("""((x, y) => { const q = HARMY.q[0], a = HS.army.find(a => a.sq === 0 && a.u); if (!a) return null; a.u.gone = true; a.u = null; a.w = 1; tick(); tick(); const u = a.u, rest = q.units.filter(o => o !== u); if (!u || !rest.length) return null;
+  const off = () => Math.round(Math.hypot(q.cx - rest.reduce((n, o) => n + o.x, 0) / rest.length, q.cy - rest.reduce((n, o) => n + o.y, 0) / rest.length)); for (let i = 0; i < 30; i++) tick(); const home = [u.wait, off(), Math.round(Math.hypot(u.x - q.cx, u.y - q.cy))];
+  HARMY.sel = 1; hOrder('hold', x, y); const told = u.wait; let most = 0, n = 0; while (u.wait && n < 4000) { tick(); n++; if (u.wait) most = Math.max(most, off()); } tick(); return { home, told, most, n, up: Math.round(Math.hypot(u.x - q.ax, u.y - q.ay)), wait: u.wait, of: q.n }; })(%d, HPLAN.walk)""" % (x2 + 60))
+t.check('the squad is where its people out there are, not half-way to the one who waits at home', bool(r) and r['home'][0] == 1 and r['home'][1] <= 3 and r['home'][2] > 500, r)
+t.check('told to go on, the one at home goes after them and is one of the squad again once up with it; it never reckons its place by them on the way', bool(r) and r['told'] == 2 and r['most'] <= 6 and r['wait'] == 0 and r['up'] < 130, r)
+t.js("(%s)(%s)" % (GO, json.dumps([mid, fire + 30, 2]))); t.js("hArmyRecall(); for (let i = 0; i < 60; i++) tick()")
 
 # ---------------- a scripted charge: the target dies, the squads come back to you ----------------
 x3 = out(150)

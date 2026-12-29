@@ -102,14 +102,18 @@ if 'gate' in PARTS:
 if 'map' in PARTS:
     w, h, g = begin()
     SEES = "([x, y]) => hFogSeen(x, y)"
-    # (squad II is the friend's to lead: it stands out in the country, far from either of them, where neither has been)
+    # (squad II is the friend's to lead: it stands out in the country, far from either of them, where neither has been; and one of
+    # it is at home, out of bed too late to go. The ground half-way to them is nobody's to have seen)
     h.evaluate("() => { HS.sq[1].ld = hCoPeers()[0].mk; return 1; }"); w.town(); w.run(20)
-    at = g.evaluate("() => { for (let i = 0; i < 400; i++) { const r = 1300 + (i % 7) * 60, x = Math.round(hMid() + Math.cos(i) * r), y = Math.round(184 + Math.sin(i) * r); if (hInCountry(x, y, 200) && !hFree(x, y, 6, 0) && !hFogSeen(x, y)) return [x, y]; } return null; }")
+    at = g.evaluate("() => { for (let i = 0; i < 400; i++) { const r = 1700 + (i % 9) * 120, x = Math.round(hMid() + Math.cos(i) * r), y = Math.round(184 + Math.sin(i) * r); if (hInCountry(x, y, 200) && !hFree(x, y, 6, 0) && !hFogSeen(x, y) && !hFogSeen((x + hMid()) / 2, (y + HPLAN.walk) / 2)) return [x, y]; } return null; }")
+    half = h.evaluate("([x, y]) => [(x + hMid()) / 2, (y + HPLAN.walk) / 2]", at)
     was = [p.evaluate(SEES, at) for p in (h, g)]
-    h.evaluate("""([x, y]) => { const q = HARMY.q[1], S = HS.sq[1]; q.ord = S.o = 'hold'; q.ax = S.x = x; q.ay = S.y = y; q.goal = null; let n = 0; for (const o of HS.army) if (o.sq === 1 && o.u) { o.u.x = o.u.px = x + n * 10; o.u.y = o.u.py = y; o.u.hp = o.u.maxhp; n++; } q.cx = x; q.cy = y; return n; }""", at)
+    h.evaluate("""([x, y]) => { const q = HARMY.q[1], S = HS.sq[1]; q.ord = S.o = 'hold'; q.ax = S.x = x; q.ay = S.y = y; q.goal = null; let n = 0, l = null; for (const o of HS.army) if (o.sq === 1 && o.u) { o.u.x = o.u.px = x + n * 10; o.u.y = o.u.py = y; o.u.hp = o.u.maxhp; n++; l = o.u; } if (n > 1) { l.x = l.px = hMid(); l.y = l.py = HPLAN.walk; l.wait = 1; } q.cx = x; q.cy = y; return n; }""", at)
     w.run(200)
     a = [p.evaluate(SEES, at) for p in (h, g)]
     w.check('a friend\'s squad out in the country opens the ground it stands on, on the friend\'s own map as on the host\'s', was == [False, False] and a == [True, True], [at, was, a])
+    a = [p.evaluate(SEES, half) for p in (h, g)] + [h.evaluate("() => HARMY.q[1].units.map(u => u.wait | 0)")]
+    w.check('and not the ground half-way to the one of them who waits at home', a[:2] == [False, False] and 1 in a[2] and 0 in a[2], [half, a])
     # (a land that only the friend has walked)
     R = g.evaluate("() => { const R = HC.regs.find(r => r.ring === 1 && !HS.seen[r.id]); HS.seen[R.id] = 1; return R.id; }")
     host0 = h.evaluate("r => !!HS.seen[r]", R)

@@ -347,6 +347,7 @@ function hBlocksBuild() {
     const i0 = max(0, (b.x0 - C.x0) >> 4), i1 = min(C.tw - 1, (b.x1 - C.x0) >> 4), j0 = max(0, (b.y0 - C.y0) >> 4), j1 = min(C.th - 1, (b.y1 - C.y0) >> 4);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const cx = C.x0 + i * 16 + 8, cy = C.y0 + j * 16 + 8, o = j * C.tw + i; if (b.g) { C.gt[o] = b.g; C.gates[b.g] = b; } else if (b.thin || (cx > b.x0 - 4 && cx < b.x1 + 4 && cy > b.y0 - 4 && cy < b.y1 + 4)) C.sol[o] = 1; }
   }
+  hCartWaysFix();   // (the ways the outposts' carts go by, those that something now stands in: 60-explore.js)
 }
 // the town's own: the buildings of the far row, what stands in the near one, the hearth, and the walls and gates
 // (a lot put down where you liked: its building, as wide as its picture and as deep as half its height, its foot on its

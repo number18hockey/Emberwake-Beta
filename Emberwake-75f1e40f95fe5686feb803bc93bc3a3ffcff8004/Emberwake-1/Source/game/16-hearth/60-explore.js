@@ -346,14 +346,20 @@ function hPostDay(d) {
 const hCartHome = p => { const sd = p.x < hMid() ? -1 : 1; return [hGateX(sd) + sd * 22, 184]; };
 // the way a cart takes from its outpost to the gate on its side: the way-finder's, so by the roads, round water and rock, and
 // past no den or camp there is a way round. Found once for each outpost and for where that gate stands, and no more than one
-// in a tick (null until then)
+// in a tick (null until then); and found anew once something stands in it (hCartWaysFix)
 const HCARTW = { of: new Map(), t: -1 };
 function hCartWay(p) {
   const [hx, hy] = hCartHome(p), key = HC.key + ':' + p.x + ':' + p.y + ':' + hx, W0 = HCARTW.of.get(key); if (W0 || HCARTW.t === HU.t) return W0 || null; HCARTW.t = HU.t;
   const P = hPath(p.x, p.y + 10, hx, hy, { team: 0, most: BALANCE_CONFIG.world.raidSearch[HC.cv] || 60000 }), pts = [[p.x, p.y + 10], ...(P || [])], e = pts[pts.length - 1], at = [0]; if (hypot(e[0] - hx, e[1] - hy) > 1) pts.push([hx, hy]);
   for (let i = 1; i < pts.length; i++) at.push(at[i - 1] + hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-  if (HCARTW.of.size > 40) HCARTW.of.clear(); const W = { pts, at, len: at[at.length - 1] }; HCARTW.of.set(key, W); return W;
+  if (HCARTW.of.size > 40) HCARTW.of.clear(); const W = { pts, at, len: at[at.length - 1], shut: hCartShut(pts) }; HCARTW.of.set(key, W); return W;
 }
+// how many stretches of a way go over what cannot be crossed (by its two ends there may be one: the post it sets out from)
+function hCartShut(P) { let n = 0; for (let i = 1; i < P.length; i++) if (!hOpenLine(P[i - 1][0], P[i - 1][1], P[i][0], P[i][1], 0)) n++; return n; }
+// what can be crossed has been read again (10-country.js hBlocksBuild): a way that a wall or a building now stands in is let
+// go of. (Not at once when the wall is paid for or the fire is raised: a way asked for in the ticks between goes by the ground
+// as it was last read, and is looked at here like the rest)
+function hCartWaysFix() { for (const [k, W] of HCARTW.of) if (hCartShut(W.pts) > W.shut) HCARTW.of.delete(k); }
 const hCartLen = p => { const W = hCartWay(p); return W ? max(60, W.len / HEXP.outpost.speed) : 1e9; };   // (how many ticks it is on the road)
 function hCartOn(W, d) { let i = 1; while (i < W.pts.length - 1 && W.at[i] < d) i++; const a = W.pts[i - 1], b = W.pts[i], k = clamp((d - W.at[i - 1]) / ((W.at[i] - W.at[i - 1]) || 1), 0, 1); return [lerp(a[0], b[0], k), lerp(a[1], b[1], k)]; }
 // where one is, and which way it faces: [x, y, face], or null while its way is not known. (It faces the way it has come over

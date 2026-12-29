@@ -72,6 +72,19 @@ o = t.js("""(() => { const out = [], no = (x, y) => !hTileCost(hTileOf(x, y), tr
 bad = [q for q in o if q[1] != 0 or q[4] > 2]
 print('    ways of the carts: %d stones, %d with water or rock on the straight line home, the longest way round %.2f times it' % (len(o), sum(1 for q in o if q[1] >= 0 and q[3] > 0), max(q[5] for q in o if q[1] >= 0)), flush=True)
 t.check('from every waystone a cart has a way home that crosses no water, rock or wall, and ends at the gate on its side', len(o) > 8 and not bad, bad[:6])
+# (the ways known so far are kept. The fire is raised by four steps at one stroke: in the ticks before the walls are read again
+# every way is asked for, round the old ones; then they are read, and none that is kept may go through the new. And a house put
+# down on the longest of them, half-way: that one goes round it. The town is as it was afterwards. The eighteen nearest stones:
+# twice as many ways as that are still fewer than the forty the game keeps)
+o2 = t.js("""(() => { const S = HS, far = s => Math.hypot(s.x - hMid(), s.y - 184), P = HC.way.stones.slice().sort((a, b) => far(a) - far(b)).slice(0, 18).map(s => { const at = hWayFreeAt(s.x + 46, s.y + 18, 9) || [s.x + 46, s.y + 18]; return { s: s.id, reg: s.reg, x: at[0], y: at[1], d: 0 }; }), ask = () => P.map(p => { HCARTW.t = -1; return hCartWay(p); }), read = () => { TOWN.bkey = ''; TOWN.t = Math.ceil(TOWN.t / 6) * 6 - 1; tick(); };
+  const bad = L => L.reduce((n, W) => { let k = 0; for (let d = 14; d < W.len - 14; d += 6) { const [x, y] = hCartOn(W, d); if ([[0, 0], [-4, 0], [4, 0], [0, -4], [0, 4]].every(q => !hTileCost(hTileOf(x + q[0], y + q[1]), true, 0))) k++; } return n + (k ? 1 : 0); }, 0);
+  HCARTW.of.clear(); const fire = S.fire, g = [S.gate.w.lv, S.gate.e.lv]; S.gate.w.lv = S.gate.e.lv = 2; S.fire = 3; read(); const small = hWallQ().map(Math.round), a = ask(), a0 = bad(a);
+  S.fire = 7; hClaim(); const mid = ask(); read(); const big = hWallQ().map(Math.round), through = bad(mid), b = ask(), b0 = bad(b), again = b.filter((W, i) => W !== mid[i]).length;
+  const W = b.filter(W => W.len > 600).sort((p, q) => q.len - p.len)[0], i = b.indexOf(W); let hx = 0, hy = 0; for (let d = W.len * .5; d < W.len * .9; d += 8) { [hx, hy] = hCartOn(W, d); if (!hOnClaim(hx, hy)) break; }
+  S.lots.zz = { k: 'house', lv: 1, x: Math.round(hx), y: Math.round(hy + 8), seed: 1 }; read(); const hit = bad([W]), c = ask(), c0 = bad(c), kept = c.filter((V, j) => V === b[j]).length;
+  delete S.lots.zz; S.fire = fire; S.gate.w.lv = g[0]; S.gate.e.lv = g[1]; read(); return { stones: P.length, small, big, before: a0, through, again, after: b0, hit, round: c0, moved: c[i] !== W, kept }; })()""")
+t.check('a wall further out than when its way was found: the way goes round it (%d of the ways kept would have gone through)' % o2['through'], o2['before'] == 0 and o2['big'][0] < o2['small'][0] and o2['after'] == 0 and o2['again'] >= o2['through'], o2)
+t.check('and a house put down on the way of one: that one goes round the house, and the others are the ways they were', o2['hit'] == 1 and o2['round'] == 0 and o2['moved'] and o2['kept'] >= o2['stones'] * .4, o2)
 s = sorted((q for q in o if q[1] >= 0 and math.hypot(q[6] - t.js('hMid()'), q[7] - 184) < 3400), key=lambda q: -q[3])[:2]
 # (from the two worst within its reach, one after the other: the way of the first trip is not gone by on the second)
 o = [t.js("""(([x, y]) => { const m = HS.mule, u = HU.cmd, ux = u.x, uy = u.y, no = (x, y) => !hTileCost(hTileOf(x, y), true, 0), bare = (x, y) => no(x, y) && no(x - 4, y) && no(x + 4, y) && no(x, y - 4) && no(x, y + 4), at = hWayFreeAt(x + 20, y + 26, 6) || [x, y + 26]; m.st = 'heel'; hMuleTick(HS, u); m.x = m.px = at[0]; m.y = m.py = at[1]; m.st = 'home'; m.load = Object.assign(hPackBlank(), { wood: 3 }); let bad = 0, n = 0;
