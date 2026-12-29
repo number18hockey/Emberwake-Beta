@@ -93,7 +93,7 @@ function hearthRenderOver(al) {
   const list = [], lights = [], shine = [], x0 = left - 70, x1 = left + vw + 70, y0 = top - 12, y1 = top + vh + 76;
   const F = BALANCE_CONFIG.firelight, flames = n => { for (let i = n; i < lights.length; i++) if (lights[i][3] === undefined) lights[i][3] = F.lamp; };   // (the town's lights are all of them fire, and so are those of a camp or a hall: 33-firelight.js hLightWarm. The hearth's own is hHearthGlow's; an obelisk's or a rune's is no fire, and stays cold)
   if (x1 > mid - 900 && x0 < mid + 900 && y1 > -60 && y0 < 380) hTownList(list, lights, shine, x0, x1); flames(0);
-  hThingsList(list, lights, x0, x1, y0, y1); hMountList(list, x0, x1, y0, y1); hNatList(list, x0, x1, y0, y1);   // (the mountains: 66-lands.js; the grass, the flowers and the leaves: 67-nature.js)
+  hThingsList(list, lights, x0, x1, y0, y1); hMtnList(list, x0, x1, y0, y1); hNatList(list, x0, x1, y0, y1);   // (the mountains: 66-mountains.js; the grass, the flowers and the leaves: 67-nature.js)
   { const n = lights.length; hSitesList(list, lights, shine, x0, x1, y0, y1); flames(n); } hWildList(list, lights, shine, x0, x1, y0, y1); hSanctList(list, lights, shine, x0, x1, y0, y1); hWayList(list, lights, shine, x0, x1, y0, y1); hArmyList(list, x0, x1, y0, y1);
   hExploreList(list, lights, x0, x1, y0, y1); hChestList(list, x0, x1, y0, y1);   // (the mule, the outposts and their carts: 60-explore.js; the camp: 61-modes.js; the old chests: 95-loot.js)
   hTwistList(list, lights);   // (4.9: a ram at the gate: 78-twists.js)
@@ -124,6 +124,7 @@ function hearthRenderOver(al) {
     else if (k === 1) { const q = e[2]; hUnitDraw(ctx, q, lerp(q.px, q.x, al), lerp(q.py, q.y, al)); }
     else if (k === 3) { const n = e[2], s = hearthSprite('node', hNodeLook(n), n.seed | 0); hSwayPut(ctx, s.cv, n.x - s.ax, n.y - s.h, n.k === 'berry' ? hSwayAt(n.x, n.y, .42) : 0); }   // (no glint over what can be gathered: it is seen for what it is. A bush picked bare: 67-nature.js)
     else if (k === 6) hNatDraw(ctx, e[2]);   // (a tuft of grass: 67-nature.js)
+    else if (k === 7) hMtnDraw(ctx, e[2]);   // (sixteen pixels' width of a mountain: 66-mountains.js)
     else e[2]();
     if (P && li === P.j - 1) { hStripShut(ctx); HSWAY.cur = undefined; P = HSTRIP.plans[++pi]; }
   }

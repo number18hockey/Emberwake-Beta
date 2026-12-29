@@ -9,13 +9,16 @@ const BALANCE_CONFIG = {
   world: {
     // how many regions across and deep the country is, by its version: a world keeps the version it was begun with (1,
     // five by three, for every world begun before the country grew; 2, seven by five, for those begun before it was made
-    // square; 3, seven by seven, for every world begun since). Then how big one region is, across and down, where it is not
-    // 1536 by 1024. The town stands in the middle region; each ring of regions about it is wilder than the one inside it
-    grids: { 1: [5, 3], 2: [7, 5], 3: [7, 7, 1280, 1280] },
-    now: 3,
-    // how far about its middle a region's crossroads may lie, across and down. (In the square country the two regions on
+    // square; 3, seven by seven, for those begun before its roads wandered; 4, as big, but its roads, its lands and its
+    // strongholds laid out by 16-hearth/10-roads.js, for every world begun since). Then how big one region is, across and
+    // down, where it is not 1536 by 1024. The town stands in the middle region; each ring of regions about it is wilder
+    // than the one inside it
+    grids: { 1: [5, 3], 2: [7, 5], 3: [7, 7, 1280, 1280], 4: [7, 7, 1280, 1280] },
+    now: 4,
+    // how far about its middle a region's crossroads may lie, across and down (in a country of the fourth kind only until
+    // its roads are laid: roads, below, says where they come to lie). (In the square country the two regions on
     // the town's own road have theirs only further out, so that nobody's gate stands nearer the fire than it used to)
-    wander: { 1: [420, 300], 2: [420, 300], 3: [320, 320] },
+    wander: { 1: [420, 300], 2: [420, 300], 3: [320, 320], 4: [320, 320] },
     // the lands of each ring (in the order they are shuffled from): ring 1, ring 2 and, in a country with one, ring 3,
     // the far borderlands. The first worlds' are kept exactly, so that they are made as they always were
     lands: {
@@ -25,6 +28,9 @@ const BALANCE_CONFIG = {
           ['ash', 'ash', 'crag', 'crag', 'fen', 'fen', 'moor', 'ash', 'crag', 'wood']],
       3: [['wood', 'moor', 'fen', 'wood', 'crag', 'moor', 'wood', 'fen'],
           ['ash', 'crag', 'moor', 'wood', 'fen', 'crag', 'moor', 'wood', 'fen', 'wood', 'moor', 'crag', 'ash', 'fen', 'wood', 'moor'],
+          ['ash', 'ash', 'crag', 'crag', 'fen', 'fen', 'moor', 'ash', 'crag', 'wood', 'ash', 'crag', 'fen', 'wood', 'ash', 'crag', 'fen', 'moor', 'ash', 'wood', 'crag', 'ash', 'fen', 'crag']],
+      4: [['wood', 'moor', 'fen', 'wood', 'crag', 'moor', 'wood', 'fen'],
+          ['ash', 'crag', 'moor', 'wood', 'fen', 'crag', 'moor', 'wood', 'fen', 'wood', 'moor', 'crag', 'ash', 'fen', 'wood', 'moor'],
           ['ash', 'ash', 'crag', 'crag', 'fen', 'fen', 'moor', 'ash', 'crag', 'wood', 'ash', 'crag', 'fen', 'wood', 'ash', 'crag', 'fen', 'moor', 'ash', 'wood', 'crag', 'ash', 'fen', 'crag']]
     },
     // in a country of the second kind: a third river; ridges of rock along the high ground (how many in each region of
@@ -33,8 +39,19 @@ const BALANCE_CONFIG = {
     rivers: 3,
     // where the rivers run, on one side of the town and the other in turn: how far out at least, how much further at most,
     // and how wide each swings
-    riverAt: { 2: [[1260, 340, 150], [2380, 480, 190], [3900, 500, 210]], 3: [[1260, 340, 150], [2480, 420, 190], [3560, 420, 200]] },
+    riverAt: { 2: [[1260, 340, 150], [2380, 480, 190], [3900, 500, 210]], 3: [[1260, 340, 150], [2480, 420, 190], [3560, 420, 200]], 4: [[1260, 340, 150], [2480, 420, 190], [3560, 420, 200]] },
     ridges: { crag: 2, moor: 1, ash: 1, rise: 2.4, wide: [50, 76], legs: [4, 6], leg: [150, 260] },
+    // in a country of the fourth kind (a new world's) the rock lies in great masses instead of ridges (16-hearth/66-mountains.js
+    // hMassesMake): in every region of crag, and here and there in one of moor or ash past the first ring
+    masses: { many: { crag: 4, moor: 2, ash: 2 }, some: { moor: .15, ash: .15 },   // so many masses at most grown together into one range; and in a region of moor or ash there is a range at all by this chance
+      r: [250, 380], small: [200, 300],   // how far the middle part of each reaches to either side, in pixels: in the crags, and elsewhere...
+      flat: 1.5,          // ...and how much less than that to the north and the south
+      arms: 5, arm: [.4, .75], out: [.7, 1.1],   // the shoulders grown into it: two to so many, how far each reaches and how far out it stands, as shares of that
+      at: [.2, .4],       // where a range's first mass has its middle: so far in from two of its region's edges, as a share of the region...
+      join: [.65, .95],   // ...and how near to one of them the next has its own, as a share of how far the two reach
+      wave: [300, 170],   // how far the edge wanders, in pixels: in broad bays and spurs, and in small ones
+      bank: 150, way: 60, home: 1500,   // how far it keeps from a river, from the next range, and from the middle of the town
+      behind: 1.4 },      // how high the ground is that it will hide (rock begins at 1.5): roads and places keep off high ground
     glades: { n: 2, r: [64, 112], pool: 3 },
     // the halls of the other wardens: in which rings they stand (one in each), and how far a band out of one may look
     // for its way to the town (the way-finder's budget, in squares of ground)
@@ -42,8 +59,64 @@ const BALANCE_CONFIG = {
     // the wild places of a country, how many of each, by its version (the first kind keeps its old few: four
     // obelisks and caches, two towers and camps, one of the rest). The three lairs stand in its far ring
     wild: { 2: { obelisk: 6, hut: 2, crypt: 2, tower: 3, camp: 4, clearing: 3, cross: 2, shrine: 2, cache: 7 },
-      3: { obelisk: 8, hut: 3, crypt: 3, tower: 4, camp: 6, clearing: 4, cross: 3, shrine: 3, cache: 10 } },
-    raidSearch: { 1: 60000, 2: 160000, 3: 240000 }
+      3: { obelisk: 8, hut: 3, crypt: 3, tower: 4, camp: 6, clearing: 4, cross: 3, shrine: 3, cache: 10 },
+      4: { obelisk: 8, hut: 3, crypt: 3, tower: 4, camp: 6, clearing: 4, cross: 3, shrine: 3, cache: 10 } },
+    raidSearch: { 1: 60000, 2: 160000, 3: 240000, 4: 240000 },
+    // the roads of a country of the fourth kind (16-hearth/10-roads.js), laid by the easiest way over a lattice of cells
+    roads: {
+      cell: 40,                 // how wide a cell is, in pixels
+      inset: 240,               // how far in from its region's edge a region's heart lies at least (where its road comes to, and its main place stands)
+      home: 1060, apart: 620,   // how far from the fire a heart lies at least, and two hearts from each other
+      main: [34, 70],           // how far the ground of a region's main place lies from its heart
+      gate: [14, 56],           // and a walled place's, over the open ground before its gate
+      wander: 240,              // how much dearer poor ground is than the best (which is 10): the more, the more the roads wind after the good
+      big: [.0015, .0026], small: .008,   // how close together good and poor ground lie: the broad lie of it (each world has its own, between these), and the small one in it
+      bend: [130, .0026],       // how far the whole lattice is pushed about, in pixels, and how quickly that changes: long bends where the ground asks for none
+      rock: 500, bank: 60, pool: 900,     // what high rock costs a road (and the last ground before the country's edge), soft ground (a marsh, a river's bank), and standing water
+      shut: 5000, river: 400000,  // and ground that is taken (a place's, the town's), and stepping into a river away from its bridges: only ever done where there is no other way at all
+      town: [680, -270, 230],   // the town's ground: half its width, and from where to where down the screen, from the street
+      bridge: [520, 980],       // how far apart the spots are where a river can be crossed
+      cross: 4000,              // what a bridge costs (a cell of ordinary good ground costs some 500)
+      lean: 5,                  // how much a road would sooner join one near home: what each pixel from there to the fire counts for
+      fork: 3000,               // how much it would sooner set out from a heart than fork off between two
+      near: 90,                 // how close by a road is as good as on it: nothing new is laid beside it, and a heart there is moved onto it
+      twice: 400,               // how much dearer the ground beside the old road is to the old road itself, so that it does not come back the way it went
+      old: 25,                  // what a road that is there already costs, when a way round is looked for
+      loops: [8, 16],           // how many ways round there are besides: each world has its own number
+      least: 6, most: 40,       // the shortest and the longest of them, in new cells
+      out: [2, 4],              // how many roads go off over the country's edge, besides the old road at its two ends
+      wob: 11, fine: .011       // how far a road strays from its line in small bends, in pixels, and how close together they come
+    },
+    // and how its lands lie, no longer square by square (10-roads.js hLandsLie): how far the middle of each may lie off its
+    // region's, how much further than the next one may reach, how wide the ground is where two run into one another, and how
+    // far their borders waver and how quickly
+    lie: { off: 400, more: 160, blend: 400, wave: [760, .0022] }
+  },
+  // ---- the mountains (16-hearth/66-mountains.js): how rock stands. All of it is only seen: no tile of rock moves for it ----
+  mountains: {
+    lean: [1.45, .0052],   // how high rock stands d pixels in from its edge: d * (lean[0] + lean[1] * d). 60 in, 106; 100 in, 197; 200 in, 498
+    more: 1.45,         // and up to so many times that, for a mountain that is wide as well as deep
+    top: 640,           // the highest any stands, in pixels of the world (the usual view is some 300 to 360 of them high)
+    steep: 3.3,         // no side of one is steeper than this, close to its edge
+    skirt: .42,         // how high the rock between the summits stands, as a share of what it could
+    spread: 1.9,        // how far from one summit to the next, as a share of how deep in the higher one stands
+    reach: 1.6,         // how wide a summit's own hill is about it, the same way
+    shoulder: 70,       // a summit standing this deep in has lower ones at its shoulders
+    spur: .75,          // how deep the gullies between its ridges are cut
+    foot: 8,            // how high the rock stands at its very edge
+    back: .88,          // south of a road or a place it rises no more than this for each pixel further off, so that it hides neither...
+    off: 12,            // ...beginning this far from it...
+    side: 1.8,          // ...and beside one its skyline comes down as steeply as this
+    snow: [170, .56, .2],   // a mountain higher than the first has snow above this share of its height; in the cold north, above this one
+    thin: .28,          // how much is left of the rock in front of the warden while they are behind it...
+    near: 110, far: 210,   // ...this near them to either side, back to all of it this far off...
+    under: [20, 90],    // ...and only where it stands up to them: all of that where its top is no more than the first below their feet, none past the second...
+    ease: 18,           // ...in so many ticks
+    most: 12, ms: 3,    // the most of a frame spent on painting those in view, and those just out of it, in milliseconds
+    count: 6,           // the second as a number of pictures, where the game is stepped by hand (the tests)
+    ahead: 10, early: 90,   // how far out of sight they are painted ahead of a walk: so many tiles to either side, so many pixels above and below
+    warm: 6,            // so many pictures go with each square of ground painted ahead of a wider view (cam.warm)
+    keep: 6, phone: 3   // how much of them is kept, in millions of pixels, four bytes each (a phone: less)
   },
   // ---- the sanctuary about the cold hearth (16-hearth/48-sanctuary.js) ----
   sanctuary: {
@@ -120,7 +193,7 @@ const BALANCE_CONFIG = {
     traveler: { food: 3, iron: 2, wolves: .4, come: 240, hold: 60 },  // come: ticks until a freed traveler walks in at your fire
     patrol: { wake: 640, walk: 560, iron: 2, food: 2, gone: 1300, hold: 40 },  // they set out once you are within wake; walk: how far up the road they go; gone: how far off they give it up
     ringK: .5,
-    // the waystones: one at the crossroads of each region but the home vale. Lit (its cost from your pack or the store,
+    // the waystones: one by the road in each region but the home vale. Lit (its cost from your pack or the store,
     // held hold ticks), a waystone keeps the dark off: no beast, husk or outlaw comes up out of the country within safe
     // pixels of it. Whoever of yours rests within rest pixels mends heal a second; a warden who falls inside its safe
     // ground, nearer to it than to the hearth, wakes by it (never at one with a hostile place still held close by:

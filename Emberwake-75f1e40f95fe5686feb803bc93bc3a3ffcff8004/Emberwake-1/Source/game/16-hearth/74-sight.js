@@ -69,7 +69,7 @@ function hSightTall(c, t, s) {
 const hFoeSide = q => q.team !== 0 && !q.prey && !HU.truce[q.team] && !(q.safeT > HU.t);
 // how much of a body (12 wide, its feet at x, y) the tall things drawn in front of it still hide: the most opaque of them
 // (0: none in front of it)
-function hSightCover(x, y) { let a = 0; for (const T of HSIGHT.tall) if (T[5] > a && T[4] > y + 1 && x + 6 > T[0] && x - 6 < T[0] + T[2] && y > T[1]) a = T[5]; return a; }
+function hSightCover(x, y) { let a = 0; HSIGHT.rock = 0; for (const T of HSIGHT.tall) if (T[4] > y + 1 && x + 6 > T[0] && x - 6 < T[0] + T[2] && y > T[1]) { if (T[5] > a) a = T[5]; if (T[7]) HSIGHT.rock = 1; } return a; }
 // whoever stands behind a tree or a wall is still seen through it, faintly (14-view.js). Under leaves that have faded about
 // them (the warden, a fight, the pointer), whole over them: several faded tops one over another would hide them still.
 // Under leaves that have not faded, the body faint within them (view.through), in its own colours: a wolf in the trees
@@ -79,6 +79,7 @@ function hSightThrough(c, list, al) {
   for (const e of list) {
     if (e[1] !== 1) continue; const q = e[2]; if (q.dead) continue; const x = lerp(q.px, q.x, al), y = lerp(q.py, q.y, al), cov = hSightCover(x, y);
     if (q.onlineName && cov > .5) continue;   // (9.2: another player under leaves that have not opened is hidden by them, as anyone is in a wood: only where the leaves are cut away, about you or about a fight, are they seen. Their name with them: 14-view.js)
+    if (HSIGHT.rock && cov > .5 && q.team !== 0 && !hFoeSide(q)) continue;   // (behind a mountain only your own and your foes are seen through it: 66-mountains.js)
     hUnitDraw(c, q, x, y, cov > 0 && cov <= .5 ? 1 : gh);
   }
 }

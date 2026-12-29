@@ -33,15 +33,17 @@ function hWornMiles() {
   W.key = C.key; const M = W.miles = [];
   const B = BALANCE_CONFIG.worn, mid = hMid(), hw = max(...C.roads.map(r => r.hw));
   for (const sg of [-1, 1]) {
-    // (this side's road, a point at a time, from the hearth outward)
-    const P = [[mid, HPLAN.walk]]; for (const r of C.roads) if (r.hw === hw) for (const p of r.pts) if ((p[0] - mid) * sg > 0) P.push(p);
-    P.sort((a, b) => (a[0] - b[0]) * sg); let run = 0, n = 0;
+    // (this side's road, a point at a time, from the hearth outward: a road that wanders point by point as it runs, the
+    // straighter ones of the older countries by how far out each point lies)
+    const P = [[mid, HPLAN.walk]], own = C.cv > 3; let run = 0, n = 0;
+    for (const r of C.roads) if (r.hw === hw) { const Q = r.pts.filter(p => (p[0] - mid) * sg > 0); if (own && Q.length && (Q[0][0] - Q[Q.length - 1][0]) * sg > 0) Q.reverse(); for (const p of Q) P.push(p); }
+    if (!own) P.sort((a, b) => (a[0] - b[0]) * sg);
     for (let i = 1; i < P.length && n < HWORN_MOST; i++) {
       const a = P[i - 1], b = P[i], d = hypot(b[0] - a[0], b[1] - a[1]); if (d > 400) continue;   // (a gap between two pieces of the road is not walked)
       run += d; if (run < B.mile) continue; run -= B.mile; n++;
       // (the verge to the north of the road, or to the south where the north is water, rock or a place's own ground)
       const ux = (b[0] - a[0]) / (d || 1), uy = (b[1] - a[1]) / (d || 1); let at = null;
-      for (const side of [-1, 1]) { const x = round(b[0] + uy * side * sg * (hw + B.verge)), y = round(b[1] - ux * side * sg * (hw + B.verge) + (side < 0 ? 0 : 2)); if (hWornOpen(x, y)) { at = [x, y]; break; } }
+      for (const side of [-1, 1]) { const x = round(b[0] + uy * side * sg * (hw + B.verge)), y = round(b[1] - ux * side * sg * (hw + B.verge) + (side < 0 ? 0 : 2)); if (hWornOpen(x, y) && !(own && hMapAt(C.rd, x - C.x0, y - C.y0) < 150)) { at = [x, y]; break; } }   // (where the road wanders, not on the next bend of it either)
       if (at) M.push({ x: at[0], y: at[1], n, sg, id: 'mile:' + (sg < 0 ? 'w' : 'e') + n });
     }
   }

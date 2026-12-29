@@ -65,7 +65,7 @@ function hWildMake() {
     const rd = hMapAt(C.rd, lx, ly); if (road ? rd < 140 || rd > 215 : rd < 200) return false;   // (by the road, for a shrine at the crossroads; well off it for the rest)
     if (hMapAt(C.wt, lx, ly) < 230) return false;
     for (let i = 0; i < 8; i++) { const a = i * PI / 4, X = x + cos(a) * r * .8, Y = y + sin(a) * r * .6, k = hInCountry(X, Y, 8) ? C.k[hTileOf(X, Y)] : HK.water; if (k === HK.water || k === HK.bridge || (!road && k === HK.road)) return false; }
-    for (const s of C.sites) if (hypot(s.x - x, s.y - y) < s.r + r + 50) return false;
+    for (const s of C.sites) if (hypot(s.x - x, s.y - y) < s.r + r + 50) return false; if (hWallsNear(x, y, r + 30)) return false;
     for (const q of P) if (hypot(q.x - x, q.y - y) < q.r + r + 120) return false;
     for (const n of C.nodes) if (abs(n.x - x) + abs(n.y - y) < r + 16) return false;
     return true;
@@ -78,9 +78,11 @@ function hWildMake() {
     }
     return null;
   };
+  // (where the roads of a region meet: at its crossroads, or, in a country whose roads wander, where one leaves another)
+  const meet = reg => C.cv > 3 ? C.forks.find(f => hRegAt(f[0], f[1]) === reg) : [reg.cx, reg.cy];
   const put = (k, regs, o) => {
     const r = HWILD_R[k];
-    for (const reg of regs) { const s = spot(reg, r, o && o.cross ? { near: [reg.cx, reg.cy], d0: 90, d1: 300, road: 1 } : null); if (!s) continue; const p = Object.assign({ id: P.length, k, reg: reg.id, x: s[0], y: s[1], r, seed: (R() * 1e6) | 0 }, o && o.p); P.push(p); return p; }
+    for (const reg of regs) { const s = spot(reg, r, o && o.cross ? { near: meet(reg) || [reg.cx, reg.cy], d0: 90, d1: 300, road: 1 } : null); if (!s) continue; const p = Object.assign({ id: P.length, k, reg: reg.id, x: s[0], y: s[1], r, seed: (R() * 1e6) | 0 }, o && o.p); P.push(p); return p; }
     return null;
   };
   const regs = f => hShuffle(C.regs.filter(f), R), home = C.regs.filter(r => r.home), r1 = r => r.ring === 1, r2 = r => r.ring === 2;
@@ -96,7 +98,7 @@ function hWildMake() {
     many('tower', N.tower, r => mid2(r) && r.bio !== 'fen');
     many('camp', N.camp, r => !r.home && r.bio !== 'ash');
     many('clearing', N.clearing, r => !r.home && (r.bio === 'wood' || r.bio === 'moor'));
-    many('cross', N.cross, r1, { cross: 1 });
+    many('cross', N.cross, C.regs.filter(r => r1(r) && meet(r)).length >= N.cross ? r => r1(r) && meet(r) : r1, { cross: 1 });
     { const rs = regs(r => r.ring >= 2 && r.bio !== 'fen').concat(regs(r1)); for (const reg of rs.slice(0, N.shrine)) put('shrine', [reg].concat(rs)); }
     many('cache', N.cache, r => !r.home);
     put('lair', regs(r => r3(r) && r.bio === 'ash').concat(regs(r3)), { p: { boss: 'baron' } });

@@ -128,7 +128,7 @@ function hCastleSpot(s, T, reach) {
     const x0 = cx - T.H - 16, x1 = cx + T.H + 16, y0 = cy + T.N - 16, y1 = cy + T.S + 44; if (!hInCountry(x0, y0, 40) || !hInCountry(x1, y1, 40)) return false;
     for (const q of others) { if (q === s) continue; const nx = clamp(q.x, x0, x1), ny = clamp(q.y, y0, y1); if (hypot(q.x - nx, q.y - ny) < (q.r || 40) + 24) return false; }
     for (const id in C.castles) { const K = C.castles[id]; if (x0 < K.x + K.H + 40 && x1 > K.x - K.H - 40 && y0 < K.yS + 64 && y1 > K.yN - 40) return false; }
-    for (let y = y0; y <= y1; y += 8) for (let x = x0; x <= x1; x += 8) { const k = C.k[hTileOf(x, y)]; if (k === HK.water || k === HK.bridge) return false; }
+    for (let y = y0; y <= y1; y += 8) for (let x = x0; x <= x1; x += 8) { const k = C.k[hTileOf(x, y)]; if (k === HK.water || k === HK.bridge || (C.cv > 3 && hMapAt(C.rd, x - C.x0, y - C.y0) < 150)) return false; }   // (nor over a road or a track, where the roads wander)
     return true;
   };
   for (let d = 0; d <= (reach || 240); d += 8) { const n = max(1, round(d * TAU / 16)); for (let i = 0; i < n; i++) { const a = i / n * TAU, cx = round(s.x + cos(a) * d), cy = round(s.y + sin(a) * d); if (ok(cx, cy)) return [cx, cy]; } }

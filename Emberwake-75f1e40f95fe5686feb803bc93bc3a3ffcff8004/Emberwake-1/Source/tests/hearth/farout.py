@@ -25,7 +25,7 @@ t.js("""(() => { window.hWayTick = () => {}; HBESTS.t = HSITE.ambT = 1e15; HS.to
 
 # ---------------- the country: a square, and how far out each part of it counts as ----------------
 o = t.js("(() => { const C = HC, home = C.regs.find(r => r.home); return { cv: HS.cv, W: C.W, H: C.H, regs: C.regs.length, mid: [hMid() - C.x0 - C.W / 2, 184 - C.y0 - C.H / 2], rings: [0, 1, 2, 3].map(q => C.regs.filter(r => r.ring === q).length), home: [home.cx - hMid(), home.cy - 184] }; })()")
-t.check('a new town lies in the middle of a square country: seven regions by seven, home in the middle of them', o['cv'] == 3 and o['W'] == o['H'] and o['regs'] == 49 and max(abs(v) for v in o['mid'] + o['home']) < 200 and o['rings'] == [1, 8, 16, 24], o)
+t.check('a new town lies in the middle of a square country: seven regions by seven, home in the middle of them', o['cv'] == 4 and o['W'] == o['H'] and o['regs'] == 49 and max(abs(v) for v in o['mid'] + o['home']) < 200 and o['rings'] == [1, 8, 16, 24], o)
 VALE = "LOOK(...MEADOW(0), .3)"   # (its open meadow: under trees the leaves fade about you, a little more each tick)
 cold = t.js(VALE); t.js("HS.stock.wood = 40; hBank(true); hRaiseFire(); RUN(.3, 400)"); lit = t.js(VALE); t.js("window.LOW = 1; RUN(.3, 60)"); low = t.js(VALE); on = t.js("HS.low"); t.js("window.LOW = 0; HS.stock.wood = 40; RUN(.3, 60)")
 t.check('by day your own vale is light, and as light with the hearth cold or low as with it lit', on == 1 and all(q['laid'] == 0 and q['light'] > .93 and abs(q['light'] - lit['light']) < .04 for q in (cold, lit, low)), [cold, lit, low])

@@ -15,7 +15,7 @@ const HMUD = { k: null, cells: new Map(), stepT: 0 };
 // it: a patch reaches r to either side and half of that up and down. It is looked at every few pixels, so that no tile
 // of anything else and no edge of a pond lies between two looks)
 function hMudFits(x, y, r) {
-  const C = HC; if (!hInCountry(x, y, r + 24) || hInTown(x - hMid(), y) || hColdAt(x, y) > .35 || hRegAt(x, y).bio === 'ash') return false;
+  const C = HC; if (!hInCountry(x, y, r + 24) || hInTown(x - hMid(), y) || hColdAt(x, y) > .35 || hAshAt(x, y)) return false;
   const nx = ceil(r / 6), ny = ceil(r / 12);
   for (let b = -ny; b <= ny; b++) for (let a = -nx; a <= nx; a++) { const X = x + a / nx * (r + 2), Y = y + b / ny * (r * .5 + 2), o = hTileOf(X, Y); if (C.k[o] !== HK.grass || (C.tk && C.tk[o]) || hDepthAt(X, Y) > 0) return false; }
   if (C.sites.some(s => hypot(s.x - x, s.y - y) < s.r + r + 30) || (C.wild || []).some(s => hypot(s.x - x, s.y - y) < (s.r || 60) + r + 30)) return false;

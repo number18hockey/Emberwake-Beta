@@ -28,8 +28,10 @@ const COOP = { role: null, me: '', seq: 1, pid: 0, peers: new Map(), pend: null,
 // It went up to 17 when the country's trees came to fall and grow again, and beasts came that an older game has no picture of
 // (16-hearth/68-treelife.js, 68-wildlife.js): it would show another wood, and nothing where a moose stands).
 // It went up to 18 when the shadow rifts and the young ones in the dens were taken out, and the rare blades came (16-hearth/95-loot.js):
-// an older game waits for a rift that never comes, and knows no kit by those blades' names)
-const NETV = 18, MAXG = 3;
+// an older game waits for a rift that never comes, and knows no kit by those blades' names.
+// It went up to 19 when the country of a new world came to be of a fourth kind, its roads wandering (16-hearth/10-roads.js):
+// an older game does not know that kind, and would lay out another land under the same town)
+const NETV = 19, MAXG = 3;
 const netOn = () => !!COOP.role, netHost = () => COOP.role === 'host', netGuest = () => COOP.role === 'guest';
 // someone is actually here with you (the world should not stop for menus then)
 const netLive = () => netGuest() ? !!COOP.joined : netHost() && [...COOP.peers.values()].some(P => P.ok);

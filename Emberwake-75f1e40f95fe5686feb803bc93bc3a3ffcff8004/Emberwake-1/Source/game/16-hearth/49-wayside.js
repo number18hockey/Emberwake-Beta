@@ -19,7 +19,7 @@
 //                   (BALANCE_CONFIG.travel.gap: 15 to 20 seconds), one of these is put down ahead, just out of sight
 //                   (along the road when on one), timed so that it is reached inside the gap, with time left over for
 //                   another if that one is missed (hWayPulse). It goes when the warden is far from it.
-//    waystones      one at the crossroads of each region but the home vale. Lit (wood and an ember), a waystone keeps the
+//    waystones      one by the road in each region but the home vale. Lit (wood and an ember), a waystone keeps the
 //                   dark off its ground (nothing comes up out of the country near it: 17-sites.js asks hWaySafe), mends
 //                   whoever of yours rests by it, is where a warden who falls near it wakes (15-warden.js), lights its
 //                   region's roads with lamps and makes them quicker underfoot (12-units.js asks hWayPace), and puts
@@ -136,13 +136,13 @@ function hWayMake() {
     for (let i = 0; i < 8; i++) { const a = i * PI / 4, X = x + cos(a) * r * .8, Y = y + sin(a) * r * .6, kk = hInCountry(X, Y, 8) ? C.k[hTileOf(X, Y)] : HK.water; if (kk === HK.water || kk === HK.bridge || kk === HK.rock) return false; }
     return clear(x, y, r, 30);
   };
-  // the waystones: on the verge of a road by each region's crossroads (or failing that, anywhere open near it), and
+  // the waystones: on the verge of a road by each region's heart (or failing that, anywhere open near it), and
   // clear of every den, barrow and camp by travel.stone.clear (2.11: a stone is safe ground. Where no such spot is
   // found the nearest open one is taken as before)
   const hostile = C.sites.filter(q => q.kind === 'den' || q.kind === 'barrow' || q.kind === 'camp'), room = (x, y) => { let m = 1e9; for (const q of hostile) m = min(m, hypot(q.x - x, q.y - y) - q.r); return m; };
   for (const reg of C.regs) {
     if (reg.home) continue; let got = null, best = -1e9;
-    // (the verge of a road first, open ground near the crossroads failing that; of what is found, the spot with the most
+    // (the verge of a road first, open ground near the heart failing that; of what is found, the spot with the most
     // room from the hostile places: the first quiet one on the verge, else the best there is)
     for (const verge of [1, 0]) { for (let d = 30; d <= (verge ? 330 : 520) && !(got && best >= T.stone.clear); d += 12) {
       const n = max(1, round(d * TAU / 30)), a0 = R() * TAU;
@@ -488,7 +488,8 @@ function hWayAhead(u, a, dist) {
   const R = HC.roads, along = BALANCE_CONFIG.travel.luck.along; let r = null, i = 0, bd = 1e9;
   // (the road going the warden's way, before a nearer one that only crosses it: a thing put down along the wrong road
   // at a crossing is a thing never met)
-  for (const q of R) { const P = q.pts; for (let k = 0; k < P.length; k++) { const dx = P[k][0] - u.x, dy = P[k][1] - u.y; if (abs(dx) > 60 || abs(dy) > 60) continue; const d = dx * dx + dy * dy; if (d >= 3600) continue;
+  // (each road where it is nearest to the warden: a bend of it further along says nothing of which way it goes here)
+  for (const q of R) { const P = q.pts; let k = -1, d = 3600; for (let m = 0; m < P.length; m++) { const dx = P[m][0] - u.x, dy = P[m][1] - u.y; if (abs(dx) > 60 || abs(dy) > 60) continue; const e = dx * dx + dy * dy; if (e < d) { d = e; k = m; } } if (k >= 0) {
     const tx = P[min(P.length - 1, k + 1)][0] - P[max(0, k - 1)][0], ty = P[min(P.length - 1, k + 1)][1] - P[max(0, k - 1)][1], al = abs((tx * cos(a) + ty * sin(a)) / (hypot(tx, ty) || 1)), s = d + (al < along ? 1e5 : 0);
     if (s < bd) { bd = s; r = q; i = k; } } }
   if (!r) return [u.x + cos(a) * dist, u.y + sin(a) * dist];

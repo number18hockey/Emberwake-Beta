@@ -346,7 +346,7 @@ if 'fireside' in PARTS:
     h.evaluate(CALM); m = h.evaluate("hMid()"); put(h, m + 200, 190); put(g, m + 230, 190); w.run(40)
     LAND = "() => [HC.cv, HC.tw === HC.th, HC.regs.filter(R => R.ring === 3).map(R => r2(hFarOut(R.cx, R.cy))), r2(hFarOut(hMid(), 184))]"
     a, b = h.evaluate(LAND), g.evaluate(LAND)
-    w.check("a friend's country is the same square, and each part of it as far out", a[:2] == b[:2] == [3, True] and max(abs(x - y) for x, y in zip(a[2], b[2])) < .02 and min(b[2]) > .5 and b[3] < .05, [a, b])
+    w.check("a friend's country is the same square, and each part of it as far out", a[:2] == b[:2] == [4, True] and max(abs(x - y) for x, y in zip(a[2], b[2])) < .02 and min(b[2]) > .5 and b[3] < .05, [a, b])
     st = h.evaluate("(() => { const p = HC.way.stones.slice().sort((a, b) => hFarOut(b.x, b.y) - hFarOut(a.x, a.y))[0]; return [p.x, p.y, p.reg]; })()"); FAR = "([x, y]) => r2(hFarOut(x, y))"
     d0 = g.evaluate(FAR, st[:2]); h.evaluate("r => { HS.way.lit[r] = 1; }", st[2]); w.town(); w.run(20)
     w.check('a waystone the host lights makes it less on a friend\'s page too', d0 > .6 and g.evaluate(FAR, st[:2]) < .35 and abs(g.evaluate(FAR, st[:2]) - h.evaluate(FAR, st[:2])) < .02, [d0, g.evaluate(FAR, st[:2]), h.evaluate(FAR, st[:2])])

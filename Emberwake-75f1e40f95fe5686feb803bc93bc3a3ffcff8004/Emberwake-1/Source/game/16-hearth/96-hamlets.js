@@ -96,6 +96,13 @@ function hHamPlan(s, K) {
     const an = (a + R() * .8) / 24 * TAU, more = R() * .1 - (sin(an) < -.5 ? .15 : 0) - f / 600, x = round(K.x + cos(an) * (K.H + M.wall + 90 + f)), y = round(cy + sin(an) * (hy + M.wall + 72 + f)); if (G(x - 44, y - 28, x + 44, y + 34) < 1) continue;
     const q = G(x - 144, y - 112, x + 144, y + 112) + more; if (q > bs) { bs = q; best = [x, y]; }
   }
+  // (where the roads wander, a stronghold may have rock, a road or the country's edge most of the way along that ring: then
+  // wherever within reach there is most room, and of two such spots the one nearer the walls)
+  if (HC.cv > 3 && bs < .5) {
+    bs = -9; for (let y = K.yN - M.reach; y <= K.yS + M.reach; y += 16) for (let x = K.x0 - M.reach; x <= K.x1 + M.reach; x += 16) {
+      if (G(x - 44, y - 28, x + 44, y + 34) < 1) continue; let q = -hypot(max(0, K.x0 - x, x - K.x1), max(0, K.yN - y, y - K.yS)) / 500; for (const a of [-144, 0]) for (const b of [-112, 0]) q += G(x + a, y + b, x + a + 144, y + b + 112); if (q > bs) { bs = q; best = [round(x), round(y)]; }
+    }
+  }
   if (!best) return V; const [gx, gy] = best; V.x = gx; V.y = gy;
   const fits = (x, y, w, h, d) => {
     if (G(x - w / 2 - 5, y - d - 4, x + w / 2 + 5, y + 10) < 1 || x - w / 2 < gx + 38 && x + w / 2 > gx - 38 && y - h < gy + 26 && y > gy - 20) return false;

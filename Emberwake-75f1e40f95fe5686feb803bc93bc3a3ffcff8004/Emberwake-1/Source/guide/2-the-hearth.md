@@ -858,7 +858,9 @@ A soldier put down in front of you is **dead**, there and then, and for good. No
 
 Hearthvale is one of forty-nine stretches of country, seven across and seven deep, a square with your own vale in the middle of it: misty pinewoods, windswept moors, cursed marshes, ancient highlands and the ruined borderlands, each with a name. They lie in rings about the home vale: the eight round it, the sixteen past those, and the twenty-four along the edge, the far borderlands, deadly ground, mostly ash, crag and marsh. Every town gets a different country. What nobody of yours has seen is black on your maps until you, a squad or a hawk has looked at it. Further from home it is richer and worse.
 
-The land itself is grander than it was: three rivers cross it, with stone bridges where the roads meet them; ridges of rock run along the crags (and the moors and the ash past the first ring), a cliff on each side of a high spine; and the woods open into glades, some with a pool in them.
+The land itself is grander than it was: three rivers cross it, with stone bridges where the roads meet them; mountains stand in the crags, and here and there on the moors and in the ash past the first ring; and the woods open into glades, some with a pool in them. In a world begun now the rock lies in a few great ranges, several mountains grown together, with wide open land between them. In one begun before, it lies in long ridges, as it did.
+
+**The roads** go the way feet found them. The old road runs through your town and away to both edges of the country. From it other roads fork off, wind round high ground and standing water, come together at the bridges, and end at the place they were made for or go on to the next. A track leads from the nearest road to every place. No two countries have the same roads, and the lands run into one another along no straight line. A world begun before the roads wandered keeps the ones it has: they join the middle of each stretch to the next.
 
 **A world begun before the country was a square** keeps the country it was begun with, and everything in it, as it was: thirty-five stretches, seven across and five deep, or, in the oldest, fifteen in two rings. Only a world begun now has the square one.
 
@@ -960,7 +962,11 @@ No two spells of weather are alike: each comes light, middling or heavy. A light
 
 ### Mountains, the cold north and lakes
 
-Where the country is bare rock, mountains stand, and you cannot see past them. The far north is cold: snow on the ground, pines, frozen pools, snow instead of rain, and polar bears.
+Where the country is bare rock, mountains stand. A stretch of rock is one mountain, or two or three grown into each other, and the wider the rock, the higher they are. A small crag is only a crag. A great mountain goes up past the top of the screen, with snow on its heights, and fills most of what you can see: wheel out to see the whole of it. Nobody climbs one. You go round, and so do the roads.
+
+A mountain hides what lies behind it: trees, beasts, and what there is to gather. It never hides a road, an old place or a stronghold: just south of one of those it stands lower, and you look over it. Walk behind a mountain and the rock in front of you thins out, so that you see where you are and what is about you. An enemy behind one is seen through it, faintly, from wherever you stand.
+
+The far north is cold: snow on the ground, pines, frozen pools, snow instead of rain, and polar bears.
 
 Lakes lie about the country (in a world begun now), and rivers cross it. Water is as deep as it looks: pale along its bank, darker with every step in. At the edge you stand in it. Each step further in takes you a little lower and a little slower, down to the neck, and from there you swim.
 
@@ -1047,7 +1053,7 @@ What has been used holds something again (perhaps something else) three days lat
 
 ### The waystones
 
-At the crossroads of every stretch of country but the home vale stands a **waystone**: a tall stone with an iron brazier on top, cold. On the corner map a cold one you have found is a grey mark, a lit one an orange one. Hold **E** at it to light it, for **4 wood and an ember** from your pack or the store (not with foes at hand). The first one, the stone nearest the hearth, wants the wood alone, and stands on the quietest verge its stretch has, well clear of any den, barrow or camp.
+By a road in every stretch of country but the home vale stands a **waystone**: a tall stone with an iron brazier on top, cold. On the corner map a cold one you have found is a grey mark, a lit one an orange one. Hold **E** at it to light it, for **4 wood and an ember** from your pack or the store (not with foes at hand). The first one, the stone nearest the hearth, wants the wood alone, and stands on the quietest verge its stretch has, well clear of any den, barrow or camp.
 
 **The quiet road.** Until that first stone is lit, and for no more than the town's first two days, the home vale and the first stone's stretch are quiet. No ambush or scouts' bivouac waits along their roads. Nothing of the wild, the barrows or the outlaws there takes you for an enemy, unless you walk into its place or strike it first (then it is roused for a while). A raid on the town, and the wolves of the first night, are not held back by it. Whoever of yours walks the country goes round the reach of a den, barrow or camp where the land allows.
 
@@ -1122,7 +1128,7 @@ Once the town has **stables**, a pack mule comes out of them and follows you. Wh
 
 ### Outposts
 
-Beside a **lit waystone**, hold **E** to raise an **outpost** for **30 wood, 20 stone and 6 iron** (from your pack or the store): a brazier and a guard post at the crossroads. From the next morning on, every morning each outpost sends a cart down the road to the town with what its part of the country gives, and half the time one of that country's finds as well:
+Beside a **lit waystone**, hold **E** to raise an **outpost** for **30 wood, 20 stone and 6 iron** (from your pack or the store): a brazier and a guard post by the road. From the next morning on, every morning each outpost sends a cart down the road to the town with what its part of the country gives, and half the time one of that country's finds as well:
 
 | Country | Each cart |
 | --- | --- |

@@ -72,7 +72,7 @@ function hStripPlan(list, i, j, S) {
     let p, q;
     if (kd === 1) { const u = e[2], w = K.unit + (u.r || 0) * 2; p = min(u.x, u.px) - w; q = max(u.x, u.px) + w; }
     else if (kd === 3) { const nd = e[2], s = hearthSprite('node', HNODE_LV[nd.k], nd.seed | 0); p = nd.x - s.ax - 5; q = nd.x - s.ax + s.cv.width + 5; }   // (5: a bush leans a little past its own picture, 67-sway.js)
-    else if (kd === 6) continue;   // (a tuft of grass: never in a plan, the tufts are the last of a band and drawn after it. 67-nature.js)
+    else if (kd === 6 || kd === 7) continue;   // (a tuft of grass, a mountain: never in a plan, they are the last of a band and drawn after it. 67-nature.js, 66-mountains.js)
     else { const t = e[2], s = hearthSprite(t[2], t[3], t[4]); p = t[1] - s.ax - 5; q = t[1] - s.ax + s.cv.width + 5; }
     if (p < a) a = p; if (q > b) b = q;
   }
@@ -101,7 +101,7 @@ function hStripsMark(list, x0, x1, y0, y1) {
   let i = 0;
   while (i < n) {
     const b = floor((list[i][0] - C.y0) / BH), by0 = C.y0 + b * BH, by1 = by0 + BH; let j = i, m = 0, hard = false, t6 = -1;
-    for (; j < n && list[j][0] < by1; j++) { const e = list[j], kd = e[1]; if (kd === 0 && e[3]) m++; else if (kd === 6) { if (t6 < 0) t6 = j; } else if (kd === 1) { if ((e[2].r || 0) > K.big || e[2].fly) hard = true; } else if (kd !== 3 && kd !== 0) hard = true; }   // (6: the tufts of grass of the band below, the last of this one: 67-nature.js)
+    for (; j < n && list[j][0] < by1; j++) { const e = list[j], kd = e[1]; if (kd === 0 && e[3]) m++; else if (kd === 6 || kd === 7) { if (t6 < 0) t6 = j; } else if (kd === 1) { if ((e[2].r || 0) > K.big || e[2].fly) hard = true; } else if (kd !== 3 && kd !== 0) hard = true; }   // (6, 7: the tufts of grass of the band below, and the mountains whose foot is on it, the last of this one: 67-nature.js, 66-mountains.js)
     // (a band at the edge of what was listed holds only some of its things: one by one. So is one with a building or
     // a ram on it, whose reach across is not known here, or with something great or on the wing. The tufts at its end
     // are left out of its plan: drawn after it, and after the clip of a band drawn in part is lifted)

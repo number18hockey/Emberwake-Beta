@@ -75,13 +75,16 @@ const BALANCE_CONFIG = {
   world: {
     // how many regions across and deep the country is, by its version: a world keeps the version it was begun with (1,
     // five by three, for every world begun before the country grew; 2, seven by five, for those begun before it was made
-    // square; 3, seven by seven, for every world begun since). Then how big one region is, across and down, where it is not
-    // 1536 by 1024. The town stands in the middle region; each ring of regions about it is wilder than the one inside it
-    grids: { 1: [5, 3], 2: [7, 5], 3: [7, 7, 1280, 1280] },
-    now: 3,
-    // how far about its middle a region's crossroads may lie, across and down. (In the square country the two regions on
+    // square; 3, seven by seven, for those begun before its roads wandered; 4, as big, but its roads, its lands and its
+    // strongholds laid out by 16-hearth/10-roads.js, for every world begun since). Then how big one region is, across and
+    // down, where it is not 1536 by 1024. The town stands in the middle region; each ring of regions about it is wilder
+    // than the one inside it
+    grids: { 1: [5, 3], 2: [7, 5], 3: [7, 7, 1280, 1280], 4: [7, 7, 1280, 1280] },
+    now: 4,
+    // how far about its middle a region's crossroads may lie, across and down (in a country of the fourth kind only until
+    // its roads are laid: roads, below, says where they come to lie). (In the square country the two regions on
     // the town's own road have theirs only further out, so that nobody's gate stands nearer the fire than it used to)
-    wander: { 1: [420, 300], 2: [420, 300], 3: [320, 320] },
+    wander: { 1: [420, 300], 2: [420, 300], 3: [320, 320], 4: [320, 320] },
     // the lands of each ring (in the order they are shuffled from): ring 1, ring 2 and, in a country with one, ring 3,
     // the far borderlands. The first worlds' are kept exactly, so that they are made as they always were
     lands: {
@@ -91,6 +94,9 @@ const BALANCE_CONFIG = {
           ['ash', 'ash', 'crag', 'crag', 'fen', 'fen', 'moor', 'ash', 'crag', 'wood']],
       3: [['wood', 'moor', 'fen', 'wood', 'crag', 'moor', 'wood', 'fen'],
           ['ash', 'crag', 'moor', 'wood', 'fen', 'crag', 'moor', 'wood', 'fen', 'wood', 'moor', 'crag', 'ash', 'fen', 'wood', 'moor'],
+          ['ash', 'ash', 'crag', 'crag', 'fen', 'fen', 'moor', 'ash', 'crag', 'wood', 'ash', 'crag', 'fen', 'wood', 'ash', 'crag', 'fen', 'moor', 'ash', 'wood', 'crag', 'ash', 'fen', 'crag']],
+      4: [['wood', 'moor', 'fen', 'wood', 'crag', 'moor', 'wood', 'fen'],
+          ['ash', 'crag', 'moor', 'wood', 'fen', 'crag', 'moor', 'wood', 'fen', 'wood', 'moor', 'crag', 'ash', 'fen', 'wood', 'moor'],
           ['ash', 'ash', 'crag', 'crag', 'fen', 'fen', 'moor', 'ash', 'crag', 'wood', 'ash', 'crag', 'fen', 'wood', 'ash', 'crag', 'fen', 'moor', 'ash', 'wood', 'crag', 'ash', 'fen', 'crag']]
     },
     // in a country of the second kind: a third river; ridges of rock along the high ground (how many in each region of
@@ -99,8 +105,19 @@ const BALANCE_CONFIG = {
     rivers: 3,
     // where the rivers run, on one side of the town and the other in turn: how far out at least, how much further at most,
     // and how wide each swings
-    riverAt: { 2: [[1260, 340, 150], [2380, 480, 190], [3900, 500, 210]], 3: [[1260, 340, 150], [2480, 420, 190], [3560, 420, 200]] },
+    riverAt: { 2: [[1260, 340, 150], [2380, 480, 190], [3900, 500, 210]], 3: [[1260, 340, 150], [2480, 420, 190], [3560, 420, 200]], 4: [[1260, 340, 150], [2480, 420, 190], [3560, 420, 200]] },
     ridges: { crag: 2, moor: 1, ash: 1, rise: 2.4, wide: [50, 76], legs: [4, 6], leg: [150, 260] },
+    // in a country of the fourth kind (a new world's) the rock lies in great masses instead of ridges (16-hearth/66-mountains.js
+    // hMassesMake): in every region of crag, and here and there in one of moor or ash past the first ring
+    masses: { many: { crag: 4, moor: 2, ash: 2 }, some: { moor: .15, ash: .15 },   // so many masses at most grown together into one range; and in a region of moor or ash there is a range at all by this chance
+      r: [250, 380], small: [200, 300],   // how far the middle part of each reaches to either side, in pixels: in the crags, and elsewhere...
+      flat: 1.5,          // ...and how much less than that to the north and the south
+      arms: 5, arm: [.4, .75], out: [.7, 1.1],   // the shoulders grown into it: two to so many, how far each reaches and how far out it stands, as shares of that
+      at: [.2, .4],       // where a range's first mass has its middle: so far in from two of its region's edges, as a share of the region...
+      join: [.65, .95],   // ...and how near to one of them the next has its own, as a share of how far the two reach
+      wave: [300, 170],   // how far the edge wanders, in pixels: in broad bays and spurs, and in small ones
+      bank: 150, way: 60, home: 1500,   // how far it keeps from a river, from the next range, and from the middle of the town
+      behind: 1.4 },      // how high the ground is that it will hide (rock begins at 1.5): roads and places keep off high ground
     glades: { n: 2, r: [64, 112], pool: 3 },
     // the halls of the other wardens: in which rings they stand (one in each), and how far a band out of one may look
     // for its way to the town (the way-finder's budget, in squares of ground)
@@ -108,8 +125,64 @@ const BALANCE_CONFIG = {
     // the wild places of a country, how many of each, by its version (the first kind keeps its old few: four
     // obelisks and caches, two towers and camps, one of the rest). The three lairs stand in its far ring
     wild: { 2: { obelisk: 6, hut: 2, crypt: 2, tower: 3, camp: 4, clearing: 3, cross: 2, shrine: 2, cache: 7 },
-      3: { obelisk: 8, hut: 3, crypt: 3, tower: 4, camp: 6, clearing: 4, cross: 3, shrine: 3, cache: 10 } },
-    raidSearch: { 1: 60000, 2: 160000, 3: 240000 }
+      3: { obelisk: 8, hut: 3, crypt: 3, tower: 4, camp: 6, clearing: 4, cross: 3, shrine: 3, cache: 10 },
+      4: { obelisk: 8, hut: 3, crypt: 3, tower: 4, camp: 6, clearing: 4, cross: 3, shrine: 3, cache: 10 } },
+    raidSearch: { 1: 60000, 2: 160000, 3: 240000, 4: 240000 },
+    // the roads of a country of the fourth kind (16-hearth/10-roads.js), laid by the easiest way over a lattice of cells
+    roads: {
+      cell: 40,                 // how wide a cell is, in pixels
+      inset: 240,               // how far in from its region's edge a region's heart lies at least (where its road comes to, and its main place stands)
+      home: 1060, apart: 620,   // how far from the fire a heart lies at least, and two hearts from each other
+      main: [34, 70],           // how far the ground of a region's main place lies from its heart
+      gate: [14, 56],           // and a walled place's, over the open ground before its gate
+      wander: 240,              // how much dearer poor ground is than the best (which is 10): the more, the more the roads wind after the good
+      big: [.0015, .0026], small: .008,   // how close together good and poor ground lie: the broad lie of it (each world has its own, between these), and the small one in it
+      bend: [130, .0026],       // how far the whole lattice is pushed about, in pixels, and how quickly that changes: long bends where the ground asks for none
+      rock: 500, bank: 60, pool: 900,     // what high rock costs a road (and the last ground before the country's edge), soft ground (a marsh, a river's bank), and standing water
+      shut: 5000, river: 400000,  // and ground that is taken (a place's, the town's), and stepping into a river away from its bridges: only ever done where there is no other way at all
+      town: [680, -270, 230],   // the town's ground: half its width, and from where to where down the screen, from the street
+      bridge: [520, 980],       // how far apart the spots are where a river can be crossed
+      cross: 4000,              // what a bridge costs (a cell of ordinary good ground costs some 500)
+      lean: 5,                  // how much a road would sooner join one near home: what each pixel from there to the fire counts for
+      fork: 3000,               // how much it would sooner set out from a heart than fork off between two
+      near: 90,                 // how close by a road is as good as on it: nothing new is laid beside it, and a heart there is moved onto it
+      twice: 400,               // how much dearer the ground beside the old road is to the old road itself, so that it does not come back the way it went
+      old: 25,                  // what a road that is there already costs, when a way round is looked for
+      loops: [8, 16],           // how many ways round there are besides: each world has its own number
+      least: 6, most: 40,       // the shortest and the longest of them, in new cells
+      out: [2, 4],              // how many roads go off over the country's edge, besides the old road at its two ends
+      wob: 11, fine: .011       // how far a road strays from its line in small bends, in pixels, and how close together they come
+    },
+    // and how its lands lie, no longer square by square (10-roads.js hLandsLie): how far the middle of each may lie off its
+    // region's, how much further than the next one may reach, how wide the ground is where two run into one another, and how
+    // far their borders waver and how quickly
+    lie: { off: 400, more: 160, blend: 400, wave: [760, .0022] }
+  },
+  // ---- the mountains (16-hearth/66-mountains.js): how rock stands. All of it is only seen: no tile of rock moves for it ----
+  mountains: {
+    lean: [1.45, .0052],   // how high rock stands d pixels in from its edge: d * (lean[0] + lean[1] * d). 60 in, 106; 100 in, 197; 200 in, 498
+    more: 1.45,         // and up to so many times that, for a mountain that is wide as well as deep
+    top: 640,           // the highest any stands, in pixels of the world (the usual view is some 300 to 360 of them high)
+    steep: 3.3,         // no side of one is steeper than this, close to its edge
+    skirt: .42,         // how high the rock between the summits stands, as a share of what it could
+    spread: 1.9,        // how far from one summit to the next, as a share of how deep in the higher one stands
+    reach: 1.6,         // how wide a summit's own hill is about it, the same way
+    shoulder: 70,       // a summit standing this deep in has lower ones at its shoulders
+    spur: .75,          // how deep the gullies between its ridges are cut
+    foot: 8,            // how high the rock stands at its very edge
+    back: .88,          // south of a road or a place it rises no more than this for each pixel further off, so that it hides neither...
+    off: 12,            // ...beginning this far from it...
+    side: 1.8,          // ...and beside one its skyline comes down as steeply as this
+    snow: [170, .56, .2],   // a mountain higher than the first has snow above this share of its height; in the cold north, above this one
+    thin: .28,          // how much is left of the rock in front of the warden while they are behind it...
+    near: 110, far: 210,   // ...this near them to either side, back to all of it this far off...
+    under: [20, 90],    // ...and only where it stands up to them: all of that where its top is no more than the first below their feet, none past the second...
+    ease: 18,           // ...in so many ticks
+    most: 12, ms: 3,    // the most of a frame spent on painting those in view, and those just out of it, in milliseconds
+    count: 6,           // the second as a number of pictures, where the game is stepped by hand (the tests)
+    ahead: 10, early: 90,   // how far out of sight they are painted ahead of a walk: so many tiles to either side, so many pixels above and below
+    warm: 6,            // so many pictures go with each square of ground painted ahead of a wider view (cam.warm)
+    keep: 6, phone: 3   // how much of them is kept, in millions of pixels, four bytes each (a phone: less)
   },
   // ---- the sanctuary about the cold hearth (16-hearth/48-sanctuary.js) ----
   sanctuary: {
@@ -186,7 +259,7 @@ const BALANCE_CONFIG = {
     traveler: { food: 3, iron: 2, wolves: .4, come: 240, hold: 60 },  // come: ticks until a freed traveler walks in at your fire
     patrol: { wake: 640, walk: 560, iron: 2, food: 2, gone: 1300, hold: 40 },  // they set out once you are within wake; walk: how far up the road they go; gone: how far off they give it up
     ringK: .5,
-    // the waystones: one at the crossroads of each region but the home vale. Lit (its cost from your pack or the store,
+    // the waystones: one by the road in each region but the home vale. Lit (its cost from your pack or the store,
     // held hold ticks), a waystone keeps the dark off: no beast, husk or outlaw comes up out of the country within safe
     // pixels of it. Whoever of yours rests within rest pixels mends heal a second; a warden who falls inside its safe
     // ground, nearer to it than to the hearth, wakes by it (never at one with a hostile place still held close by:
@@ -25244,8 +25317,10 @@ const COOP = { role: null, me: '', seq: 1, pid: 0, peers: new Map(), pend: null,
 // It went up to 17 when the country's trees came to fall and grow again, and beasts came that an older game has no picture of
 // (16-hearth/68-treelife.js, 68-wildlife.js): it would show another wood, and nothing where a moose stands).
 // It went up to 18 when the shadow rifts and the young ones in the dens were taken out, and the rare blades came (16-hearth/95-loot.js):
-// an older game waits for a rift that never comes, and knows no kit by those blades' names)
-const NETV = 18, MAXG = 3;
+// an older game waits for a rift that never comes, and knows no kit by those blades' names.
+// It went up to 19 when the country of a new world came to be of a fourth kind, its roads wandering (16-hearth/10-roads.js):
+// an older game does not know that kind, and would lay out another land under the same town)
+const NETV = 19, MAXG = 3;
 const netOn = () => !!COOP.role, netHost = () => COOP.role === 'host', netGuest = () => COOP.role === 'guest';
 // someone is actually here with you (the world should not stop for menus then)
 const netLive = () => netGuest() ? !!COOP.joined : netHost() && [...COOP.peers.values()].some(P => P.ok);
@@ -33304,8 +33379,9 @@ function hMakeSalve() { const S = HS; if (hSalveWhy()) { sfx('deny'); return; } 
 //  The town stands in the middle of a square country, seven regions across and seven deep (a world begun before keeps the
 //  five by three or the seven by five it was made with: BALANCE_CONFIG.world), all of it seen from above and all of it made
 //  from the world's seed: woods, moors, fens, crags and the ashen land the dark has taken, rivers, ridges of rock,
-//  glades in the woods, the old road running east and west through the town, and the tracks that join one region to
-//  the next. Each ring of regions about the town is wilder than the one inside it: the third, the far borderlands.
+//  glades in the woods, the old road running east and west through the town, and the roads that wander from it to every
+//  region (10-roads.js; in a world begun before they did, straight ones join the middle of each region to the next). Each
+//  ring of regions about the town is wilder than the one inside it: the third, the far borderlands.
 //    hCountrySize   how big it is, by the world's version      hCountryMake   makes it (once for each world)
 //    hCountryTown   the town's own ground, again, as the light grows
 //    HC.k           what each 16-pixel tile is (HK)            hKindAt / hCostAt / hFree   what is underfoot, and whether one can stand there
@@ -33321,7 +33397,7 @@ const HK_COST = [1, .8, 2.2, 0, 0, 1.7, .85];   // how slow each is to cross (0:
 // what a region's kind of land does to the country's three fields, in spreads of each: [woods, rock, wet, ash, dry]
 const HBIO = { vale: [-.1, -.6, -.5, 0, 0], wood: [.9, -.4, -.2, 0, 0], moor: [-.9, .1, -.3, 0, .85], fen: [-.2, -.8, 1.1, 0, .12], crag: [-.3, 1.1, -.6, 0, .55], ash: [-.5, .3, -.3, 1, .3] };
 const HBIO_N = { vale: 'vale', wood: 'misty pinewood', moor: 'windswept moor', fen: 'cursed marsh', crag: 'ancient highlands', ash: 'ruined borderlands' };
-const HWOOD = .2, HROCK = 1.5, HMARSH = 1.3, HPOOL = 2, HCLIFF = 26;   // (HCLIFF: how tall a cliff's face is painted, in pixels)
+const HWOOD = .2, HROCK = 1.5, HMARSH = 1.3, HPOOL = 2;
 const HC = { key: null, cv: 1, glades: [], sanct: null, x0: 0, y0: 0, W: HREG.cols * HREG.w, H: HREG.rows * HREG.h, tw: 0, th: 0, k: null, sol: null, gt: null, ok: null, fw: null, fh: null, fm: null, fa: null, fd: null, rd: null, wt: null, dw: 0, dh: 0, regs: [], sites: [], nodes: [], roads: [], rivers: [], blocks: [], gates: {}, bgrid: new Map(), chunks: new Map(), things: new Map(), map: null, mapKey: '', lit: -1, use: 0, painted: 0, rows: 0 };
 // how big the country of a world is, by the version it was begun with (BALANCE_CONFIG.world.grids): set before the world's
 // town is read, since some of what is kept with it is measured in regions
@@ -33363,7 +33439,7 @@ function hDepthAt(x, y) {
   return max(wtv < 128 ? (128 - wtv) / 5 : 0, pool > 0 ? pool * HPOOLD : 0);
 }
 // whether a point is bare rock, as the painter has it: high ground, off the roads, out of the water, outside every place
-// (off the bottom of the country it is: no cliff is painted there)
+// (off the bottom of the country it is as well)
 function hRockPx(lx, ly, sites) {
   const C = HC; if (ly >= C.H) return true; if (hFh(lx, ly) <= HROCK || hMapAt(C.rd, lx, ly) <= 176 || hMapAt(C.wt, lx, ly) < 150) return false;
   for (const s of sites) { const dx = lx + C.x0 - s.x, dy = ly + C.y0 - s.y; if (dx * dx + dy * dy < s.r * s.r) return false; } return true;
@@ -33425,10 +33501,10 @@ function hCountryMake() {
   for (let j = 0; j <= th; j++) for (let i = 0; i <= tw; i++) { const o = j * LW + i, lx = i * 16, ly = j * 16; fw[o] = fbm(lx * .0042 + s[0], ly * .0042 + s[1], 3); fh[o] = fbm(lx * .0034 + s[2], ly * .0034 + s[3], 3); fm[o] = fbm(lx * .0046 + s[4], ly * .0046 + s[5], 2); }
   for (const f of [fw, fh, fm]) { let m = 0, v = 0; for (let i = 0; i < N; i++) m += f[i]; m /= N; for (let i = 0; i < N; i++) v += (f[i] - m) * (f[i] - m); const sd = sqrt(v / N) || 1; for (let i = 0; i < N; i++) f[i] = (f[i] - m) / sd; }
   hBlazeAt(.34);   // (how far it has come, for the fire that burns meanwhile, here and below: 99-blaze.js)
-  const B = C.regs.map(r => HBIO[r.bio]), edge = t => { const q = clamp((t - .5) * 3 + .5, 0, 1); return q * q * (3 - 2 * q); };
+  const B = C.regs.map(r => HBIO[r.bio]), edge = t => { const q = clamp((t - .5) * 3 + .5, 0, 1); return q * q * (3 - 2 * q); }, lie = C.cv > 3 ? hLandsLie(B) : null;   // (lie: the lands of a country whose roads wander keep to no squares, 10-roads.js)
   for (let j = 0; j <= th; j++) for (let i = 0; i <= tw; i++) {
     const o = j * LW + i, lx = i * 16, ly = j * 16, u = lx / HREG.w - .5, v = ly / HREG.h - .5, i0 = clamp(floor(u), 0, HREG.cols - 2), j0 = clamp(floor(v), 0, HREG.rows - 2), sx = edge(clamp(u - i0, 0, 1)), sy = edge(clamp(v - j0, 0, 1));
-    const q = j0 * HREG.cols + i0, b00 = B[q], b10 = B[q + 1], b01 = B[q + HREG.cols], b11 = B[q + HREG.cols + 1], mix = k => lerp(lerp(b00[k], b10[k], sx), lerp(b01[k], b11[k], sx), sy);
+    const q = j0 * HREG.cols + i0, b00 = B[q], b10 = B[q + 1], b01 = B[q + HREG.cols], b11 = B[q + HREG.cols + 1], own = lie && lie(lx, ly), mix = k => own ? own[k] : lerp(lerp(b00[k], b10[k], sx), lerp(b01[k], b11[k], sx), sy);
     // (around the town the land is kind: no crag, no fen, and the wood stands close)
     const m = hSm(520, 1000, hypot(lx - mx, (ly - my) * 1.6));
     fw[o] += mix(0) + (1 - m) * .5; fh[o] = lerp(-1, fh[o] + mix(1), m); fm[o] = lerp(-1, fm[o] + mix(2), m); fa[o] = round(clamp(mix(3), 0, 1) * 255); fd[o] = round(clamp(mix(4), 0, 1) * 255);
@@ -33438,41 +33514,51 @@ function hCountryMake() {
   const dw = C.dw = W >> 2, dh = C.dh = H >> 2; C.wt = new Uint8Array(dw * dh).fill(255); C.rd = new Uint8Array(dw * dh).fill(255); C.rivers = []; C.roads = []; C.brT = null;
   const sg = R() < .5 ? 1 : -1, RV = (WB.riverAt[C.cv] || WB.riverAt[2]).slice(0, V2 ? WB.rivers : 2).map(([at, more, amp], i) => [mx + (i & 1 ? -sg : sg) * (at + R() * more), amp]);
   for (const [bx, amp] of RV) { const p1 = R() * 6, p2 = R() * 6, pts = []; for (let y = -24; y <= H + 24; y += 4) { const x = bx + sin(y * .0031 + p1) * amp + sin(y * .0083 + p2) * 55; if (((y + 24) / 4) % 8 === 0) pts.push([x + C.x0, y + C.y0]); hStamp(C.wt, x, y, 14 + sin(y * .011 + p1) * 3); } C.rivers.push(pts); }
+  C.masses = []; if (C.cv > 3) hMassesMake(LW);   // (where the mountains of a new country lie: clear of the rivers, and before the roads, which go round them. 66-mountains.js)
   const road = (ax, ay, bx, by, hw, wob) => {
     const d = hypot(bx - ax, by - ay) || 1, n = ceil(d / 3), nx = -(by - ay) / d, ny = (bx - ax) / d, ph = R() * 90, pts = [];
     for (let k = 0; k <= n; k++) { const t = k / n, o = sin(t * PI) * wob * (fbm(t * 3.1 + ph, ph * 1.7, 2) - .5) * 2.6, x = lerp(ax, bx, t) + nx * o, y = lerp(ay, by, t) + ny * o; hStamp(C.rd, x, y, hw); if (k % 8 === 0 || k === n) pts.push([x + C.x0, y + C.y0]); }
     C.roads.push({ pts, hw });
   };
-  const nd = (i, j) => { const r = C.regs[j * HREG.cols + i]; return [r.cx - C.x0, r.cy - C.y0]; };
-  for (let j = 0; j < HREG.rows; j++) {
+  const nd = (i, j) => { const r = C.regs[j * HREG.cols + i]; return [r.cx - C.x0, r.cy - C.y0]; }, ROAM = C.cv > 3; let net = null;   // (ROAM: a country whose roads wander, laid once its main places are known, below; net: what hRoadsMake gives back, 10-roads.js)
+  if (!ROAM) for (let j = 0; j < HREG.rows; j++) {
     const hw = j === hj ? 10 : 6;
     for (let i = 0; i < HREG.cols - 1; i++) { let a = nd(i, j), b = nd(i + 1, j); if (j === hj && i === hi - 1) b = [mx - 800, my]; if (j === hj && i === hi) a = [mx + 800, my]; road(a[0], a[1], b[0], b[1], hw, 110); }
     const a = nd(0, j), b = nd(HREG.cols - 1, j); road(-30, a[1] + (R() - .5) * 80, a[0], a[1], hw, 40); road(b[0], b[1], W + 30, b[1] + (R() - .5) * 80, hw, 40);
   }
   road(mx - 800, my, mx + 800, my, 10, 0); hBlazeAt(.5);
-  for (let i = 0; i < HREG.cols; i++) for (let j = 0; j < HREG.rows - 1; j++) { let a = nd(i, j), b = nd(i, j + 1); if (i === hi && j === hj - 1) b = [mx - 640, my]; if (i === hi && j === hj) a = [mx + 640, my]; road(a[0], a[1], b[0], b[1], 6, 90); }
+  if (!ROAM) for (let i = 0; i < HREG.cols; i++) for (let j = 0; j < HREG.rows - 1; j++) { let a = nd(i, j), b = nd(i, j + 1); if (i === hi && j === hj - 1) b = [mx - 640, my]; if (i === hi && j === hj) a = [mx + 640, my]; road(a[0], a[1], b[0], b[1], 6, 90); }
   // the places of the country: one at the heart of each region, by its crossroads, and others off in its corners
   C.sites = [];
   const wet = (x, y) => hMapAt(C.wt, x - C.x0, y - C.y0) < 200, site = (reg, kind, x, y, lv, main) => { const st = { id: C.sites.length, reg: reg.id, kind, x: round(x), y: round(y), r: HSITE_R[kind], lv, main: main ? 1 : 0, seed: (R() * 1e6) | 0 }; C.sites.push(st); return st; };
   // (in the square country's home vale the room past the town is in its corners: looked for nearer its edges, and longer)
-  const spot = (reg, far) => { const h = SQ && reg.home, ex = h ? 100 : 170, ey = h ? 100 : 150; for (let k = 0; k < (h ? 160 : 60); k++) { const x = reg.x + ex + R() * (HREG.w - ex * 2), y = reg.y + ey + R() * (HREG.h - ey * 2); if (wet(x, y) || hInTown(x - hMid(), y)) continue; if (hypot(x - hMid(), y - 184) < far) continue; if (C.sites.some(q => hypot(q.x - x, q.y - y) < 300)) continue; return [x, y]; } return null; };
+  const spot = (reg, far) => { const h = SQ && reg.home, ex = h ? 100 : 170, ey = h ? 100 : 150; for (let k = 0; k < (net ? 400 : h ? 160 : 60); k++) { const x = reg.x + ex + R() * (HREG.w - ex * 2), y = reg.y + ey + R() * (HREG.h - ey * 2); if (wet(x, y) || hInTown(x - hMid(), y)) continue; if (hypot(x - hMid(), y - 184) < far) continue; if (C.sites.some(q => hypot(q.x - x, q.y - y) < (net && k > 200 ? 215 : 300))) continue; if (net && !net.room(x, y, k < 100)) continue; return [x, y]; } return null; };
   const holds = V2 ? WB.halls.map(rg => hShuffle(C.regs.filter(r => r.ring === rg && r.bio !== 'ash'), R)[0].id)
     : hShuffle(C.regs.filter(r => r.ring === 2 && r.bio !== 'ash'), R).slice(0, 2).map(r => r.id); if (!V2) holds.push(hShuffle(C.regs.filter(r => r.ring === 1), R)[0].id);
-  for (const reg of C.regs) {
-    if (reg.home) { for (const kind of ['den', 'ruin', 'barrow']) { const p = spot(reg, kind === 'ruin' ? 420 : 560); if (p) site(reg, kind, p[0], p[1], 1); } continue; }
+  // (the main place of a region, by its heart)
+  const first = reg => {
     const ang = R() * 6.283, cx = reg.cx + cos(ang) * 96, cy = reg.cy + sin(ang) * 96, lv = reg.ring + (R() < .35 ? 1 : 0);
     const main = holds.includes(reg.id) ? 'hold' : reg.bio === 'ash' ? 'barrow' : reg.bio === 'crag' ? (R() < .6 ? 'mine' : 'den') : reg.bio === 'fen' ? (R() < .5 ? 'barrow' : 'den') : R() < .55 ? 'camp' : R() < .5 ? 'den' : 'barrow';
     site(reg, main, cx, cy, main === 'hold' ? min(3, reg.ring) : reg.bio === 'ash' ? 3 + (reg.ring > 2 ? 1 : 0) : lv, 1);
-    for (const kind of hShuffle(['den', 'ruin', 'barrow', 'grove', 'ruin', 'den'], R).slice(0, 2)) { const p = spot(reg, 0); if (p) site(reg, reg.bio === 'ash' && kind === 'den' ? 'barrow' : kind, p[0], p[1], reg.ring); }
-  }
+  };
   // (a country with fewer than two outlaws' camps has nearly nobody on its roads to fear and little on the war table to
   // raid or burn: the den or barrow at the heart of a stretch of wood or moor, the nearest home first, is made one, and
   // only then one in fen or crag, until there are two; most countries have that already and are left just as they were)
-  { const soft = s => C.regs[s.reg].bio === 'wood' || C.regs[s.reg].bio === 'moor' ? 0 : 1;
+  const camps = () => {
+    const soft = s => C.regs[s.reg].bio === 'wood' || C.regs[s.reg].bio === 'moor' ? 0 : 1;
     const can = C.sites.filter(s => s.main && (s.kind === 'den' || s.kind === 'barrow') && C.regs[s.reg].bio !== 'ash').sort((a, b) => soft(a) - soft(b) || C.regs[a.reg].ring - C.regs[b.reg].ring || a.id - b.id);
-    for (let k = 2 - C.sites.filter(s => s.kind === 'camp').length, i = 0; k > 0 && i < can.length; k--, i++) { can[i].kind = 'camp'; can[i].r = HSITE_R.camp; } }
+    for (let k = 2 - C.sites.filter(s => s.kind === 'camp').length, i = 0; k > 0 && i < can.length; k--, i++) { can[i].kind = 'camp'; can[i].r = HSITE_R.camp; }
+  };
+  // (where the roads wander, the main places come first: the roads are laid to them and round them, and the rest beside the roads)
+  if (ROAM) { for (const reg of C.regs) if (!reg.home) first(reg); camps(); net = hRoadsMake(); }
+  for (const reg of C.regs) {
+    if (reg.home) { for (const kind of ['den', 'ruin', 'barrow']) { const p = spot(reg, kind === 'ruin' ? 420 : 560); if (p) site(reg, kind, p[0], p[1], 1); } continue; }
+    if (!ROAM) first(reg);
+    for (const kind of hShuffle(['den', 'ruin', 'barrow', 'grove', 'ruin', 'den'], R).slice(0, 2)) { const p = spot(reg, 0); if (p) site(reg, reg.bio === 'ash' && kind === 'den' ? 'barrow' : kind, p[0], p[1], reg.ring); }
+  }
+  if (!ROAM) camps();
   // a track leads to every place that is not on a road already
-  for (const st of C.sites) { const reg = C.regs[st.reg]; if (st.main) continue; if (reg.home) road(st.x - C.x0, st.y - C.y0, mx + (st.x < hMid() ? -700 : 700), my, 4, 60); else road(st.x - C.x0, st.y - C.y0, reg.cx - C.x0, reg.cy - C.y0, 4, 60); }
+  if (net) net.tracks(); else for (const st of C.sites) { const reg = C.regs[st.reg]; if (st.main) continue; if (reg.home) road(st.x - C.x0, st.y - C.y0, mx + (st.x < hMid() ? -700 : 700), my, 4, 60); else road(st.x - C.x0, st.y - C.y0, reg.cx - C.x0, reg.cy - C.y0, 4, 60); }
   if (lakes) hLakesMake(LW, th); hBlazeAt(.56);   // (a new town's lakes: 66-lands.js)
   // what each tile is
   C.k = new Uint8Array(tw * th); C.sol = new Uint8Array(tw * th); C.gt = new Uint8Array(tw * th); C.ok = new Uint8Array(tw * th);
@@ -33553,7 +33639,7 @@ function hLandJoin(land) {
 }
 // Every place can be walked to. Its track is a narrow one, and where it went over rock or a pool on a slant, its squares
 // could touch at their corners alone, which nobody can walk through: about one place in two thousand was shut in so.
-// The track of such a place is made a little wider, all the way to the crossroads it comes from
+// The track of such a place is made a little wider, all the way to the road it comes from
 function hTracksJoin() {
   const C = HC, tw = C.tw, th = C.th, land = [];
   const shut = C.sites.filter(s => { const o = hTileOf(s.x, s.y); for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (C.ok[o + j * tw + i]) return false; return true; });
@@ -33572,7 +33658,7 @@ function hCountryShape(LW, th) {
   const C = HC, R = mulberry32((SEED ^ 0x52494447) | 0), Q = BALANCE_CONFIG.world, RG = Q.ridges, GL = Q.glades, fh = C.fh, fw = C.fw, fm = C.fm, mx = C.W / 2, my = C.H / 2;
   const bump = (cx, cy, r, f) => { const i0 = max(0, floor((cx - r) / 16)), i1 = min(LW - 1, ceil((cx + r) / 16)), j0 = max(0, floor((cy - r) / 16)), j1 = min(th, ceil((cy + r) / 16)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) f(j * LW + i, hypot(i * 16 - cx, j * 16 - cy)); };
   for (const reg of C.regs) {
-    if (reg.home) continue; const x0 = reg.x - C.x0, y0 = reg.y - C.y0, n = reg.bio === 'crag' ? RG.crag : reg.ring >= 2 ? RG[reg.bio] | 0 : 0;
+    if (reg.home) continue; const x0 = reg.x - C.x0, y0 = reg.y - C.y0, n = C.cv > 3 ? 0 : reg.bio === 'crag' ? RG.crag : reg.ring >= 2 ? RG[reg.bio] | 0 : 0;   // (none in a country of the fourth kind: 66-mountains.js hMassesMake)
     // a ridge: a few legs, turning a little at each, highest along its middle and tapering to its two ends, its width
     // swelling and narrowing as it goes. Its spine stands at rise however low the land about it lies (so that it is one
     // unbroken wall of rock, with a cliff along its foot), and lifts the ground about it a little as well
@@ -33794,12 +33880,7 @@ function hThings(cx, cy) {
       const g3 = h3 / SP.things;   // (room to breathe: less of everything on open grass, in the same shares)
       if (HF_a > .5) { if (g3 < .035) put('wild', 0); else if (g3 < .07) put('wild', 9); else if (g3 < .1) put('tree', 4); }
       else if (g3 < .012) put('wild', HF_d > .5 ? 3 : 2); else if (g3 < .05) put('tree', 2); else if (g3 < .075) put('tree', 4); else if (g3 < .11 && HF_d < .5) put('wild', 8); else if (g3 < .13 && HF_d > .5) put('wild', 10);
-    } else if (k === HK.rock) {
-      // (the cliff's face is painted on the ground: on a tile whose lower edge is the face nothing stands; on the high
-      // ground above it a boulder here and there, loose stones, a wind-bent pine where the land is not ashen)
-      if (ty + 1 < C.th && C.k[(ty + 1) * C.tw + tx] !== HK.rock) continue; hFields(lx, ly);
-      if (h3 < .14) put('wild', 6); else if (h3 < .27) put('wild', 7, h3 * 10 - 5, 2); else if (h3 > .95 && HF_a < .5) put('wild', 3, 0, 0, ((h4 * 997) | 0) % 37);
-    }
+    }   // (nothing of its own stands on rock: the mountains do, 66-mountains.js)
     else if (k === HK.marsh) { if (h3 < .55) put('wild', 11); if (h3 > .93) put('wild', 1); }
   }
   for (const b of hBridgePosts()) { const bx = b[1] - C.x0, by = b[0] - C.y0; if (bx >= x0 && bx < x0 + 256 && by >= y0 && by < y0 + 256) list.push(b); }
@@ -33851,9 +33932,8 @@ function hChunkNew(cx, cy) {
   for (let x = 0; x < S; x++) { const e = hPlanEdge(X0 + x - mid, lit); eN[x] = e[0]; eS[x] = e[1]; eC[x] = e[2]; }
   const ch = { cv: m[0], g: m[1], img: m[1].createImageData(S, S), row: 0, N, eN, eS, eC, use: C.use, x0: X0, y0: Y0, x1: X0 + S, y1: Y0 + S, cx, cy, sites: (C.wildG ? C.sites.concat(C.wildG) : C.sites).filter(s => s.x - C.x0 > X0 - s.r && s.x - C.x0 < X0 + S + s.r && s.y - C.y0 > Y0 - s.r && s.y - C.y0 < Y0 + S + s.r),
     tb: hBridgePosts().tb.filter(b => b[2] > X0 + C.x0 && b[0] < X0 + S + C.x0 && b[3] > Y0 + C.y0 && b[1] < Y0 + S + C.y0),   // (tb: the footbridges of timber here)
-    // and, for each column, what the painter knows of the rock: whether each of the six rows above was rock (a bit
-    // each, the last row lowest), how far down the rock is known to go on unbroken, and where it was found to end
-    up: new Uint8Array(S), vr: new Int32Array(S).fill(-1), nr: new Int32Array(S) };
+    // and, for each column, whether each of the six rows above was rock (a bit each, the last row lowest)
+    up: new Uint8Array(S) };
   ch.rim = ch.sites.filter(s => !hInTown(s.x - hMid(), s.y));   // (those that lie outside the town's ground, and may reach over its edge)
   for (let x = 0; x < S; x++) for (let d = 6; d >= 1; d--) ch.up[x] = (ch.up[x] << 1) | (Y0 - d >= 0 && hRockPx(X0 + x, Y0 - d, ch.sites) ? 1 : 0);
   ch.trl = hTrailIn(X0, Y0, S);
@@ -33868,7 +33948,7 @@ const HSEAM = 120;   // (how far in from the edge of the town's ground its grass
 // grass's grain calmed (BALANCE_CONFIG.space.jitter) a step every 4 pixels would show as blocks
 function hNoiseAt(N, NW, x, y) { const i = x >> 2, j = y >> 2, fx = (x & 3) / 4, fy = (y & 3) / 4, o = j * NW + i, a = N[o], b = N[o + 1], c = N[o + NW], d = N[o + NW + 1]; return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; }
 function hChunkRows(ch, rows) {
-  const C = HC, S = 256, a = ch.img.data, X0 = ch.x0, Y0 = ch.y0, mid = C.W / 2, N = ch.N, NW = (S >> 2) + 1, eN = ch.eN, eS = ch.eS, eC = ch.eC, sites = ch.sites, y1 = min(S, ch.row + rows), up = ch.up, vr = ch.vr, nr = ch.nr;
+  const C = HC, S = 256, a = ch.img.data, X0 = ch.x0, Y0 = ch.y0, mid = C.W / 2, N = ch.N, NW = (S >> 2) + 1, eN = ch.eN, eS = ch.eS, eC = ch.eC, sites = ch.sites, y1 = min(S, ch.row + rows), up = ch.up;
   // (room to breathe: the grass in calm patches, with few specks, flowers and tufts on it: BALANCE_CONFIG.space)
   const SPC = BALANCE_CONFIG.space, JIT = SPC.jitter, SPK = SPC.speck, FLW = 1 - SPC.flower, TUF = 1 - SPC.tuft;
   if (!HGP) { const P = HGROUND; HGP = { GR: P.GR.map(hRgb), HE: P.HE.map(hRgb), AS: P.AS.map(hRgb), MR: P.MR.map(hRgb), WA: P.WA.map(hRgb), FL: P.FL.map(hRgb), DR: HPAL.dirt.map(hRgb), ST: HPAL.stone.map(hRgb), WD: HPAL.wood.map(hRgb) }; }
@@ -33919,19 +33999,9 @@ function hChunkRows(ch, rows) {
         else if (wtv < 150 + sp * 14 || pool > -.09 - sp * .05) c = sp < .3 ? DR[3] : sp < .55 ? DR[4] : MR[4];   // the bank
         else if (hBareAt(sd, n, sp)) c = HF_a > .5 ? AS[sp < .5 ? 1 : 2] : DR[n + (sp - .5) * .5 > .55 ? 3 : 2];   // a place's trodden ground
         else if (HF_h > HROCK + (sp - .5) * .05 && rdv > 176 && !(st && sd < 1)) {
-          // bare rock. Over its lower edge, its face: the brow catching the light, then the stone falling away in streaks,
-          // darker to its foot. Above that its top, weathered, moss on it where the land is damp, its back edge lit
-          const fx = hh(lx >> 3, (ly >> 3) + ((lx >> 3) & 1), 5), near = HF_h - HROCK < .5 || rdv < 250 || wtv < 200 || (st && sd < 1.5); let dd = 0; rk = true;
-          // (how far down to its edge: known already, or looked for past where the rock is known to go on)
-          if (near) { if (nr[x] > ly) dd = nr[x] - ly; else { nr[x] = 0; for (let yy = max(ly + 1, vr[x] + 1); yy <= ly + HCLIFF; yy++) { if (!hRockPx(lx, yy, sites)) { nr[x] = yy; break; } vr[x] = yy; } dd = nr[x] ? nr[x] - ly : 0; } if (dd > HCLIFF) dd = 0; }
-          if (dd) {
-            const col = hh(lx >> 1, ly >> 4, 77); c = dd >= HCLIFF - 1 ? ST[5] : dd >= HCLIFF - 3 ? ST[4] : ST[col < .3 ? 1 : col < .78 ? 2 : 3];
-            if (dd < HCLIFF - 3) { if (dd < HCLIFF * .3) c = ST[col < .78 ? 1 : 2]; else if ((ly + ((col * 5) | 0)) % 6 === 0 && col > .45) c = ST[3]; if (sp > .985) c = ST[0]; }
-          } else {
-            const t = n + (sp - .5) * .3 + (fx - .5) * .16; c = ST[t < .36 ? 2 : t < .62 ? 3 : 4]; if (sp > .965) c = ST[5]; else if (((lx + ly * 2) % 13 === 0) && fx > .55) c = ST[2];
-            if (HF_a < .4 && HF_d < .6 && n + (hh(lx >> 1, ly >> 1, 23) - .5) * .2 > .64) c = MR[sp < .5 ? 3 : 4];
-            if (near && !(up[x] & 2)) c = ST[5];
-          }
+          // bare rock: broken stone, and little of it is seen, for a mountain stands on it (66-mountains.js): a rim along its
+          // foot, and what shows of it while the mountain thins out about the warden
+          const t = n + (sp - .5) * .3 + (hh(lx >> 2, (ly >> 2) + ((lx >> 2) & 1), 5) - .5) * .22; rk = true; c = ST[t < .4 ? 1 : t < .66 ? 2 : 3]; if (sp > .97) c = ST[4]; else if (sp < .04) c = ST[0];
         }
         else if (HF_m > HMARSH + (sp - .5) * .1 && !(st && sd < .82 + n * .36 + (sp - .5) * .16)) { const t = n + (sp - .5) * .3; c = MR[t < .34 ? 0 : t < .48 ? 1 : t < .6 ? 2 : t < .74 ? 3 : 4]; if (hh(lx >> 2, ly >> 2, 9) > .87) c = MR[5]; }
         else {
@@ -33986,6 +34056,211 @@ function hCountryMap() {
   }
   g.putImageData(img, 0, 0); C.map = m[0]; return C.map;
 }
+
+// ============================================================
+//  THE HEARTH: roads that wander.
+//  In the older countries the middle of each region is joined to the next by a road, across and down, and from above the
+//  roads are a net drawn with a ruler. From the fourth kind of country on (HC.cv 4) they are laid the way roads come to
+//  be: first the old road, out of the two ends of the street, by a heart in each column of regions and off over the
+//  country's edge; then from every other heart, the nearest first, the easiest way over the ground to whatever road is
+//  there already. So they fork, lean toward home, go round high ground and standing water, come together at the bridges,
+//  and end at the places they were made for. Then a few more are trodden where the way round was long, and a few go off
+//  over the edge. Where the easy ground lies is each world's own, and so is how much there is of each.
+//    hRoadsMake   seats the hearts of the regions and the main place by each, lays the roads, and gives back what is
+//                 needed for the other places: { room, tracks }   (10-country.js hCountryMake asks, once the land and
+//                 the rivers are there)
+//  What holds because of the way it is done:
+//    every heart is on a road and every road comes to the street, for each is led to one that is there already;
+//    a way is always found: ground that should be left alone is dear, and nothing is shut but the country's rim;
+//    a river is crossed at a bridge, square to the stream and straight, and nowhere else;
+//    the same seed gives the same roads in everybody's game: what a cell costs is a whole number, so that the last bit of
+//    somebody's sine cannot send a road another way.
+//  x and y in here are the country's own pixels, measured from its top left corner.
+// ============================================================
+function hRoadsMake() {
+  const C = HC, B = BALANCE_CONFIG.world.roads, R = mulberry32((SEED ^ 0x524f4144) | 0), W = C.W, H = C.H, X0 = C.x0, Y0 = C.y0, mx = W / 2, my = H / 2 + .5, hi = (HREG.cols - 1) >> 1, hj = (HREG.rows - 1) >> 1, some = q => q[0] + R() * (q[1] - q[0]);
+  // the rivers: how far across each runs at a height, how it leans there, and how far a point is from the nearest one's middle
+  const RV = C.rivers.map(P => y => { const k = clamp((y + 24) / 32, 0, P.length - 1.001), i = k | 0; return lerp(P[i][0], P[i + 1][0], k - i) - X0; }), lean = (f, y) => (f(y + 24) - f(y - 24)) / 48;
+  const river = (x, y) => { let d = 1e9; for (const f of RV) { const e = abs(x - f(y)); if (e > 260) continue; const s = lean(f, y); d = min(d, e / sqrt(1 + s * s)); } return d; };
+
+  // ---- the heart of each region, and its main place beside it ----
+  // on dry, level ground, clear of the rivers and of one another. A walled place lies to the north of its heart, a little to
+  // one side, so that its gate looks down on the road; any other lies on whichever side it fell. The best of some tries,
+  // the first good one if there is one
+  const bad = (x, y) => { const w = hFm(x, y); return max(0, w - HPOOL + .25) * 8 + max(0, w - 1.1) * .3 + max(0, hFh(x, y) - 1.2) * 2; }, seats = [];   // (water worst, marsh hardly)
+  for (const s of C.sites) {
+    const reg = C.regs[s.reg], t = hCastleTier(s), T = t ? HCT[t === 'fortress' && reg.ring >= 3 ? 'grand' : t] : null, x0 = reg.x - X0, y0 = reg.y - Y0, m = B.inset, sd = reg.ring === 1 && reg.j === hj ? reg.i - hi : 0; let best = null, bv = 1e9;
+    for (let k = 0; k < (T ? 240 : 120) && bv > 0; k++) {
+      const x = sd ? x0 + HREG.w / 2 + sd * R() * (HREG.w / 2 - m) : x0 + m + R() * (HREG.w - m * 2), y = y0 + m + R() * (HREG.h - m * 2), a = R() * TAU, d = s.r + some(B.main);   // (sd: the two on the town's own road lie only further out, as they always did)
+      const px = T ? x + (R() - .5) * T.H : x + cos(a) * d, py = T ? y - T.S - 48 - some(B.gate) : y + sin(a) * d, b = T ? [px - T.H - 54, py + T.N - 54, px + T.H + 54, py + T.S + 44] : [px - s.r, py - s.r, px + s.r, py + s.r];
+      let v = bad(x, y) * 3 + (max(0, 140 - river(x, y)) + max(0, B.home - hypot(x - mx, y - my)) + max(0, B.home - 60 - hypot(px - mx, py - my)) + max(0, 40 - b[0], 40 - b[1], b[2] - W + 40, b[3] - H + 40)) / 9;
+      for (let q = 0; q < 25 && v < bv; q++) { const qx = lerp(b[0], b[2], (q % 5) / 4), qy = lerp(b[1], b[3], floor(q / 5) / 4); v += bad(qx, qy) + max(0, 80 - river(qx, qy)) / 9; }
+      for (const q of seats) v += max(0, B.apart - hypot(q.x - x, q.y - y)) / 90 + (b[0] < q.b[2] + 40 && b[2] > q.b[0] - 40 && b[1] < q.b[3] + 40 && b[3] > q.b[1] - 40 ? 3 : 0);
+      if (v < bv) { bv = v; best = { x, y, px, py, b, r: T ? 0 : s.r, T }; }
+    }
+    seats.push(best); reg.cx = round(best.x + X0); reg.cy = round(best.y + Y0); s.x = round(best.px + X0); s.y = round(best.py + Y0);
+  }
+  C.walls = seats.filter(q => q.T).map(q => [q.px + X0 - q.T.H - 16, q.py + Y0 + q.T.N - 16, q.px + X0 + q.T.H + 16, q.py + Y0 + q.T.S + 44]);   // (the ground 41-castles.js hCastleSpot wants for each: hWallsNear)
+
+  // ---- the lattice: its cells, and what each costs to lay a road over (10: the best there is; 0: shut) ----
+  // (each cell's middle lies a little way off from where a ruler would put it, so that the straightest way over them bends)
+  const g = B.cell, gw = ceil(W / g), gh = ceil(H / g), N = gw * gh, c = new Uint16Array(N), CX = new Float64Array(N), CY = new Float64Array(N), side = new Uint8Array(N), n0 = [0, 0, 0, 0, 0, 0, 0, 0].map(() => R() * 900), big = some(B.big);
+  const rim = (x, y) => min(x, y, W - x, H - y);
+  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { const o = j * gw + i, x = (i + .5) * g, y = (j + .5) * g, a = B.bend[0] * min(1, rim(x, y) / 200), z = B.bend[1]; CX[o] = x + (vnoise(x * z + n0[4], y * z + n0[5]) - .5) * a; CY[o] = y + (vnoise(x * z + n0[6], y * z + n0[7]) - .5) * a; }
+  // (the nearest cell to a point, on the point's own side of the rivers; any: a place's ground will do)
+  const cell = (x, y, any) => { const i = floor(x / g), j = floor(y / g); let q = 0, b = -1, bd = 1e9; for (const f of RV) if (x > f(y)) q++; for (let v = clamp(j - 2, 1, gh - 2); v <= clamp(j + 2, 1, gh - 2); v++) for (let u = clamp(i - 2, 1, gw - 2); u <= clamp(i + 2, 1, gw - 2); u++) { const o = v * gw + u, dx = CX[o] - x, dy = CY[o] - y, d = dx * dx + dy * dy; if (d < bd && side[o] === q && (any || c[o] < B.shut)) { bd = d; b = o; } } return b < 0 && !any ? cell(x, y, 1) : b; };
+  for (let j = 1; j < gh - 1; j++) for (let i = 1; i < gw - 1; i++) {
+    const o = j * gw + i, x = CX[o], y = CY[o], h = hFh(x, y), w = hFm(x, y), d = river(x, y), vale = (f, k, m) => min(1, abs(fbm(x * f + n0[k], y * f + n0[k + 1], 2) - .5) * m);   // (vale: 0 along lines that wind over the country, as a valley does, more the further off them)
+    let v = 10 + B.wander * (vale(big, 0, 6) + .6 * vale(B.small, 2, 5));
+    v += (h > HROCK ? B.rock : max(0, h - .9) * B.rock * .4) + (w > HPOOL - .3 ? B.pool : w > HMARSH ? B.bank : 0) + (d < 100 ? B.bank : 0) + max(0, 1 - rim(x, y) / 200) * B.rock;
+    if (abs(x - mx) < B.town[0] && y - my > B.town[1] && y - my < B.town[2]) v += B.shut;
+    c[o] = round(v); if (d < 46) side[o] = 9; else for (const f of RV) if (x > f(y)) side[o]++;   // (side: how many rivers lie to the west of it; 9: it lies in one)
+  }
+  // (the ground of a place, which no road runs over: a ring of it, or the box its walls stand in)
+  const shut = q => { for (let j = max(1, floor(q.b[1] / g) - 2); j <= min(gh - 2, floor(q.b[3] / g) + 2); j++) for (let i = max(1, floor(q.b[0] / g) - 2); i <= min(gw - 2, floor(q.b[2] / g) + 2); i++) { const o = j * gw + i, x = CX[o], y = CY[o]; if (q.r ? hypot(x - q.px, y - q.py) < q.r + 24 : x > q.b[0] && x < q.b[2] && y > q.b[1] && y < q.b[3]) c[o] = max(c[o], B.shut); } };
+  for (const q of seats) shut(q);
+  // where the rivers can be crossed: every so often along each, where it runs straightest and most nearly north and the banks are good
+  const jump = new Map();
+  for (const f of RV) for (let y = 120 + R() * B.bridge[0]; y < H - 120; y += some(B.bridge)) {
+    let J = null, bv = 1e9; for (let k = -5; k <= 5; k++) { const Y = y + k * 22, s = lean(f, Y), u = sqrt(1 + s * s), X = f(Y), nx = 1 / u, ny = -s / u, a = cell(X - nx * 84, Y - ny * 84), b = cell(X + nx * 84, Y + ny * 84), v = round(abs(s) * 60 + abs(lean(f, Y + 40) - lean(f, Y - 40)) * 200) + c[a] + c[b]; if (v < bv) { bv = v; J = { x: X, y: Y, nx, ny, a, b, on: 0 }; } }
+    if (J && J.a !== J.b && bv < B.shut && !jump.has(J.a) && !jump.has(J.b)) { jump.set(J.a, J); jump.set(J.b, J); }
+  }
+  const over = (p, o) => { const J = jump.get(o); return J && (J.a === o ? J.b : J.a) === p ? J : null; };   // (the bridge between two cells, if there is one)
+
+  // ---- the easiest ways: a search outward over the cells, the cheapest to come to first ----
+  // net: the cells a road runs through; NX, NY: the point of it nearest the middle of each; far: how far that is from the fire
+  const net = new Uint8Array(N), far = new Int32Array(N), near = new Float64Array(N), NX = new Float64Array(N), NY = new Float64Array(N), D = new Int32Array(N), from = new Int32Array(N), run = new Int32Array(N), q = [], qk = []; let turn = 0, key = 0;
+  const put = (o, v, p) => { if (run[o] === turn && v >= D[o]) return; run[o] = turn; D[o] = v; from[o] = p; let i = q.length; q.push(o); qk.push(v); while (i) { const u = (i - 1) >> 1; if (qk[u] <= v) break; q[i] = q[u]; qk[i] = qk[u]; i = u; } q[i] = o; qk[i] = v; };
+  const get = () => { const top = q[0], o = q.pop(), k = qk.pop(), n = q.length; if (!n) { key = k; return o; } key = qk[0]; let i = 0; for (;;) { let u = i * 2 + 1; if (u >= n) break; if (u + 1 < n && qk[u + 1] < qk[u]) u++; if (qk[u] >= k) break; q[i] = q[u]; qk[i] = qk[u]; i = u; } q[i] = o; qk[i] = k; return top; };
+  const from0 = () => { turn++; q.length = qk.length = 0; }, trail = o => { const P = [o]; while (from[o] >= 0) P.push(o = from[o]); return P; };
+  // from one cell to another (to: -1, to the nearest road there is). sd: outward from the town, and never back toward it if
+  // that can be helped (the old road). go: along the roads there are where they serve, and never far aside (lim: the cells it keeps to)
+  const way = (at, to, sd, go) => {
+    from0(); put(at, 0, -1); const lim = go ? [min(at % gw, to % gw) - 14, min(floor(at / gw), floor(to / gw)) - 14, max(at % gw, to % gw) + 14, max(floor(at / gw), floor(to / gw)) + 14] : null;
+    while (q.length) {
+      const o = get(); if (key > D[o]) continue; if (o === to || (to < 0 && net[o] && o !== at)) return trail(o).reverse();
+      const J = jump.get(o), k0 = go && net[o] ? B.old : c[o], i = o % gw, j = (o - i) / gw, v = key;
+      for (let d = 0; d < 8; d++) { const x = HPF_DX[d], y = HPF_DY[d], p = o + x + y * gw; if (!c[p] || (lim && (i + x < lim[0] || i + x > lim[2] || j + y < lim[1] || j + y > lim[3]))) continue; put(p, v + (k0 + (go && net[p] ? B.old : c[p])) * (d < 4 ? 5 : 7) * (x * sd < 0 ? 4 : 1) + (side[p] === side[o] ? 0 : B.river), o); }
+      if (J) put(J.a === o ? J.b : J.a, v + (go && J.on ? B.old * 40 : B.cross), o);
+    }
+    return null;
+  };
+
+  // ---- a way made a line: points three pixels apart, from p to q exactly ----
+  // its corners worn round, then bent a little this way and that; over a river it is straight, and square to the stream
+  const worn = (Q, w) => { const n = Q.length, sx = [0], sy = [0]; for (let k = 0; k < n; k++) { sx.push(sx[k] + Q[k][0]); sy.push(sy[k] + Q[k][1]); } return Q.map((z, k) => { const r = min(w, k, n - 1 - k), m = 2 * r + 1; return [(sx[k + r + 1] - sx[k - r]) / m, (sy[k + r + 1] - sy[k - r]) / m]; }); };
+  const dots = L => { const Q = [L[0]]; for (let k = 1; k < L.length; k++) { const a = L[k - 1], b = L[k], n = max(1, round(hypot(b[0] - a[0], b[1] - a[1]) / 3)); for (let i = 1; i <= n; i++) Q.push([lerp(a[0], b[0], i / n), lerp(a[1], b[1], i / n)]); } return Q; };
+  const line = (P, p, e, wob) => {
+    const legs = [[p]]; let L = legs[0], out = [];
+    for (let k = 1; k < P.length; k++) {
+      const J = over(P[k - 1], P[k]), s = J && J.b === P[k] ? 1 : -1, z = t => [J.x + J.nx * s * t, J.y + J.ny * s * t], last = k === P.length - 1;
+      if (J) { J.on = 1; if (L.length > 1) { L.pop(); L.push(z(-112)); } L.push(z(-56)); legs.push(L = [z(56)]); if (!last) L.push(z(112)); } else if (!last) L.push([CX[P[k]], CY[P[k]]]);
+    }
+    L.push(e);
+    for (const l of legs) {
+      const S = worn(worn(dots(l), 13), 9), n = S.length, ph = R() * 900;
+      const Q = S.map((a, k) => { const u = S[max(0, k - 3)], v = S[min(n - 1, k + 3)], d = hypot(v[0] - u[0], v[1] - u[1]) || 1, o = (fbm(k * 3 * B.fine + ph, ph * 1.7, 2) - .5) * 2.6 * wob * min(1, k / 24, (n - 1 - k) / 24); return [a[0] - (v[1] - u[1]) / d * o, a[1] + (v[0] - u[0]) / d * o]; });
+      out = out.length ? out.concat(dots([out[out.length - 1], Q[0]]).slice(1, -1), Q) : Q;
+    }
+    return out;
+  };
+  // a line laid: drawn into the roads' map, and its cells made the network's (f, e: how far from the fire it begins and ends).
+  // Gives the cells that are new. (Not on a bridge: nothing joins a road there)
+  const mark = (x, y, f, add) => { if (river(x, y) < 46) return; const o = cell(x, y, 1); if (o < 0) return; const d = hypot(x - CX[o], y - CY[o]); if (net[o] && d >= near[o]) return; if (!net[o] && add) add.push(o); net[o] = 1; near[o] = d; NX[o] = x; NY[o] = y; far[o] = round(f); };
+  const lay = (Q, hw, f, e) => { const pts = [], n = Q.length - 1, add = []; Q.forEach(([x, y], k) => { hStamp(C.rd, x, y, hw); if (k % 8 === 0 || k === n) pts.push([x + X0, y + Y0]); if (k % 3 === 0 || k === n) mark(x, y, lerp(f, e, k / n), add); }); C.roads.push({ pts, hw }); return add; };
+
+  // (the road there is close by a cell, on its side of the rivers: the cell of it, or -1)
+  const beside = o => { if (net[o]) return o; let b = -1, bd = B.near; for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) { const p = o + u + v * gw; if (!net[p] || side[p] !== side[o]) continue; const d = hypot(NX[p] - CX[o], NY[p] - CY[o]); if (d < bd) { bd = d; b = p; } } return b; };
+  // (a way from where it leaves the roads there are for good: for as long as it would run close beside one, that one serves)
+  const off = P => { let s = P[0], n = 1; P.forEach((p, k) => { const z = beside(p); if (z >= 0) { s = z; n = z === p ? k + 1 : k; } }); return [s].concat(P.slice(n)); };
+  const ford = P => P.some((o, i) => i && side[o] !== side[P[i - 1]] && !over(P[i - 1], o));   // (whether it steps into a river away from its bridges)
+  // (where roads meet: C.forks, in the world's pixels. A shrine stands by one, 31-wild-places.js. The second road at a heart
+  // only leads on from it: with the third they meet there)
+  const heart = new Map(), met = new Set(), fork = o => { if (heart.has(o) && !met.has(o)) met.add(o); else C.forks.push([round(NX[o] + X0), round(NY[o] + Y0)]); }; C.forks = [];
+
+  // ---- the old road ----
+  // (the street is there already, 10-country.js: others may meet it at its two ends, past the town's ground)
+  for (let x = B.town[0]; x <= 800; x += 4) for (const sd of [-1, 1]) mark(mx + sd * x, my, x);
+  const old = new Set(), c1 = c.slice();
+  for (const sd of R() < .5 ? [-1, 1] : [1, -1]) {
+    let j = hj, P = [cell(mx + sd * 800, my), cell(mx + sd * 900, my)], last = null; const by = [], S = [];
+    // (a piece of it, on to a cell. The ground beside what there is of it is dear from then on, so that it leads on from a heart, and not back the way it came)
+    const on = e => { const A = way(P[P.length - 1], e, sd, 0).slice(1); P = P.concat(A); for (const p of A.slice(0, -3)) for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) { const z = p + u + v * gw; if (c[z]) c[z] = c1[z] + B.twice; } };
+    for (let i = hi + sd; i >= 0 && i < HREG.cols; i += sd) { if (last) j = clamp(j + floor(R() * 3) - 1, 0, HREG.rows - 1); last = C.regs[j * HREG.cols + i]; on(cell(last.cx - X0, last.cy - Y0)); by.push(last); old.add(last.id); }
+    const y = clamp(last.cy - Y0 + (R() - .5) * 700, 300, H - 300), e = cell(sd < 0 ? 0 : W, y); on(e);
+    for (const p of P.concat(e)) if (S.length > 1 && S[S.length - 2] === p) S.pop(); else S.push(p);   // (up to a heart and back by the same way: it goes straight on)
+    const Q = line(S, [mx + sd * 800, my], [sd < 0 ? -30 : W + 30, y], B.wob); lay(Q, 10, 800, 800 + Q.length * 3);
+    // (a heart it passes close by goes to where the road is; one that it leaves further to one side is joined to it below, as every other is)
+    for (const reg of by) { let b = Q[0], bd = 1e9; for (const z of Q) { const d = hypot(z[0] + X0 - reg.cx, z[1] + Y0 - reg.cy); if (d < bd) { bd = d; b = z; } } if (bd > B.near) { old.delete(reg.id); continue; } reg.cx = round(b[0] + X0); reg.cy = round(b[1] + Y0); const o = cell(b[0], b[1]); heart.set(o, reg); met.add(o); }
+  }
+  c.set(c1);
+  // ---- from every other heart to the roads there are ----
+  // One search outward from all of them at once: the heart it comes to first is joined, by the way it came; that road is
+  // then one more to set out from, and so on. A road that sets out from a heart is cheaper than one that forks off between
+  // two (B.fork), and one near home than one far out (B.lean)
+  const want = new Map(); for (const reg of C.regs) if (!reg.home && !old.has(reg.id)) want.set(cell(reg.cx - X0, reg.cy - Y0), reg);
+  const out0 = o => { run[o] = 0; put(o, round(far[o] * B.lean) + (heart.has(o) ? 0 : B.fork), -1); };
+  from0(); for (let o = 0; o < N; o++) if (net[o]) out0(o);
+  while (want.size && q.length) {
+    const o = get(); if (key > D[o]) continue; const reg = want.get(o), v = key;
+    if (reg) {
+      let b = beside(o); want.delete(o);
+      if (b >= 0) { reg.cx = round(NX[b] + X0); reg.cy = round(NY[b] + Y0); met.add(b); }   // (a road runs by it: it is on that)
+      else { const S = off(trail(o).reverse()), s = S[0], Q = line(S, [NX[s], NY[s]], [reg.cx - X0, reg.cy - Y0], B.wob); fork(s); for (const a of lay(Q, 6, far[s], far[s] + Q.length * 3)) out0(a); b = o; }
+      heart.set(b, reg); out0(b); continue;
+    }
+    for (let d = 0; d < 8; d++) { const p = o + HPF_DX[d] + HPF_DY[d] * gw; if (c[p] && !net[p]) put(p, v + (c[o] + c[p]) * (d < 4 ? 5 : 7) + (side[p] === side[o] ? 0 : B.river), o); }
+    const J = jump.get(o); if (J) { const p = J.a === o ? J.b : J.a; if (!net[p]) put(p, v + B.cross, o); }
+  }
+  // ---- a few more, where the way round was long: between two neighbours, those parts of the way that are not a road already ----
+  const pairs = []; for (const a of C.regs) for (const [ex, ey] of [[1, 0], [0, 1], [1, 1], [-1, 1]]) { const b = C.regs.find(z => z.i === a.i + ex && z.j === a.j + ey); if (b && !a.home && !b.home) pairs.push([a, b]); }
+  let more = round(some(B.loops));
+  for (const [a, b] of hShuffle(pairs, R)) {
+    if (more <= 0) break; const P = way(cell(a.cx - X0, a.cy - Y0), cell(b.cx - X0, b.cy - Y0), 0, 1), cut = []; if (!P || ford(P)) continue;
+    let n = 0; for (let k = 1, s = 0; k < P.length; k++) if (beside(P[k]) < 0) { if (!s) s = k; n++; } else { if (s && k - s > 2) cut.push(P.slice(s - 1, k + 1)); s = 0; }
+    if (!cut.length || n < B.least || n > B.most) continue; more--;
+    for (const S of cut) { const u = beside(S[0]), v = beside(S[S.length - 1]); if (u === v) continue; if (u !== S[0]) S.unshift(u); if (v !== S[S.length - 1]) S.push(v); lay(line(S, [NX[u], NY[u]], [NX[v], NY[v]], B.wob), 6, far[u], far[v]); fork(u); fork(v); }
+  }
+  // ---- and a few that go off over the country's edge, besides the old road ----
+  for (const reg of hShuffle(C.regs.filter(z => z.ring === hi && !old.has(z.id)), R).slice(0, round(some(B.out)))) {
+    const x = reg.cx - X0, y = reg.cy - Y0, k = (R() - .5) * 600, [ex, ey] = reg.j === 0 ? [clamp(x + k, 60, W - 60), -30] : reg.j === HREG.rows - 1 ? [clamp(x + k, 60, W - 60), H + 30] : [reg.i ? W + 30 : -30, clamp(y + k, 60, H - 60)];
+    const e = cell(ex, ey), P = way(cell(x, y), e, 0, 1); if (!P || ford(P)) continue; const S = off(P), u = S[0]; if (S.length < 4) continue; const Q = line(S.concat(e), [NX[u], NY[u]], [ex, ey], B.wob); lay(Q, 6, far[u], far[u] + Q.length * 3); fork(u);
+  }
+  // ---- the other places: whether there is room for one (no road runs over its ground; nice: nor does it lie high, or in standing water) ----
+  const room = (x, y, nice) => {
+    if (hWallsNear(x, y, HSITE_R.barrow + 30)) return false; x -= X0; y -= Y0; if (nice && (hFh(x, y) > HROCK - .2 || hFm(x, y) > HPOOL - .4 || river(x, y) < 110)) return false; if (hMapAt(C.rd, x, y) < 240) return false;
+    for (const d of [42, 84]) for (let k = 0; k < 12; k++) if (hMapAt(C.rd, x + cos(k * PI / 6) * d, y + sin(k * PI / 6) * d) < 240) return false; return true;
+  };
+  // and a track to each from the nearest road, or track. (Not to a stronghold: its own comes from its gate, 41-castles.js)
+  const tracks = () => {
+    for (const s of C.sites) if (!s.main) { const px = s.x - X0, py = s.y - Y0; shut({ px, py, r: s.r, b: [px - s.r, py - s.r, px + s.r, py + s.r] }); }
+    for (const s of C.sites) {
+      if (hCastleTier(s)) continue; const p = [s.x - X0, s.y - Y0], a = cell(p[0], p[1], 1), P = net[a] ? [a, a] : way(a, -1, 0, 0), e = P[P.length - 1], Q = line(P, p, [NX[e], NY[e]], B.wob * .7); if (Q.length > 3) lay(Q, 4, far[e] + Q.length * 3, far[e]);
+    }
+  };
+  return { room, tracks };
+}
+// whether a point of the world lies within m of the ground of a walled place, as it was planned (HC.walls): the lakes, the
+// old places and the lesser places of such a country keep off it, so that the walls can stand where they were meant to
+const hWallsNear = (x, y, m) => HC.cv > 3 && HC.walls.some(b => hypot(max(b[0] - x, 0, x - b[2]), max(b[1] - y, 0, y - b[3])) < m);
+// how the lands of such a country lie (10-country.js hCountryMake asks). In the older countries each fills its region's square.
+// Here each lies about a middle of its own, some way off its region's, and reaches as far as that is nearer than any other
+// (one reaches further than the next), along borders that waver; and where two are about as near they run into one another,
+// as they always did. Worked out every 64 pixels, and read between. B: what each region's land does to the fields (HBIO).
+// Gives what to ask of a point: its five numbers
+function hLandsLie(B) {
+  const C = HC, Q = BALANCE_CONFIG.world.lie, R = mulberry32((SEED ^ 0x4c494533) | 0), n = [0, 0, 0, 0].map(() => R() * 900), w = ceil(C.W / 64) + 1, h = ceil(C.H / 64) + 1, F = new Float32Array(w * h * 5), D = B.map(() => 0), out = [0, 0, 0, 0, 0], a = Q.wave[0], f = Q.wave[1];
+  const P = C.regs.map(r => { const k = r.home ? 0 : 1, any = m => (R() - .5) * 2 * m * k; return [r.x - C.x0 + HREG.w / 2 + any(Q.off), r.y - C.y0 + HREG.h / 2 + any(Q.off), any(Q.more)]; });
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const x = i * 64, y = j * 64, X = x + (fbm(x * f + n[0], y * f + n[1], 2) - .5) * a, Y = y + (fbm(x * f + n[2], y * f + n[3], 2) - .5) * a; let m = 1e9, s = 0;
+    for (let k = 0; k < P.length; k++) { const p = P[k], dx = X - p[0], dy = Y - p[1], d = D[k] = sqrt(dx * dx + dy * dy) - p[2]; if (d < m) m = d; }
+    out.fill(0); for (let k = 0; k < P.length; k++) { const t = 1 - (D[k] - m) / Q.blend, u = t * t * (3 - 2 * t); if (t > 0) { s += u; for (let q = 0; q < 5; q++) out[q] += B[k][q] * u; } }
+    for (let q = 0; q < 5; q++) F[(j * w + i) * 5 + q] = out[q] / s;
+  }
+  return (x, y) => { const i = min(w - 2, floor(x / 64)), j = min(h - 2, floor(y / 64)), u = x / 64 - i, v = y / 64 - j; for (let q = 0, o = (j * w + i) * 5; q < 5; q++, o++) out[q] = lerp(lerp(F[o], F[o + 5], u), lerp(F[o + w * 5], F[o + w * 5 + 5], u), v); return out; };
+}
+// whether a point of the world is ashen ground: in the older countries all of a region of ash, here wherever the ash lies
+const hAshAt = (x, y) => HC.cv < 4 ? hRegAt(x, y).bio === 'ash' : HC.fa[clamp(round((y - HC.y0) / 16), 0, HC.th) * (HC.tw + 1) + clamp(round((x - HC.x0) / 16), 0, HC.tw)] > 127;
 
 // ============================================================
 //  THE HEARTH: the country's pictures.
@@ -34806,7 +35081,7 @@ function hearthRenderOver(al) {
   const list = [], lights = [], shine = [], x0 = left - 70, x1 = left + vw + 70, y0 = top - 12, y1 = top + vh + 76;
   const F = BALANCE_CONFIG.firelight, flames = n => { for (let i = n; i < lights.length; i++) if (lights[i][3] === undefined) lights[i][3] = F.lamp; };   // (the town's lights are all of them fire, and so are those of a camp or a hall: 33-firelight.js hLightWarm. The hearth's own is hHearthGlow's; an obelisk's or a rune's is no fire, and stays cold)
   if (x1 > mid - 900 && x0 < mid + 900 && y1 > -60 && y0 < 380) hTownList(list, lights, shine, x0, x1); flames(0);
-  hThingsList(list, lights, x0, x1, y0, y1); hMountList(list, x0, x1, y0, y1); hNatList(list, x0, x1, y0, y1);   // (the mountains: 66-lands.js; the grass, the flowers and the leaves: 67-nature.js)
+  hThingsList(list, lights, x0, x1, y0, y1); hMtnList(list, x0, x1, y0, y1); hNatList(list, x0, x1, y0, y1);   // (the mountains: 66-mountains.js; the grass, the flowers and the leaves: 67-nature.js)
   { const n = lights.length; hSitesList(list, lights, shine, x0, x1, y0, y1); flames(n); } hWildList(list, lights, shine, x0, x1, y0, y1); hSanctList(list, lights, shine, x0, x1, y0, y1); hWayList(list, lights, shine, x0, x1, y0, y1); hArmyList(list, x0, x1, y0, y1);
   hExploreList(list, lights, x0, x1, y0, y1); hChestList(list, x0, x1, y0, y1);   // (the mule, the outposts and their carts: 60-explore.js; the camp: 61-modes.js; the old chests: 95-loot.js)
   hTwistList(list, lights);   // (4.9: a ram at the gate: 78-twists.js)
@@ -34837,6 +35112,7 @@ function hearthRenderOver(al) {
     else if (k === 1) { const q = e[2]; hUnitDraw(ctx, q, lerp(q.px, q.x, al), lerp(q.py, q.y, al)); }
     else if (k === 3) { const n = e[2], s = hearthSprite('node', hNodeLook(n), n.seed | 0); hSwayPut(ctx, s.cv, n.x - s.ax, n.y - s.h, n.k === 'berry' ? hSwayAt(n.x, n.y, .42) : 0); }   // (no glint over what can be gathered: it is seen for what it is. A bush picked bare: 67-nature.js)
     else if (k === 6) hNatDraw(ctx, e[2]);   // (a tuft of grass: 67-nature.js)
+    else if (k === 7) hMtnDraw(ctx, e[2]);   // (sixteen pixels' width of a mountain: 66-mountains.js)
     else e[2]();
     if (P && li === P.j - 1) { hStripShut(ctx); HSWAY.cur = undefined; P = HSTRIP.plans[++pi]; }
   }
@@ -40824,7 +41100,7 @@ function hWildMake() {
     const rd = hMapAt(C.rd, lx, ly); if (road ? rd < 140 || rd > 215 : rd < 200) return false;   // (by the road, for a shrine at the crossroads; well off it for the rest)
     if (hMapAt(C.wt, lx, ly) < 230) return false;
     for (let i = 0; i < 8; i++) { const a = i * PI / 4, X = x + cos(a) * r * .8, Y = y + sin(a) * r * .6, k = hInCountry(X, Y, 8) ? C.k[hTileOf(X, Y)] : HK.water; if (k === HK.water || k === HK.bridge || (!road && k === HK.road)) return false; }
-    for (const s of C.sites) if (hypot(s.x - x, s.y - y) < s.r + r + 50) return false;
+    for (const s of C.sites) if (hypot(s.x - x, s.y - y) < s.r + r + 50) return false; if (hWallsNear(x, y, r + 30)) return false;
     for (const q of P) if (hypot(q.x - x, q.y - y) < q.r + r + 120) return false;
     for (const n of C.nodes) if (abs(n.x - x) + abs(n.y - y) < r + 16) return false;
     return true;
@@ -40837,9 +41113,11 @@ function hWildMake() {
     }
     return null;
   };
+  // (where the roads of a region meet: at its crossroads, or, in a country whose roads wander, where one leaves another)
+  const meet = reg => C.cv > 3 ? C.forks.find(f => hRegAt(f[0], f[1]) === reg) : [reg.cx, reg.cy];
   const put = (k, regs, o) => {
     const r = HWILD_R[k];
-    for (const reg of regs) { const s = spot(reg, r, o && o.cross ? { near: [reg.cx, reg.cy], d0: 90, d1: 300, road: 1 } : null); if (!s) continue; const p = Object.assign({ id: P.length, k, reg: reg.id, x: s[0], y: s[1], r, seed: (R() * 1e6) | 0 }, o && o.p); P.push(p); return p; }
+    for (const reg of regs) { const s = spot(reg, r, o && o.cross ? { near: meet(reg) || [reg.cx, reg.cy], d0: 90, d1: 300, road: 1 } : null); if (!s) continue; const p = Object.assign({ id: P.length, k, reg: reg.id, x: s[0], y: s[1], r, seed: (R() * 1e6) | 0 }, o && o.p); P.push(p); return p; }
     return null;
   };
   const regs = f => hShuffle(C.regs.filter(f), R), home = C.regs.filter(r => r.home), r1 = r => r.ring === 1, r2 = r => r.ring === 2;
@@ -40855,7 +41133,7 @@ function hWildMake() {
     many('tower', N.tower, r => mid2(r) && r.bio !== 'fen');
     many('camp', N.camp, r => !r.home && r.bio !== 'ash');
     many('clearing', N.clearing, r => !r.home && (r.bio === 'wood' || r.bio === 'moor'));
-    many('cross', N.cross, r1, { cross: 1 });
+    many('cross', N.cross, C.regs.filter(r => r1(r) && meet(r)).length >= N.cross ? r => r1(r) && meet(r) : r1, { cross: 1 });
     { const rs = regs(r => r.ring >= 2 && r.bio !== 'fen').concat(regs(r1)); for (const reg of rs.slice(0, N.shrine)) put('shrine', [reg].concat(rs)); }
     many('cache', N.cache, r => !r.home);
     put('lair', regs(r => r3(r) && r.bio === 'ash').concat(regs(r3)), { p: { boss: 'baron' } });
@@ -43747,7 +44025,7 @@ function hCastleSpot(s, T, reach) {
     const x0 = cx - T.H - 16, x1 = cx + T.H + 16, y0 = cy + T.N - 16, y1 = cy + T.S + 44; if (!hInCountry(x0, y0, 40) || !hInCountry(x1, y1, 40)) return false;
     for (const q of others) { if (q === s) continue; const nx = clamp(q.x, x0, x1), ny = clamp(q.y, y0, y1); if (hypot(q.x - nx, q.y - ny) < (q.r || 40) + 24) return false; }
     for (const id in C.castles) { const K = C.castles[id]; if (x0 < K.x + K.H + 40 && x1 > K.x - K.H - 40 && y0 < K.yS + 64 && y1 > K.yN - 40) return false; }
-    for (let y = y0; y <= y1; y += 8) for (let x = x0; x <= x1; x += 8) { const k = C.k[hTileOf(x, y)]; if (k === HK.water || k === HK.bridge) return false; }
+    for (let y = y0; y <= y1; y += 8) for (let x = x0; x <= x1; x += 8) { const k = C.k[hTileOf(x, y)]; if (k === HK.water || k === HK.bridge || (C.cv > 3 && hMapAt(C.rd, x - C.x0, y - C.y0) < 150)) return false; }   // (nor over a road or a track, where the roads wander)
     return true;
   };
   for (let d = 0; d <= (reach || 240); d += 8) { const n = max(1, round(d * TAU / 16)); for (let i = 0; i < n; i++) { const a = i / n * TAU, cx = round(s.x + cos(a) * d), cy = round(s.y + sin(a) * d); if (ok(cx, cy)) return [cx, cy]; } }
@@ -46583,7 +46861,7 @@ function hSanctSignArt(K, f) {
 //                   (BALANCE_CONFIG.travel.gap: 15 to 20 seconds), one of these is put down ahead, just out of sight
 //                   (along the road when on one), timed so that it is reached inside the gap, with time left over for
 //                   another if that one is missed (hWayPulse). It goes when the warden is far from it.
-//    waystones      one at the crossroads of each region but the home vale. Lit (wood and an ember), a waystone keeps the
+//    waystones      one by the road in each region but the home vale. Lit (wood and an ember), a waystone keeps the
 //                   dark off its ground (nothing comes up out of the country near it: 17-sites.js asks hWaySafe), mends
 //                   whoever of yours rests by it, is where a warden who falls near it wakes (15-warden.js), lights its
 //                   region's roads with lamps and makes them quicker underfoot (12-units.js asks hWayPace), and puts
@@ -46700,13 +46978,13 @@ function hWayMake() {
     for (let i = 0; i < 8; i++) { const a = i * PI / 4, X = x + cos(a) * r * .8, Y = y + sin(a) * r * .6, kk = hInCountry(X, Y, 8) ? C.k[hTileOf(X, Y)] : HK.water; if (kk === HK.water || kk === HK.bridge || kk === HK.rock) return false; }
     return clear(x, y, r, 30);
   };
-  // the waystones: on the verge of a road by each region's crossroads (or failing that, anywhere open near it), and
+  // the waystones: on the verge of a road by each region's heart (or failing that, anywhere open near it), and
   // clear of every den, barrow and camp by travel.stone.clear (2.11: a stone is safe ground. Where no such spot is
   // found the nearest open one is taken as before)
   const hostile = C.sites.filter(q => q.kind === 'den' || q.kind === 'barrow' || q.kind === 'camp'), room = (x, y) => { let m = 1e9; for (const q of hostile) m = min(m, hypot(q.x - x, q.y - y) - q.r); return m; };
   for (const reg of C.regs) {
     if (reg.home) continue; let got = null, best = -1e9;
-    // (the verge of a road first, open ground near the crossroads failing that; of what is found, the spot with the most
+    // (the verge of a road first, open ground near the heart failing that; of what is found, the spot with the most
     // room from the hostile places: the first quiet one on the verge, else the best there is)
     for (const verge of [1, 0]) { for (let d = 30; d <= (verge ? 330 : 520) && !(got && best >= T.stone.clear); d += 12) {
       const n = max(1, round(d * TAU / 30)), a0 = R() * TAU;
@@ -47052,7 +47330,8 @@ function hWayAhead(u, a, dist) {
   const R = HC.roads, along = BALANCE_CONFIG.travel.luck.along; let r = null, i = 0, bd = 1e9;
   // (the road going the warden's way, before a nearer one that only crosses it: a thing put down along the wrong road
   // at a crossing is a thing never met)
-  for (const q of R) { const P = q.pts; for (let k = 0; k < P.length; k++) { const dx = P[k][0] - u.x, dy = P[k][1] - u.y; if (abs(dx) > 60 || abs(dy) > 60) continue; const d = dx * dx + dy * dy; if (d >= 3600) continue;
+  // (each road where it is nearest to the warden: a bend of it further along says nothing of which way it goes here)
+  for (const q of R) { const P = q.pts; let k = -1, d = 3600; for (let m = 0; m < P.length; m++) { const dx = P[m][0] - u.x, dy = P[m][1] - u.y; if (abs(dx) > 60 || abs(dy) > 60) continue; const e = dx * dx + dy * dy; if (e < d) { d = e; k = m; } } if (k >= 0) {
     const tx = P[min(P.length - 1, k + 1)][0] - P[max(0, k - 1)][0], ty = P[min(P.length - 1, k + 1)][1] - P[max(0, k - 1)][1], al = abs((tx * cos(a) + ty * sin(a)) / (hypot(tx, ty) || 1)), s = d + (al < along ? 1e5 : 0);
     if (s < bd) { bd = s; r = q; i = k; } } }
   if (!r) return [u.x + cos(a) * dist, u.y + sin(a) * dist];
@@ -51971,7 +52250,7 @@ const HMUD = { k: null, cells: new Map(), stepT: 0 };
 // it: a patch reaches r to either side and half of that up and down. It is looked at every few pixels, so that no tile
 // of anything else and no edge of a pond lies between two looks)
 function hMudFits(x, y, r) {
-  const C = HC; if (!hInCountry(x, y, r + 24) || hInTown(x - hMid(), y) || hColdAt(x, y) > .35 || hRegAt(x, y).bio === 'ash') return false;
+  const C = HC; if (!hInCountry(x, y, r + 24) || hInTown(x - hMid(), y) || hColdAt(x, y) > .35 || hAshAt(x, y)) return false;
   const nx = ceil(r / 6), ny = ceil(r / 12);
   for (let b = -ny; b <= ny; b++) for (let a = -nx; a <= nx; a++) { const X = x + a / nx * (r + 2), Y = y + b / ny * (r * .5 + 2), o = hTileOf(X, Y); if (C.k[o] !== HK.grass || (C.tk && C.tk[o]) || hDepthAt(X, Y) > 0) return false; }
   if (C.sites.some(s => hypot(s.x - x, s.y - y) < s.r + r + 30) || (C.wild || []).some(s => hypot(s.x - x, s.y - y) < (s.r || 60) + r + 30)) return false;
@@ -52280,21 +52559,17 @@ function hTorAbout(c, T, Z, ph, cx, wd, rgb, front) {
 
 // ============================================================
 //  THE HEARTH: the lie of the land.
-//    mountains   where the country is bare rock, mountains stand. Along the rock's southern edge a range rises, as tall
-//                as the rock behind it is deep, so that whatever lies behind a mountain is hidden by it; and they stand
-//                among everything else, nearer things in front of them. Rock is still never walked on
 //    the cold    the northernmost regions lie under snow: white ground, frosted water, snowy pines in place of the
 //                broadleaf, snow for rain (65-weather.js), polar bears where brown bears would be
 //    lakes       a town begun from now on (HS.v27) has lakes in its country as well as its rivers
 //    water       is as deep as it is painted: who walks in stands lower the further in they go, and where it is deep the
 //                warden swims, slowly, with nothing in hand, for a little breath. Still, a swimmer sinks, and once the
 //                water has closed over their head they drown; SPACE treads water
-//  An older town's country is laid out exactly as it was (lakes come only with a new one); the mountains, the snow and
-//  the swimming are how any country is shown and walked, and move nothing in it.
+//  An older town's country is laid out exactly as it was (lakes come only with a new one); the snow and the swimming are
+//  how any country is shown and walked, and move nothing in it. (The mountains: 66-mountains.js)
 // ============================================================
 const HSNOWY = 65536;   // (a thing out in the country whose seed is past this is its own picture under snow)
 const HSWIM = { in: false, sink: 0, me: false, dr: 0, k: 0, d: 0, tread: 0, t: 0, wet: 0 };
-const HMT = { key: '', ch: new Map(), spr: new Map(), made: 0 };
 
 // ---------------- the cold north ----------------
 // how cold a point is (0 to 1), in the country's own pixels: the regions of the top row are, their southern edge wandering
@@ -52331,77 +52606,6 @@ function hThingsCold(list) {
   }
 }
 
-// ---------------- mountains ----------------
-// the mountains of the whole country, each kept with the square of ground its foot is in: [foot y, x, width, height,
-// seed, cold]. Along each stretch of the rock's southern edge stands a range, a broad peak to every three or four tiles
-// of it, overlapping, reaching only a little past the stretch's ends, each about as tall as the rock behind it is deep
-// (so that the rock is hidden), and never much taller than it is wide
-function hMountMake() {
-  const C = HC; if (HMT.key === C.key) return; HMT.key = C.key; HMT.ch.clear();
-  const tw = C.tw, th = C.th, up = new Uint16Array(tw * th), rk = o => C.k[o] === HK.rock, face = o => rk(o) && (o + tw >= tw * th || !rk(o + tw));
-  for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) { const o = j * tw + i; if (rk(o)) up[o] = 1 + (j ? up[o - tw] : 0); }
-  const r16 = v => round(v / 16) * 16;
-  for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
-    if (!face(j * tw + i) || (i && face(j * tw + i - 1))) continue; let e = i; while (e + 1 < tw && face(j * tw + e + 1)) e++;
-    const n = e - i + 1, x0 = i * 16, span = n * 16, k = max(1, round(n / 3.5));
-    for (let p = 0; p < k; p++) {
-      const cx = x0 + span * (p + .5) / k + (k > 1 ? (hh(i + p, j, 84) - .5) * 12 : 0), h1 = hh(i + p, j, 82), h2 = hh(i + p, j, 83), room = min(p === 0 ? cx - x0 + 16 : 1e9, p === k - 1 ? x0 + span - cx + 16 : 1e9) * 2;
-      let w = clamp(r16(span / k * 2), 48, 192), D = 1; for (let tx = max(0, floor((cx - w / 2) / 16)); tx <= min(tw - 1, floor((cx + w / 2) / 16)); tx++) { const o = j * tw + tx; if (rk(o)) D = max(D, up[o]); }
-      const want = (min(D, 18) * 16 + 14) * (.85 + h2 * .3); w = clamp(max(w, r16(want / 1.2)), 32, min(192, max(32, floor(room / 16) * 16)));
-      const H = clamp(round(min(want, w * 1.35) / 8) * 8, 24, 320), fy = C.y0 + j * 16 + 16, key = floor((j * 16 + 16) / 256) * 64 + floor(cx / 256);
-      let L = HMT.ch.get(key); if (!L) HMT.ch.set(key, L = []); L.push([fy, round(C.x0 + cx), w, H, ((h1 * 997) | 0) % 6, hColdPx(cx, j * 16) > .5 ? 1 : 0]);
-    }
-  }
-}
-function hMountChunk(cx, cy) { hMountMake(); return HMT.ch.get(cy * 64 + cx) || []; }
-// those in view, each among everything else by where its foot is (14-view.js). A mountain's top can be far above its
-// foot, so those whose feet are well below the view are looked at too
-function hMountList(list, x0, x1, y0, y1) {
-  const C = HC; if (!C.k) return; HMT.made = 0;
-  const i0 = max(0, floor((x0 - 60 - C.x0) / 256)), i1 = min((C.W >> 8) - 1, floor((x1 + 60 - C.x0) / 256)), j0 = max(0, floor((y0 - C.y0) / 256)), j1 = min((C.H >> 8) - 1, floor((y1 + 330 - C.y0) / 256));
-  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const m of hMountChunk(i, j)) {
-    const hw = m[2] >> 1; if (m[1] + hw < x0 || m[1] - hw > x1 || m[0] < y0 || m[0] - m[3] > y1) continue;
-    list.push([m[0], 2, () => { const s = hMountSpr(m[2], m[3], m[4], m[5]); if (s) ctx.drawImage(s, m[1] - hw, m[0] - m[3]); }]);
-  }
-}
-const HMT_RK = ['#1c1922', '#29252f', '#37323d', '#46404c', '#57505d', '#6a626e', '#7f7682'].map(hRgb), HMT_SN = ['#8d9cb2', '#aebbcf', '#cad5e3', '#e2e9f2', '#f6f9fc'].map(hRgb);
-// the picture of one: a main peak and two or three lower shoulders, each a sharp ridge, the skyline jagged and falling
-// away to nothing at either side (where the next takes over, or the land). Each ridge's west face is lit and its east
-// face in shadow, the crest between them catching the light; gullies run down both faces; scree and shadow at its foot;
-// snow on its heights (on all but its foot, in the cold). A few are made a frame at most: until then the rock under it shows
-function hMountSpr(w, H, sd, cold) {
-  const key = w + ':' + H + ':' + sd + ':' + cold; let s = HMT.spr.get(key); if (s) return s; if (HMT.made++ > 3) return null; if (HMT.spr.size > 150) HMT.spr.clear();
-  const R = mulberry32(sd * 7919 + H * 131 + w * 17 + cold), m = mk(w, H), g = m[1], img = g.createImageData(w, H), a = img.data, top = new Float32Array(w), who = new Int8Array(w);
-  const rid = [{ c: .36 + R() * .28, h: 1, s: .46 + R() * .1, sl: (R() - .5) * .7 }]; for (let k = 0, n = 2 + ((R() * 2) | 0); k < n; k++) rid.push({ c: .12 + R() * .76, h: .42 + R() * .36, s: .2 + R() * .18, sl: (R() - .5) * .7 });   // (sl: how the crest runs down from the peak)
-  const f1 = R() * 6, f2 = R() * 6;
-  for (let x = 0; x < w; x++) {
-    const u = (x + .5) / w; let best = 0, bi = 0; for (let k = 0; k < rid.length; k++) { const r = rid[k], v = r.h * (1 - abs(u - r.c) / r.s); if (v > best) { best = v; bi = k; } }
-    const edge = min(1, min(u, 1 - u) * 5), jag = sin(x * .9 + f1) * .6 + sin(x * 2.3 + f2) * .4;
-    top[x] = clamp(H - best * edge * (H - 3) - jag * min(3, best * 8), 1, H - 1); who[x] = bi;
-  }
-  // (the gullies: lines down each face from near its crest, leaning away from it)
-  const gul = new Uint8Array(w * H); for (const r of rid) for (let q = 0, nq = 2 + ((R() * 3) | 0); q < nq; q++) {
-    const side = R() < .5 ? -1 : 1; let x = r.c * w + side * (2 + R() * r.s * w * .5), y = H - r.h * (H - 3) * (1 - abs(x / w - r.c) / r.s) + 3, lean = side * (.25 + R() * .35);
-    for (let st = 0, len = H * (.25 + R() * .4); st < len; st++) { const X = round(x), Y = round(y); if (X >= 0 && X < w && Y >= 0 && Y < H) gul[Y * w + X] = side > 0 ? 1 : 2; x += lean + (R() - .5) * .6; y += 1; }
-  }
-  const snow = cold ? H * .3 : H >= 140 ? H * .58 : 1e9;
-  for (let x = 0; x < w; x++) {
-    const tp = top[x], r = rid[who[x]], pkY = H - r.h * (H - 3), sn = snow + 6 * sin(x * .31 + f1) + 4 * hh(x, sd, 9);
-    for (let y = ceil(tp); y < H; y++) {
-      const o = (y * w + x) * 4, d = y - tp, ht = H - y, gq = gul[y * w + x], cx = r.c * w + (y - pkY) * r.sl + sin(y * .13 + f1) * 1.4, lit = x < cx - .5, crest = lit && x > cx - 2; let c;
-      if (d < 1) c = HMT_RK[0];   // (its outline against the sky, and against the next)
-      else if (ht > sn || (gq && ht > sn - 14 && hh(x, y, 21) < .7)) c = HMT_SN[clamp((lit ? 4 : 2) - (gq ? 1 : 0) - (d > 30 && !lit ? 1 : 0), 0, 4)];   // (snow, and down the gullies a little way)
-      else {
-        let i = lit ? 4 : 2; if (crest) i = 5; if (d < 3 && lit) i++; if (gq) i -= lit ? 2 : 1; else if (x > 0 && gul[y * w + x - 1] && lit) i++;
-        if (ht < 26 && hh(x, y, 23) < (26 - ht) / 30) i--; if (ht < 7) i--; if (hh(x, y, 17) > .96) i += lit ? 1 : -1; if (ht < 12 && hh(x, y, 19) > .88) i = 5;   // (darker toward its foot, unevenly, and the scree there)
-        c = HMT_RK[clamp(i, 1, 6)];
-      }
-      a[o] = c[0]; a[o + 1] = c[1]; a[o + 2] = c[2]; a[o + 3] = 255;
-    }
-  }
-  g.putImageData(img, 0, 0); s = m[0]; HMT.spr.set(key, s); return s;
-}
-
 // ---------------- lakes ----------------
 // (a new town's country: a lake or two in most regions, more in the fens, none over a road, a place or the town. Its own
 // hand, so that everything laid out before it is as it would have been; 10-country.js hCountryMake asks, before the tiles are read)
@@ -52411,7 +52615,8 @@ function hLakesMake(LW, th) {
     if (reg.home) continue; const n = R() < (P[reg.bio] || .4) ? (R() < .35 ? 2 : 1) : 0;
     for (let k = 0; k < n; k++) {
       const r = 60 + R() * 90, x = reg.x - C.x0 + 200 + R() * (HREG.w - 400), y = reg.y - C.y0 + 180 + R() * (HREG.h - 360), sq = .7 + R() * .6, ph = R() * 6;
-      if (C.sites.some(s => hypot(s.x - C.x0 - x, s.y - C.y0 - y) < s.r + r * 1.3 + 50) || hInTown(x - C.W / 2, y + C.y0)) continue;
+      if (C.sites.some(s => hypot(s.x - C.x0 - x, s.y - C.y0 - y) < s.r + r * 1.3 + 50) || hInTown(x - C.W / 2, y + C.y0) || hWallsNear(x + C.x0, y + C.y0, r * 1.5)) continue;
+      if (C.masses.some(m => hypot(m.x - x, (m.y - y) * BALANCE_CONFIG.world.masses.flat) < m.r + r * 2)) continue;   // (nor in a mountain: 66-mountains.js hMassesMake)
       let road = false; for (let q = 0; q < 16 && !road; q++) { const an = q / 16 * TAU, rr = q & 1 ? r * 1.3 : r * .6; if (hMapAt(C.rd, clamp(x + cos(an) * rr, 0, C.W - 1), clamp(y + sin(an) * rr * sq, 0, C.H - 1)) < 250) road = true; } if (road || hMapAt(C.rd, x, y) < 250) continue;
       const i0 = max(0, floor((x - r * 1.6) / 16)), i1 = min(LW - 1, ceil((x + r * 1.6) / 16)), j0 = max(0, floor((y - r * 1.6) / 16)), j1 = min(th, ceil((y + r * 1.6) / 16));
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const dx = i * 16 - x, dy = (j * 16 - y) / sq, d = hypot(dx, dy) / (1 + .18 * sin(atan2(dy, dx) * 3 + ph)), o = j * LW + i; fm[o] = max(fm[o], lerp(HPOOL + 1.4, fm[o], hSm(r * .62, r * 1.2, d))); }
@@ -52487,6 +52692,273 @@ Object.assign(SFX, {
 HBEAST.pbear = Object.assign({}, HBEAST.bear, { len: 23, col: ['#8e99a8', '#c6d0db', '#e4ebf1', '#fbfdff'] });
 HBST.pbear = Object.assign({}, HBST.bear, { hp: 230, mass: 2.8 });   // (bigger than the brown bear, and harder to put down)
 HPOW.pbear = 4;
+
+// ============================================================
+//  THE HEARTH: the mountains.
+//  Where the country is bare rock, mountains stand. Every stretch of rock that hangs together is one mountain, or a few
+//  great ones growing out of one another: the further in from its edge the rock lies, the higher it stands. A small crag is
+//  a small crag; a wide one goes up past the top of the screen, and what is behind it cannot be seen. No rock lies flat.
+//    how high     hMtnMake, once for a country: how far in from the rock's edge each tile lies (d); the summits, the
+//                 greatest first, where it lies furthest in, each with lower ones at its shoulders; and how high the rock
+//                 may stand at all (cap), so that it never rises over a road, a place, a stronghold and its village or the
+//                 town to the north of it: there it is lower, a pass
+//    its shape    hMtnAt, the height of a point: that of the highest summit near it, each a steep hill of ridges and
+//                 gullies, and between the summits a broken slope. Its edge is the edge the ground is painted with
+//    its picture  hMtnPaint, once: a picture sixteen pixels wide for each run of rock from north to south (a column of
+//                 tiles). Each column of pixels is gone up from the foot, northward: what rises over all that has been
+//                 painted is seen, the rest is hidden behind it. Then the dark lines, the light on the crests, the snow
+//    drawn        hMtnList, hMtnDraw: each picture where its foot is (the rock's southern edge), among everything else that
+//                 stands (14-view.js). Nobody stands on rock, so all to the north is behind it, all to the south before it
+//    behind it    what of a mountain stands over the land behind it thins out about the warden for as long as they are there
+//                 (its body, over rock, stays whole), and whoever fights there is seen through it, faintly, as through
+//                 leaves (74-sight.js). A deer or a farmer there is not
+//  All of that is how rock is shown in any world, an old one too, and moves nothing in it.
+//    where it is  hMassesMake: in a country of the fourth kind, a new world's, rock lies in a few ranges of great masses
+//  The numbers: BALANCE_CONFIG.mountains, and for where it lies BALANCE_CONFIG.world.masses
+// ============================================================
+// k: the tiles it was worked out for. d, cap, on, cut: a number for each tile (on: 1, rock; cut: 1, rock that was cleared
+// away for a stronghold). S: the places. col: for each column of tiles its runs of rock, { i: the column; m: the mountain it
+// is of; n, y: its northern and its southern edge, t: the highest it may reach; cv, top: its picture and where that begins;
+// use: the frame it was last drawn }, all in the country's own pixels. own, oth: how many pixels each tile of rock is from
+// land that its own mountain can stand over, and from land that any can. all, px: the runs with a picture, and how many
+// pixels that is. f: the frame. eye: whom the rock thins out about (the warden; the pointer), and how far (k); ot: when that was
+// last worked out. h, e: what hMtnAt found (the height; how far inside the rock's edge, under 0 outside it)
+const HMTN = { k: null, d: null, cap: null, on: null, cut: null, own: null, oth: null, S: [], col: [], all: [], px: 0, f: 0, eye: [{ x: 0, y: 0, k: 0 }, { x: 0, y: 0, k: 0 }], ot: 0, sx: 0, sy: 0, h: 0, e: 0, H: null, E: null, tn: null, gy: null };
+const HMTN_RK = ['#211e29', '#322e3a', '#474350', '#5a5663', '#6f6b77', '#86828c', '#9f9aa2', '#b8b3b7'].map(hRgb), HMTN_SN = ['#8595ad', '#a9b7cc', '#c9d4e3', '#e4eaf3', '#fafcfe'].map(hRgb);
+const hMtnK = () => BALANCE_CONFIG.mountains;
+// how high rock would stand so far in from its edge: steeper the further in, so that a top is sharp
+const hMtnTall = d => { const L = hMtnK().lean; return d * (L[0] + L[1] * d); };
+// a number of the tiles, read between their middles
+function hMtnTile(F, x, y) { const tw = HC.tw, u = clamp(x / 16 - .5, 0, tw - 1.001), v = clamp(y / 16 - .5, 0, HC.th - 1.001), i = u | 0, j = v | 0, fx = u - i, o = j * tw + i; return (F[o] * (1 - fx) + F[o + 1] * fx) * (1 - v + j) + (F[o + tw] * (1 - fx) + F[o + tw + 1] * fx) * (v - j); }
+// how many pixels inside bare rock a point lies (under 0: outside it), as the ground is painted (10-country.js hRockPx).
+// S: the places that might be near
+function hMtnIn(x, y, S) {
+  const C = HC, f = C.fh, LW = C.tw + 1, i = clamp(x >> 4, 0, C.tw - 1), j = clamp(y >> 4, 0, C.th - 1), u = clamp(x / 16 - i, 0, 1), v = clamp(y / 16 - j, 0, 1), o = j * LW + i, a = f[o], b = f[o + 1], c = f[o + LW], d = f[o + LW + 1];
+  const h = (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v, gx = (b - a) * (1 - v) + (d - c) * v, gy = (c - a) * (1 - u) + (d - b) * u;
+  let e = min((h - HROCK) * 16 / max(.03, sqrt(gx * gx + gy * gy)), (hMapAt(C.rd, x, y) - 178) / 5, (hMapAt(C.wt, x, y) - 156) / 5, (HPOOL - .1 - hFm(x, y)) * 60);
+  for (const s of S) e = min(e, hypot(x + C.x0 - s.x, y + C.y0 - s.y) - s.r); return e;
+}
+
+// ---------------- how high ----------------
+// a country's mountains worked out, the first time any of it is drawn
+function hMtnMake() {
+  const C = HC, T = HMTN, M = hMtnK(); if (T.k === C.k) return; T.k = C.k; for (const r of T.all) r.cv = null; T.all.length = 0; T.px = 0;
+  const tw = C.tw, th = C.th, n = tw * th, d = T.d = new Float32Array(n), cap = T.cap = new Float32Array(n), on = T.on = new Uint8Array(n), cut = T.cut = new Uint8Array(n), K = new Uint8Array(n), by = new Uint8Array(n), mid = hMid(), S = T.S = C.wildG ? C.sites.concat(C.wildG) : C.sites, R = [];
+  const box = (A, x0, y0, x1, y1, t) => { for (let j = max(0, floor((y0 - C.y0) / 16)); j <= min(th - 1, floor((y1 - C.y0) / 16)); j++) for (let i = max(0, floor((x0 - C.x0) / 16)); i <= min(tw - 1, floor((x1 - C.x0) / 16)); i++) if (!t || t(C.x0 + i * 16 + 8, C.y0 + j * 16 + 8)) A[j * tw + i] = 1; };
+  const ring = (A, L, m) => { for (const s of L || []) { const r = (s.r || 30) + m; box(A, s.x - r, s.y - r, s.x + r, s.y + r, (x, y) => (x - s.x) * (x - s.x) + (y - s.y) * (y - s.y) < r * r); } };
+  // K: the land no mountain may hide: roads, bridges and trails, every place, the strongholds and the villages beside
+  // them (whether or not any of a village stands yet: 96-hamlets.js), and the town. (Not the rock that lies among all that)
+  ring(by, S, 26); ring(K, S, 14); ring(K, C.wild, 8); ring(K, C.sanct && C.sanct.list, 8); ring(K, C.way && C.way.stones, 8); ring(K, C.way && C.way.spots, 8); box(K, mid - 900, HPLAN.top, mid + 900, HPLAN.bot);
+  for (const id in C.castles || {}) { const Q = C.castles[id], b = hHamPlan(C.sites[id], Q).box; box(K, Q.x0 - 24, Q.yN - 40, Q.x1 + 24, Q.yS + 60); if (b[2] > b[0]) box(K, b[0], b[1], b[2], b[3]); }
+  for (let o = 0, j = 0; j < th; j++) for (let i = 0; i < tw; i++, o++) {
+    const k = C.k[o], x = i * 16 + 8, y = j * 16 + 8; if (k === HK.road || k === HK.bridge || (C.tk0 && C.tk0[o]) || hMapAt(C.rd, x, y) < 168) K[o] = 1;
+    if (k === HK.rock) { on[o] = 1; R.push(o); } else if (k === HK.grass && hFh(x, y) > HROCK && hMtnIn(x, y, by[o] ? S : []) > 0) cut[o] = 1;
+  }
+  // (each tile of rock made no more than a neighbour of rock and the step between the two: there and back across the country)
+  const relax = (F, a) => {
+    const b = a * 1.414, at = (o, p, s) => { if (on[p] && F[p] + s < F[o]) F[o] = F[p] + s; };
+    for (const o of R) { const i = o % tw; if (i) at(o, o - 1, a); if (o >= tw) { at(o, o - tw, a); if (i) at(o, o - tw - 1, b); if (i < tw - 1) at(o, o - tw + 1, b); } }
+    for (let q = R.length - 1; q >= 0; q--) { const o = R[q], i = o % tw; if (i < tw - 1) at(o, o + 1, a); if (o < n - tw) { at(o, o + tw, a); if (i < tw - 1) at(o, o + tw + 1, b); if (i) at(o, o + tw - 1, b); } }
+  };
+  // how far in: rock goes on past the country's edge, but for its southern one, where a mountain has to have a foot
+  const out = o => o >= 0 && o < n && !on[o];
+  for (const o of R) { const i = o % tw; d[o] = o >= n - tw ? 8 : (i && out(o - 1)) || (i < tw - 1 && out(o + 1)) || out(o - tw) || out(o + tw) ? clamp(hMtnIn(i * 16 + 8, floor(o / tw) * 16 + 8, by[o] ? S : []), 1, 16) : 1e5; } relax(d, 16);
+  // how high it may stand: a point so far south of ground that is to be seen, and less high than that, does not hide it.
+  // Beside such ground the skyline comes down to it as steeply as side
+  for (let i = 0; i < tw; i++) { let l = -1e5; for (let j = 0, o = i; j < th; j++, o += tw) if (on[o]) cap[o] = max(0, (j - l) * 16 - 8 - M.off) * M.back; else if (K[o]) l = j; } relax(cap, M.side * 16);
+  // the mountains: rock that hangs together. g: how much higher one stands for being wide as well as deep
+  const lab = new Uint16Array(n), A = [], st = [], V = new Float32Array(n), top = [], arm = [];
+  for (const o of R) {
+    if (lab[o]) continue; const m = { n: 0, d: 0, g: 1, H: 0, S: [] }; A.push(m); st.push(o); lab[o] = A.length;
+    while (st.length) { const p = st.pop(), x = p % tw; m.n++; if (d[p] > m.d) m.d = d[p]; for (const q of [x ? p - 1 : -1, x < tw - 1 ? p + 1 : -1, p - tw, p + tw]) if (q >= 0 && q < n && on[q] && !lab[q]) { lab[q] = A.length; st.push(q); } }
+    m.g = clamp((1.25 * m.d + .95 * sqrt(m.n * 256 / PI)) / hMtnTall(m.d), 1, M.more);
+  }
+  // the summits: wherever the rock would stand higher than all about it, the highest first, none within spread of one
+  // that is there already, and none (but a mountain's first) where a road or a place holds it down. Then, where rock lies
+  // deep but far from all of those, in the long arm of a mass, one there as well
+  const free = o => min(M.top, hMtnTall(d[o]) * A[lab[o] - 1].g); for (const o of R) V[o] = min(free(o), cap[o]) + d[o] * .001;   // (and where two stand the same, the one further in)
+  for (const o of R) { const v = V[o], i = o % tw, j = floor(o / tw); if (v < 26) continue; let ok = true; for (let y = max(0, j - 1); ok && y <= min(th - 1, j + 1); y++) for (let x = max(0, i - 1); x <= min(tw - 1, i + 1); x++) if (V[y * tw + x] > v) { ok = false; break; } if (ok) top.push(o); else if (d[o] >= M.shoulder) arm.push(o); }
+  const high = (a, b) => V[b] - V[a] || a - b; top.sort(high); arm.sort(high);
+  for (const o of top.concat(arm)) {
+    const m = A[lab[o] - 1], x = (o % tw) * 16 + 8, y = floor(o / tw) * 16 + 8, one = !m.S.length; if (!one && (V[o] < free(o) * .6 || m.S.some(s => !s.of && hypot(s.x - x, s.y - y) < M.spread * max(s.w, d[o], 40)))) continue;
+    const h = V[o] * (one ? 1 : .8 + .2 * hh(x, y, 71)), w = max(20, min(d[o], h / 1.5)); m.S.push({ x, y, h, w, r: w * M.reach, tb: null, of: 0 }); m.H = max(m.H, h);
+    // (its shoulders: one to the south-west, one to the south-east, one behind it, where there is rock for them)
+    if (w >= M.shoulder && V[o] > free(o) * .75) for (let q = 0; q < 3; q++) {
+      const a = [2.45, .65, -1.6][q] + (hh(x, y, 80 + q) - .5) * .9, e = w * (.5 + .3 * hh(x, y, 84 + q)), X = round(x + cos(a) * e), Y = round(y + sin(a) * e), p = (Y >> 4) * tw + (X >> 4); if (X < 0 || Y < 0 || X >= C.W || Y >= C.H || lab[p] !== lab[o]) continue;
+      const hs = min(h * (.58 + .24 * hh(x, y, 88 + q)), cap[p], d[p] * M.steep * .95), ws = w * (.42 + .2 * hh(x, y, 92 + q)); if (hs >= h * .4) m.S.push({ x: X, y: Y, h: hs, w: ws, r: ws * M.reach, tb: null, of: 1 });
+    }
+  }
+  T.col = []; for (let i = 0; i < tw; i++) { const L = []; T.col.push(L); for (let j = 0; j < th; j++) { let o = j * tw + i, t = 1e9; if (!on[o]) continue; const j0 = j, m = A[lab[o] - 1]; for (; j < th && on[o]; j++, o += tw) t = min(t, j * 16 - min(M.top, d[o] * M.steep, cap[o])); L.push({ i, m, n: j0 * 16, y: j * 16, t: floor(t) - 40, cv: null, top: 0, use: 0 }); } }
+  // where one thins out about whoever is behind it (hMtnDraw): over land, and over the rock beside that land less and less.
+  // over: which mountain, the nearest to the south of it, can stand over each tile
+  const over = new Uint16Array(n), own = T.own = new Uint8Array(n).fill(200), oth = T.oth = new Uint8Array(n).fill(200);
+  for (const L of T.col) for (const r of L) for (let j = max(0, (r.t + 32) >> 4), o = j * tw + r.i, q = lab[r.n / 16 * tw + r.i]; j < r.n >> 4; j++, o += tw) if (!over[o]) over[o] = q;   // (32: t leaves the painter some room)
+  for (const o of R) { const i = o % tw; for (const p of [i ? o - 1 : -1, i < tw - 1 ? o + 1 : -1, o - tw, o + tw]) if (p >= 0 && p < n && !on[p] && over[p]) { oth[o] = 8; if (over[p] === lab[o]) own[o] = 8; } } relax(own, 16); relax(oth, 16);
+}
+// the ridges that run down from a summit, one of them toward you: how deep between two of them each of 64 ways off it is
+function hMtnSpurs(s) {
+  const n = 4 + floor(hh(s.x, s.y, 72) * 2), tb = s.tb = new Float32Array(65), an = [];
+  for (let q = 0; q < n; q++) an.push(((PI / 2 + (hh(s.x, s.y, 73) - .5) + (q + (q ? (hh(s.x, s.y, 74 + q) - .5) * .5 : 0)) * TAU / n) % TAU + TAU) % TAU); an.sort((a, b) => a - b);
+  for (let q = 0; q <= 64; q++) { let t = q / 64 * TAU, e = n - 1; if (t < an[0]) t += TAU; while (e > 0 && an[e] > t) e--; const a = an[e], b = e < n - 1 ? an[e + 1] : an[0] + TAU, u = (t - a) / (b - a); tb[q] = min(u, 1 - u) * 2 * min(1.2, (b - a) * n / TAU); }
+  return tb;
+}
+const hMtnCrest = v => 1 - abs(v * 2 - 1);   // (soft noise made sharp: 1 along winding lines, a crest, less to either side)
+// the height of a point (x, y in the country's pixels) of mountain m, L the summits and S the places near it: into T.h, T.e
+function hMtnAt(x, y, m, L, S) {
+  const C = HC, T = HMTN, M = hMtnK(), w1 = vnoise(x / 58, y / 58) - .5, w2 = vnoise(x / 19 + 90, y / 19) - .5, X = x + w2 * 14, Y = y + (vnoise(x / 23, y / 37 + 300) - .5) * 16, d = hMtnTile(T.d, X, Y);   // (X, Y: read a little to one side or the other, so that nothing runs as straight as the tiles do)
+  T.h = 0; T.e = hMtnTile(T.d, x, y) > 24 ? 9 : min(hMtnIn(x, y, S), (.5 - hMtnTile(T.cut, x, y)) * 16) - 1 - vnoise(x / 9 + 700, y / 9) * 3; if (T.e < -8) return;
+  const cap = hMtnTile(T.cap, x, y); let h = min(hMtnTall(d) * m.g * M.skirt * (.65 + .6 * hMtnCrest(vnoise(X / 92 + 77, Y / 120)) + w2 * .12), min(cap, hMtnTile(T.cap, X, Y)) * (.34 + .42 * hMtnCrest(vnoise(X / 96 + 400, Y / 300))));
+  for (const s of L) {
+    const dx = x - s.x, dy = y - s.y, r = sqrt(dx * dx + dy * dy), t = r / s.r; if (t >= 1) continue;
+    const a = (((atan2(dy, dx) + (w1 * .8 + w2 * .3) * min(1, r / 60)) / TAU) % 1 + 1) % 1 * 64, k = a | 0, tb = s.tb || hMtnSpurs(s), u = t * (1 + M.spur * (tb[k] + (tb[k + 1] - tb[k]) * (a - k))), v = u < 1 ? s.h * (1 - u) * (1 - .3 * u) - w2 * 10 : 0; if (v > h) h = v;
+  }
+  T.h = max(0, min(h, d * M.steep, cap));
+}
+
+// ---------------- its picture ----------------
+// a run of rock painted, and the pixels it is kept in counted. Its heights are worked out every four pixels and read
+// between; tn: for each pixel which way the rock faces there (2: away from the light, to 5: into it) and, times eight, how
+// many crests have been passed on the way up to it; gy: how far down the country the point seen there lies
+function hMtnPaint(r) {
+  const C = HC, T = HMTN, M = hMtnK(), m = r.m, x0 = r.i * 16, yS = min(r.y + 12, C.H), yN = max(0, r.n - 12), ST = 4, nx = 7, ny = ceil((yS - yN) / ST) + 3, top = r.t, hgt = yS - top, W = 18, L = m.S.filter(s => abs(s.x - x0 - 8) < s.r + 14), S = T.S.filter(s => abs(s.x - C.x0 - x0 - 8) < s.r + 30 && s.y - C.y0 > yN - s.r - 30 && s.y - C.y0 < yS + s.r + 30);
+  if (!T.H || T.H.length < nx * ny) { T.H = new Float32Array(nx * ny + 1400); T.E = new Float32Array(nx * ny + 1400); } if (!T.tn || T.tn.length < W * hgt) { T.tn = new Uint8Array(W * hgt + 9000); T.gy = new Int32Array(W * hgt + 9000); }
+  const hb = T.H, eb = T.E, tn = T.tn, gy = T.gy; tn.fill(0, 0, W * hgt); gy.fill(-1e5, 0, W * hgt); let hi = yS;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { hMtnAt(x0 + (i - 1) * ST, yS - (j - 1) * ST, m, L, S); hb[j * nx + i] = T.h; eb[j * nx + i] = T.e; }
+  // up each column of pixels from the foot (and up one to either side, so that the lines run on into the next picture)
+  for (let c = 0; c < W; c++) {
+    const u = (c - 1) / ST + 1, i = u | 0, fx = u - i, q = 1 - fx; let up = 1e9, lay = 0, hid = 0, n = yN;
+    const inside = y => { const v = (yS - y) / ST + 1, j = v | 0, fy = v - j, o = j * nx + i, p = o + nx; return (eb[o] * q + eb[o + 1] * fx) * (1 - fy) + (eb[p] * q + eb[p + 1] * fx) * fy >= 0; }; while (n < yS && !inside(n)) n++;   // (n: the rock's northern edge in this column)
+    for (let y = yS - 1; y >= n; y--) {
+      if (!inside(y)) continue; const v = (yS - y) / ST + 1, j = v | 0, fy = v - j, z = 1 - fy, o = j * nx + i, p = o + nx;
+      const a = hb[o], b = hb[o + 1], d = hb[p], e = hb[p + 1], h = (a * q + b * fx) * z + (d * q + e * fx) * fy + min(M.foot, (y - n) * .8 + 2), row = max(top, floor(y - h)); if (up > 1e8) up = y + 1;
+      if (row >= up) { if (row - up > hid) hid = row - up; continue; } if (hid > 1) lay += 8; hid = 0;   // (behind what is painted already; and up again from behind it, a crest passed)
+      const sx = ((b - a) * z + (e - d) * fy) / ST, sy = ((d - a) * q + (e - b) * fx) / ST, br = sx / (sqrt(sx * sx + sy * sy) + .35), t = (br > .42 ? 5 : br > .06 ? 4 : br > -.36 ? 3 : 2) + (lay & 248);   // (the light comes from the west)
+      for (let w = (up - 1 - top) * W + c, w1 = (row - top) * W + c; w >= w1; w -= W) { tn[w] = t; gy[w] = y; } up = row;
+    }
+    if (up < hi) hi = up;
+  }
+  // the finish: a dark line where one height ends against what is behind it or against the land; light along the crests and
+  // dark down the gullies; darker, unevenly, toward the foot; and snow, in tongues, on the heights of a high one
+  const H = max(1, yS - hi), p = mk(16, H), img = p[1].createImageData(16, H), a = img.data, warm = m.H > M.snow[0] ? m.H * M.snow[1] : 1e9, cold = m.H * M.snow[2], frost = yN < HREG.h + 210, far = (v, Y, l) => gy[v] < -9e4 || (Y - gy[v] > 7 && tn[v] >> 3 > l);   // (frost: it may reach into the cold, 66-lands.js hColdPx)
+  for (let q = hi - top, o = 0; q < hgt; q++) for (let c = 1; c <= 16; c++, o += 4) {
+    const w = q * W + c, tv = tn[w]; if (!tv) continue; const Y = gy[w], l = tv >> 3, y = q + top, x = x0 + c - 1, h = Y - y, n = hh(x, y, 23); let t = tv & 7, k = HMTN_RK[0];
+    if (!(q === 0 || far(w - 1, Y, l) || far(w + 1, Y, l) || far(w - W, Y, l))) {
+      const ck = frost ? hColdPx(x, Y) : 0, line = ck > 0 ? lerp(min(warm, m.H * .9), cold, ck) : warm;
+      if (h > line - 55 && h > line + (vnoise(x / 11 + 50, Y / 9) - .5) * 84 + (vnoise(x / 4, Y / 7 + 80) - .5) * 26 + (t < 3 ? 16 : 0)) k = HMTN_SN[min(4, (t > 4 ? 4 : t - 1) + (n > .97 ? 1 : 0))];
+      else {
+        const rt = tn[w + 1] & 7; if (t > 3 && rt && rt < 4) t++; else if (t < 4 && rt > 3) t--; if (t > 3 && q > 1 && far(w - 2 * W, Y, l)) t++;
+        if (n > .985) t++; else if (n < .02) t--; if (h < 34 && hh(x, y, 24) < (34 - h) / 46) t--; k = HMTN_RK[h < 3 ? 1 : clamp(t, 1, 7)];
+      }
+    }
+    a[o] = k[0]; a[o + 1] = k[1]; a[o + 2] = k[2]; a[o + 3] = 255;
+  }
+  p[1].putImageData(img, 0, 0); r.cv = p[0]; r.top = hi; r.use = T.f; T.all.push(r); T.px += 16 * H;
+}
+
+// ---------------- among everything that stands ----------------
+// whether rock stands in front of a point of the world, and over it
+function hMtnHides(x, y) { const C = HC, lx = x - C.x0, ly = y - C.y0; for (const e of [-5, 5]) for (const r of HMTN.col[clamp((lx + e) >> 4, 0, C.tw - 1)]) if (r.cv && r.n > ly - 6 && r.top < ly - 5) return true; return false; }
+// whom the rock thins out about, this frame, and how far: the warden, and, in the view from above or with a building in
+// hand, the pointer. Toward open while it hides the spot, back when it no longer does
+function hMtnEyes() {
+  const T = HMTN, u = HU.cmd, dt = clamp(HU.t - T.ot, 0, 6) / hMtnK().ease; T.ot = HU.t;
+  const see = (e, x, y, on) => { if (on) { e.x = x; e.y = y; } e.k = clamp(e.k + (on && hMtnHides(x, y) ? dt : -dt), 0, 1); };
+  see(T.eye[0], u ? u.x : 0, u ? u.y : 0, u && !u.hid && !u.dead); see(T.eye[1], TOWN.mx, TOWN.my, TOWN.cmdv || TOWN.place);
+}
+// the pictures in view, each by where its foot is (14-view.js). One is put just before the band of ground its foot is on,
+// so that a quiet band of trees before it is still one picture (98-strips.js; the tufts of grass do the same, 67-nature.js).
+// One not painted yet is painted now; then, for as long as the frame can spare, those just out of sight
+function hMtnList(list, x0, x1, y0, y1) {
+  const C = HC, T = HMTN, M = hMtnK(), most = (mobileDevice ? M.phone : M.keep) * 1e6; if (!C.k) return; hMtnMake(); T.f++; hMtnEyes();
+  // (no more kept than keep asks for, the longest undrawn let go first; never one the last frame drew)
+  if (T.px > most) { T.all.sort((p, q) => q.use - p.use); while (T.px > most * .8 && T.all[T.all.length - 1].use < T.f - 1) { const z = T.all.pop(); T.px -= 16 * z.cv.height; z.cv = null; } }
+  // (at a zoom that is neither whole nor a half they are moved with the ground, so that each begins on a whole pixel of the
+  // screen, and is a whole number of them across: 10-country.js hGroundDraw)
+  const Z = TOWN.z || 1, off = (Z * 2) % 1 !== 0; T.sx = off ? round((C.x0 - TOWN.vl) * Z) / Z - (C.x0 - TOWN.vl) : 0; T.sy = off ? round((C.y0 - TOWN.vt) * Z) / Z - (C.y0 - TOWN.vt) : 0;
+  const BH = BALANCE_CONFIG.perf.strip.h, i0 = floor((x0 - C.x0) / 16), i1 = floor((x1 - C.x0) / 16), t0 = G.manual ? 0 : performance.now(); let n = 0, seen = 0;
+  // (a column's, in view, or m pixels above and below it as well and only painted. false: no more time for painting)
+  const each = (i, m) => {
+    if (i < 0 || i >= C.tw) return true;
+    for (const r of T.col[i]) {
+      if (C.y0 + r.y <= y0 - m || C.y0 + (r.cv ? r.top : r.t) >= y1 + m) continue;
+      if (!r.cv) { if (t0 ? performance.now() - t0 > (m ? M.ms : M.most) : m && n >= M.count) return false; n++; hMtnPaint(r); }
+      if (!m) { r.use = T.f; seen += 16 * r.cv.height; list.push([C.y0 + floor((r.y - 1) / BH) * BH - 2e-6, 7, r]); }
+    } return true;
+  };
+  for (let i = i0; i <= i1; i++) each(i, 0); if (T.px > most || seen > most * .6) return;   // (a view so wide that those out of sight would not be kept with it: they would be painted, let go and painted again without end)
+  for (let i = i0; i <= i1; i++) if (!each(i, M.early)) return; for (let e = 1; e <= M.ahead; e++) if (!each(i0 - e, M.early) || !each(i1 + e, M.early)) return;
+}
+function hMtnDraw(c, r) {
+  const C = HC, T = HMTN, M = hMtnK(), X = C.x0 + r.i * 16, Y = C.y0 + r.top, f = C.y0 + r.y, y0 = max(r.top, floor((TOWN.vt - C.y0) / 16) * 16), y1 = min(r.top + r.cv.height, ceil(TOWN.vt + TOWN.vh - C.y0));   // (y0, y1: its rows in view)
+  const lot = HSIGHT.lots.length && hCanopyLot(X - 8, X + 24, Y, f) ? M.thin : 1;   // (nor does it hide a building of yours that has come to stand behind it)
+  const thin = x => { let a = lot; for (const e of T.eye) if (e.k > 0 && f > e.y) a = min(a, 1 - (1 - M.thin) * e.k * (1 - hSm(M.near, M.far, abs(x - e.x))) * (1 - hSm(M.under[0], M.under[1], Y - e.y))); return a; }, a = thin(X + 8);
+  HSIGHT.tall.push([X, Y, 16, f - Y, f, a, 0, 1]);   // (the last, 1: rock, not leaves. 74-sight.js hSightCover)
+  if (a > .995) { c.drawImage(r.cv, X + T.sx, Y + T.sy); return; }
+  // (what of it stands over the land behind it thins out. Over rock, its own or another's, where nobody can be, it is whole
+  // again within three tiles of that land, whichever way: half a tile at a time, across as well as down, each easing into
+  // the next; or a tile at a zoom that is neither whole nor a half, so that there too each part begins on a whole pixel of
+  // the screen)
+  const st = (TOWN.z * 2) % 1 ? 16 : 8, by = (i, j) => { const o = clamp(j, 0, r.y / 16 - 1) * C.tw + clamp(i, 0, C.tw - 1); return T.on[o] ? min(1, (j * 16 < r.n ? T.oth : T.own)[o] / 48) : 0; };
+  for (let s = 0; s < 16; s += st) {
+    const al = st > 8 ? a : thin(X + s + 4), i = r.i + (s ? 1 : -1), row = st > 8 ? j => by(r.i, j) : j => by(r.i, j) * .75 + by(i, j) * .25; let q = y0, was = 0;
+    const part = to => { if (to > q) { c.globalAlpha = was; c.drawImage(r.cv, s, q - r.top, st, to - q, X + s + T.sx, C.y0 + q + T.sy, st, to - q); q = to; } };
+    for (let y = floor(y0 / st) * st; y < y1; y += st) { const j = floor(y / 16), k = lerp(al, 1, st > 8 ? row(j) : row(j) * .75 + row(y & 8 ? j + 1 : j - 1) * .25); if (k !== was) { part(y); was = k; } } part(y1);
+  }
+  c.globalAlpha = 1;
+}
+// the pictures a view would take in, painted ahead of it with its ground (82-camera.js hCamWarm): `most` squares of ground
+// at once at most, and a few of these to each. Whether all are ready
+{ const f0 = hCamWarm; hCamWarm = function (x, y, vw, vh, most) {
+  const ok = f0.apply(this, arguments), C = HC, T = HMTN; if (!C.k) return ok; hMtnMake(); let left = most * hMtnK().warm, all = true; const x0 = x - vw / 2 - C.x0, x1 = x0 + vw, y0 = y - vh / 2 - C.y0, y1 = y0 + vh;
+  for (let i = max(0, floor(x0 / 16)); i <= min(C.tw - 1, floor(x1 / 16)); i++) for (const r of T.col[i]) { if (r.y <= y0 || (r.cv ? r.top : r.t) >= y1) continue; if (!r.cv) { if (left <= 0) { all = false; continue; } left--; hMtnPaint(r); } r.use = T.f; }
+  return ok && all;
+}; }
+
+// ---------------- where it lies ----------------
+// The rock of a country of the fourth kind (HC.cv 4: a world begun from then on; the older ones keep the rock they have,
+// thin ridges and all: 10-country.js hCountryShape). It lies in a few ranges, each of one to four great masses grown into
+// one another on any side, and each of those a broad middle with its shoulders, its edge running out in spurs and back in
+// bays: one range in every region of crag, a smaller one here and there on the moors and in the ash past the first ring, and
+// no other rock anywhere. None lies across a river, and none near the town. The roads and the places are laid out after
+// them, and go round, or through by a pass. (10-country.js hCountryMake asks, once the rivers are there and before the
+// roads. A hand of its own, so that nothing else has moved. LW: the lattice's width)
+// C.masses: { x, y: its middle, in the country's own pixels, r: how far it reaches to either side of that, c: how far its
+// middle part does }
+function hMassesMake(LW) {
+  const C = HC, Q = BALANCE_CONFIG.world.masses, R = mulberry32((SEED ^ 0x4d415353) | 0), fh = C.fh, fm = C.fm, mx = C.W / 2, my = C.H / 2, some = q => q[0] + R() * (q[1] - q[0]), sd = [0, 0, 0, 0].map(() => R() * 900), W = (Q.wave[0] + Q.wave[1]) / 2, PX = new Float32Array(fh.length).fill(1e9), PY = new Float32Array(fh.length); C.masses = [];   // (PX, PY: how far the edge is pushed about at each corner of a tile, worked out where it is asked for)
+  for (let o = 0; o < fh.length; o++) if (fh[o] > .8) fh[o] = .8 + (fh[o] - .8) * .1;   // (the high ground the land has already is let down to under where rock begins)
+  const wet = (x, y, r) => C.rivers.some(P => P.some(p => { const dx = p[0] - C.x0 - x, dy = (p[1] - C.y0 - y) * Q.flat; return dx * dx + dy * dy < r * r; }));
+  const wob = (i, j, k) => (fbm(i * .045 + sd[k], j * .045, 2) - .5) * Q.wave[0] + (fbm(i * .13, j * .13 + sd[k + 1], 2) - .5) * Q.wave[1];   // (never more than W)
+  for (const reg of C.regs) {
+    const crag = reg.bio === 'crag', L = []; if (reg.home || !Q.many[reg.bio] || !(crag || (reg.ring > 1 && R() < Q.some[reg.bio]))) continue;   // (L: the masses of this range)
+    for (let left = 1 + floor(R() * Q.many[reg.bio]); left > 0; left--) {
+      // (its middle: the first of a range in one of the region's quarters, so that the rest of the region is open; the next
+      // on some side of one that is there already, and grown into it. Where a river or another range leaves no room for one so
+      // great, a smaller one, or none)
+      const r0 = some(crag ? Q.r : Q.small); let at = null;
+      for (let k = 0; k < 60 && !at; k++) {
+        const r = r0 * (1 - k / 110), b = L.length ? L[floor(R() * L.length)] : null, a = R() * TAU, d = b ? (b.c + r) * some(Q.join) : 0;
+        const x = b ? b.x + cos(a) * d : reg.x - C.x0 + HREG.w * (R() < .5 ? some(Q.at) : 1 - some(Q.at)), y = b ? b.y + sin(a) * d / Q.flat : reg.y - C.y0 + HREG.h * (R() < .5 ? some(Q.at) : 1 - some(Q.at));
+        if (x < 0 || y < 0 || x > C.W || y > C.H || hypot(x - mx, y - my) <= Q.home + r || wet(x, y, r + Q.bank)) continue;
+        if (!C.masses.some(m => { const e = hypot(m.x - x, (m.y - y) * Q.flat); return L.includes(m) ? e < (m.c + r) * Q.join[0] : e < m.r + r * 1.8 + Q.way; })) at = [x, y, r];
+      }
+      if (!at) break;
+      // (each a soft ball, half as wide again as its own reach; the balls add up where they meet, and it is rock wherever they
+      // come to more than one alone does at its reach, .309)
+      const [x, y, r] = at, B = [at], side = R() < .5 ? 0 : PI, n = 2 + floor(R() * (Q.arms - 1)); let far = r;   // (the first two shoulders one to either side, the rest wherever)
+      for (let q = 0; q < n; q++) { const a = q < 2 ? side + q * PI + (R() - .5) * 1.7 : R() * TAU, d = r * some(Q.out), s = r * some(Q.arm), X = x + cos(a) * d, Y = y + sin(a) * d * .7; if (wet(X, Y, s + Q.bank)) continue; B.push([X, Y, s]); far = max(far, d + s); }
+      // (l: how far the mountain will stand over a spot behind it. That ground is made a little high, not so high as rock: the
+      // roads and the places keep off high ground, so few come to lie where they would hold the mountain down)
+      const w = far * 1.5 + W;
+      for (let i = max(0, floor((x - w) / 16)); i <= min(LW - 1, ceil((x + w) / 16)); i++) for (let j = min(C.th, ceil((y + w) / 16)), l = 0; j >= max(0, floor((y - w - 400) / 16)); j--) {
+        const o = j * LW + i, px = i * 16, py = j * 16; let p = 0;
+        if (B.some(b => abs(px - b[0]) < b[2] * 1.5 + W && abs(py - b[1]) < b[2] * 1.5 / Q.flat + W)) { if (PX[o] > 1e8) { PX[o] = wob(i, j, 0); PY[o] = wob(i, j, 2); } const X = px + PX[o], Y = py + PY[o]; for (const b of B) { const dx = X - b[0], dy = (Y - b[1]) * Q.flat, t = (dx * dx + dy * dy) / (b[2] * b[2] * 2.25); if (t < 1) p += (1 - t) * (1 - t); } }
+        l = max(l - 16, min(560, (p - .309) * 800)); if (l > 0) fh[o] = max(fh[o], Q.behind); if (p > 0) fh[o] = max(fh[o], HROCK + (p - .309) * 3); if (p > .2) fm[o] = min(fm[o], .5);   // (and no pool or bog on it)
+      }
+      const m = { x: round(x), y: round(y), r: round(far), c: round(r) }; C.masses.push(m); L.push(m);
+    }
+  }
+}
 
 // ============================================================================
 //  THE ODDS (brief 1.5). A strength check wherever a fight can be started, from the numbers the fight itself uses: on
@@ -52757,7 +53229,7 @@ function hNatChunk(cx, cy) {
     if (t === HK.grass) { const f = hNatField(lx, ly); if (f > .56 && r < .88) kind = r < .2 ? 1 : 0; else if (r < .06) kind = 1; }
     else if (t === HK.wood) { if (r < .3) kind = 2; } else if (t === HK.marsh) { if (r < .55) kind = 3; }
     if (kind < 0) continue; const X = lx + C.x0, Y = ly + C.y0;
-    if (hInTown(X - hMid(), Y) || hMapAt(C.rd, lx, ly) < 150 || hColdPx(lx, ly) > .55 || hRegAt(X, Y).bio === 'ash' || C.sites.some(s => (s.x - X) * (s.x - X) + (s.y - Y) * (s.y - Y) < (s.r + 12) * (s.r + 12)) || hFree(X, Y, 3, 0)) continue;
+    if (hInTown(X - hMid(), Y) || hMapAt(C.rd, lx, ly) < 150 || hColdPx(lx, ly) > .55 || hAshAt(X, Y) || C.sites.some(s => (s.x - X) * (s.x - X) + (s.y - Y) * (s.y - Y) < (s.r + 12) * (s.r + 12)) || hFree(X, Y, 3, 0)) continue;
     L.push([Y, X, kind, ((r * 1e4) | 0) & (kind === 1 ? 15 : 3), key * 512 + r0 * 16 + c0]);   // (sixteen looks of the grass in flower, four of the rest)
   }
   L.sort((a, b) => a[0] - b[0]); HNAT.ch.set(key, L); return L;
@@ -54440,7 +54912,7 @@ function hSightTall(c, t, s) {
 const hFoeSide = q => q.team !== 0 && !q.prey && !HU.truce[q.team] && !(q.safeT > HU.t);
 // how much of a body (12 wide, its feet at x, y) the tall things drawn in front of it still hide: the most opaque of them
 // (0: none in front of it)
-function hSightCover(x, y) { let a = 0; for (const T of HSIGHT.tall) if (T[5] > a && T[4] > y + 1 && x + 6 > T[0] && x - 6 < T[0] + T[2] && y > T[1]) a = T[5]; return a; }
+function hSightCover(x, y) { let a = 0; HSIGHT.rock = 0; for (const T of HSIGHT.tall) if (T[4] > y + 1 && x + 6 > T[0] && x - 6 < T[0] + T[2] && y > T[1]) { if (T[5] > a) a = T[5]; if (T[7]) HSIGHT.rock = 1; } return a; }
 // whoever stands behind a tree or a wall is still seen through it, faintly (14-view.js). Under leaves that have faded about
 // them (the warden, a fight, the pointer), whole over them: several faded tops one over another would hide them still.
 // Under leaves that have not faded, the body faint within them (view.through), in its own colours: a wolf in the trees
@@ -54450,6 +54922,7 @@ function hSightThrough(c, list, al) {
   for (const e of list) {
     if (e[1] !== 1) continue; const q = e[2]; if (q.dead) continue; const x = lerp(q.px, q.x, al), y = lerp(q.py, q.y, al), cov = hSightCover(x, y);
     if (q.onlineName && cov > .5) continue;   // (9.2: another player under leaves that have not opened is hidden by them, as anyone is in a wood: only where the leaves are cut away, about you or about a fight, are they seen. Their name with them: 14-view.js)
+    if (HSIGHT.rock && cov > .5 && q.team !== 0 && !hFoeSide(q)) continue;   // (behind a mountain only your own and your foes are seen through it: 66-mountains.js)
     hUnitDraw(c, q, x, y, cov > 0 && cov <= .5 ? 1 : gh);
   }
 }
@@ -58652,6 +59125,13 @@ function hHamPlan(s, K) {
     const an = (a + R() * .8) / 24 * TAU, more = R() * .1 - (sin(an) < -.5 ? .15 : 0) - f / 600, x = round(K.x + cos(an) * (K.H + M.wall + 90 + f)), y = round(cy + sin(an) * (hy + M.wall + 72 + f)); if (G(x - 44, y - 28, x + 44, y + 34) < 1) continue;
     const q = G(x - 144, y - 112, x + 144, y + 112) + more; if (q > bs) { bs = q; best = [x, y]; }
   }
+  // (where the roads wander, a stronghold may have rock, a road or the country's edge most of the way along that ring: then
+  // wherever within reach there is most room, and of two such spots the one nearer the walls)
+  if (HC.cv > 3 && bs < .5) {
+    bs = -9; for (let y = K.yN - M.reach; y <= K.yS + M.reach; y += 16) for (let x = K.x0 - M.reach; x <= K.x1 + M.reach; x += 16) {
+      if (G(x - 44, y - 28, x + 44, y + 34) < 1) continue; let q = -hypot(max(0, K.x0 - x, x - K.x1), max(0, K.yN - y, y - K.yS)) / 500; for (const a of [-144, 0]) for (const b of [-112, 0]) q += G(x + a, y + b, x + a + 144, y + b + 112); if (q > bs) { bs = q; best = [round(x), round(y)]; }
+    }
+  }
   if (!best) return V; const [gx, gy] = best; V.x = gx; V.y = gy;
   const fits = (x, y, w, h, d) => {
     if (G(x - w / 2 - 5, y - d - 4, x + w / 2 + 5, y + 10) < 1 || x - w / 2 < gx + 38 && x + w / 2 > gx - 38 && y - h < gy + 26 && y > gy - 20) return false;
@@ -60220,9 +60700,8 @@ function hMapView(c, vx, vy, w, h) {
     // (and the trails of the home vale, thinner and broken, so that they are not taken for roads: 79-trails.js)
     if (k >= 2 && C.trails && C.trails.length) { c.setLineDash([max(2, k), max(2, k)]); for (const t of C.trails) line(t.pts, 'rgba(244,226,178,.8)', max(1, k * .45)); c.setLineDash([]); }
     M.drawn = { roads: (C.roads || []).length, rivers: (C.rivers || []).length, trails: k >= 2 ? (C.trails || []).length : 0, k }; c.restore(); }
-  // the regions' bounds, faint; and black ink over all that nobody of yours has seen, their roads and rivers with it
-  // (32-fog.js. Thinned, once the council knows cartography)
-  for (const R of C.regs) { const a = P(R.x, R.y); c.fillStyle = 'rgba(255,255,255,.2)'; if (R.i && !R.j) c.fillRect(a[0], land[1], 1, land[3]); if (R.j && !R.i) c.fillRect(land[0], a[1], land[2], 1); }
+  // black ink over all that nobody of yours has seen, its roads and rivers with it (32-fog.js. Thinned, once the council
+  // knows cartography). No line is drawn between one region and the next: they lay on the land as a grid
   hInkDraw(c, ...land);
   // the places known: the country's own (whose ground somebody has seen), the old places found, those about the hearth
   for (const s of C.sites) { if (!hPlaceKnown(s)) continue; const p = P(s.x, s.y); if (!inV(p, 8)) continue; const q = hSiteMapCol(s); hTableIcon(c, p[0], p[1], s.kind, q[0]); mk('site', p, hSiteName(s), [[hSiteName(s).toUpperCase(), q[0]], [q[1], '#e9dcc0']], -2); }
@@ -60792,15 +61271,17 @@ function hWornMiles() {
   W.key = C.key; const M = W.miles = [];
   const B = BALANCE_CONFIG.worn, mid = hMid(), hw = max(...C.roads.map(r => r.hw));
   for (const sg of [-1, 1]) {
-    // (this side's road, a point at a time, from the hearth outward)
-    const P = [[mid, HPLAN.walk]]; for (const r of C.roads) if (r.hw === hw) for (const p of r.pts) if ((p[0] - mid) * sg > 0) P.push(p);
-    P.sort((a, b) => (a[0] - b[0]) * sg); let run = 0, n = 0;
+    // (this side's road, a point at a time, from the hearth outward: a road that wanders point by point as it runs, the
+    // straighter ones of the older countries by how far out each point lies)
+    const P = [[mid, HPLAN.walk]], own = C.cv > 3; let run = 0, n = 0;
+    for (const r of C.roads) if (r.hw === hw) { const Q = r.pts.filter(p => (p[0] - mid) * sg > 0); if (own && Q.length && (Q[0][0] - Q[Q.length - 1][0]) * sg > 0) Q.reverse(); for (const p of Q) P.push(p); }
+    if (!own) P.sort((a, b) => (a[0] - b[0]) * sg);
     for (let i = 1; i < P.length && n < HWORN_MOST; i++) {
       const a = P[i - 1], b = P[i], d = hypot(b[0] - a[0], b[1] - a[1]); if (d > 400) continue;   // (a gap between two pieces of the road is not walked)
       run += d; if (run < B.mile) continue; run -= B.mile; n++;
       // (the verge to the north of the road, or to the south where the north is water, rock or a place's own ground)
       const ux = (b[0] - a[0]) / (d || 1), uy = (b[1] - a[1]) / (d || 1); let at = null;
-      for (const side of [-1, 1]) { const x = round(b[0] + uy * side * sg * (hw + B.verge)), y = round(b[1] - ux * side * sg * (hw + B.verge) + (side < 0 ? 0 : 2)); if (hWornOpen(x, y)) { at = [x, y]; break; } }
+      for (const side of [-1, 1]) { const x = round(b[0] + uy * side * sg * (hw + B.verge)), y = round(b[1] - ux * side * sg * (hw + B.verge) + (side < 0 ? 0 : 2)); if (hWornOpen(x, y) && !(own && hMapAt(C.rd, x - C.x0, y - C.y0) < 150)) { at = [x, y]; break; } }   // (where the road wanders, not on the next bend of it either)
       if (at) M.push({ x: at[0], y: at[1], n, sg, id: 'mile:' + (sg < 0 ? 'w' : 'e') + n });
     }
   }
@@ -61161,7 +61642,7 @@ function hStripPlan(list, i, j, S) {
     let p, q;
     if (kd === 1) { const u = e[2], w = K.unit + (u.r || 0) * 2; p = min(u.x, u.px) - w; q = max(u.x, u.px) + w; }
     else if (kd === 3) { const nd = e[2], s = hearthSprite('node', HNODE_LV[nd.k], nd.seed | 0); p = nd.x - s.ax - 5; q = nd.x - s.ax + s.cv.width + 5; }   // (5: a bush leans a little past its own picture, 67-sway.js)
-    else if (kd === 6) continue;   // (a tuft of grass: never in a plan, the tufts are the last of a band and drawn after it. 67-nature.js)
+    else if (kd === 6 || kd === 7) continue;   // (a tuft of grass, a mountain: never in a plan, they are the last of a band and drawn after it. 67-nature.js, 66-mountains.js)
     else { const t = e[2], s = hearthSprite(t[2], t[3], t[4]); p = t[1] - s.ax - 5; q = t[1] - s.ax + s.cv.width + 5; }
     if (p < a) a = p; if (q > b) b = q;
   }
@@ -61190,7 +61671,7 @@ function hStripsMark(list, x0, x1, y0, y1) {
   let i = 0;
   while (i < n) {
     const b = floor((list[i][0] - C.y0) / BH), by0 = C.y0 + b * BH, by1 = by0 + BH; let j = i, m = 0, hard = false, t6 = -1;
-    for (; j < n && list[j][0] < by1; j++) { const e = list[j], kd = e[1]; if (kd === 0 && e[3]) m++; else if (kd === 6) { if (t6 < 0) t6 = j; } else if (kd === 1) { if ((e[2].r || 0) > K.big || e[2].fly) hard = true; } else if (kd !== 3 && kd !== 0) hard = true; }   // (6: the tufts of grass of the band below, the last of this one: 67-nature.js)
+    for (; j < n && list[j][0] < by1; j++) { const e = list[j], kd = e[1]; if (kd === 0 && e[3]) m++; else if (kd === 6 || kd === 7) { if (t6 < 0) t6 = j; } else if (kd === 1) { if ((e[2].r || 0) > K.big || e[2].fly) hard = true; } else if (kd !== 3 && kd !== 0) hard = true; }   // (6, 7: the tufts of grass of the band below, and the mountains whose foot is on it, the last of this one: 67-nature.js, 66-mountains.js)
     // (a band at the edge of what was listed holds only some of its things: one by one. So is one with a building or
     // a ram on it, whose reach across is not known here, or with something great or on the wing. The tufts at its end
     // are left out of its plan: drawn after it, and after the clip of a band drawn in part is lifted)

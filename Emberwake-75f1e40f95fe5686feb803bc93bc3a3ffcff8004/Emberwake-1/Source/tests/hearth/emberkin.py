@@ -88,9 +88,9 @@ STAGE = """(() => {
   window.__ab = (ids, f) => [[], ids].map(k => { const u = __know(k); const r = f(u); __clear(); return r; });
   for (const a of HS.army) if (a.u) a.u.gone = true; HS.army.length = 0; HS.beasts.length = 0; for (const u of HU.list) if (u.b) u.gone = true;
   for (const k in HS.lots) if (HS.lots[k].k === 'tower') delete HS.lots[k];
-  // (open grass out past the town: nothing to walk round, nobody to join in)
+  // (open grass out past the town: nothing to walk round, nobody to join in, and an open way to the furthest foe that is to be struck, 110 to the east, also where the grass that is asked for ends before that)
   const m = hMid(), h = hTownHalf(); let at = null;
-  for (const [ax, ay, sr] of [[200, 60, 260], [140, 40, 200], [90, 30, 160], [60, 30, 100]]) for (let dx = h + 200; dx < h + 1500 && !at; dx += 30) for (const sg of [1, -1]) for (let y = 110; y <= 320 && !at; y += 15) { const x = m + sg * dx; let ok = true; for (let a = -ax; a <= ax && ok; a += 10) for (let b = -ay; b <= ay && ok; b += 10) if (hKindAt(x + a, y + b) !== HK.grass) ok = false; if (ok && !HC.sites.some(s => Math.hypot(s.x - x, s.y - y) < s.r + sr)) at = [x, y]; }
+  for (const [ax, ay, sr] of [[200, 60, 260], [140, 40, 200], [90, 30, 160], [60, 30, 100]]) for (let dx = h + 200; dx < h + 1500 && !at; dx += 30) for (const sg of [1, -1]) for (let y = 110; y <= 320 && !at; y += 15) { const x = m + sg * dx; let ok = true; for (let a = -ax; a <= ax && ok; a += 10) for (let b = -ay; b <= ay && ok; b += 10) if (hKindAt(x + a, y + b) !== HK.grass) ok = false; if (ok && !hFree(x + 110, y, 6, 0) && hOpenLine(x - 16, y + 6, x + 110, y, 0) && !HC.sites.some(s => Math.hypot(s.x - x, s.y - y) < s.r + sr)) at = [x, y]; }
   if (!at) return 0; const c = HU.cmd; c.x = c.px = at[0]; c.y = c.py = at[1]; c.path = null; G.clock = .4; return 1; })()"""
 if on('deeds'):
     t.js(BARE); t.check('open grass out past the town, for a stage', t.js(STAGE) == 1); t.step(5)

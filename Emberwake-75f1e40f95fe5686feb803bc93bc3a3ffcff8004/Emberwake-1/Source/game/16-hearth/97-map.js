@@ -141,9 +141,8 @@ function hMapView(c, vx, vy, w, h) {
     // (and the trails of the home vale, thinner and broken, so that they are not taken for roads: 79-trails.js)
     if (k >= 2 && C.trails && C.trails.length) { c.setLineDash([max(2, k), max(2, k)]); for (const t of C.trails) line(t.pts, 'rgba(244,226,178,.8)', max(1, k * .45)); c.setLineDash([]); }
     M.drawn = { roads: (C.roads || []).length, rivers: (C.rivers || []).length, trails: k >= 2 ? (C.trails || []).length : 0, k }; c.restore(); }
-  // the regions' bounds, faint; and black ink over all that nobody of yours has seen, their roads and rivers with it
-  // (32-fog.js. Thinned, once the council knows cartography)
-  for (const R of C.regs) { const a = P(R.x, R.y); c.fillStyle = 'rgba(255,255,255,.2)'; if (R.i && !R.j) c.fillRect(a[0], land[1], 1, land[3]); if (R.j && !R.i) c.fillRect(land[0], a[1], land[2], 1); }
+  // black ink over all that nobody of yours has seen, its roads and rivers with it (32-fog.js. Thinned, once the council
+  // knows cartography). No line is drawn between one region and the next: they lay on the land as a grid
   hInkDraw(c, ...land);
   // the places known: the country's own (whose ground somebody has seen), the old places found, those about the hearth
   for (const s of C.sites) { if (!hPlaceKnown(s)) continue; const p = P(s.x, s.y); if (!inV(p, 8)) continue; const q = hSiteMapCol(s); hTableIcon(c, p[0], p[1], s.kind, q[0]); mk('site', p, hSiteName(s), [[hSiteName(s).toUpperCase(), q[0]], [q[1], '#e9dcc0']], -2); }

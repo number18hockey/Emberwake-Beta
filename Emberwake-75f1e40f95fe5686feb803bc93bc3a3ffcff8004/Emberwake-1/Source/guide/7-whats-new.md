@@ -2,9 +2,25 @@
 
 Newest first.
 
+## Mountains you cannot see past
+
+- **One great mountain, not a row of small ones.** Bare rock no longer lies flat with little peaks along its edge. Each stretch of it is one mountain now, or two or three grown into each other: great triangles of rock with ridges down their sides, one side in the light and one in the shade, and snow on the high ones.
+- **As high as the rock is wide.** Stand at the foot of a big one and it goes up past the top of the screen. Wheel out to see all of it.
+- **You will not lose your way.** A mountain never hides a road, an old place or a stronghold: just south of one it stands lower. Walk behind a mountain and the rock in front of you thins out. An enemy behind one is seen through it, faintly.
+- **New worlds.** In a world begun now the rock lies in a few great ranges, several mountains grown together, with wide open land between them, and the roads go round.
+- **What to know.** Worlds you have already get the new mountains too, on the rock they have, and not a step of their ground has moved. What there is to gather behind a mountain is seen once you go round it.
+
+## Roads that wander
+
+- **No more squares.** In a world begun now the roads bend, fork and wind over the land as if feet had made them. They used to run straight from the middle of each stretch of country to the next, like a net.
+- **Every world its own.** Where the roads run, where they meet, where they end and which of them go off over the edge is different each time.
+- **The way there.** From the old road you can still come to every stretch, every place and every stronghold by road and track. Every river is crossed on a bridge.
+- **The lands** no longer end along straight lines. Wood, moor, marsh and ash run into one another where they meet.
+- **What to know.** A world you have already keeps its roads and its lands, to the step. With friends, everybody needs this version.
+
 ## A map that keeps its secrets, and mist like clouds
 
-- **Black where nobody has been.** What none of yours has seen is black on every map: the corner map, **M**, the war table and THE ROAD. No land, river or road shows through it, and its edge runs like ink. It was a grey veil, with every road in the country to be read through it.
+- **Black where nobody has been.** What none of yours has seen is black on every map: the corner map, **M**, the war table and THE ROAD. No land, river or road shows through it, and its edge runs like ink. It was a grey veil, with every road in the country to be read through it. The faint grid of lines over the land is gone as well.
 - **Places are found, not given.** A den, a camp or a hall goes on your maps when its own ground has been seen, by you, a soldier, a scout or a tower. Stepping over a border used to give away everything beyond it.
 - **What you are told of is still there.** A waystone you have lit, a place on **WORD ON THE ROAD** and a raid on its road are marked on the black.
 - **CARTOGRAPHY** thins the black, so that the land shows through, and marks every place in the country.

@@ -11,7 +11,7 @@ t.check('you start with nothing: a cold hearth, an empty store, an empty pack, n
 t.check('the first thing asked of you is wood', 'WOOD' in s['goal'], s['goal'])
 t.check('a country lies round it: forty-nine stretches of ground, seven by seven, places in them, and three other wardens', s['regs'] == 49 and s['sites'] >= 70 and s['rivals'] == 3, s)
 r = t.js("[HS.cv, HC.cv, Math.max(...HC.regs.map(R => R.ring)), HC.regs.filter(R => R.ring === 3).length, HC.W, HC.H, HC.sanct && HC.sanct.list.length]")
-t.check('a world begun now lies in a square country, with a third ring of borderlands all about the second, and the sanctuary about the hearth', r[:2] == [3, 3] and r[2] == 3 and r[3] == 24 and r[4] == r[5] and r[6] == 8, r)
+t.check('a world begun now lies in a square country, with a third ring of borderlands all about the second, and the sanctuary about the hearth', r[:2] == [4, 4] and r[2] == 3 and r[3] == 24 and r[4] == r[5] and r[6] == 8, r)
 x0 = t.js('HU.cmd.x')
 t.pg.keyboard.down('d'); t.step(30); t.pg.keyboard.up('d')
 x1 = t.js('HU.cmd.x')

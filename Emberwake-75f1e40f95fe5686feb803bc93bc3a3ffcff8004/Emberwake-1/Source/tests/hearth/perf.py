@@ -40,11 +40,11 @@ same('in the town by day')
 t.js("""(() => { window.hSitesTick = () => {}; window.hWayTick = () => {}; window.hWildTick = () => {}; HBESTS.t = HSITE.ambT = 1e15;
   for (const s of HC.sites) if (HSITE.live[s.id]) hSiteDespawn(s); for (const u of HU.list) if (u.team !== 0 && hAlive(u)) u.gone = true; return 1; })()""")
 # (and a stretch of wood with nothing else in view is looked for. Just outside the town, where this was looked at
-# before, a world could have in view the town's own buildings, the tents and stones of a place laid near it, a castle,
-# the foot of a mountain: a band holding any of them is drawn one by one, all of it (98-strips.js), and in some worlds
-# fewer than six bands were left to be strips. So: spots out of the town and clear of every place, castle, waystone and
-# road spot, ranked by their ground (the most wood; rock where a mountain's foot would be in view, 66-lands.js
-# hMountList, counted heavily against); six of the best, each a view apart, drawn once without strips and with the
+# before, a world could have in view the town's own buildings, the tents and stones of a place laid near it, a castle:
+# a band holding any of them is drawn one by one, all of it (98-strips.js), and in some worlds fewer than six bands
+# were left to be strips. So: spots out of the town and clear of every place, castle, waystone and road spot, ranked by
+# their ground (the most wood; bare rock, where no tree stands, counted heavily against: a mountain's foot itself does
+# not break a band, mountains.py); six of the best, each a view apart, drawn once without strips and with the
 # warden out of the picture (no leaves are faded over him there: a tree left fading just out of sight would still count
 # as fading), and in each the bands of the country's own things alone counted, as hStripsMark tells them. Those behind
 # the warden with nothing to gather on them are the ones drawn whole: the leaves are faded over the warden from the
@@ -61,7 +61,7 @@ WOOD = """(P => { const u = HU.cmd, K = BALANCE_CONFIG.perf.strip, C = HC, BH = 
   window.hStripsMark = function (list, x0, x1, y0, y1) { L = [list, y0, y1]; return real.apply(this, arguments); };
   for (const [x, y] of P) { u.x = u.px = x; u.y = u.py = y; TOWN.snap = 1; hCamTick(); render(1); const [list, y0, y1] = L; let n = 0, a = 0;
     for (let i = 0, j; i < list.length; i = j) { const b = Math.floor((list[i][0] - C.y0) / BH), by0 = C.y0 + b * BH, by1 = by0 + BH; let m = 0, hard = false, nd = false;
-      for (j = i; j < list.length && list[j][0] < by1; j++) { const e = list[j], kd = e[1]; if (kd === 0 && e[3]) m++; else if (kd === 1) hard = hard || (e[2].r || 0) > K.big || !!e[2].fly; else if (kd === 3) nd = true; else if (kd !== 0 && kd !== 6) hard = true; }
+      for (j = i; j < list.length && list[j][0] < by1; j++) { const e = list[j], kd = e[1]; if (kd === 0 && e[3]) m++; else if (kd === 1) hard = hard || (e[2].r || 0) > K.big || !!e[2].fly; else if (kd === 3) nd = true; else if (kd !== 0 && kd !== 6 && kd !== 7) hard = true; }
       if (m >= K.least && !hard && by0 > y0 && by1 < y1) { n++; if (by1 <= y - 14 && !nd) a++; } }
     const sc = Math.min(a / 4, n / 10, 1) * 1000 + a + n; if (!best || sc > best[4]) best = [x, y, n, a, sc]; if (a >= 4 && n >= 10) break; }
   window.hStripsMark = real; K.on = on; u.hid = hid; return best && best.slice(0, 4); })"""
