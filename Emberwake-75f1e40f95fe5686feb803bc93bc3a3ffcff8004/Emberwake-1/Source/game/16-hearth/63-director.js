@@ -118,7 +118,7 @@ function hTruceEnd(r, days) { let end = hTownDay() + days; while (HS.rivals.some
 // owed after a raid comes only if it still holds (hOweOk)
 function hEnvoyTick() {
   const S = HS; hTwistTick(); hRidersCheck();   // (4.9: the twists and the borders, 78-twists.js. 4.10: an offer that no longer holds is taken back; riders ahead of a band; debts come due; your envoys home)
-  if (TOWN.ask || G.dialog || TOWN.report || (TOWN.repq && TOWN.repq.length) || HWD.in || UI.open || hMsgBannerUp()) return;   // (a rider's card waits out a banner standing, as a banner waits out a card: 68-messages.js. Never one over the other)
+  if (HTQ.A || (!hCoHost() && (TOWN.ask || G.dialog || TOWN.report || (TOWN.repq && TOWN.repq.length) || HWD.in || UI.open || hMsgBannerUp()))) return;   // (a rider's card waits out a banner standing, as a banner waits out a card: 68-messages.js. Never one over the other. With friends in the town the rider comes all the same, one at a time, and each game puts the card up once its own screen is free: 99-questions.js)
   const R = S.raid; if (R) { if (R.rider && R.st === 'march' && R.groups.every(g => g.st === 'march')) { const k = R.rider; R.rider = null; hEnvoy(S.rivals[R.ri], k, R); G.dirty = true; } return; }
   for (const r of S.rivals) { if (!r.owe || r.out) continue; const k = r.owe; r.owe = null; if (!hOweOk(r, k)) continue; hEnvoy(r, k); G.dirty = true; return; }
   for (const r of S.rivals) if (r.termsT > 0 && HU.t >= r.termsT && !r.out) { r.owe = 'terms'; return; }
@@ -280,12 +280,12 @@ function hRiderTribute(r, R, again) {
   const more = max(1, hBandAt(r, r.grudge + 2) - hBandAt(r, r.grudge));
   const lines = [say + band, 'Pay, and ' + (R ? 'the band turns back, and ' : '') + 'there are ' + days + ' days of peace. Refuse: grudge +2, ' + (R ? 'this band comes on, ' : '') + 'and their next band is bigger, by about ' + more + '.', hRivalLine(r)];
   const peace = (t) => { hTruce(r, days); hSay(t + ' ' + days + ' days of peace with ' + r.hold + '.', '#7ddc6f'); };
-  const opts = [['PAY: ' + word, () => { hTermsPay(p); peace('The rider leaves with ' + word + '.'); }, !can, 'not enough in the store', 'btn:PAY']];
+  const opts = [['PAY: ' + word, () => { hTermsPay(p); peace('The rider leaves with ' + word + '.'); }, !can, 'not enough in the store', 'btn:PAY', () => hTermsCan(p)]];   // (the last: whether it can be paid, asked again while the card stands. 99-questions.js)
   if (!can && !again) {
     const P = E.part, now = { food: ceil(p.food * P.now), wood: ceil(p.wood * P.now), iron: ceil(p.iron * P.now) }, rest = { food: p.food - now.food, wood: p.wood - now.wood, iron: p.iron - now.iron }, iron = ceil((p.food + p.wood) / E.iron) + p.iron;
     lines.push('The store cannot meet it. Part now (' + hTermsWord(now) + ', the rest in ' + P.due + ' days), ' + iron + ' iron instead, or ask for time: a day, and the rider comes again asking a quarter more.');
-    opts.push(['PART NOW: ' + hTermsWord(now), () => { hTermsPay(now); hTies().debt.push({ ri, k: 'part', p: rest, d: d + P.due }); peace('The rider leaves with ' + hTermsWord(now) + ', and your word for the rest by day ' + (d + P.due) + '.'); }, !hTermsCan(now), 'not enough in the store, even for part', 'btn:PART NOW']);
-    opts.push(['IN IRON: ' + iron, () => { S.stock.iron = max(0, S.stock.iron - iron); peace('The rider leaves with ' + iron + ' iron.'); }, hStockN('iron') < iron, 'not enough iron', 'btn:PAY IN IRON']);
+    opts.push(['PART NOW: ' + hTermsWord(now), () => { hTermsPay(now); hTies().debt.push({ ri, k: 'part', p: rest, d: d + P.due }); peace('The rider leaves with ' + hTermsWord(now) + ', and your word for the rest by day ' + (d + P.due) + '.'); }, !hTermsCan(now), 'not enough in the store, even for part', 'btn:PART NOW', () => hTermsCan(now)]);
+    opts.push(['IN IRON: ' + iron, () => { S.stock.iron = max(0, S.stock.iron - iron); peace('The rider leaves with ' + iron + ' iron.'); }, hStockN('iron') < iron, 'not enough iron', 'btn:PAY IN IRON', () => hStockN('iron') >= iron]);
     opts.push(['ASK FOR TIME', () => { hTruce(r, E.time.days); hTies().debt.push({ ri, k: 'time', p: hTributePrice(r, 1 + E.time.more), d: d + E.time.days }); hSay(r.n + ' gives you ' + E.time.days + (E.time.days === 1 ? ' day' : ' days') + (R ? ', and the band turns back' : '') + '. The rider will come again, asking more.', '#ffd35a'); }, 0, '', 'btn:ASK FOR TIME']);
   }
   opts.push(['REFUSE: GRUDGE +2', () => { r.grudge += 2; hRelWhy(r, 'you sent their rider home with nothing'); hSay('The rider goes back to ' + r.hold + ' with nothing. ' + r.n + ' will not forget it' + (R ? ', and the band comes on.' : '.'), '#ff9a8a'); }, 0, '', 'btn:REFUSE']);
@@ -299,7 +299,7 @@ function hRiderDebt(r) {
   if (D.k === 'time') return hRiderTribute(r, null, D.p);
   const word = hTermsWord(D.p);
   hAsk('A RIDER FROM ' + r.hold.toUpperCase(), hRiderCol(r), [r.n + ' sends for the rest of what you owe: ' + word + '.', 'Pay, and the peace holds. Refuse, and it is broken: grudge +3.', hRivalLine(r)],
-    [['PAY THE REST: ' + word, () => { hTermsPay(D.p); hSay('The rest is paid. The peace with ' + r.hold + ' holds.', '#7ddc6f'); }, !hTermsCan(D.p), 'not enough in the store', 'btn:PAY'],
+    [['PAY THE REST: ' + word, () => { hTermsPay(D.p); hSay('The rest is paid. The peace with ' + r.hold + ' holds.', '#7ddc6f'); }, !hTermsCan(D.p), 'not enough in the store', 'btn:PAY', () => hTermsCan(D.p)],
      ['REFUSE: THE PEACE IS BROKEN', () => { if (r.truce) hTruceBreak(r); else r.grudge += 3; hRelWhy(r, 'you did not pay what you owed'); }, 0, '', 'btn:REFUSE']], 1);
 }
 // after a crushing defeat they pay YOU, and ask for peace

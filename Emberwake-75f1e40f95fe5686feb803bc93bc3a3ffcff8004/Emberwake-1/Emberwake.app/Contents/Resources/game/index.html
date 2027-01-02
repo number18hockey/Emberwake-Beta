@@ -63,7 +63,7 @@ canvas{display:block;width:100vw;height:100vh;height:100dvh;image-rendering:pixe
 </div>
 <input id="mobileTextInput" type="text" aria-label="Game text input" autocomplete="off" autocapitalize="off" spellcheck="false">
 <script>
-const GAME_VERSION = '2026.12.29';
+const GAME_VERSION = '2027.01.02';
 // ============================================================
 //  BALANCE_CONFIG: the numbers the game is tuned by, kept in one place, first of everything, so that how big, how far
 //  and how fast are changed here and nowhere else. Plain numbers only: nothing here calls anything.
@@ -34705,7 +34705,7 @@ function hHit(a, v, dmg, o) {
   o = o || {}; const K = o.kit || HKIT.fist, from = o.arrow ? o.ang + PI : atan2((a ? a.y : v.y) - v.y, (a ? a.x : v.x + 1) - v.x);
   let rel = from - v.ang; rel = abs(atan2(sin(rel), cos(rel)));   // 0: the blow comes from where they are looking
   const rear = rel > 2.1, side = !rear && rel > 1.15, big = v.mass > 1.6; let blocked = false, word = '';
-  if (v.inv > 0 || (a && a.rout)) return 0;   // (a raider who has run deals nothing more: 4.15)
+  if (v.inv > 0 || (a && a.rout) || (v.duel && hDuelShut(v, a))) return 0;   // (a raider who has run deals nothing more: 4.15. A champion who has called someone out: 78-twists.js)
   hAnswerHit(a, v, K);   // (a raider counts the warden's spells on him; a fire-raiser turns on whoever strikes it: 77-answer.js)
   // a set pike stops a charge, and the charger takes the point
   if (v.sq && o.arrow) v.sq.arrT = HU.t + 150;   // (arrows are falling on them: shields up)
@@ -51337,7 +51337,7 @@ function hTruceEnd(r, days) { let end = hTownDay() + days; while (HS.rivals.some
 // owed after a raid comes only if it still holds (hOweOk)
 function hEnvoyTick() {
   const S = HS; hTwistTick(); hRidersCheck();   // (4.9: the twists and the borders, 78-twists.js. 4.10: an offer that no longer holds is taken back; riders ahead of a band; debts come due; your envoys home)
-  if (TOWN.ask || G.dialog || TOWN.report || (TOWN.repq && TOWN.repq.length) || HWD.in || UI.open || hMsgBannerUp()) return;   // (a rider's card waits out a banner standing, as a banner waits out a card: 68-messages.js. Never one over the other)
+  if (HTQ.A || (!hCoHost() && (TOWN.ask || G.dialog || TOWN.report || (TOWN.repq && TOWN.repq.length) || HWD.in || UI.open || hMsgBannerUp()))) return;   // (a rider's card waits out a banner standing, as a banner waits out a card: 68-messages.js. Never one over the other. With friends in the town the rider comes all the same, one at a time, and each game puts the card up once its own screen is free: 99-questions.js)
   const R = S.raid; if (R) { if (R.rider && R.st === 'march' && R.groups.every(g => g.st === 'march')) { const k = R.rider; R.rider = null; hEnvoy(S.rivals[R.ri], k, R); G.dirty = true; } return; }
   for (const r of S.rivals) { if (!r.owe || r.out) continue; const k = r.owe; r.owe = null; if (!hOweOk(r, k)) continue; hEnvoy(r, k); G.dirty = true; return; }
   for (const r of S.rivals) if (r.termsT > 0 && HU.t >= r.termsT && !r.out) { r.owe = 'terms'; return; }
@@ -51499,12 +51499,12 @@ function hRiderTribute(r, R, again) {
   const more = max(1, hBandAt(r, r.grudge + 2) - hBandAt(r, r.grudge));
   const lines = [say + band, 'Pay, and ' + (R ? 'the band turns back, and ' : '') + 'there are ' + days + ' days of peace. Refuse: grudge +2, ' + (R ? 'this band comes on, ' : '') + 'and their next band is bigger, by about ' + more + '.', hRivalLine(r)];
   const peace = (t) => { hTruce(r, days); hSay(t + ' ' + days + ' days of peace with ' + r.hold + '.', '#7ddc6f'); };
-  const opts = [['PAY: ' + word, () => { hTermsPay(p); peace('The rider leaves with ' + word + '.'); }, !can, 'not enough in the store', 'btn:PAY']];
+  const opts = [['PAY: ' + word, () => { hTermsPay(p); peace('The rider leaves with ' + word + '.'); }, !can, 'not enough in the store', 'btn:PAY', () => hTermsCan(p)]];   // (the last: whether it can be paid, asked again while the card stands. 99-questions.js)
   if (!can && !again) {
     const P = E.part, now = { food: ceil(p.food * P.now), wood: ceil(p.wood * P.now), iron: ceil(p.iron * P.now) }, rest = { food: p.food - now.food, wood: p.wood - now.wood, iron: p.iron - now.iron }, iron = ceil((p.food + p.wood) / E.iron) + p.iron;
     lines.push('The store cannot meet it. Part now (' + hTermsWord(now) + ', the rest in ' + P.due + ' days), ' + iron + ' iron instead, or ask for time: a day, and the rider comes again asking a quarter more.');
-    opts.push(['PART NOW: ' + hTermsWord(now), () => { hTermsPay(now); hTies().debt.push({ ri, k: 'part', p: rest, d: d + P.due }); peace('The rider leaves with ' + hTermsWord(now) + ', and your word for the rest by day ' + (d + P.due) + '.'); }, !hTermsCan(now), 'not enough in the store, even for part', 'btn:PART NOW']);
-    opts.push(['IN IRON: ' + iron, () => { S.stock.iron = max(0, S.stock.iron - iron); peace('The rider leaves with ' + iron + ' iron.'); }, hStockN('iron') < iron, 'not enough iron', 'btn:PAY IN IRON']);
+    opts.push(['PART NOW: ' + hTermsWord(now), () => { hTermsPay(now); hTies().debt.push({ ri, k: 'part', p: rest, d: d + P.due }); peace('The rider leaves with ' + hTermsWord(now) + ', and your word for the rest by day ' + (d + P.due) + '.'); }, !hTermsCan(now), 'not enough in the store, even for part', 'btn:PART NOW', () => hTermsCan(now)]);
+    opts.push(['IN IRON: ' + iron, () => { S.stock.iron = max(0, S.stock.iron - iron); peace('The rider leaves with ' + iron + ' iron.'); }, hStockN('iron') < iron, 'not enough iron', 'btn:PAY IN IRON', () => hStockN('iron') >= iron]);
     opts.push(['ASK FOR TIME', () => { hTruce(r, E.time.days); hTies().debt.push({ ri, k: 'time', p: hTributePrice(r, 1 + E.time.more), d: d + E.time.days }); hSay(r.n + ' gives you ' + E.time.days + (E.time.days === 1 ? ' day' : ' days') + (R ? ', and the band turns back' : '') + '. The rider will come again, asking more.', '#ffd35a'); }, 0, '', 'btn:ASK FOR TIME']);
   }
   opts.push(['REFUSE: GRUDGE +2', () => { r.grudge += 2; hRelWhy(r, 'you sent their rider home with nothing'); hSay('The rider goes back to ' + r.hold + ' with nothing. ' + r.n + ' will not forget it' + (R ? ', and the band comes on.' : '.'), '#ff9a8a'); }, 0, '', 'btn:REFUSE']);
@@ -51518,7 +51518,7 @@ function hRiderDebt(r) {
   if (D.k === 'time') return hRiderTribute(r, null, D.p);
   const word = hTermsWord(D.p);
   hAsk('A RIDER FROM ' + r.hold.toUpperCase(), hRiderCol(r), [r.n + ' sends for the rest of what you owe: ' + word + '.', 'Pay, and the peace holds. Refuse, and it is broken: grudge +3.', hRivalLine(r)],
-    [['PAY THE REST: ' + word, () => { hTermsPay(D.p); hSay('The rest is paid. The peace with ' + r.hold + ' holds.', '#7ddc6f'); }, !hTermsCan(D.p), 'not enough in the store', 'btn:PAY'],
+    [['PAY THE REST: ' + word, () => { hTermsPay(D.p); hSay('The rest is paid. The peace with ' + r.hold + ' holds.', '#7ddc6f'); }, !hTermsCan(D.p), 'not enough in the store', 'btn:PAY', () => hTermsCan(D.p)],
      ['REFUSE: THE PEACE IS BROKEN', () => { if (r.truce) hTruceBreak(r); else r.grudge += 3; hRelWhy(r, 'you did not pay what you owed'); }, 0, '', 'btn:REFUSE']], 1);
 }
 // after a crushing defeat they pay YOU, and ask for peace
@@ -55829,7 +55829,8 @@ function hAnswerTgt(u) {
 //    GRAB  two quick ones slip in by an open road, take somebody of yours and run: catch the one who carries them
 //    SITE  a few go round for your mine, or an outpost, outside the walls while the band comes on: ride out, or lose it
 //    DUEL  their champion halts the band and calls you out: meet them alone (the chance is said, and what losing costs),
-//          or refuse, and the whole band comes on with them
+//          or refuse, and the whole band comes on with them. In a shared town they call out everybody in it, and whoever
+//          takes it up first is the one who goes (99-questions.js)
 //  Each is said by a banner or a card made from what is so, with a line in the chronicle, and marked where it is by the
 //  one amber '!' of the corner map and the map (hTroubleAt); whoever is carried off is seen over the shoulder of the one
 //  who has them (hSlungDraw). The borders: a line as you leave your land, and a horn and a line as you come close to a
@@ -56027,8 +56028,15 @@ function hSlungDraw(c, u, X, Y) {
 }
 
 // ---------------- the champion ----------------
+// who meets them: you, or in a shared town whichever of its members took it up (T.by, their key; T.nm, their name, by which
+// it is told in every game. null: they are not in the town any more)
+const hDuelMan = T => T.by ? hMemUnit(T.by) : HU.cmd;
+const hDuelHurt = c => !c || !hAlive(c) || c.hp <= c.maxhp * HTWC().duel.yield;
+// is a blow of a's at the champion v none of theirs to strike? It is between the two who meet, and until one is found any
+// warden may begin it (a soldier's arrow gone astray, or another member of the town, does nothing: 12-units.js, 98-together.js)
+function hDuelShut(v, a) { const T = v.raid && v.raid.tw; return !!T && T.u === v && (T.st === 'meet' || T.st === 'fight' ? a !== hDuelMan(T) : T.st === 'call' && !(a && (a === HU.cmd || a.partner))); }
 function hDuelTick(R, T) {
-  const C = HTWC().duel, g = R.groups[0], c = HU.cmd, u = T.u;
+  const C = HTWC().duel, g = R.groups[0], c = hDuelMan(T), u = T.u;
   if (T.st === 'wait') { if (g.st === 'march' && hypot(g.x - hGateX(g.side), g.y - 184) <= C.at) hDuelCall(R, T); return; }
   if (T.st === 'call' || T.st === 'meet' || T.st === 'fight') {
     if (R.leaving || R.called || R.sacked || R.paid) { T.st = 'off'; return; }   // (peace, or it ended some other way: the champion goes home with the rest)
@@ -56036,19 +56044,20 @@ function hDuelTick(R, T) {
     if (!hAlive(u)) { hDuelWon(R, T, 'down'); return; }
   }
   if (T.st === 'call') {
-    if (T.asked) { if (!TOWN.ask) hDuelRelease(R, T, 'refused'); return; }   // (the card went without an answer)
-    const free = !TOWN.ask && !G.dialog && !UI.open && !HWD.in && !TOWN.place && !(HWD.fall > 0) && !hMsgBannerUp();   // (the challenge's card waits out a banner standing, the horn's among them: never one over the other)
-    if (free && (hypot(u.x - T.sx, u.y - T.sy) < 40 || T.t > 240)) { T.asked = 1; hDuelAsk(R, T); } else if (T.t > C.ask) hDuelRelease(R, T, 'late');
+    const by = u.hurtBy; if (by && (by === HU.cmd || by.partner && COOP.peers.get(by.partner))) { if (T.card && HTQ.A === T.card) hTqOff(); if (T.card && TOWN.ask === T.card) TOWN.ask = null; hDuelMeet(R, T, by.partner ? COOP.peers.get(by.partner) : undefined); return; }   // (whoever strikes him while he waits for an answer has given it)
+    if (T.asked) { if (TOWN.ask !== T.card && HTQ.A !== T.card) hDuelRelease(R, T, 'refused'); else if (hCoHost() && T.t - T.asked > C.wait) { hTqOff(); hDuelRelease(R, T, 'late'); } return; }   // (the card went without an answer. With friends in the town the day goes on behind it: they wait as long for an answer as they would for you)
+    const free = hCoHost() ? !HTQ.A : !TOWN.ask && !G.dialog && !UI.open && !HWD.in && !TOWN.place && !(HWD.fall > 0) && !hMsgBannerUp();   // (the challenge's card waits out a banner standing, the horn's among them: never one over the other)
+    if (free && (hypot(u.x - T.sx, u.y - T.sy) < 40 || T.t > 240)) { T.asked = T.t || 1; hDuelAsk(R, T); } else if (T.t > C.ask) hDuelRelease(R, T, 'late');
     return;
   }
   if (T.st === 'meet') {
     if (T.t > C.wait) { hDuelRelease(R, T, 'late'); return; }
-    if (c && hAlive(c) && (hDist(c, u) < C.meet || u.hp < T.hp0)) { T.st = 'fight'; T.t = 0; G.banner = { text: 'YOU AND ' + T.who.toUpperCase(), sub: 'nobody else fights. whoever is down to a quarter of their health yields', t: 0, now: 1, re: () => T.st === 'fight' }; sfx('wardrum', 0); }
+    if (c && hAlive(c) && (hDist(c, u) < C.meet || u.hp < T.hp0)) { T.st = 'fight'; T.t = 0; G.banner = { text: (T.nm ? T.nm.toUpperCase() : 'YOU') + ' AND ' + T.who.toUpperCase(), sub: 'nobody else fights. whoever is down to a quarter of their health yields', t: 0, now: 1, re: () => T.st === 'fight' }; sfx('wardrum', 0); hDuelTell(T, 'You and ' + T.who + '. Nobody else fights. Whoever is down to a quarter of their health yields.'); }
     return;
   }
   if (T.st === 'fight') {
     if (u.hp <= u.maxhp * C.yield) { hDuelWon(R, T, 'yield'); return; }
-    const far = !c || hDist(c, u) > C.far; if (!c || HWD.fall > 0 || !hAlive(c) || c.hp <= c.maxhp * C.yield || far) hDuelLost(R, T, far ? 'walked' : 'yield');
+    const far = !c || hDist(c, u) > C.far; if (!c || (c === HU.cmd && HWD.fall > 0) || !hAlive(c) || c.hp <= c.maxhp * C.yield || far) hDuelLost(R, T, far ? 'walked' : 'yield');
     return;
   }
   // refused, or waited too long: once the band stands on the field, the champion is its captain again
@@ -56065,43 +56074,55 @@ function hDuelCall(R, T) {
   if (!R.seen) hRaidHorn(R);
   hSay(hRaidCapWho(rv) + ' comes on alone, ahead of the band, to ' + hGateName(g.side) + '.', '#ffd35a');
 }
-// you against the champion alone, as the field's own sums weigh it (66-odds.js), and nothing if you are already down to
-// the point of yielding
-const hDuelOdds = T => { const c = HU.cmd, C = HTWC().duel; if (!c || !hAlive(c) || c.hp <= c.maxhp * C.yield) return 0; return hOdds(hUnitPow(c) * HODDS().you / max(.01, hUnitPow(T.u))); };
+// one warden against the champion alone, as the field's own sums weigh it (66-odds.js), and nothing if they are already down
+// to the point of yielding
+const hDuelOdds = (T, c = HU.cmd) => hDuelHurt(c) ? 0 : hOdds(hDuelPow(c) * HODDS().you / max(.01, hUnitPow(T.u)));
+// (what a friend's arms are worth is what their own game last said of them)
+const hDuelPow = c => { const P = c.partner && hCoHost() ? COOP.peers.get(c.partner) : null; return hUnitPow(P && P.pw ? Object.assign({}, c, { dm: P.pw[0], arm: P.pw[1] }) : c); };
 function hDuelAsk(R, T) {
-  if (!hQuestOn()) { hDuelRelease(R, T, 'refused'); return; }   // (with quest popups off nobody calls you out: they all come on. 63-calm.js)
-  const S = HS, C = HTWC().duel, rv = S.rivals[R.ri], c = HU.cmd, sw = hSideW(T.side), p = T.p = hDuelOdds(T), n = R.groups.reduce((a, g) => a + (g.st === 'march' ? g.comp.length : 0), 0);
-  const food = floor(max(0, S.stock.food) * C.take), wood = floor(max(0, S.stock.wood) * C.take), hurt = !c || c.hp <= c.maxhp * C.yield, far = c ? hypot(c.x - T.sx, c.y - T.sy) : 0;
-  const lines = [hRaidCapWho(rv) + ' has come out ahead of the band and calls you out: you and ' + T.who + ', alone, ' + hGateAt(T.side) + '. The band, ' + n + ' strong, waits down the road.',
+  if (!hQuestOn() && !hTqPop()) { hDuelRelease(R, T, 'refused'); return; }   // (with quest popups off nobody calls you out: they all come on. 63-calm.js)
+  const rv = HS.rivals[R.ri], sw = hSideW(T.side); T.p = hDuelOdds(T);
+  hTqTake(() => hAsk('A CHALLENGE ' + (hGateOf(T.side).lv ? 'AT THE ' + sw.toUpperCase() + ' GATE' : 'FROM THE ' + sw.toUpperCase()), HRCOL[rv.col][0], hDuelLines(R, T, HU.cmd), [['MEET ' + T.who.toUpperCase(), P => hDuelMeet(R, T, P), hDuelHurt(HU.cmd), 'you are too hurt', 'btn:MEET', c => !hDuelHurt(c)], ['REFUSE: THEY COME ON', () => hDuelRelease(R, T, 'refused'), 0, '', 'btn:REFUSE']]),
+    'duel', A => { T.card = A; A.per = c => hDuelLines(R, T, c); A.ok = () => T.st === 'call' && HS.raid === R; });   // (ok: a peace made meanwhile, or the champion shot down where they stand)
+}
+// what the card says to whoever reads it (c: their warden)
+function hDuelLines(R, T, c) {
+  const S = HS, C = HTWC().duel, rv = S.rivals[R.ri], p = hDuelOdds(T, c), n = R.groups.reduce((a, g) => a + (g.st === 'march' ? g.comp.length : 0), 0), food = floor(max(0, S.stock.food) * C.take), wood = floor(max(0, S.stock.wood) * C.take), hurt = hDuelHurt(c), far = c ? hypot(c.x - T.sx, c.y - T.sy) : 0;
+  return [hRaidCapWho(rv) + ' has come out ahead of the band and calls ' + (hCoOn() ? 'one of you out: whoever takes it up meets ' : 'you out: you and ') + T.who + ', alone, ' + hGateAt(T.side) + '. The band, ' + n + ' strong, waits down the road.',
     hurt ? 'You are too hurt to meet anyone now.' : 'You against ' + T.who + ': ' + hOddsWord(p) + ' (' + hOddsPct(p) + '%).' + (far > 600 ? ' You are a long walk from there, and ' + T.who + ' waits ' + round(C.wait / 60) + ' s.' : ''),
     'Win, and the band turns for home. Lose (whoever is down to a quarter of their health yields), and they take ' + food + ' food and ' + wood + ' wood, and go.',
     'Refuse, and they all come on, ' + T.who + ' with them.'];
-  hAsk('A CHALLENGE ' + (hGateOf(T.side).lv ? 'AT THE ' + sw.toUpperCase() + ' GATE' : 'FROM THE ' + sw.toUpperCase()), HRCOL[rv.col][0], lines, [['MEET ' + T.who.toUpperCase(), () => hDuelMeet(R, T), hurt, 'you are too hurt', 'btn:MEET'], ['REFUSE: THEY COME ON', () => hDuelRelease(R, T, 'refused'), 0, '', 'btn:REFUSE']], 1);
 }
-function hDuelMeet(R, T) { T.st = 'meet'; T.t = 0; T.hp0 = T.u.hp; hSay('Go out to ' + hGateName(T.side) + ' and face ' + T.who + '. Nobody else of yours will join in.', '#ffd35a'); }
+// taken up (P: by a friend; nobody: by you)
+function hDuelMeet(R, T, P) {
+  const co = hCoOn(); T.st = 'meet'; T.t = 0; T.hp0 = T.u.hp; T.by = co ? P ? P.mk : hMemMe() : ''; T.nm = co ? P ? P.name : coopName() : ''; T.p = hDuelOdds(T, hDuelMan(T));
+  hSay(co ? T.nm + ' goes out to ' + hGateName(T.side) + ' to face ' + T.who + '. Nobody else joins in.' : 'Go out to ' + hGateName(T.side) + ' and face ' + T.who + '. Nobody else of yours will join in.', '#ffd35a');
+}
+// a word to a friend who has taken it up, alone (where the town runs a banner says it)
+function hDuelTell(T, text) { const P = T.by && hCoHost() ? hCoPeers().find(P => P.mk === T.by) : null; if (P) sendTo(P, { t: 'Hsay', l: [[text, '#ffd35a', 0]] }); }
 function hDuelRelease(R, T, why) {
   T.st = why; R.groups.forEach((q, i) => { if (q.st === 'march') q.wait = T.waits ? T.waits[i] | 0 : 0; });
-  hSay(why === 'refused' ? 'You will not meet ' + T.who + '. The band comes on, ' + T.who + ' with it.' : T.who + ' has waited long enough: the band comes on.', '#ff9a8a');
+  T.co = hCoOn() ? 1 : 0; hSay(why === 'refused' ? (T.co ? 'Nobody will meet ' : 'You will not meet ') + T.who + '. The band comes on, ' + T.who + ' with it.' : T.who + ' has waited long enough: the band comes on.', '#ff9a8a');
 }
 function hDuelWon(R, T, how) {
   const S = HS, u = T.u; T.st = 'won'; T.how = how; for (const g of R.groups) if (g.st === 'march') { g.st = 'out'; R.fled += g.comp.length; }
   R.routed = 1; R.leaving = 1; if (R.st !== 'on') { R.st = 'on'; R.onT = 0; } if (u && hAlive(u)) u.tgt = null;
   G.banner = { text: T.who.toUpperCase() + (how === 'down' ? ' IS DOWN' : ' YIELDS'), sub: how === 'down' ? 'the band turns for home without its champion' : T.who + ' walks back to the band, and the band turns for home', t: 0, now: 1 };
-  hChron('You beat ' + T.who + ' ' + hGateAt(T.side) + '. ' + S.rivals[R.ri].n + "'s band goes home.", '#7ddc6f'); sfx('quest', 0);
+  hChron((T.nm || 'You') + ' beat ' + T.who + ' ' + hGateAt(T.side) + '. ' + S.rivals[R.ri].n + "'s band goes home.", '#7ddc6f'); sfx('quest', 0);
 }
 function hDuelLost(R, T, how) {
   const S = HS, C = HTWC().duel, food = floor(max(0, S.stock.food) * C.take), wood = floor(max(0, S.stock.wood) * C.take);
   S.stock.food -= food; S.stock.wood -= wood; R.paid = { food, wood }; R.leaving = 1; T.st = 'lost'; T.how = how; for (const g of R.groups) if (g.st === 'march') { g.st = 'out'; R.fled += g.comp.length; }
-  if (R.st !== 'on') { R.st = 'on'; R.onT = 0; } if (T.u) T.u.tgt = null; if (HU.cmd && HU.cmd.st !== 'down') hGrace(180);
-  G.banner = { text: how === 'walked' ? 'YOU WALKED AWAY' : 'YOU YIELD', sub: T.who + ' takes ' + food + ' food and ' + wood + ' wood, and the band goes home with it', t: 0, now: 1 };
-  hChron(T.who + ' had the better of you. The band takes ' + food + ' food and ' + wood + ' wood, and goes.', '#ff9a8a'); G.dirty = true;
+  if (R.st !== 'on') { R.st = 'on'; R.onT = 0; } if (T.u) T.u.tgt = null; { const c = hDuelMan(T); if (c === HU.cmd) { if (c && c.st !== 'down') hGrace(180); } else if (c) { c.inv = max(c.inv | 0, 180); c.safeT = max(c.safeT | 0, HU.t + 180); } }
+  G.banner = { text: T.nm ? T.nm.toUpperCase() + (how === 'walked' ? ' WALKED AWAY' : ' YIELDS') : how === 'walked' ? 'YOU WALKED AWAY' : 'YOU YIELD', sub: T.who + ' takes ' + food + ' food and ' + wood + ' wood, and the band goes home with it', t: 0, now: 1 };
+  hChron(T.who + ' had the better of ' + (T.nm || 'you') + '. The band takes ' + food + ' food and ' + wood + ' wood, and goes.', '#ff9a8a'); G.dirty = true;
 }
 function hDuelBrain(u) {
-  const R = u.raid, T = R && R.tw, c = HU.cmd; if (!T || T.u !== u) return;
+  const R = u.raid, T = R && R.tw, c = T && hDuelMan(T); if (!T || T.u !== u) return;
   if (T.st === 'fight') { if (c && hAlive(c)) hFight(u, c); return; }
   if (T.st === 'call' || T.st === 'meet') { if (hWalkTo(u, T.sx, T.sy, .8)) u.ang = T.side > 0 ? PI : 0; return; }
   if (T.st === 'refused' || T.st === 'late') { const g = R.groups[0]; if (g.st === 'march') hWalkTo(u, g.x, g.y, 1); return; }   // (to the band, and on with it: hDuelTick puts them in its ranks once it stands)
-  if (hWalkTo(u, T.hx, T.hy, 1.05) || (!u.onScreen && (!c || hDist(u, c) > 320))) { u.gone = true; R.fled++; }   // (won, lost, or called off: home)
+  if (hWalkTo(u, T.hx, T.hy, 1.05) || (!u.onScreen && hCoLeast(u.x, u.y) > 320)) { u.gone = true; R.fled++; }   // (won, lost, or called off: home)
 }
 
 // ---------------- a band at a holding outside the walls ----------------
@@ -56224,7 +56245,7 @@ function hTwistAfter(R, rv) {
   if (T.k === 'grab' && T.takers) for (const u of T.takers) if (u.carry) hGrabGone(R, T, u, 1, 1);   // (one who slipped off the field with somebody as the raid ended: they are gone with them, and held)
   if (T.k === 'ram' && T.ram) { const M = T.ram, gw = hSideW(M.sd); L.push(M.st === 'burn' || M.st === 'ash' ? ['the ram: burned before the ' + gw + ' gate', '#7ddc6f'] : M.st === 'through' ? ['the ram broke the ' + gw + ' gate', '#ff9a8a'] : ['the ram: left standing before the ' + gw + ' gate', '#b9bdd0']); if (hRamUp(M)) { M.st = 'left'; M.burnT = 0; } }
   if (T.k === 'grab' && T.sd) L.push(T.lost ? ['carried off down the ' + hSideW(T.sd) + ' road: ' + T.lost, '#ff6b6b'] : T.freed ? ['snatched, and won back: ' + T.freed, '#7ddc6f'] : [T.n + ' came in by the open ' + hSideW(T.sd) + ' road for your people, and took nobody', '#7ddc6f']);
-  if (T.k === 'duel' && T.who) L.push(T.st === 'won' ? ['you beat ' + T.who + ' ' + hGateAt(T.side) + ', and the band went home', '#7ddc6f'] : T.st === 'lost' ? [T.who + ' had the better of you ' + hGateAt(T.side), '#ff9a8a'] : T.st === 'refused' ? ['you would not meet ' + T.who + ': the band came on with them', '#b9bdd0'] : T.st === 'late' ? [T.who + ' called you out, and nobody came', '#b9bdd0'] : null);
+  if (T.k === 'duel' && T.who) L.push(T.st === 'won' ? [(T.nm || 'you') + ' beat ' + T.who + ' ' + hGateAt(T.side) + ', and the band went home', '#7ddc6f'] : T.st === 'lost' ? [T.who + ' had the better of ' + (T.nm || 'you') + ' ' + hGateAt(T.side), '#ff9a8a'] : T.st === 'refused' ? [(T.co ? 'nobody would meet ' : 'you would not meet ') + T.who + ': the band came on with them', '#b9bdd0'] : T.st === 'late' ? [T.who + ' called you out, and nobody came', '#b9bdd0'] : null);
   if (T.k === 'site' && T.site) { const P = T.site, nm = hTwistSiteName(P); L.push(P.st === 'taken' ? ['lost while they were at your gate: ' + nm, '#ff6b6b'] : P.st === 'held' ? ['held: ' + nm + ', where ' + P.dead + ' of ' + P.n0 + ' of theirs lie', '#7ddc6f'] : P.st === 'on' ? [P.n0 + ' of theirs are still at ' + nm, '#ff9a8a'] : ['the band sent round for ' + nm + ' turned for home', '#b9bdd0']); }
   const lines = L.filter(Boolean); if (!lines.length) return;
   const Rp = hRaidCardOf(rv); if (Rp) Rp.lines.splice(min(2, Rp.lines.length), 0, ...lines); else hSay(cap1(lines[0][0]) + '.', lines[0][1]);
@@ -62620,7 +62641,7 @@ function hCoRawOut() {
 }
 function hCoMeOut() {
   const u = HU.cmd, h = hCoHot(u), m = { t: 'Hme', h, mx: u.maxhp, k: u.kit, f: r2(u.fast || 1), a: HWD.act && typeof HWD.act.hand === 'string' ? HWD.act.hand : undefined }, key = (u.look ? u.look.key : '') + '|' + coopName();
-  if (key !== HCO.meKey || ++HCO.meN % 40 === 0) { HCO.meKey = key; m.l = hCoLookOut(u.look); m.n = coopName(); } { const r = hCoRaising(); if (r) m.r = r; } sendTo(hCoHP(), m, 'Hme');
+  if (key !== HCO.meKey || ++HCO.meN % 40 === 0) { HCO.meKey = key; m.l = hCoLookOut(u.look); m.n = coopName(); m.pw = [r2(u.dm || 1), r2(u.arm || 0)]; } { const r = hCoRaising(); if (r) m.r = r; } sendTo(hCoHP(), m, 'Hme');
 }
 // one tick of a friend's game: no town of its own to run, only its warden, the pictures of everyone else, and the telling
 function hCoGuestTick() {
@@ -62678,7 +62699,7 @@ hFireBurst = function (x, y, from) {
 function hCoRawIn(P, m) {
   if (!Array.isArray(m.h) || P.permission === 'spectator' || !P.cu) return; const K = HCOK(), by = new Map(); for (const u of HU.list) by.set(u.id, u);
   for (const h of m.h.slice(0, 60)) {
-    const u = Array.isArray(h) ? by.get(h[0] | 0) : null; if (!u || u.dead || u.gone || u.team === 0 || u.pup) continue; const lost = clamp(num(h[1], 0), 0, K.hitMost), stun = clamp(h[4] | 0, 0, 60);
+    const u = Array.isArray(h) ? by.get(h[0] | 0) : null; if (!u || u.dead || u.gone || u.team === 0 || u.pup || (u.duel && hDuelShut(u, P.cu))) continue; const lost = clamp(num(h[1], 0), 0, K.hitMost), stun = clamp(h[4] | 0, 0, 60);
     u.kx += clamp(num(h[2], 0), -6, 6); u.ky += clamp(num(h[3], 0), -6, 6); if (stun && u.st !== 'down') { u.st = 'stun'; u.stT = stun; }
     if (lost > 0) hCoAs(P, () => { const cu = P.cu; u.hp -= lost; u.flash = 5; u.hurtBy = cu; u.hurtT = HU.t; u.calm = 0; u.mor -= lost / u.maxhp * 42; if (u.sq) u.sq.hurtT = HU.t; if (u.onHurt) u.onHurt(u, cu, lost, false); if (u.hp <= 0) hFell(u, cu); });
   }
@@ -63055,7 +63076,7 @@ function hCoMsg(P, m, H) {
       case 'Hme': {
         const cu = P.cu, h = m.h; if (!Array.isArray(h)) return true; cu.maxhp = clamp(num(m.mx, 100), 1, 5000); cu.hpNet = clamp(num(h[3], 0), 0, cu.maxhp); cu.hp = cu.hpNet; if (hCoOwn(HKIT, m.k)) cu.kit = m.k; cu.fast = clamp(num(m.f, 1), .3, 3); P.hand = typeof m.a === 'string' ? m.a.slice(0, 16) : '';
         cu.nx = num(h[1], cu.x); cu.ny = num(h[2], cu.y); cu.ang = num(h[6], cu.ang); const b = h[7] | 0; cu.guard = b & 1; cu.hid = b & 32 ? 1 : 0; cu.trd = b & 128 ? 1 : 0; if (b & 16) cu.inv = max(cu.inv | 0, 6); hCoSetSt(cu, clamp(h[4] | 0, 0, 6), h[5] | 0);
-        if (m.l) { const L = hCoLookIn(m.l); if (L) cu.look = L; } P.raising = typeof m.r === 'string' ? m.r.slice(0, 24) : ''; if (m.n) cu.name = cu.onlineName = P.name = hCoFreeName(P, m.n); return true;
+        if (m.l) { const L = hCoLookIn(m.l); if (L) cu.look = L; } P.raising = typeof m.r === 'string' ? m.r.slice(0, 24) : ''; if (m.n) cu.name = cu.onlineName = P.name = hCoFreeName(P, m.n); if (Array.isArray(m.pw)) P.pw = [clamp(num(m.pw[0], 1), .2, 12), clamp(num(m.pw[1], 0), 0, .9)]; return true;
       }
       case 'Hraw': hCoRawIn(P, m); return true;
       case 'Hstk': hCoStkIn(P, m); return true;
@@ -63895,7 +63916,8 @@ hearthBoot();
 //
 //  What was the host's alone to decide (the council, the market and the realm, visitors, envoys and terms, the kennel,
 //  moving a building, the squads' orders) every member asks of the town. It is done where the town runs, as theirs
-//  (99-abroad.js hCoFor), and what is said of it comes back to whoever asked: 98-together.js hCoRpcIn. HMEM_ASK.
+//  (99-abroad.js hCoFor), and what is said of it comes back to whoever asked: 98-together.js hCoRpcIn. HMEM_ASK. What a
+//  rival's rider asks the town is put to everyone, and whoever answers first answers for it: 99-questions.js.
 //
 //  GIVE reaches only someone standing beside you: a circle one longhouse wide about you, BALANCE_CONFIG.coop.giveR.
 //
@@ -64287,6 +64309,117 @@ function hMemTick(now) {
   if (HMEM.whoT !== SIG.startT && sigReady()) { HMEM.whoT = SIG.startT; if (hMemRuns()) sigSend({ t: 'who' }); }
 }
 { const f0 = sigTick; sigTick = function () { f0(); try { hMemTick(performance.now()); } catch (e) { console.warn('members', e); } }; }
+
+// ============================================================================
+//  WHAT THE TOWN IS ASKED: a rider from another warden puts their question to the town, and in a shared town that is
+//  everybody in it. The card stands in every game at once, in each as soon as its own screen is free for one, and whoever
+//  answers first answers for the town. What comes of it is said in every game. A champion's challenge goes the same way, and
+//  whoever takes it up is the one who meets them (78-twists.js).
+//
+//  The question lies where the town runs (HTQ.A: the card with what each answer does, which only that game knows). The
+//  others are told its words and its buttons, and which of them can be pressed ('Htq'), anew whenever that changes. An
+//  answer is told back by its place on the card ('Hta'), and weighed once more there: the store may have been emptied
+//  since. Once it is answered, or taken back (the band is at the gate, a friend made that peace meanwhile), it is gone
+//  from every screen. A friend's game too old to know of it goes on as before: whoever runs the town answers.
+//
+//  Riders come if anybody in the town has QUEST POPUPS on (7-raids.js hEnvoy), and are shown to those who have. The answer
+//  to terms and a debt come due are put to everyone.
+//
+//  And the end of a Last Hearth is told to everyone in it (hLastAsk, below).
+//
+//  In a town played alone nothing of this is in the way: the card is put up as it always was, and holds the day.
+// ============================================================================
+// A: the card that stands (null: none). n: its number, the same in every game. S: the town it was put to. far: it is put
+// by the game the town runs in, and only its words are here. done: the last one answered from here. pop: what was last told
+// there of this player's QUEST POPUPS. cold: the Last Hearth whose end has been told here
+const HTQ = { A: null, n: 0, S: null, far: 0, done: 0, pop: -1, cold: '' };
+// is this game's screen free for a card? (as a rider waits for it in a town played alone: 63-director.js hEnvoyTick)
+const hTqFree = () => !TOWN.ask && !G.dialog && !TOWN.report && !(TOWN.repq && TOWN.repq.length) && !HWD.in && !(HWD.fall > 0) && !UI.open && !TOWN.place && !hMsgBannerUp();
+function hTqOff() { const A = HTQ.A; HTQ.A = null; if (A && TOWN.ask === A) TOWN.ask = null; }
+// is there a friend in the town who has QUEST POPUPS on, and may answer?
+const hTqPop = () => hCoHost() && hCoPeers().some(P => P.pop && P.permission === 'partner');
+
+// ---------------- where the town runs ----------------
+// a card becomes the town's to answer: once, by anyone
+function hTqPut(A) {
+  Object.assign(HTQ, { A, n: HTQ.n + 1, S: HS, far: 0 }); A.tq = 1; const once = f => P => hTqDo(A, f, P);
+  for (const o of A.opts) o[1] = once(o[1]); for (const q of A.cols || []) q.go = once(q.go);
+}
+// an answer given, whoever gave it (P: the friend; nobody: yours): what comes of it is the town's own doing, and is said in every game
+function hTqDo(A, f, P) {
+  if (HTQ.A !== A) return; hTqOff(); if (!hCoHost()) { f(P); return; }
+  const on = HCO.tickOn, own = HCO.own; HCO.tickOn = 1; HCO.own = 0; try { f(P); } finally { HCO.tickOn = on; HCO.own = own; } G.dirty = true; hTqOut(); hCoTellAll();
+}
+// a card about to be put up (run), of that kind (what), with more to be told of it (more). With friends in the town it comes
+// whatever this game's own screen is at: it waits for that here alone, and nothing that is open here is shut for it
+function hTqTake(run, what, more) {
+  const co = hCoHost(), was = TOWN.ask, ui = UI.open, pop = SETTINGS.hQuest; if (co) { TOWN.ask = null; UI.open = null; if (hTqPop()) SETTINGS.hQuest = true; }
+  try { return run(); } finally {
+    SETTINGS.hQuest = pop; const A = TOWN.ask && TOWN.ask !== was ? TOWN.ask : null; if (A) { A.rider = what; A.must = 0; more(A); }
+    if (co) { UI.open = ui; TOWN.ask = was; if (A) { hTqPut(A); hTqShow(); } }
+  }
+}
+// a rider comes. (The day goes on while they wait, with friends in the town: an offer is let go once there is a new peace with
+// them, or their hall is yours. hTermsCard says the same of terms)
+{ const f0 = hEnvoy; hEnvoy = function (r, kind, R) { const t0 = r.truce | 0; return hTqTake(() => f0(r, kind, R), kind || 'tribute', A => {
+  A.must = kind === 'terms' || kind === 'debt' ? 1 : 0; if (!A.ok) { A.ok = () => !r.out && !((r.truce | 0) > t0); A.gone = 'The rider from ' + r.hold + ' has gone home.'; } }); }; }
+// put up on this screen, once it is free, for a player who is to be shown it
+function hTqShow() { const A = HTQ.A; if (A && TOWN.ask !== A && hTqFree() && (A.must || hQuestOn())) { TOWN.ask = A; return true; } return false; }
+// one that no longer holds is taken back from every screen, also while it still waits for this one
+{ const f0 = hRidersCheck; hRidersCheck = function () { const A = HTQ.far ? null : HTQ.A; if (A && A.ok && !A.ok()) { hTqOff(); if (A.gone) hSay(A.gone, '#b9bdd0'); } f0(); }; }
+// told to every friend, and anew whenever its words or what can be pressed on it have changed. (per: its words are each reader's
+// own, by their warden: the odds against a champion)
+const hTqTold = (A, P) => ({ t: 'Htq', n: HTQ.n, ti: String(A.title).slice(0, 80), c: A.col || '', l: (A.per ? A.per(P.cu) : A.lines).slice(0, 12).map(l => Array.isArray(l) ? [String(l[0]).slice(0, 600), l[1] || ''] : [String(l).slice(0, 600), '']),
+  o: A.opts.slice(0, 8).map(o => [String(o[0]).slice(0, 120), (o[5] ? !o[5](P.cu) : o[2]) ? 1 : 0, o[3] || '', o[4] || '']), k: (A.cols || []).slice(0, 2).map(q => [q.title, q.col || '', q.text, q.btn, q.tag || '']), mu: A.must });
+function hTqOut() {
+  if (!hCoHost()) return; const A = HTQ.far ? null : HTQ.A, L = hCoPeers(); if (!A && !L.some(P => P.tqS)) return;
+  for (const P of L) { const m = A && P.permission === 'partner' ? hTqTold(A, P) : { t: 'Htq', n: 0 }, w = m.n ? JSON.stringify(m) : ''; if ((P.tqS || '') === w) continue; P.tqS = w; sendTo(P, m); }
+}
+// a friend has answered: i, the button by its place, or 100 and more, a column's own
+function hTqAns(P, m) {
+  const Q = HTQ, A = Q.A, i = m.i | 0; if (!A || Q.far || (m.n | 0) !== Q.n || P.permission !== 'partner' || (A.ok && !A.ok())) return;   // (somebody was first; or it no longer holds, and the next tick takes it back)
+  const c = i >= 100 ? (A.cols || [])[i - 100] : null, o = i >= 100 ? null : A.opts[i]; if (!c && !o) return;
+  if (o && (o[5] ? !o[5](P.cu) : o[2])) { Q.n++; return; }   // (it cannot be paid any more: it is put to them again, as it stands now)
+  (c ? c.go : o[1])(P);
+}
+
+// ---------------- in a friend's game ----------------
+function hTqIn(m) {
+  const Q = HTQ, n = m.n | 0; if (n <= 0 || hCoWatches()) { if (Q.far) hTqOff(); return; } if (n === Q.done) return;   // (done: your answer is on its way)
+  const str = (v, k) => String(v === undefined || v === null ? '' : v).slice(0, k), col = v => /^#[0-9a-f]{3,8}$/i.test(v) ? v : undefined, arr = (v, k) => Array.isArray(v) ? v.slice(0, k).filter(Array.isArray) : [];
+  const say = i => () => { if (!Q.A || !Q.far || Q.n !== n) return; hTqOff(); Q.done = n; sendTo(hCoHP(), { t: 'Hta', n, i }); };
+  const B = { title: str(m.ti, 80), col: col(m.c) || HUI.gold, lines: arr(m.l, 12).map(q => [str(q[0], 600), col(q[1])]), opts: arr(m.o, 8).map((q, i) => [str(q[0], 120), say(i), q[1] ? 1 : 0, str(q[2], 120), str(q[3], 40) || undefined]), hold: 1, must: m.mu ? 1 : 0 };
+  const K = arr(m.k, 2).map((q, j) => ({ title: str(q[0], 60), col: col(q[1]) || HUI.gold, text: str(q[2], 400), btn: str(q[3], 60), tag: str(q[4], 40) || undefined, go: say(100 + j) })); if (K.length === 2) B.cols = K;
+  if (Q.A && Q.far && Q.n === n) { Object.assign(Q.A, B); return; }   // (the same question: what can be pressed on it has changed)
+  hTqOff(); Object.assign(Q, { A: Object.assign(B, { t: 12 }), n, far: 1 });
+}
+
+// ---------------- in every game ----------------
+function hTqTick() {
+  const Q = HTQ, far = hCoGuest() ? 1 : 0; if (Q.A && (Q.far !== far || (!far && Q.S !== HS))) hTqOff();   // (another town, or this one has come to run here)
+  if (!far && !Q.A && hCoHost() && TOWN.ask && TOWN.ask.rider && !TOWN.ask.tq) hTqPut(TOWN.ask);   // (it was put to you alone, and a friend has come in since)
+  if (!far && Q.A && !Q.A.must && !hQuestOn() && !hTqPop()) hTqOff();   // (there is nobody left here who wants to be asked: the rider goes home. It would stand unseen, and keep every later one away)
+  const A = Q.A; if (A) {
+    if (!far) { for (const o of A.opts) if (o[5]) o[2] = !o[5](HU.cmd); if (A.per && TOWN.t % 30 === 0) A.lines = A.per(HU.cmd); }   // (with friends in it the day goes on while it stands: what the store can pay is looked at anew)
+    if (hTqShow()) sfx('quest', 0);
+  }
+  if (far) { const p = hQuestOn() ? 1 : 0; if (p !== Q.pop || TOWN.t % 1200 === 0) { Q.pop = p; sendTo(hCoHP(), { t: 'Hta', p }); } if (HS.ended && TOWN.t % 90 === 0) hLastAsk(); }   // (told again now and then: a line that dropped may have lost it)
+  if (TOWN.t % 6 === 0) hTqOut();
+}
+// ---------------- the end of a Last Hearth, in a town with others in it ----------------
+// Every player is told once, on their own screen, and goes on as long as they like. (The card of a town played alone has one
+// answer, to carry the ember on, which nobody can while others are there: it came back to whoever's game ran the town for
+// ever, and nobody else was told.) Once you are alone in it, that card comes: 61-modes.js hModesTick
+{ const f0 = hLastAsk; hLastAsk = function () {
+  if (!hCoOn()) { f0(); return; } if (HTQ.cold === WORLD.id || !hTqFree()) return; HTQ.cold = WORLD.id; f0(); const A = TOWN.ask; if (!A) return;
+  A.lines[2] = 'What is left is an ember. The town is kept by each of you: open it by yourself, and you can carry the ember on into a new realm.'; A.opts = [['STAY HERE FOR NOW', () => { }, 0, '', 'btn:STAY HERE']];
+}; }
+{ const f0 = hearthTick; hearthTick = function () { f0(); hTqTick(); }; }
+{ const f0 = hCoMsg; hCoMsg = function (P, m, H) {
+  if (m && m.t === 'Htq') { if (!H && HS && P === hCoHP()) hTqIn(m); return true; } if (m && m.t === 'Hta') { if (H && m.p !== undefined) P.pop = m.p ? 1 : 0; else if (H && HS && P.cu) hTqAns(P, m); return true; }
+  return f0(P, m, H);
+}; }
+{ const f0 = coopReset; coopReset = function () { f0(); if (HTQ.far) hTqOff(); HTQ.done = 0; HTQ.pop = -1; }; }
 
 </script>
 </body>

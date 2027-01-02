@@ -401,7 +401,7 @@ function hCoRawOut() {
 }
 function hCoMeOut() {
   const u = HU.cmd, h = hCoHot(u), m = { t: 'Hme', h, mx: u.maxhp, k: u.kit, f: r2(u.fast || 1), a: HWD.act && typeof HWD.act.hand === 'string' ? HWD.act.hand : undefined }, key = (u.look ? u.look.key : '') + '|' + coopName();
-  if (key !== HCO.meKey || ++HCO.meN % 40 === 0) { HCO.meKey = key; m.l = hCoLookOut(u.look); m.n = coopName(); } { const r = hCoRaising(); if (r) m.r = r; } sendTo(hCoHP(), m, 'Hme');
+  if (key !== HCO.meKey || ++HCO.meN % 40 === 0) { HCO.meKey = key; m.l = hCoLookOut(u.look); m.n = coopName(); m.pw = [r2(u.dm || 1), r2(u.arm || 0)]; } { const r = hCoRaising(); if (r) m.r = r; } sendTo(hCoHP(), m, 'Hme');
 }
 // one tick of a friend's game: no town of its own to run, only its warden, the pictures of everyone else, and the telling
 function hCoGuestTick() {
@@ -459,7 +459,7 @@ hFireBurst = function (x, y, from) {
 function hCoRawIn(P, m) {
   if (!Array.isArray(m.h) || P.permission === 'spectator' || !P.cu) return; const K = HCOK(), by = new Map(); for (const u of HU.list) by.set(u.id, u);
   for (const h of m.h.slice(0, 60)) {
-    const u = Array.isArray(h) ? by.get(h[0] | 0) : null; if (!u || u.dead || u.gone || u.team === 0 || u.pup) continue; const lost = clamp(num(h[1], 0), 0, K.hitMost), stun = clamp(h[4] | 0, 0, 60);
+    const u = Array.isArray(h) ? by.get(h[0] | 0) : null; if (!u || u.dead || u.gone || u.team === 0 || u.pup || (u.duel && hDuelShut(u, P.cu))) continue; const lost = clamp(num(h[1], 0), 0, K.hitMost), stun = clamp(h[4] | 0, 0, 60);
     u.kx += clamp(num(h[2], 0), -6, 6); u.ky += clamp(num(h[3], 0), -6, 6); if (stun && u.st !== 'down') { u.st = 'stun'; u.stT = stun; }
     if (lost > 0) hCoAs(P, () => { const cu = P.cu; u.hp -= lost; u.flash = 5; u.hurtBy = cu; u.hurtT = HU.t; u.calm = 0; u.mor -= lost / u.maxhp * 42; if (u.sq) u.sq.hurtT = HU.t; if (u.onHurt) u.onHurt(u, cu, lost, false); if (u.hp <= 0) hFell(u, cu); });
   }
@@ -836,7 +836,7 @@ function hCoMsg(P, m, H) {
       case 'Hme': {
         const cu = P.cu, h = m.h; if (!Array.isArray(h)) return true; cu.maxhp = clamp(num(m.mx, 100), 1, 5000); cu.hpNet = clamp(num(h[3], 0), 0, cu.maxhp); cu.hp = cu.hpNet; if (hCoOwn(HKIT, m.k)) cu.kit = m.k; cu.fast = clamp(num(m.f, 1), .3, 3); P.hand = typeof m.a === 'string' ? m.a.slice(0, 16) : '';
         cu.nx = num(h[1], cu.x); cu.ny = num(h[2], cu.y); cu.ang = num(h[6], cu.ang); const b = h[7] | 0; cu.guard = b & 1; cu.hid = b & 32 ? 1 : 0; cu.trd = b & 128 ? 1 : 0; if (b & 16) cu.inv = max(cu.inv | 0, 6); hCoSetSt(cu, clamp(h[4] | 0, 0, 6), h[5] | 0);
-        if (m.l) { const L = hCoLookIn(m.l); if (L) cu.look = L; } P.raising = typeof m.r === 'string' ? m.r.slice(0, 24) : ''; if (m.n) cu.name = cu.onlineName = P.name = hCoFreeName(P, m.n); return true;
+        if (m.l) { const L = hCoLookIn(m.l); if (L) cu.look = L; } P.raising = typeof m.r === 'string' ? m.r.slice(0, 24) : ''; if (m.n) cu.name = cu.onlineName = P.name = hCoFreeName(P, m.n); if (Array.isArray(m.pw)) P.pw = [clamp(num(m.pw[0], 1), .2, 12), clamp(num(m.pw[1], 0), 0, .9)]; return true;
       }
       case 'Hraw': hCoRawIn(P, m); return true;
       case 'Hstk': hCoStkIn(P, m); return true;

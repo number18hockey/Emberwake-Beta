@@ -249,7 +249,7 @@ function hHit(a, v, dmg, o) {
   o = o || {}; const K = o.kit || HKIT.fist, from = o.arrow ? o.ang + PI : atan2((a ? a.y : v.y) - v.y, (a ? a.x : v.x + 1) - v.x);
   let rel = from - v.ang; rel = abs(atan2(sin(rel), cos(rel)));   // 0: the blow comes from where they are looking
   const rear = rel > 2.1, side = !rear && rel > 1.15, big = v.mass > 1.6; let blocked = false, word = '';
-  if (v.inv > 0 || (a && a.rout)) return 0;   // (a raider who has run deals nothing more: 4.15)
+  if (v.inv > 0 || (a && a.rout) || (v.duel && hDuelShut(v, a))) return 0;   // (a raider who has run deals nothing more: 4.15. A champion who has called someone out: 78-twists.js)
   hAnswerHit(a, v, K);   // (a raider counts the warden's spells on him; a fire-raiser turns on whoever strikes it: 77-answer.js)
   // a set pike stops a charge, and the charger takes the point
   if (v.sq && o.arrow) v.sq.arrT = HU.t + 150;   // (arrows are falling on them: shields up)

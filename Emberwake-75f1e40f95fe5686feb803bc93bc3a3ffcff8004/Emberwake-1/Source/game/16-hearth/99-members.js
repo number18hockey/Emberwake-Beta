@@ -13,7 +13,8 @@
 //
 //  What was the host's alone to decide (the council, the market and the realm, visitors, envoys and terms, the kennel,
 //  moving a building, the squads' orders) every member asks of the town. It is done where the town runs, as theirs
-//  (99-abroad.js hCoFor), and what is said of it comes back to whoever asked: 98-together.js hCoRpcIn. HMEM_ASK.
+//  (99-abroad.js hCoFor), and what is said of it comes back to whoever asked: 98-together.js hCoRpcIn. HMEM_ASK. What a
+//  rival's rider asks the town is put to everyone, and whoever answers first answers for it: 99-questions.js.
 //
 //  GIVE reaches only someone standing beside you: a circle one longhouse wide about you, BALANCE_CONFIG.coop.giveR.
 //
